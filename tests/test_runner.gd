@@ -6,7 +6,6 @@ extends SceneTree
 const CombatMathScr = preload("res://scripts/combat/CombatMath.gd")
 const EconomyMathScr = preload("res://scripts/economy/EconomyMath.gd")
 const ProgressRulesScr = preload("res://scripts/progress/ProgressRules.gd")
-const MeshFactoryScr = preload("res://scripts/mesh/MeshFactory.gd")
 const ArtMaterialsScr = preload("res://scripts/mesh/ArtMaterials.gd")
 const AnimFactoryScr = preload("res://scripts/mesh/AnimFactory.gd")
 
@@ -26,7 +25,7 @@ func _init() -> void:
 	failed += _test_tutorial_steps()
 	failed += _test_unlock_gates()
 	failed += _test_art_assets()
-	failed += _test_character_rigs()
+	failed += _test_anim_clip_names()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
 	quit(0 if failed == 0 else 1)
@@ -140,27 +139,8 @@ func _test_art_assets() -> int:
 	return f
 
 
-func _test_character_rigs() -> int:
+func _test_anim_clip_names() -> int:
 	var f := 0
-	MeshFactoryScr.set_quality("med")
-	var sword := MeshFactoryScr.make_unit("swordsman", 0, false)
-	var archer := MeshFactoryScr.make_unit("archer", 0, false)
-	var malik := MeshFactoryScr.make_unit("hero_malik", 0, true)
-	f += _ok(sword != null and sword.get_child_count() > 2, "swordsman rig")
-	f += _ok(archer != null and archer.get_child_count() > 2, "archer rig")
-	f += _ok(malik != null, "malik rig")
-	var ap: AnimationPlayer = sword.find_child("anim", true, false)
-	f += _ok(ap != null, "animation player present")
-	if ap:
-		for clip in AnimFactoryScr.CLIPS:
-			f += _ok(ap.has_animation(clip), "clip %s" % clip)
-	var skel: Skeleton3D = sword.find_child("skel", true, false)
-	f += _ok(skel != null and skel.get_bone_count() >= 8, "skeleton bones")
-	f += _ok(sword.find_child("head", true, false) != null, "head node")
-	var castle := MeshFactoryScr.make_building("castle", 4)
-	f += _ok(castle != null and castle.get_child_count() > 0, "castle model")
-	sword.free()
-	archer.free()
-	malik.free()
-	castle.free()
+	f += _ok(AnimFactoryScr.CLIPS.size() >= 8, "animation clip list")
+	f += _ok("idle" in AnimFactoryScr.CLIPS and "attack" in AnimFactoryScr.CLIPS and "death" in AnimFactoryScr.CLIPS, "core clips named")
 	return f

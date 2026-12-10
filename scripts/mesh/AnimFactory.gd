@@ -18,9 +18,8 @@ static func attach(rig: Node3D) -> AnimationPlayer:
 	lib.add_animation("hurt", _clip_hurt())
 	lib.add_animation("death", _clip_death())
 	lib.add_animation("victory", _clip_victory())
-	ap.add_animation_library("", lib)
+	ap.add_animation_library("malek", lib)
 	rig.add_child(ap)
-	ap.play("idle")
 	return ap
 
 
@@ -50,10 +49,9 @@ static func _bone(sk: Skeleton3D, n: String, parent: int, origin: Vector3) -> vo
 
 static func _rot_track(anim: Animation, node: String, keys: Array) -> void:
 	var idx := anim.add_track(Animation.TYPE_VALUE)
-	anim.track_set_path(idx, NodePath(node + ":rotation_degrees"))
-	anim.value_track_set_update_mode(idx, Animation.UPDATE_CONTINUOUS)
+	anim.track_set_path(idx, NodePath("%s:rotation_degrees" % node))
 	for k in keys:
-		anim.track_insert_key(idx, float(k[0]), k[1])
+		anim.track_insert_key(idx, float(k[0]), k[1] as Vector3)
 
 
 static func _clip_idle() -> Animation:
