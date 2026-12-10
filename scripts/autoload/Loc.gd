@@ -167,9 +167,11 @@ var _t: Dictionary = {
 	"quest_barracks": "ابنِ الثكنات",
 	"quest_train": "درّب جنوداً",
 	"quest_c1s1": "انتصر في أول أمر",
+	"quest_research": "أكمل بحثاً في الأكاديمية",
 	"daily_train": "تدريب يومي",
 	"daily_upgrade": "ترقية يومية",
 	"daily_battle": "انتصار يومي",
+	"daily_research": "أكمل بحثاً اليوم",
 	"claimed": "تم الاستلام",
 	"preview_note": "معاينة تصميم — ليست اللعبة المحفوظة",
 }
