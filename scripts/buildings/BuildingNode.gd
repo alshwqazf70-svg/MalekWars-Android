@@ -18,3 +18,7 @@ func configure(id: String, lv: int, busy: bool) -> void:
 	var torch := MeshFactory.make_torch()
 	torch.position = Vector3(1.4, 0, 1.2)
 	add_child(torch)
+	if lv > 0:
+		var plate := MeshFactory.make_nameplate("%s  %d" % [Loc.building_name(id), lv])
+		plate.position = Vector3(0, 3.4, 0)
+		add_child(plate)

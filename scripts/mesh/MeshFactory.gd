@@ -569,3 +569,107 @@ static func make_torch() -> Node3D:
 	add_cyl(n, Vector3(0, 0.55, 0), 0.04, 1.1, WOOD)
 	add_sphere(n, Vector3(0, 1.15, 0), 0.10, Color(1.0, 0.45, 0.08))
 	return n
+
+
+static func make_palm(rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var h := 2.4 + rng.randf() * 1.1
+	add_cyl(root, Vector3(0, h * 0.5, 0), 0.11, h, Color(0.45, 0.32, 0.16))
+	var leaf := Color(0.14, 0.42, 0.18)
+	for i in 5:
+		var a := float(i) * 72.0
+		add_box(root, Vector3(0.55 * cos(deg_to_rad(a)), h + 0.05, 0.55 * sin(deg_to_rad(a))), Vector3(1.15, 0.07, 0.28), leaf, Vector3(18, a, 0))
+	return root
+
+
+static func make_count_badge(n: int, fill: Color) -> Node3D:
+	var root := Node3D.new()
+	add_sphere(root, Vector3.ZERO, 0.42, fill)
+	add_sphere(root, Vector3(0, 0.02, 0.08), 0.34, fill.lightened(0.12))
+	var lab := Label3D.new()
+	lab.text = str(n)
+	lab.font_size = 52
+	lab.pixel_size = 0.012
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lab.outline_size = 14
+	lab.outline_modulate = Color(0, 0, 0, 1)
+	lab.modulate = Color(1, 1, 1, 1)
+	lab.no_depth_test = true
+	lab.render_priority = 8
+	if Fonts != null:
+		Fonts.ensure()
+		if Fonts.bold:
+			lab.font = Fonts.bold
+	root.add_child(lab)
+	return root
+
+
+static func make_troop_blob(count: int, team: int, visual: String) -> Node3D:
+	var root := Node3D.new()
+	var cap := 9
+	if _quality == "high":
+		cap = 16
+	elif _quality == "low":
+		cap = 5
+	var shown := mini(maxi(count, 1), cap)
+	var cols := maxi(2, int(ceil(sqrt(float(shown)))))
+	for i in shown:
+		var u := make_unit(visual, team, false)
+		u.scale = Vector3(0.48, 0.48, 0.48)
+		var cx := float(i % cols) - float(cols - 1) * 0.5
+		var cz := float(int(i / cols)) - float(cols - 1) * 0.5
+		u.position = Vector3(cx * 0.40, 0, cz * 0.40)
+		root.add_child(u)
+	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.10, 0.42, 0.55)
+	var badge := make_count_badge(count, fill)
+	badge.position = Vector3(0, 1.85, 0)
+	root.add_child(badge)
+	return root
+
+
+static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) -> Node3D:
+	var root := Node3D.new()
+	var wood := Color(0.46, 0.30, 0.14)
+	var tip := Color(0.34, 0.22, 0.09)
+	for i in posts:
+		var a := TAU * float(i) / float(posts)
+		var da := absf(wrapf(a - PI * 0.5, -PI, PI))
+		if da < 0.20:
+			continue
+		var h := height * (0.88 + 0.18 * absf(sin(float(i) * 1.37)))
+		var post := Node3D.new()
+		add_cyl(post, Vector3(0, h * 0.5, 0), 0.13, h, wood)
+		add_box(post, Vector3(0, h + 0.14, 0), Vector3(0.14, 0.30, 0.14), tip)
+		post.position = Vector3(cos(a) * rx, 0, sin(a) * rz)
+		root.add_child(post)
+		if i % 9 == 0:
+			var f := make_flag(TEAL if i % 18 == 0 else GOLD)
+			f.position = Vector3(cos(a) * (rx - 0.55), 0, sin(a) * (rz - 0.55))
+			root.add_child(f)
+	add_cyl(root, Vector3(-2.35, height * 0.75, rz), 0.22, height * 1.5, wood)
+	add_cyl(root, Vector3(2.35, height * 0.75, rz), 0.22, height * 1.5, wood)
+	add_box(root, Vector3(0, height * 1.42, rz), Vector3(4.9, 0.22, 0.42), WOOD)
+	var fg := make_flag(TEAL)
+	fg.position = Vector3(0, 0, rz - 0.2)
+	root.add_child(fg)
+	var fg2 := make_flag(GOLD)
+	fg2.position = Vector3(1.4, 0, rz - 0.2)
+	root.add_child(fg2)
+	return root
+
+
+static func make_nameplate(text: String) -> Label3D:
+	var lab := Label3D.new()
+	lab.text = text
+	lab.font_size = 28
+	lab.pixel_size = 0.018
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lab.outline_size = 10
+	lab.outline_modulate = Color(0.05, 0.04, 0.02, 1)
+	lab.modulate = GOLD
+	lab.no_depth_test = true
+	if Fonts != null:
+		Fonts.ensure()
+		if Fonts.regular:
+			lab.font = Fonts.regular
+	return lab

@@ -40,10 +40,12 @@ func _ready() -> void:
 	_place_buildings()
 	_spawn_wanderers()
 	camera = IsoCamera.new()
-	camera.distance = 28.0
-	camera.height_ratio = 0.9
+	camera.distance = 32.0
+	camera.height_ratio = 1.05
+	camera.yaw = 38.0
+	camera.fov = 38.0
 	camera.bounds = Rect2(-20, -18, 40, 36)
-	camera.focus = Vector3(0, 0, 2)
+	camera.focus = Vector3(0, 0, 1.5)
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
 	_build_hud()
@@ -56,24 +58,25 @@ func _ready() -> void:
 
 func _build_city_frame() -> void:
 	var wall_lv := maxi(1, GameState.building_level("walls"))
-	var h := 1.8 + 0.12 * float(wall_lv)
-	var half := 16.5
-	var segs := [
-		[Vector3(0, 0, half), 0.0],
-		[Vector3(0, 0, -half), 180.0],
-		[Vector3(half, 0, 0), 90.0],
-		[Vector3(-half, 0, 0), -90.0],
-	]
-	for s in segs:
-		var w := MeshFactory.make_wall_segment(h, 33.0)
-		w.position = s[0]
-		w.rotation_degrees.y = s[1]
+	var posts := 28
+	if GameState.quality() == "high":
+		posts = 52
+	elif GameState.quality() == "med":
+		posts = 40
+	var pal := MeshFactory.make_palisade_ring(17.8, 15.6, posts, 1.55 + 0.14 * float(wall_lv))
+	world.add_child(pal)
+	var inner_h := 1.35 + 0.1 * float(wall_lv)
+	for ang in [0.0, 90.0, 180.0, 270.0]:
+		var w := MeshFactory.make_wall_segment(inner_h, 7.2)
+		var rad := deg_to_rad(ang)
+		w.position = Vector3(sin(rad) * 5.4, 0, cos(rad) * 5.4)
+		w.rotation_degrees.y = ang
 		world.add_child(w)
 	var flag_l := MeshFactory.make_flag(MeshFactory.TEAL)
-	flag_l.position = Vector3(-3.5, 0, half)
+	flag_l.position = Vector3(-2.2, 0, 15.4)
 	world.add_child(flag_l)
 	var flag_r := MeshFactory.make_flag(MeshFactory.GOLD)
-	flag_r.position = Vector3(3.5, 0, half)
+	flag_r.position = Vector3(2.2, 0, 15.4)
 	world.add_child(flag_r)
 	# paths from plaza to buildings
 	for id in SLOTS.keys():
@@ -115,26 +118,18 @@ func _spawn_wanderers() -> void:
 		if w.has("n") and is_instance_valid(w["n"]):
 			w["n"].queue_free()
 	wanderers.clear()
-	var kinds: Array = []
+	var spots := [Vector3(-6.5, 0, 8.2), Vector3(6.5, 0, 8.2), Vector3(-7.5, 0, -1.5), Vector3(7.5, 0, -1.5), Vector3(0, 0, 10.5)]
+	var i := 0
 	for uid in GameState.army.keys():
-		var c := GameState.army_count(uid)
+		var c := GameState.available_army(str(uid))
+		if c <= 0:
+			continue
 		var vis := str(Catalog.units.get(uid, {}).get("visual", uid))
-		var reps := mini(4, maxi(0, int(round(float(c) / 8.0))))
-		for _i in reps:
-			kinds.append(vis)
-	if kinds.is_empty():
-		kinds = ["swordsman", "archer", "spearman"]
-	var n := kinds.size()
-	if GameState.quality() == "low":
-		n = mini(n, 6)
-	else:
-		n = mini(n, 16)
-	for i in n:
-		var vis_id: String = str(kinds[i % kinds.size()])
-		var u := MeshFactory.make_unit(vis_id, 0, false)
-		u.position = Vector3(rng.randf_range(-7, 7), 0, rng.randf_range(-5, 5))
-		world.add_child(u)
-		wanderers.append({"n": u, "t": Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7)), "bob": rng.randf() * TAU})
+		var blob := MeshFactory.make_troop_blob(c, 0, vis)
+		blob.position = spots[i % spots.size()] + Vector3(float(i / spots.size()) * 1.6, 0, 0)
+		world.add_child(blob)
+		wanderers.append({"n": blob, "t": blob.position, "bob": rng.randf() * TAU, "still": true})
+		i += 1
 
 
 func _process(delta: float) -> void:
@@ -151,6 +146,8 @@ func _process(delta: float) -> void:
 			(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * 28.0
 		if leg_r is Node3D:
 			(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * 28.0
+		if bool(w.get("still", false)):
+			continue
 		if n.position.distance_to(dest) < 0.2:
 			w["t"] = Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7))
 		elif n.position.distance_to(dest) > 0.15:

@@ -23,17 +23,20 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			ground_col = Color(0.18, 0.16, 0.2)
 			sky_top = Color(0.12, 0.1, 0.16)
 		"kingdom":
-			ground_col = Color(0.24, 0.4, 0.22)
+			ground_col = Color(0.30, 0.52, 0.22)
 		_:
 			pass
 	var ground := MeshFactory.make_ground(half * 2.0, ground_col)
 	parent.add_child(ground)
 	if biome == "kingdom":
-		var plaza := MeshFactory.make_ground(Vector2(10, 10), Color(0.42, 0.38, 0.32))
-		plaza.position = Vector3(0, 0.018, 0)
+		var yard := MeshFactory.make_ground(Vector2(32, 28), Color(0.34, 0.56, 0.24))
+		yard.position = Vector3(0, 0.012, 0)
+		parent.add_child(yard)
+		var plaza := MeshFactory.make_ground(Vector2(10, 10), Color(0.48, 0.40, 0.28))
+		plaza.position = Vector3(0, 0.022, 0)
 		parent.add_child(plaza)
-		var inner := MeshFactory.make_ground(Vector2(4.5, 4.5), Color(0.50, 0.44, 0.32))
-		inner.position = Vector3(0, 0.03, 0)
+		var inner := MeshFactory.make_ground(Vector2(4.8, 4.8), Color(0.55, 0.46, 0.32))
+		inner.position = Vector3(0, 0.034, 0)
 		parent.add_child(inner)
 	# river / road
 	if biome in ["meadow", "kingdom", "forest"]:
@@ -60,7 +63,11 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	if biome in ["desert", "cave", "fortress"]:
 		tree_n = mini(tree_n, 6)
 	for i in tree_n:
-		var t := MeshFactory.make_tree(biome if biome != "kingdom" else "meadow", rng)
+		var t: Node3D
+		if biome == "kingdom" and i % 3 == 0:
+			t = MeshFactory.make_palm(rng)
+		else:
+			t = MeshFactory.make_tree(biome if biome != "kingdom" else "meadow", rng)
 		var ang := rng.randf() * TAU
 		var rad := 8.0 + rng.randf() * (mini(half.x, half.y) - 10.0)
 		t.position = Vector3(cos(ang) * rad, 0, sin(ang) * rad)
