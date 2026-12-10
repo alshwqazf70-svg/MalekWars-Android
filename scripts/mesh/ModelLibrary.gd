@@ -69,12 +69,9 @@ static func instance_unit(visual: String) -> Node3D:
 	_loop_clips(n)
 	var ap := find_anim(n)
 	if ap:
-		if ap.has_animation("idle"):
-			ap.play("idle")
-		elif ap.has_animation("malek/idle"):
-			ap.play("malek/idle")
-		elif ap.has_animation("Idle_A"):
-			ap.play("Idle_A")
+		var idle_clip := idle_animation_name(ap)
+		if idle_clip != "":
+			ap.play(idle_clip)
 	return n
 
 
@@ -369,6 +366,16 @@ static func _packed(path: String) -> PackedScene:
 		_cache[path] = res
 		return res
 	return null
+
+
+static func idle_animation_name(ap: AnimationPlayer) -> String:
+	if ap == null:
+		return ""
+	for clip in ap.get_animation_list():
+		var normalized := str(clip).to_lower()
+		if normalized == "idle" or normalized == "malek/idle" or normalized.ends_with("|idle_a") or normalized.ends_with("/idle_a") or normalized == "idle_a":
+			return str(clip)
+	return ""
 
 
 static func find_anim(n: Node) -> AnimationPlayer:
