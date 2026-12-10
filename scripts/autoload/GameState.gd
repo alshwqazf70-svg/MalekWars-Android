@@ -1,0 +1,761 @@
+extends Node
+
+const SAVE_VERSION := 2
+const OFFLINE_CAP_SECONDS := 8.0 * 3600.0
+
+var resources: Dictionary = {}
+var buildings: Dictionary = {}
+var army: Dictionary = {}
+var wounded: Dictionary = {}
+var training: Dictionary = {}
+var heroes_state: Dictionary = {}
+var selected_heroes: Array = []
+var research_lv: Dictionary = {}
+var researching: Dictionary = {}
+var inventory: Array = []
+var campaign_stars: Dictionary = {}
+var unlocked_stage: String = "c1s1"
+var occupied: Dictionary = {}
+var marches: Array = []
+var army_away: Dictionary = {}
+var item_seq: int = 1
+var settings: Dictionary = {}
+signal marches_changed
+var last_tick_unix: float = 0.0
+var player_name: String = "المالك"
+var tutorial_done: bool = false
+var tutorial_step: int = 0
+var intro_seen: bool = false
+var kingdom_named: bool = false
+var prod_frac: Dictionary = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
+
+signal resources_changed
+signal buildings_changed
+signal army_changed
+signal campaign_changed
+
+
+func _ready() -> void:
+	# SaveSystem loads after autoloads are ready.
+	pass
+
+
+func reset_new_game() -> void:
+	resources = {"food": 800, "wood": 900, "stone": 400, "iron": 200, "gold": 350, "gems": 10}
+	buildings = {
+		"castle": {"level": 1, "busy_until": 0, "pending_level": 0},
+	}
+	army = {"swordsman": 4}
+	wounded = {}
+	training = {}
+	heroes_state = {
+		"malik": {"unlocked": true, "level": 1, "xp": 0, "gear": {}},
+	}
+	selected_heroes = ["malik"]
+	research_lv = {}
+	researching = {}
+	inventory = []
+	item_seq = 1
+	_add_item("iron_sword", 1)
+	_add_item("scale_mail", 1)
+	campaign_stars = {}
+	unlocked_stage = "c1s1"
+	occupied = {"home": true}
+	marches = []
+	army_away = {}
+	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true}
+	last_tick_unix = Time.get_unix_time_from_system()
+	tutorial_done = false
+	tutorial_step = 0
+	intro_seen = false
+	kingdom_named = false
+	Loc.lang = "ar"
+
+
+func to_save() -> Dictionary:
+	return {
+		"version": SAVE_VERSION,
+		"resources": resources,
+		"buildings": buildings,
+		"army": army,
+		"wounded": wounded,
+		"training": training,
+		"heroes_state": heroes_state,
+		"selected_heroes": selected_heroes,
+		"research_lv": research_lv,
+		"researching": researching,
+		"inventory": inventory,
+		"campaign_stars": campaign_stars,
+		"unlocked_stage": unlocked_stage,
+		"occupied": occupied,
+		"marches": marches,
+		"army_away": army_away,
+		"item_seq": item_seq,
+		"settings": settings,
+		"last_tick_unix": last_tick_unix,
+		"player_name": player_name,
+		"tutorial_done": tutorial_done,
+		"tutorial_step": tutorial_step,
+		"intro_seen": intro_seen,
+		"kingdom_named": kingdom_named,
+	}
+
+
+func apply_save(data: Dictionary) -> void:
+	reset_new_game()
+	if int(data.get("version", 1)) > SAVE_VERSION:
+		push_warning("Save is newer than this build; loading compatible fields only.")
+	resources = _merge_dict(resources, data.get("resources", {}))
+	buildings = data.get("buildings", buildings)
+	army = _to_int_dict(data.get("army", army))
+	wounded = _to_int_dict(data.get("wounded", {}))
+	training = data.get("training", {})
+	heroes_state = data.get("heroes_state", heroes_state)
+	selected_heroes = data.get("selected_heroes", selected_heroes)
+	research_lv = _to_int_dict(data.get("research_lv", {}))
+	researching = data.get("researching", {})
+	inventory = data.get("inventory", inventory)
+	campaign_stars = _to_int_dict(data.get("campaign_stars", {}))
+	unlocked_stage = str(data.get("unlocked_stage", "c1s1"))
+	occupied = data.get("occupied", occupied)
+	marches = data.get("marches", [])
+	army_away = _to_int_dict(data.get("army_away", {}))
+	item_seq = int(data.get("item_seq", 1))
+	settings = _merge_dict(settings, data.get("settings", {}))
+	settings["lang"] = "ar"
+	last_tick_unix = float(data.get("last_tick_unix", Time.get_unix_time_from_system()))
+	player_name = str(data.get("player_name", player_name))
+	tutorial_done = bool(data.get("tutorial_done", false))
+	tutorial_step = int(data.get("tutorial_step", 0))
+	intro_seen = bool(data.get("intro_seen", false))
+	kingdom_named = bool(data.get("kingdom_named", player_name != "" and player_name != "المالك"))
+	Loc.lang = "ar"
+	_normalize_inventory()
+
+
+func _merge_dict(base: Dictionary, over: Dictionary) -> Dictionary:
+	var out := base.duplicate()
+	for k in over.keys():
+		out[k] = over[k]
+	return out
+
+
+func _to_int_dict(d: Dictionary) -> Dictionary:
+	var out := {}
+	for k in d.keys():
+		out[str(k)] = int(d[k])
+	return out
+
+
+func now() -> float:
+	return Time.get_unix_time_from_system()
+
+
+func apply_offline_progress() -> void:
+	var t := now()
+	var dt: float = clampf(t - last_tick_unix, 0.0, OFFLINE_CAP_SECONDS)
+	_resolve_timers(t)
+	_produce(dt)
+	_heal_wounded(dt)
+	last_tick_unix = t
+	resources_changed.emit()
+	buildings_changed.emit()
+	army_changed.emit()
+
+
+func tick(delta: float) -> void:
+	var t := now()
+	_resolve_timers(t)
+	_tick_marches(t)
+	_produce(delta)
+	_heal_wounded(delta)
+	last_tick_unix = t
+
+
+func _produce(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	var per_hour := EconomyMath.empty_res()
+	for id in buildings.keys():
+		var lv := building_level(id)
+		var prod := EconomyMath.production_for(id, lv)
+		EconomyMath.add_res(per_hour, prod)
+	per_hour["food"] = int(per_hour["food"] * (1.0 + 0.06 * research_level("food_prod")))
+	per_hour["wood"] = int(per_hour["wood"] * (1.0 + 0.06 * research_level("wood_prod")))
+	per_hour["stone"] = int(per_hour["stone"] * (1.0 + 0.06 * research_level("stone_prod")))
+	per_hour["gold"] = int(per_hour["gold"] * (1.0 + 0.06 * research_level("gold_prod")))
+	var cap := EconomyMath.storage_cap(building_level("castle"), building_level("warehouse"))
+	cap["food"] = int(cap["food"] * (1.0 + 0.08 * research_level("storage")))
+	var hours := seconds / 3600.0
+	var changed := false
+	for k in prod_frac.keys():
+		prod_frac[k] = float(prod_frac[k]) + float(per_hour.get(k, 0)) * hours
+		var whole := int(prod_frac[k])
+		if whole > 0:
+			resources[k] = int(resources.get(k, 0)) + whole
+			prod_frac[k] = float(prod_frac[k]) - float(whole)
+			changed = true
+	if changed:
+		EconomyMath.clamp_res(resources, cap)
+		resources_changed.emit()
+
+
+func production_per_hour() -> Dictionary:
+	var per_hour := EconomyMath.empty_res()
+	for id in buildings.keys():
+		EconomyMath.add_res(per_hour, EconomyMath.production_for(id, building_level(id)))
+	per_hour["food"] = int(per_hour["food"] * (1.0 + 0.06 * research_level("food_prod")))
+	per_hour["wood"] = int(per_hour["wood"] * (1.0 + 0.06 * research_level("wood_prod")))
+	per_hour["stone"] = int(per_hour["stone"] * (1.0 + 0.06 * research_level("stone_prod")))
+	per_hour["gold"] = int(per_hour["gold"] * (1.0 + 0.06 * research_level("gold_prod")))
+	return per_hour
+
+
+func _heal_wounded(seconds: float) -> void:
+	var hosp := building_level("hospital")
+	if hosp <= 0:
+		return
+	var heal_per_sec := 0.15 * float(hosp)
+	var budget := heal_per_sec * seconds
+	var changed := false
+	for id in wounded.keys().duplicate():
+		if budget <= 0.0:
+			break
+		var n := int(wounded[id])
+		var healed := mini(n, int(floor(budget)))
+		if healed <= 0:
+			continue
+		wounded[id] = n - healed
+		army[id] = int(army.get(id, 0)) + healed
+		budget -= float(healed)
+		changed = true
+		if int(wounded[id]) <= 0:
+			wounded.erase(id)
+	if changed:
+		army_changed.emit()
+
+
+func _resolve_timers(t: float) -> void:
+	var changed := false
+	for id in buildings.keys():
+		var b: Dictionary = buildings[id]
+		if float(b.get("busy_until", 0)) > 0.0 and t >= float(b["busy_until"]):
+			var pending := int(b.get("pending_level", 0))
+			if pending > 0:
+				b["level"] = pending
+				b["pending_level"] = 0
+			b["busy_until"] = 0
+			changed = true
+	if training.has("finish_at") and t >= float(training["finish_at"]):
+		var uid := str(training.get("unit", ""))
+		var count := int(training.get("count", 0))
+		army[uid] = int(army.get(uid, 0)) + count
+		training = {}
+		army_changed.emit()
+		changed = true
+	if researching.has("finish_at") and t >= float(researching["finish_at"]):
+		var rid := str(researching.get("id", ""))
+		research_lv[rid] = research_level(rid) + 1
+		researching = {}
+		changed = true
+	if changed:
+		buildings_changed.emit()
+
+
+func building_level(id: String) -> int:
+	return int(buildings.get(id, {}).get("level", 0))
+
+
+func building_busy(id: String) -> bool:
+	return float(buildings.get(id, {}).get("busy_until", 0)) > now()
+
+
+func research_level(id: String) -> int:
+	return int(research_lv.get(id, 0))
+
+
+func castle_cap() -> int:
+	return building_level("castle")
+
+
+func can_upgrade(id: String) -> bool:
+	var lv := building_level(id)
+	var def: Dictionary = Catalog.buildings.get(id, {})
+	if lv >= int(def.get("max_level", 10)):
+		return false
+	if id != "castle" and lv >= castle_cap() and lv > 0:
+		# other buildings cannot exceed castle level
+		if lv >= castle_cap():
+			return false
+	if building_busy(id):
+		return false
+	if id == "alliance":
+		return false
+	var cost := upgrade_cost(id)
+	return EconomyMath.can_afford(resources, cost)
+
+
+func upgrade_cost(id: String) -> Dictionary:
+	var def: Dictionary = Catalog.buildings.get(id, {})
+	var next_lv := building_level(id) + 1
+	return EconomyMath.scale_cost(def.get("base_cost", {}), next_lv)
+
+
+func start_upgrade(id: String) -> bool:
+	if id == "alliance":
+		return false
+	if not can_upgrade(id):
+		return false
+	var cost := upgrade_cost(id)
+	EconomyMath.sub_res(resources, cost)
+	if not buildings.has(id):
+		buildings[id] = {"level": 0, "busy_until": 0, "pending_level": 0}
+	var next_lv := building_level(id) + 1
+	var bonus := 0.05 * float(research_level("build_spd"))
+	var secs := EconomyMath.build_seconds(next_lv, bonus)
+	buildings[id]["pending_level"] = next_lv
+	buildings[id]["busy_until"] = now() + float(secs)
+	resources_changed.emit()
+	buildings_changed.emit()
+	SaveSystem.save_game()
+	return true
+
+
+func train_cost(unit_id: String, count: int) -> Dictionary:
+	var def: Dictionary = Catalog.units.get(unit_id, {})
+	var base: Dictionary = def.get("cost", {})
+	var out := EconomyMath.empty_res()
+	for k in base.keys():
+		out[k] = int(base[k]) * count
+	return out
+
+
+func start_training(unit_id: String, count: int) -> bool:
+	if count <= 0:
+		return false
+	if building_level("barracks") <= 0:
+		return false
+	if not training.is_empty() and float(training.get("finish_at", 0)) > now():
+		return false
+	if not Catalog.units.has(unit_id):
+		return false
+	var cost := train_cost(unit_id, count)
+	if not EconomyMath.can_afford(resources, cost):
+		return false
+	EconomyMath.sub_res(resources, cost)
+	var bonus := 0.05 * float(research_level("train_spd"))
+	var secs := EconomyMath.train_seconds(float(Catalog.units[unit_id]["train_time"]), count, bonus)
+	training = {"unit": unit_id, "count": count, "finish_at": now() + float(secs)}
+	resources_changed.emit()
+	army_changed.emit()
+	SaveSystem.save_game()
+	return true
+
+
+func start_research(id: String) -> bool:
+	if building_level("academy") <= 0:
+		return false
+	if not researching.is_empty() and float(researching.get("finish_at", 0)) > now():
+		return false
+	var def: Dictionary = Catalog.research.get(id, {})
+	var lv := research_level(id)
+	if lv >= int(def.get("max_level", 10)):
+		return false
+	var cost := EconomyMath.scale_cost(def.get("base_cost", {}), lv + 1, 1.5)
+	if not EconomyMath.can_afford(resources, cost):
+		return false
+	EconomyMath.sub_res(resources, cost)
+	var secs := EconomyMath.research_seconds(lv + 1, 0.04 * float(research_level("build_spd")))
+	researching = {"id": id, "finish_at": now() + float(secs)}
+	resources_changed.emit()
+	SaveSystem.save_game()
+	return true
+
+
+func army_count(id: String) -> int:
+	return int(army.get(id, 0))
+
+
+func total_army() -> int:
+	var n := 0
+	for k in army.keys():
+		n += int(army[k])
+	return n
+
+
+func unit_stat_bonus(role: String, stat: String) -> float:
+	var mul := 1.0
+	if stat == "atk":
+		if role == "infantry":
+			mul += 0.05 * research_level("inf_atk")
+		elif role == "archer":
+			mul += 0.05 * research_level("arch_atk")
+		elif role == "cavalry":
+			mul += 0.05 * research_level("cav_atk")
+		mul += 0.02 * building_level("training_grounds")
+	elif stat == "hp":
+		if role == "infantry":
+			mul += 0.04 * research_level("inf_hp")
+		mul += 0.04 * research_level("hp_all")
+	elif stat == "def":
+		mul += 0.04 * research_level("def_all")
+		mul += 0.03 * building_level("walls")
+	return mul
+
+
+func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int) -> Dictionary:
+	var march_fight := false
+	for m in marches:
+		if str(m.get("status", "")) == "in_battle":
+			march_fight = true
+			break
+	for id in player_losses.keys():
+		var lost := int(player_losses[id])
+		if not march_fight:
+			var have := army_count(id)
+			lost = mini(lost, have)
+			army[id] = have - lost
+		var to_hospital := int(round(float(lost) * 0.55))
+		if building_level("hospital") <= 0:
+			to_hospital = int(round(float(lost) * 0.2))
+		wounded[id] = int(wounded.get(id, 0)) + to_hospital
+	var gained := {}
+	if win:
+		var st: Dictionary = Catalog.stage(stage_id)
+		gained = st.get("reward", {}).duplicate()
+		for k in gained.keys():
+			if k == "xp":
+				_grant_hero_xp(int(gained[k]))
+			elif resources.has(k):
+				resources[k] = int(resources[k]) + int(gained[k])
+		var prev := int(campaign_stars.get(stage_id, 0))
+		campaign_stars[stage_id] = maxi(prev, stars)
+		var nxt := Catalog.next_stage(stage_id)
+		if nxt != "":
+			var order: Array = Catalog.stage_ids_in_order()
+			if order.find(nxt) > order.find(unlocked_stage):
+				unlocked_stage = nxt
+		var uh := str(st.get("unlock_hero", ""))
+		if uh != "" and heroes_state.get(uh, {}).get("unlocked", false) == false:
+			heroes_state[uh] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}}
+			gained["hero"] = uh
+		_maybe_drop_item(stars)
+		_occupy_stage(stage_id)
+	_return_march_if_any(win, player_losses)
+	army_changed.emit()
+	resources_changed.emit()
+	campaign_changed.emit()
+	SaveSystem.save_game()
+	return gained
+
+
+func is_stage_unlocked(id: String) -> bool:
+	var order: Array = Catalog.stage_ids_in_order()
+	return order.find(id) >= 0 and order.find(id) <= order.find(unlocked_stage)
+
+
+func _grant_hero_xp(xp: int) -> void:
+	for hid in selected_heroes:
+		if not heroes_state.has(hid):
+			continue
+		var hs: Dictionary = heroes_state[hid]
+		if not bool(hs.get("unlocked", false)):
+			continue
+		hs["xp"] = int(hs.get("xp", 0)) + xp
+		while int(hs["xp"]) >= _xp_to_next(int(hs.get("level", 1))):
+			hs["xp"] = int(hs["xp"]) - _xp_to_next(int(hs["level"]))
+			hs["level"] = int(hs["level"]) + 1
+		heroes_state[hid] = hs
+
+
+func _xp_to_next(level: int) -> int:
+	return 80 + level * 40
+
+
+func _maybe_drop_item(stars: int) -> void:
+	if stars < 2:
+		return
+	var ids := Catalog.equipment.keys()
+	if ids.is_empty():
+		return
+	var pick: String = str(ids[randi() % ids.size()])
+	_add_item(pick, 1)
+
+
+func _next_uid() -> String:
+	item_seq += 1
+	return "it%d" % item_seq
+
+
+func _normalize_inventory() -> void:
+	var out: Array = []
+	for it in inventory:
+		if typeof(it) != TYPE_DICTIONARY:
+			continue
+		if str(it.get("uid", "")) != "":
+			if not it.has("def_id"):
+				it["def_id"] = str(it.get("id", ""))
+			out.append(it)
+			continue
+		var def_id := str(it.get("def_id", it.get("id", "")))
+		var n := int(it.get("count", 1))
+		for _i in n:
+			out.append({"uid": _next_uid(), "def_id": def_id, "equipped_hero": str(it.get("equipped_hero", ""))})
+	inventory = out
+
+
+func _add_item(id: String, count: int) -> void:
+	for _i in count:
+		inventory.append({"uid": _next_uid(), "def_id": id, "equipped_hero": ""})
+
+
+func find_item(uid: String) -> Dictionary:
+	for it in inventory:
+		if str(it.get("uid", "")) == uid:
+			return it
+	return {}
+
+
+func unequip_slot(hero_id: String, slot: String) -> void:
+	var hs: Dictionary = heroes_state.get(hero_id, {})
+	var gear: Dictionary = hs.get("gear", {})
+	var uid := str(gear.get(slot, ""))
+	if uid != "":
+		var it := find_item(uid)
+		if not it.is_empty():
+			it["equipped_hero"] = ""
+		gear.erase(slot)
+		hs["gear"] = gear
+		heroes_state[hero_id] = hs
+
+
+func equip_item(hero_id: String, uid: String, slot: String) -> bool:
+	if not bool(heroes_state.get(hero_id, {}).get("unlocked", false)):
+		return false
+	var it := find_item(uid)
+	if it.is_empty():
+		return false
+	var def: Dictionary = Catalog.equipment.get(str(it.get("def_id", "")), {})
+	if str(def.get("slot", "")) != slot:
+		return false
+	var owner := str(it.get("equipped_hero", ""))
+	if owner != "" and owner != hero_id:
+		return false
+	unequip_slot(hero_id, slot)
+	it["equipped_hero"] = hero_id
+	var hs: Dictionary = heroes_state[hero_id]
+	var gear: Dictionary = hs.get("gear", {})
+	gear[slot] = uid
+	hs["gear"] = gear
+	heroes_state[hero_id] = hs
+	SaveSystem.save_game()
+	return true
+
+
+func available_army(id: String) -> int:
+	# `army` is already the home garrison (away troops were deducted on march).
+	return army_count(id)
+
+
+func has_active_march() -> bool:
+	for m in marches:
+		var st := str(m.get("status", ""))
+		if st in ["marching", "arrived", "in_battle"]:
+			return true
+	return false
+
+
+func start_march(node_id: String, composition: Dictionary, heroes: Array) -> String:
+	if has_active_march():
+		return ""
+	if composition.is_empty():
+		return ""
+	for k in composition.keys():
+		if int(composition[k]) > available_army(str(k)):
+			return ""
+	for k in composition.keys():
+		var n := int(composition[k])
+		army[k] = army_count(str(k)) - n
+		army_away[k] = int(army_away.get(k, 0)) + n
+	var dest := Vector2.ZERO
+	var home := Vector2.ZERO
+	var stage_id := ""
+	for node in Catalog.world_nodes:
+		if str(node["id"]) == "home":
+			home = node["pos"]
+		if str(node["id"]) == node_id:
+			dest = node["pos"]
+			stage_id = str(node.get("stage", ""))
+	var dist := home.distance_to(dest)
+	var bonus := 0.05 * float(research_level("march_spd")) + 0.04 * float(building_level("watchtower"))
+	var secs := maxf(8.0, dist * 1.15 / maxf(0.35, 1.0 + bonus))
+	var mid := "m%d" % int(now())
+	marches.append({
+		"id": mid,
+		"node_id": node_id,
+		"stage_id": stage_id,
+		"army": composition.duplicate(),
+		"heroes": heroes.duplicate(),
+		"depart": now(),
+		"arrive": now() + secs,
+		"status": "marching",
+	})
+	army_changed.emit()
+	marches_changed.emit()
+	SaveSystem.save_game()
+	return mid
+
+
+func _tick_marches(t: float) -> void:
+	var changed := false
+	for m in marches:
+		if str(m.get("status", "")) == "marching" and t >= float(m.get("arrive", 0)):
+			m["status"] = "arrived"
+			changed = true
+	if changed:
+		marches_changed.emit()
+		SaveSystem.save_game()
+
+
+func begin_march_battle(mid: String) -> Dictionary:
+	for m in marches:
+		if str(m.get("id", "")) == mid and str(m.get("status", "")) == "arrived":
+			m["status"] = "in_battle"
+			SaveSystem.save_game()
+			return m
+	return {}
+
+
+func _occupy_stage(stage_id: String) -> void:
+	for node in Catalog.world_nodes:
+		if str(node.get("stage", "")) == stage_id:
+			occupied[str(node["id"])] = true
+
+
+func _return_march_if_any(win: bool, losses: Dictionary) -> void:
+	var out: Array = []
+	for m in marches:
+		if str(m.get("status", "")) != "in_battle":
+			out.append(m)
+			continue
+		var sent: Dictionary = m.get("army", {})
+		for k in sent.keys():
+			var n := int(sent[k])
+			var lost := mini(n, int(losses.get(k, 0)))
+			var back := n - lost
+			army_away[k] = maxi(0, int(army_away.get(k, 0)) - n)
+			army[k] = army_count(str(k)) + back
+		if not win:
+			occupied[str(m.get("node_id", ""))] = false
+	marches = out
+	marches_changed.emit()
+
+
+func craft_item(def_id: String) -> bool:
+	if building_level("workshop") <= 0:
+		return false
+	var def: Dictionary = Catalog.equipment.get(def_id, {})
+	if def.is_empty():
+		return false
+	var cost: Dictionary = EconomyMath.clone_res(def.get("craft", {}))
+	if cost.is_empty() or not EconomyMath.can_afford(resources, cost):
+		return false
+	EconomyMath.sub_res(resources, cost)
+	_add_item(def_id, 1)
+	resources_changed.emit()
+	SaveSystem.save_game()
+	return true
+
+
+func wounded_total() -> int:
+	var n := 0
+	for k in wounded.keys():
+		n += int(wounded[k])
+	return n
+
+
+func heal_cost_now() -> Dictionary:
+	var n := wounded_total()
+	var out := EconomyMath.empty_res()
+	out["food"] = n * 6
+	out["gold"] = n * 4
+	return out
+
+
+func heal_all_now() -> bool:
+	if building_level("hospital") <= 0:
+		return false
+	var n := wounded_total()
+	if n <= 0:
+		return false
+	var cost := heal_cost_now()
+	if not EconomyMath.can_afford(resources, cost):
+		return false
+	EconomyMath.sub_res(resources, cost)
+	for id in wounded.keys():
+		army[id] = army_count(str(id)) + int(wounded[id])
+	wounded = {}
+	resources_changed.emit()
+	army_changed.emit()
+	SaveSystem.save_game()
+	return true
+
+
+func world_node(id: String) -> Dictionary:
+	for node in Catalog.world_nodes:
+		if str(node.get("id", "")) == id:
+			return node
+	return {}
+
+
+func gather_arrived(mid: String) -> Dictionary:
+	for m in marches:
+		if str(m.get("id", "")) != mid:
+			continue
+		if str(m.get("status", "")) != "arrived":
+			return {}
+		var node := world_node(str(m.get("node_id", "")))
+		if node.is_empty() or not node.has("reward"):
+			return {}
+		m["status"] = "in_battle"
+		var gained: Dictionary = node.get("reward", {}).duplicate()
+		for k in gained.keys():
+			if resources.has(k):
+				resources[k] = int(resources[k]) + int(gained[k])
+		occupied[str(node["id"])] = true
+		_return_march_if_any(true, {})
+		resources_changed.emit()
+		army_changed.emit()
+		SaveSystem.save_game()
+		return gained
+	return {}
+
+
+func march_by_id(mid: String) -> Dictionary:
+	for m in marches:
+		if str(m.get("id", "")) == mid:
+			return m
+	return {}
+
+
+func active_march_for_node(node_id: String) -> Dictionary:
+	for m in marches:
+		if str(m.get("node_id", "")) == node_id:
+			return m
+	return {}
+
+
+func unlocked_hero_ids() -> Array:
+	var out: Array = []
+	for k in heroes_state.keys():
+		if bool(heroes_state[k].get("unlocked", false)):
+			out.append(k)
+	return out
+
+
+func hero_level(id: String) -> int:
+	return int(heroes_state.get(id, {}).get("level", 1))
+
+
+func quality() -> String:
+	return str(settings.get("quality", "med"))

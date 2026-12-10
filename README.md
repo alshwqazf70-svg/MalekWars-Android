@@ -1,10 +1,18 @@
-# Malek Wars
+# مالك وورز (Malek Wars)
 
-Malek Wars is a mobile strategy game project built with Godot 4.
+استراتيجية خيالية ثلاثية الأبعاد لأندرويد. Godot 4.3. هوية أصلية. **عربية فقط.**
 
-## Current phase
-- Single-player prototype first.
-- Multiplayer is planned for a later phase.
-- Target: Android.
+الإصدار 0.4.0 يضيف بداية تعليمية (تحميل، مقدمة، اسم مملكة، فتح أنظمة بالتدريج). الأنظمة العسكرية/الحملة/العالم موجودة في الكود ولم تُلعب على جهاز في هذا المستودع.
 
-See `README_AR.md` for the Arabic project notes.
+معاينة واجهات خفيفة (ليست اللعبة): `index.html`
+
+المشهد الرئيسي: `scenes/boot.tscn`
+
+اختبارات:
+
+```
+godot --headless --path . --script res://tests/test_runner.gd
+godot --headless --path . --script res://tests/test_scenes.gd
+```
+
+APK من GitHub Actions: `MalekWars-debug-apk` و `MalekWars-release-apk`. الحزمة `com.malekwars.android`.

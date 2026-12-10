@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مالك وورز — معاينة الواجهات</title>
+<style>
+body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#0b1a1c;color:#f3e6c8}
+.phone{max-width:420px;margin:0 auto;min-height:100vh;background:linear-gradient(#143033,#0b1a1c);position:relative;padding:12px 12px 90px}
+h1{color:#d4a437;text-align:center;font-size:1.4rem}
+.bar{display:flex;gap:6px;flex-wrap:wrap;background:#0e1f21;border:2px solid #d4a437;border-radius:12px;padding:8px;margin:8px 0}
+.chip{background:#122628;border:1px solid #8a6a22;border-radius:8px;padding:4px 8px;font-size:12px}
+.panel{background:rgba(8,22,24,.92);border:2px solid #d4a437;border-radius:14px;padding:12px;margin:10px 0}
+button{background:#2a1c08;color:#f3e6c8;border:2px solid #d4a437;border-radius:12px;padding:12px;width:100%;margin:6px 0;font-size:16px}
+button.dim{opacity:.45}
+.nav{position:fixed;bottom:0;left:0;right:0;max-width:420px;margin:auto;display:flex;background:#0e1f21;border-top:2px solid #d4a437}
+.nav button{border:none;border-radius:0;margin:0;padding:10px 4px;font-size:12px}
+.hidden{display:none}
+.note{font-size:12px;color:#c9b48a;text-align:center}
+</style>
+</head>
+<body>
+<div class="phone" id="app"></div>
+<script>
+const S={
+boot:`<h1>مالك وورز</h1><p class="note">جاري التحميل…</p><div class="bar"><div style="height:10px;background:#d4a437;width:70%;border-radius:6px"></div></div><button onclick="go('intro')">تخطي الانتظار (معاينة)</button>`,
+intro:`<h1>المقدمة</h1><div class="panel">بعد سقوط حصن النور، تفرّق الحراس. الشعب يحتاج قائداً يعيد راية العدل.</div><button onclick="go('name')">متابعة</button><button onclick="go('name')">تخطي</button>`,
+name:`<h1>اسم مملكتك</h1><div class="panel"><input id="nm" value="مملكة المالك" style="width:95%;padding:10px;font-size:16px;direction:rtl"></div><button onclick="go('title')">تأكيد</button>`,
+title:`<h1>مالك وورز</h1><p class="note">مملكة. جيش. مجد.</p><button onclick="go('kingdom')">ادخل المملكة</button><button class="dim">الحملة (مقفلة حتى التعليم)</button><button class="dim">العالم (مقفلة)</button>`,
+kingdom:`<div class="bar"><span class="chip">طعام 800</span><span class="chip">خشب 900</span><span class="chip">حجر 400</span><span class="chip">ذهب 350</span></div><div class="panel">▼ المس القلعة في الوسط. ثم ابنِ المزرعة.</div><button onclick="go('castle')">القلعة مستوى 1</button><button onclick="go('farm')">قطعة المزرعة</button><div class="nav"><button onclick="go('kingdom')">المملكة</button><button class="dim">العالم</button><button class="dim">الجيش</button><button class="dim">الأبطال</button><button class="dim">الحملة</button></div>`,
+castle:`<h1>القلعة 1</h1><div class="panel">ترفع حد المباني الأخرى.<br>التكلفة: خشب وحجر وذهب.</div><button onclick="go('kingdom')">إغلاق</button>`,
+farm:`<h1>المزرعة</h1><div class="panel">إنتاج الطعام بعد البناء.</div><button onclick="go('kingdom')">بناء</button>`
+};
+function go(k){document.getElementById('app').innerHTML=S[k]||S.boot}
+go('boot');
+</script>
+<p class="note">معاينة واجهات خفيفة — ليست اللعبة الحقيقية (Godot/APK).</p>
+</body>
+</html>

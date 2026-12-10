@@ -1,0 +1,198 @@
+class_name UnitActor
+extends Node3D
+
+const ST_IDLE := "idle"
+const ST_MOVE := "move"
+const ST_ATTACK := "attack"
+const ST_DEAD := "dead"
+
+var def_id: String = ""
+var role: String = "infantry"
+var team: int = 0
+var max_hp: float = 100.0
+var hp: float = 100.0
+var atk: float = 10.0
+var defense: float = 5.0
+var move_speed: float = 3.0
+var attack_range: float = 1.3
+var attack_cd: float = 0.9
+var attack_timer: float = 0.0
+var state: String = ST_IDLE
+var target: UnitActor
+var rally: Vector3 = Vector3.ZERO
+var is_hero: bool = false
+var is_boss: bool = false
+var skill: Dictionary = {}
+var skill_cd: float = 0.0
+var buff_atk: float = 1.0
+var buff_time: float = 0.0
+var shield: float = 0.0
+var visual_kind: String = "swordsman"
+var hp_bar: MeshInstance3D
+var bob: float = 0.0
+var rng: RandomNumberGenerator
+var alive: bool = true
+var base_scale := Vector3.ONE
+var rig: Node3D
+var leg_l: Node3D
+var leg_r: Node3D
+var arm_l: Node3D
+var arm_r: Node3D
+var weapon: Node3D
+var attack_pulse: float = 0.0
+
+signal died(unit: UnitActor)
+signal struck(unit: UnitActor, amount: float)
+
+
+func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGenerator) -> void:
+	def_id = p_id
+	team = p_team
+	rng = p_rng
+	role = str(stats.get("role", "infantry"))
+	max_hp = float(stats.get("hp", 100))
+	hp = max_hp
+	atk = float(stats.get("atk", 10))
+	defense = float(stats.get("def", 5))
+	move_speed = float(stats.get("speed", 3))
+	attack_range = float(stats.get("range", 1.3))
+	visual_kind = str(stats.get("visual", p_id))
+	is_hero = bool(stats.get("is_hero", false))
+	is_boss = bool(stats.get("is_boss", false))
+	skill = stats.get("skill", {})
+	attack_cd = 0.75 if attack_range < 2.0 else 1.05
+	if is_hero:
+		attack_cd *= 0.9
+	var vis := MeshFactory.make_unit(visual_kind, team, is_hero)
+	vis.name = "visual"
+	add_child(vis)
+	rig = vis
+	leg_l = vis.find_child("leg_l", true, false)
+	leg_r = vis.find_child("leg_r", true, false)
+	arm_l = vis.find_child("arm_l", true, false)
+	arm_r = vis.find_child("arm_r", true, false)
+	weapon = vis.find_child("weapon", true, false)
+	hp_bar = MeshFactory.make_hp_bar()
+	hp_bar.position.y = 1.9 if not is_boss else 3.4
+	if is_hero:
+		hp_bar.position.y = 2.15
+	if is_boss:
+		scale = Vector3(1.4, 1.4, 1.4)
+	base_scale = scale
+	add_child(hp_bar)
+	bob = rng.randf() * TAU
+	# team ring
+	var ring := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.42
+	cyl.bottom_radius = 0.42
+	cyl.height = 0.04
+	ring.mesh = cyl
+	ring.position.y = 0.02
+	var rc := MeshFactory.PLAYER if team == 0 else MeshFactory.ENEMY
+	ring.material_override = MeshFactory.mat(Color(rc.r, rc.g, rc.b, 0.55), 0.0, 0.4)
+	add_child(ring)
+
+
+func _process(delta: float) -> void:
+	if not alive:
+		return
+	attack_timer = maxf(0.0, attack_timer - delta)
+	skill_cd = maxf(0.0, skill_cd - delta)
+	attack_pulse = maxf(0.0, attack_pulse - delta * 3.0)
+	if buff_time > 0.0:
+		buff_time -= delta
+		if buff_time <= 0.0:
+			buff_atk = 1.0
+	var moving := state == ST_MOVE
+	bob += delta * (9.5 if moving else 2.2)
+	_anim_limbs(moving)
+
+
+func _anim_limbs(moving: bool) -> void:
+	var swing := 30.0 if moving else 4.0
+	var s := sin(bob)
+	if leg_l:
+		leg_l.rotation_degrees.x = s * swing
+	if leg_r:
+		leg_r.rotation_degrees.x = -s * swing
+	if arm_l:
+		arm_l.rotation_degrees.x = -s * (swing * 0.7)
+	if arm_r:
+		var atk_x := -attack_pulse * 70.0
+		arm_r.rotation_degrees.x = s * (swing * 0.55) + atk_x
+	if weapon:
+		weapon.rotation_degrees.x = -attack_pulse * 50.0
+	if rig and moving:
+		rig.position.y = absf(s) * 0.045
+	elif rig:
+		rig.position.y = 0.0
+
+
+func set_rally(p: Vector3) -> void:
+	rally = p
+	if alive and state != ST_ATTACK:
+		state = ST_MOVE
+
+
+func look_flat(to: Vector3) -> void:
+	var p := Vector3(to.x, global_position.y, to.z)
+	if global_position.distance_to(p) < 0.08:
+		return
+	look_at(p, Vector3.UP)
+
+
+func take_damage(amount: float) -> void:
+	if not alive:
+		return
+	if shield > 0.0:
+		var use := minf(shield, amount)
+		shield -= use
+		amount -= use
+	hp -= amount
+	_refresh_bar()
+	struck.emit(self, amount)
+	var tw := create_tween()
+	tw.tween_property(self, "scale", base_scale * 1.08, 0.05)
+	tw.tween_property(self, "scale", base_scale, 0.08)
+	if hp <= 0.0:
+		_die()
+
+
+func heal(amount: float) -> void:
+	if not alive:
+		return
+	hp = minf(max_hp, hp + amount)
+	_refresh_bar()
+
+
+func _refresh_bar() -> void:
+	if hp_bar == null:
+		return
+	var r := clampf(hp / maxf(1.0, max_hp), 0.0, 1.0)
+	hp_bar.scale = Vector3(r, 1, 1)
+	hp_bar.material_override = MeshFactory.mat(Color(0.75 - r * 0.5, 0.15 + r * 0.65, 0.12), 0.0, 0.45)
+
+
+func _die() -> void:
+	alive = false
+	state = ST_DEAD
+	hp = 0
+	rotation_degrees.z = 82
+	if hp_bar:
+		hp_bar.visible = false
+	died.emit(self)
+	var tw := create_tween()
+	tw.tween_interval(1.05)
+	tw.tween_property(self, "scale", Vector3(0.01, 0.01, 0.01), 0.35)
+	tw.tween_callback(queue_free)
+
+
+func can_attack() -> bool:
+	return alive and attack_timer <= 0.0
+
+
+func begin_attack() -> void:
+	attack_timer = attack_cd
+	attack_pulse = 1.0
+	state = ST_ATTACK

@@ -1,0 +1,601 @@
+extends Node3D
+
+const SLOTS := {
+	"castle": Vector3(0, 0, 0),
+	"walls": Vector3(0, 0, 8.5),
+	"barracks": Vector3(-9, 0, 5),
+	"training_grounds": Vector3(-9, 0, 1),
+	"hero_hall": Vector3(9, 0, 5),
+	"academy": Vector3(9, 0, 1),
+	"farm": Vector3(-13, 0, -5),
+	"lumber": Vector3(-8, 0, -8),
+	"quarry": Vector3(8, 0, -8),
+	"iron_mine": Vector3(13, 0, -5),
+	"gold_mine": Vector3(0, 0, -10),
+	"warehouse": Vector3(-4, 0, 5),
+	"hospital": Vector3(4, 0, 5),
+	"workshop": Vector3(13, 0, 4),
+	"watchtower": Vector3(-13, 0, 4),
+	"alliance": Vector3(0, 0, 12),
+}
+
+var camera: IsoCamera
+var world: Node3D
+var visuals: Dictionary = {}
+var rng := RandomNumberGenerator.new()
+var hud: CanvasLayer
+var modal: Control
+var resource_bar: ResourceBar
+var nav: NavBar
+var wanderers: Array = []
+
+
+func _ready() -> void:
+	rng.randomize()
+	MeshFactory.set_quality(GameState.quality())
+	world = Node3D.new()
+	add_child(world)
+	EnvironmentBuilder.build(world, "kingdom", Vector2(32, 28), GameState.quality(), rng)
+	_build_city_frame()
+	_place_buildings()
+	_spawn_wanderers()
+	camera = IsoCamera.new()
+	camera.distance = 32.0
+	camera.height_ratio = 1.05
+	camera.yaw = 38.0
+	camera.fov = 38.0
+	camera.bounds = Rect2(-20, -18, 40, 36)
+	camera.focus = Vector3(0, 0, 1.5)
+	add_child(camera)
+	camera.world_tapped.connect(_on_tap)
+	_build_hud()
+	GameState.buildings_changed.connect(_rebuild_buildings)
+	GameState.army_changed.connect(_spawn_wanderers)
+	if App.last_result.size() > 0:
+		_toast("%s  ★%d" % [Loc.t("victory") if bool(App.last_result.get("win", false)) else Loc.t("defeat"), int(App.last_result.get("stars", 0))])
+		App.last_result = {}
+
+
+func _build_city_frame() -> void:
+	var wall_lv := maxi(1, GameState.building_level("walls"))
+	var posts := 28
+	if GameState.quality() == "high":
+		posts = 52
+	elif GameState.quality() == "med":
+		posts = 40
+	var pal := MeshFactory.make_palisade_ring(17.8, 15.6, posts, 1.55 + 0.14 * float(wall_lv))
+	world.add_child(pal)
+	var inner_h := 1.35 + 0.1 * float(wall_lv)
+	for ang in [0.0, 90.0, 180.0, 270.0]:
+		var w := MeshFactory.make_wall_segment(inner_h, 7.2)
+		var rad := deg_to_rad(ang)
+		w.position = Vector3(sin(rad) * 5.4, 0, cos(rad) * 5.4)
+		w.rotation_degrees.y = ang
+		world.add_child(w)
+	var flag_l := MeshFactory.make_flag(MeshFactory.TEAL)
+	flag_l.position = Vector3(-2.2, 0, 15.4)
+	world.add_child(flag_l)
+	var flag_r := MeshFactory.make_flag(MeshFactory.GOLD)
+	flag_r.position = Vector3(2.2, 0, 15.4)
+	world.add_child(flag_r)
+	# paths from plaza to buildings
+	for id in SLOTS.keys():
+		if id == "castle":
+			continue
+		var dest: Vector3 = SLOTS[id]
+		var mid := dest * 0.5
+		var road := MeshFactory.make_road(dest.length() + 0.5, 1.15)
+		road.position = Vector3(mid.x, 0.025, mid.z)
+		var yaw := atan2(dest.x, dest.z)
+		road.rotation.y = yaw
+		world.add_child(road)
+
+
+func _place_buildings() -> void:
+	for id in SLOTS.keys():
+		_spawn_building(id)
+
+
+func _spawn_building(id: String) -> void:
+	if visuals.has(id) and is_instance_valid(visuals[id]):
+		visuals[id].queue_free()
+	var lv := GameState.building_level(id)
+	var busy := GameState.building_busy(id)
+	var vis := BuildingNode.new()
+	vis.configure(id, lv, busy)
+	vis.position = SLOTS[id]
+	world.add_child(vis)
+	visuals[id] = vis
+
+
+func _rebuild_buildings() -> void:
+	for id in SLOTS.keys():
+		_spawn_building(id)
+
+
+func _spawn_wanderers() -> void:
+	for w in wanderers:
+		if w.has("n") and is_instance_valid(w["n"]):
+			w["n"].queue_free()
+	wanderers.clear()
+	var spots := [Vector3(-6.5, 0, 8.2), Vector3(6.5, 0, 8.2), Vector3(-7.5, 0, -1.5), Vector3(7.5, 0, -1.5), Vector3(0, 0, 10.5)]
+	var i := 0
+	for uid in GameState.army.keys():
+		var c := GameState.available_army(str(uid))
+		if c <= 0:
+			continue
+		var vis := str(Catalog.units.get(uid, {}).get("visual", uid))
+		var blob := MeshFactory.make_troop_blob(c, 0, vis)
+		blob.position = spots[i % spots.size()] + Vector3(float(i / spots.size()) * 1.6, 0, 0)
+		world.add_child(blob)
+		wanderers.append({"n": blob, "t": blob.position, "bob": rng.randf() * TAU, "still": true})
+		i += 1
+
+
+func _process(delta: float) -> void:
+	for w in wanderers:
+		var n: Node3D = w["n"]
+		if not is_instance_valid(n):
+			continue
+		var dest: Vector3 = w["t"]
+		n.position = n.position.move_toward(dest, 1.55 * delta)
+		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
+		var leg_l: Node = n.find_child("leg_l", true, false)
+		var leg_r: Node = n.find_child("leg_r", true, false)
+		if leg_l is Node3D:
+			(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * 28.0
+		if leg_r is Node3D:
+			(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * 28.0
+		if bool(w.get("still", false)):
+			continue
+		if n.position.distance_to(dest) < 0.2:
+			w["t"] = Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7))
+		elif n.position.distance_to(dest) > 0.15:
+			var p := Vector3(dest.x, n.position.y, dest.z)
+			if n.position.distance_to(p) > 0.1:
+				n.look_at(p, Vector3.UP)
+
+
+func _build_hud() -> void:
+	hud = CanvasLayer.new()
+	add_child(hud)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.apply(root)
+	hud.add_child(root)
+	resource_bar = ResourceBar.new()
+	root.add_child(resource_bar)
+	nav = NavBar.new()
+	nav.tab_selected.connect(_on_tab)
+	root.add_child(nav)
+	var gear := UIKit.gold_button("⚙", 52)
+	gear.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	gear.offset_left = -70
+	gear.offset_top = 64
+	gear.offset_right = -12
+	gear.offset_bottom = 112
+	gear.pressed.connect(_open_settings)
+	root.add_child(gear)
+	var rot := UIKit.gold_button("⟳", 52)
+	rot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	rot.offset_left = -70
+	rot.offset_top = 118
+	rot.offset_right = -12
+	rot.offset_bottom = 166
+	rot.pressed.connect(func(): camera.rotate_by(25))
+	root.add_child(rot)
+	modal = Control.new()
+	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.visible = false
+	root.add_child(modal)
+	TutorialDirector.attach_kingdom(self, hud)
+
+
+func _on_tab(id: String) -> void:
+	if id != "kingdom" and UnlockManager and not UnlockManager.is_open(id):
+		_toast(UnlockManager.reason(id))
+		return
+	match id:
+		"kingdom":
+			pass
+		"world":
+			App.go_world()
+		"campaign":
+			App.go_campaign()
+		"army":
+			_open_army()
+		"heroes":
+			_open_heroes()
+		"research":
+			_open_research()
+
+
+func _on_tap(point: Vector3) -> void:
+	if modal.visible:
+		return
+	var best_id := ""
+	var best := 2.6
+	for id in SLOTS.keys():
+		var p: Vector3 = SLOTS[id]
+		var d := Vector2(p.x, p.z).distance_to(Vector2(point.x, point.z))
+		if d < best:
+			best = d
+			best_id = id
+	if best_id != "":
+		if TutorialDirector.is_active() and not TutorialDirector.allow_building(best_id):
+			_toast(Loc.t("tut_tap_castle") if TutorialDirector.current().get("target", "") == "castle" else Loc.t("tut_build_farm"))
+			return
+		AudioManager.play_click()
+		_open_building(best_id)
+		TutorialDirector.notify_opened(best_id)
+
+
+func _clear_modal() -> void:
+	for c in modal.get_children():
+		c.queue_free()
+	modal.visible = false
+	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _open_shell(title: String) -> VBoxContainer:
+	_clear_modal()
+	modal.visible = true
+	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := UIKit.dimmer()
+	dim.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed:
+			_clear_modal()
+	)
+	modal.add_child(dim)
+	var panel := UIKit.panel()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -300
+	panel.offset_right = 300
+	panel.offset_top = -340
+	panel.offset_bottom = 300
+	modal.add_child(panel)
+	var v := UIKit.vbox(8)
+	panel.add_child(v)
+	var head := UIKit.hbox()
+	head.add_child(UIKit.title(title))
+	var close := UIKit.gold_button(Loc.t("close"), 90)
+	close.pressed.connect(_clear_modal)
+	head.add_child(close)
+	v.add_child(head)
+	return v
+
+
+func _open_building(id: String) -> void:
+	if id == "alliance":
+		var v0 := _open_shell(Loc.building_name(id))
+		v0.add_child(UIKit.label(Loc.t("coming"), 16))
+		return
+	var def: Dictionary = Catalog.buildings.get(id, {})
+	var lv := GameState.building_level(id)
+	var v := _open_shell("%s  %s %d" % [Loc.building_name(id), Loc.t("level"), lv])
+		v.add_child(UIKit.label(str(def.get("desc_ar", "")), 15))
+	if GameState.building_busy(id):
+		var left := int(float(GameState.buildings[id]["busy_until"]) - GameState.now())
+		v.add_child(UIKit.label("%s: %ds" % [Loc.t("in_progress"), maxi(0, left)], 16, UIKit.GOLD))
+	var cost := GameState.upgrade_cost(id)
+	v.add_child(UIKit.label(_cost_text(cost), 14))
+	var up := UIKit.gold_button(Loc.t("build") if lv <= 0 else Loc.t("upgrade"))
+	up.pressed.connect(_on_upgrade_building.bind(id))
+	v.add_child(up)
+	match id:
+		"barracks", "training_grounds":
+			var tr := UIKit.gold_button(Loc.t("train"))
+			tr.pressed.connect(_open_army)
+			v.add_child(tr)
+		"academy":
+			var rs := UIKit.gold_button(Loc.t("research"))
+			rs.pressed.connect(_open_research)
+			v.add_child(rs)
+		"hero_hall":
+			var hh := UIKit.gold_button(Loc.t("heroes"))
+			hh.pressed.connect(_open_heroes)
+			v.add_child(hh)
+		"hospital":
+			_fill_hospital(v)
+		"workshop":
+			_fill_workshop(v)
+		"farm", "lumber", "quarry", "iron_mine", "gold_mine":
+			var prod := EconomyMath.production_for(id, lv)
+			v.add_child(UIKit.label("%s: %s" % [Loc.t("prod_hour"), _cost_text(prod)], 14))
+
+
+func _fill_hospital(v: VBoxContainer) -> void:
+	var n := GameState.wounded_total()
+	if n <= 0:
+		v.add_child(UIKit.label(Loc.t("no_wounded"), 15))
+		return
+	for uid in GameState.wounded.keys():
+		v.add_child(UIKit.label("%s  ×%d" % [Loc.unit_name(str(uid)), int(GameState.wounded[uid])], 14))
+	v.add_child(UIKit.label("%s: %s" % [Loc.t("cost"), _cost_text(GameState.heal_cost_now())], 14))
+	var hb := UIKit.gold_button(Loc.t("heal_now"))
+	hb.pressed.connect(_on_heal_now)
+	v.add_child(hb)
+
+
+func _fill_workshop(v: VBoxContainer) -> void:
+	v.add_child(UIKit.label(Loc.t("inventory"), 16, UIKit.GOLD))
+	if GameState.inventory.is_empty():
+		v.add_child(UIKit.label(Loc.t("none"), 14))
+	for it in GameState.inventory:
+		var def: Dictionary = Catalog.equipment.get(str(it.get("def_id", it.get("id", ""))), {})
+		var nm := str(def.get("name_ar", it.get("def_id", "")))
+		var own := str(it.get("equipped_hero", ""))
+		var extra := Loc.hero_name(own) if own != "" else Loc.t("available")
+		v.add_child(UIKit.label("%s  (%s) — %s" % [nm, Loc.rarity_name(str(def.get("rarity", "common"))), extra], 14))
+	v.add_child(UIKit.label(Loc.t("craft"), 16, UIKit.GOLD))
+	for eid in Catalog.equipment.keys():
+		var ed: Dictionary = Catalog.equipment[eid]
+		var row := UIKit.hbox(8)
+		var lab := UIKit.label("%s  (%s)\n%s" % [str(ed.get("name_ar", eid)), Loc.rarity_name(str(ed.get("rarity", "common"))), _cost_text(ed.get("craft", {}))], 13)
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lab)
+		var b := UIKit.gold_button(Loc.t("craft"), 90)
+		b.pressed.connect(_on_craft.bind(str(eid)))
+		row.add_child(b)
+		v.add_child(row)
+
+
+func _open_army() -> void:
+	var v := _open_shell(Loc.t("army"))
+	if not GameState.training.is_empty() and float(GameState.training.get("finish_at", 0)) > GameState.now():
+		var left := int(float(GameState.training["finish_at"]) - GameState.now())
+		v.add_child(UIKit.label("%s %s x%d — %ds" % [Loc.t("in_progress"), Loc.unit_name(str(GameState.training.get("unit", ""))), int(GameState.training.get("count", 0)), left], 15))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(540, 420)
+	v.add_child(scroll)
+	var list := UIKit.vbox(6)
+	scroll.add_child(list)
+	for id in ["swordsman", "spearman", "shieldguard", "archer", "crossbow", "rider", "knight", "catapult", "mage"]:
+		var def: Dictionary = Catalog.units[id]
+		var row := UIKit.hbox(8)
+		var role_ar := Loc.t(str(def["role"]))
+		var info := UIKit.label("%s  ×%d\n%s %s  %s %s  %s" % [Loc.unit_name(id), GameState.army_count(id), Loc.t("hp"), str(def["hp"]), Loc.t("atk"), str(def["atk"]), role_ar], 14)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		var b5 := UIKit.gold_button("+5", 70)
+		b5.pressed.connect(_on_train.bind(id))
+		row.add_child(b5)
+		list.add_child(row)
+
+
+func _open_heroes() -> void:
+	var v := _open_shell(Loc.t("heroes"))
+	v.add_child(UIKit.label(Loc.t("max_heroes"), 13, UIKit.GOLD))
+	for hid_v in Catalog.heroes.keys():
+		var hid := str(hid_v)
+		var hs: Dictionary = GameState.heroes_state.get(hid, {})
+		var unlocked := bool(hs.get("unlocked", false))
+		var h: Dictionary = Catalog.heroes[hid]
+		var row := UIKit.hbox(8)
+		var txt := "%s\n%s" % [Loc.hero_name(hid), str(h.get("lore_ar", ""))]
+		if unlocked:
+			txt = "%s  %s %d  %s %d\n%s" % [Loc.hero_name(hid), Loc.t("level"), int(hs.get("level", 1)), Loc.t("xp"), int(hs.get("xp", 0)), str(h.get("lore_ar", ""))]
+		else:
+			txt += "\n%s" % Loc.t("locked")
+		var lab := UIKit.label(txt, 14)
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lab)
+		if unlocked:
+			var is_sel: bool = GameState.selected_heroes.has(hid)
+			var b := UIKit.gold_button(Loc.t("selected") if is_sel else Loc.t("choose"), 90)
+			b.pressed.connect(_on_toggle_hero.bind(hid))
+			row.add_child(b)
+			var g := UIKit.gold_button(Loc.t("gear"), 80)
+			g.pressed.connect(_open_hero_gear.bind(hid))
+			row.add_child(g)
+		v.add_child(row)
+
+
+func _open_research() -> void:
+	if GameState.building_level("academy") <= 0:
+		var v0 := _open_shell(Loc.t("research"))
+		v0.add_child(UIKit.label(Loc.t("locked"), 16))
+		return
+	var v := _open_shell(Loc.t("research"))
+	if not GameState.researching.is_empty():
+		var left := int(float(GameState.researching.get("finish_at", 0)) - GameState.now())
+		v.add_child(UIKit.label("%s %s — %ds" % [Loc.t("in_progress"), GameState.researching.get("id", ""), maxi(0, left)], 15, UIKit.GOLD))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(540, 430)
+	v.add_child(scroll)
+	var list := UIKit.vbox(6)
+	scroll.add_child(list)
+	for id in Catalog.research.keys():
+		var def: Dictionary = Catalog.research[id]
+		var lv := GameState.research_level(id)
+		var row := UIKit.hbox(8)
+		var lab := UIKit.label("%s  %s %d/%d" % [str(def.get("name_ar", id)), Loc.t("level"), lv, int(def.get("max_level", 10))], 14)
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lab)
+		var b := UIKit.gold_button("+", 56)
+		b.pressed.connect(_on_research.bind(str(id)))
+		row.add_child(b)
+		list.add_child(row)
+
+
+func _open_settings() -> void:
+	AudioManager.play_click()
+	var v := _open_shell(Loc.t("settings"))
+	var qn := Loc.t("quality_%s" % GameState.quality()) if GameState.quality() in ["low", "med", "high"] else GameState.quality()
+	if GameState.quality() == "med":
+		qn = Loc.t("quality_med")
+	var q := UIKit.gold_button("%s: %s" % [Loc.t("quality"), qn])
+	q.pressed.connect(_cycle_quality)
+	v.add_child(q)
+	var sfx_on: bool = bool(GameState.settings.get("sfx", true))
+	var sfx := UIKit.gold_button("%s: %s" % [Loc.t("sfx"), Loc.t("on") if sfx_on else Loc.t("off")])
+	sfx.pressed.connect(_toggle_sfx)
+	v.add_child(sfx)
+	var mus_on: bool = bool(GameState.settings.get("music", true))
+	var mus := UIKit.gold_button("%s: %s" % [Loc.t("music"), Loc.t("on") if mus_on else Loc.t("off")])
+	mus.pressed.connect(_toggle_music)
+	v.add_child(mus)
+
+
+func _on_upgrade_building(id: String) -> void:
+	AudioManager.play_click()
+	var cost := GameState.upgrade_cost(id)
+	if GameState.start_upgrade(id):
+		_rebuild_buildings()
+		resource_bar.refresh()
+		TutorialDirector.notify_built(id)
+		UnlockManager.refresh()
+		_open_building(id)
+	else:
+		_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, cost) else Loc.t("busy"))
+
+
+func _on_train(unit_id: String) -> void:
+	AudioManager.play_click()
+	if GameState.start_training(unit_id, 5):
+		_open_army()
+	else:
+		_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, GameState.train_cost(unit_id, 5)) else Loc.t("busy"))
+
+
+func _on_toggle_hero(hid: String) -> void:
+	AudioManager.play_click()
+	if GameState.selected_heroes.has(hid):
+		GameState.selected_heroes.erase(hid)
+	else:
+		if GameState.selected_heroes.size() >= 3:
+			_toast(Loc.t("max_heroes"))
+			return
+		GameState.selected_heroes.append(hid)
+	SaveSystem.save_game()
+	_open_heroes()
+
+
+func _on_research(rid: String) -> void:
+	AudioManager.play_click()
+	if GameState.start_research(rid):
+		_open_research()
+	else:
+		_toast(Loc.t("not_enough"))
+
+
+func _on_craft(def_id: String) -> void:
+	AudioManager.play_click()
+	if GameState.craft_item(def_id):
+		_toast(Loc.t("craft_ok"))
+		_open_building("workshop")
+	else:
+		_toast(Loc.t("not_enough") if GameState.building_level("workshop") > 0 else Loc.t("locked"))
+
+
+func _on_heal_now() -> void:
+	AudioManager.play_click()
+	if GameState.heal_all_now():
+		_open_building("hospital")
+	else:
+		_toast(Loc.t("not_enough") if GameState.wounded_total() > 0 else Loc.t("no_wounded"))
+
+
+func _cycle_quality() -> void:
+	var cur := GameState.quality()
+	var nxt := "med"
+	if cur == "low":
+		nxt = "med"
+	elif cur == "med":
+		nxt = "high"
+	else:
+		nxt = "low"
+	GameState.settings["quality"] = nxt
+	SaveSystem.save_game()
+	App._apply_quality()
+	App.go_kingdom()
+
+
+func _toggle_sfx() -> void:
+	GameState.settings["sfx"] = not bool(GameState.settings.get("sfx", true))
+	SaveSystem.save_game()
+	_open_settings()
+
+
+func _toggle_music() -> void:
+	GameState.settings["music"] = not bool(GameState.settings.get("music", true))
+	SaveSystem.save_game()
+	AudioManager.apply_music()
+	_open_settings()
+
+
+func _open_hero_gear(hid: String) -> void:
+	AudioManager.play_click()
+	var hero := Hero.new()
+	hero.from_state(hid, GameState.heroes_state.get(hid, {}))
+	var stats: Dictionary = hero.battle_stats()
+	var v := _open_shell("%s — %s" % [Loc.hero_name(hid), Loc.t("gear")])
+	v.add_child(UIKit.label("%s %s   %s %s   %s %s" % [Loc.t("hp"), str(int(stats.get("hp", 0))), Loc.t("atk"), str(int(stats.get("atk", 0))), Loc.t("def"), str(int(stats.get("def", 0)))], 15, UIKit.GOLD))
+	var slots := ["weapon", "armor", "helm", "boots", "acc"]
+	for slot in slots:
+		var gear: Dictionary = GameState.heroes_state.get(hid, {}).get("gear", {})
+		var uid := str(gear.get(slot, ""))
+		var it := GameState.find_item(uid)
+		var def: Dictionary = Catalog.equipment.get(str(it.get("def_id", "")), {})
+		var nm := Loc.t("empty_slot")
+		if not def.is_empty():
+			nm = str(def.get("name_ar", ""))
+		var row := UIKit.hbox(8)
+		row.add_child(UIKit.label("%s: %s" % [Loc.t("slot_%s" % slot), nm], 14))
+		if uid != "":
+			var uq := UIKit.gold_button(Loc.t("unequip"), 90)
+			uq.pressed.connect(_on_unequip.bind(hid, slot))
+			row.add_child(uq)
+		v.add_child(row)
+	v.add_child(UIKit.label(Loc.t("inventory"), 16, UIKit.GOLD))
+	for it2 in GameState.inventory:
+		var d2: Dictionary = Catalog.equipment.get(str(it2.get("def_id", "")), {})
+		if d2.is_empty():
+			continue
+		var owner := str(it2.get("equipped_hero", ""))
+		if owner != "" and owner != hid:
+			continue
+		var row2 := UIKit.hbox(8)
+		row2.add_child(UIKit.label("%s (%s)" % [str(d2.get("name_ar", "")), Loc.rarity_name(str(d2.get("rarity", "common")))], 14))
+		var eb := UIKit.gold_button(Loc.t("equip"), 90)
+		eb.pressed.connect(_on_equip.bind(hid, str(it2.get("uid", "")), str(d2.get("slot", "weapon"))))
+		row2.add_child(eb)
+		v.add_child(row2)
+
+
+func _on_unequip(hid: String, slot: String) -> void:
+	GameState.unequip_slot(hid, slot)
+	SaveSystem.save_game()
+	_open_hero_gear(hid)
+
+
+func _on_equip(hid: String, uid: String, slot: String) -> void:
+	if GameState.equip_item(hid, uid, slot):
+		_open_hero_gear(hid)
+	else:
+		_toast(Loc.t("busy"))
+
+
+func _cost_text(cost: Dictionary) -> String:
+	var parts: Array = []
+	for k in cost.keys():
+		if int(cost[k]) > 0:
+			parts.append("%s %d" % [Loc.t(str(k)), int(cost[k])])
+	var s := ""
+	for i in parts.size():
+		if i > 0:
+			s += "  "
+		s += str(parts[i])
+	return s
+
+
+func _toast(msg: String) -> void:
+	var l := UIKit.label(msg, 16, UIKit.GOLD)
+	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.offset_top = 70
+	hud.add_child(l)
+	var tw := create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
