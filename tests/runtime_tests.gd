@@ -85,6 +85,33 @@ func _run() -> void:
 	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0, "New game starts castle-only")
 	_check(GameState.army_count("swordsman") == 4, "New game starter garrison")
 
+	# Tactical formation and role-priority regression checks.
+	var formation_probe := BattleController.new()
+	var infantry_slot := formation_probe._formation_position("infantry", 0, Vector3(-8, 0, 0), 0)
+	var archer_slot := formation_probe._formation_position("archer", 0, Vector3(-8, 0, 0), 0)
+	var cavalry_slot := formation_probe._formation_position("cavalry", 0, Vector3(-8, 0, 0), 0)
+	_check(infantry_slot.x > archer_slot.x, "Infantry deploy ahead of ranged support")
+	_check(absf(cavalry_slot.z) >= 4.0, "Cavalry deploy on a flank lane")
+	_check(not Catalog.units["dragon"].get("skill", {}).is_empty(), "Dragon has a data-driven boss ability")
+	_check(not Catalog.units["giant"].get("skill", {}).is_empty(), "Giant has a data-driven boss ability")
+	var cavalry_probe := UnitActor.new()
+	var infantry_target := UnitActor.new()
+	var archer_target := UnitActor.new()
+	add_child(cavalry_probe)
+	add_child(infantry_target)
+	add_child(archer_target)
+	cavalry_probe.role = "cavalry"
+	infantry_target.role = "infantry"
+	archer_target.role = "archer"
+	infantry_target.position = Vector3(3, 0, 0)
+	archer_target.position = Vector3(3.5, 0, 0)
+	var tactical_brain := UnitBrain.new(cavalry_probe, [], [infantry_target, archer_target], self)
+	_check(tactical_brain._select_target() == archer_target, "Cavalry prioritizes exposed ranged targets")
+	cavalry_probe.free()
+	infantry_target.free()
+	archer_target.free()
+	formation_probe.free()
+
 	var scenes := [
 		"res://scenes/boot.tscn",
 		"res://scenes/intro.tscn",
