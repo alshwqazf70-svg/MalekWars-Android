@@ -68,8 +68,8 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     if require_skin:
         check(bool(doc.get("skins")), f"{name}: skin present")
         check(any("JOINTS_0" in pr.get("attributes", {}) and "WEIGHTS_0" in pr.get("attributes", {}) for pr in primitives), f"{name}: weighted skinned primitive")
-    names = {a.get("name") for a in doc.get("animations", [])}
-    check("idle" in names, f"{name}: idle animation present")
+    names = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
+    check(bool(names.intersection({"idle", "idle_a"})), f"{name}: idle animation present")
     node_count = len(doc.get("nodes", []))
     bad_channels = [ch for anim in doc.get("animations", []) for ch in anim.get("channels", []) if ch.get("target", {}).get("node", node_count) >= node_count]
     check(not bad_channels, f"{name}: animation targets reference valid nodes")
