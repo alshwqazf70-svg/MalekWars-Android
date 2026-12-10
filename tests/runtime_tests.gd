@@ -76,6 +76,9 @@ func _run() -> void:
 				_check(model != null and visible_meshes > 0, "Building geometry: %s L%d %s" % [building_id, building_level, quality_mode])
 				if model:
 					model.free()
+	var siege_gate_visual := MeshFactory.make_siege_gate()
+	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
+	siege_gate_visual.free()
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
