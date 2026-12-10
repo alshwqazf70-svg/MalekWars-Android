@@ -99,7 +99,7 @@ func _spawn_siege_defenses() -> void:
 		{"id": "watchtower_north", "building": "watchtower", "hp": 460.0, "pos": Vector3(5.4, 0, -8.0)},
 		{"id": "watchtower_south", "building": "watchtower", "hp": 460.0, "pos": Vector3(5.4, 0, 8.0)},
 	]
-		for entry in defenses:
+	for entry in defenses:
 		var structure := UnitActor.new()
 		structure.position = entry["pos"]
 		structure.setup_structure(str(entry["id"]), float(entry["hp"]), str(entry["building"]))
