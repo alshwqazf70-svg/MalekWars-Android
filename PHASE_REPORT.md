@@ -53,3 +53,13 @@
 - Corrected kingdom terrain layering: the large ground sheet now sits below the height mesh instead of hiding most relief.
 - Removed the oversized flat yard/ring overlays and flattened the buildable town footprint in the terrain mesh itself, blending into perimeter hills beyond the outer wall.
 - This is a cohesive in-game scene and architecture pass, not a claim of AAA or exact asset parity with Lords Mobile. The current architecture still uses licensed modular Kenney GLBs; bespoke high-detail building art and a visual device review remain future work.
+
+## Tactical systems pass — 2026-12-10
+
+- Added role-aware deployment lanes: infantry forward, ranged/support and artillery behind, cavalry split onto flanks, and battering rams on the forward line.
+- Reworked unit target selection to prioritize exposed ranged/siege targets for cavalry and ranged units, while ranged actors maintain firing distance rather than running into melee.
+- Added a distinct multi-phase boss controller for giant/dragon encounters, with data-driven abilities and visible phase-transition shockwaves.
+- Added ballista, battering ram, and trebuchet as trainable siege units. Siege training is gated by the Workshop; siege attack and durability research now affect their stats.
+- Catapult/trebuchet boulders now apply compact area damage with distance falloff; ballista bolts receive an armor-piercing damage modifier.
+- Expanded runtime regression checks for formations, cavalry target priority, boss ability data, siege asset availability, Workshop gating, and siege research.
+- This is still a single-player campaign/battle implementation. It does not add online multiplayer, persistent alliances, or a full destructible castle-siege simulation. The current stylized art direction and modular buildings still require visual review on a real Android device; automated tests do not prove visual parity with a commercial reference game.
