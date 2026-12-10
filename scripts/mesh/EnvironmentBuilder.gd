@@ -26,7 +26,10 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			ground_col = Color(0.30, 0.52, 0.22)
 		_:
 			pass
+	var hills := TerrainFactory.make_hills(half * 2.0, quality, biome, rng)
+	parent.add_child(hills)
 	var ground := MeshFactory.make_ground(half * 2.0, ground_col)
+	ground.position.y = 0.004
 	parent.add_child(ground)
 	if biome == "kingdom":
 		var yard := MeshFactory.make_ground(Vector2(34, 30), Color(0.28, 0.50, 0.20))
@@ -87,8 +90,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var r := MeshFactory.make_rock(rng)
 		r.position = Vector3(rng.randf_range(-half.x + 4, half.x - 4), 0, rng.randf_range(-half.y + 4, half.y - 4))
 		parent.add_child(r)
-	# Small, low-poly grass clumps break up the flat color fields without heavy textures.
-	var grass_n := 18 if quality == "low" else (48 if quality == "high" else 32)
+	# Keep a few unique tufts, then instance the rest (draw-call friendly).
+	var grass_n := 8 if quality == "low" else (14 if quality == "high" else 10)
 	for i in grass_n:
 		var gx := rng.randf_range(-half.x + 3.0, half.x - 3.0)
 		var gz := rng.randf_range(-half.y + 3.0, half.y - 3.0)
@@ -100,6 +103,11 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		tuft.position = Vector3(gx, 0.02, gz)
 		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(tuft)
+	TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08))
+	if biome in ["meadow", "forest", "kingdom"] and quality != "low":
+		var pond := TerrainFactory.make_water(Vector2(5.5, 3.6), quality)
+		pond.position = Vector3(half.x * 0.42, 0.05, -half.y * 0.28)
+		parent.add_child(pond)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-48, -32, 0)
 	light.light_color = Color(1.0, 0.95, 0.85)

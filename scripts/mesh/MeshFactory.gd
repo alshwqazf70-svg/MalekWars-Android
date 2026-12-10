@@ -130,7 +130,10 @@ static func make_ground(size: Vector2, color: Color) -> MeshInstance3D:
 	p.subdivide_width = 6
 	p.subdivide_depth = 6
 	mi.mesh = p
-	mi.material_override = mat(color, 0.0, 1.0)
+	if color.g >= color.r:
+		mi.material_override = ArtMaterials.grass(color, _quality)
+	else:
+		mi.material_override = ArtMaterials.dirt(color, _quality)
 	return mi
 
 
@@ -155,96 +158,7 @@ static func hero_color(visual: String, team: int) -> Color:
 
 
 static func make_humanoid(kind: String, team_color: Color, scale := 1.0, is_hero := false) -> Node3D:
-	var root := Node3D.new()
-	root.name = "rig"
-	root.scale = Vector3.ONE * scale
-	var armor := team_color.darkened(0.12)
-	var cloth := team_color
-	var metal := GOLD if is_hero else STEEL
-	var skin := SKIN if not is_hero else SKIN.lightened(0.05)
-
-	add_box(root, Vector3(0, 0.78, 0), Vector3(0.46, 0.58, 0.30), armor, Vector3.ZERO, 0.28)
-	add_box(root, Vector3(0, 0.50, 0), Vector3(0.42, 0.16, 0.28), LEATHER)
-	add_box(root, Vector3(0, 0.92, -0.17), Vector3(0.38, 0.48, 0.08), cloth) # cape/tabard
-	if is_hero:
-		add_box(root, Vector3(0, 0.70, -0.22), Vector3(0.40, 0.85, 0.07), cloth.lightened(0.08))
-
-	var leg_l := Node3D.new()
-	leg_l.name = "leg_l"
-	leg_l.position = Vector3(-0.13, 0.42, 0)
-	root.add_child(leg_l)
-	add_capsule(leg_l, Vector3(0, -0.18, 0), 0.085, 0.40, Color(0.16, 0.15, 0.16))
-	add_box(leg_l, Vector3(0, -0.38, 0.05), Vector3(0.18, 0.08, 0.28), LEATHER)
-
-	var leg_r := Node3D.new()
-	leg_r.name = "leg_r"
-	leg_r.position = Vector3(0.13, 0.42, 0)
-	root.add_child(leg_r)
-	add_capsule(leg_r, Vector3(0, -0.18, 0), 0.085, 0.40, Color(0.16, 0.15, 0.16))
-	add_box(leg_r, Vector3(0, -0.38, 0.05), Vector3(0.18, 0.08, 0.28), LEATHER)
-
-	var arm_l := Node3D.new()
-	arm_l.name = "arm_l"
-	arm_l.position = Vector3(-0.30, 0.92, 0)
-	root.add_child(arm_l)
-	add_capsule(arm_l, Vector3(0, -0.16, 0.02), 0.075, 0.43, armor.darkened(0.08), 0.2)
-	add_sphere(arm_l, Vector3(0, 0.02, 0), 0.10, armor, 0.25)
-	add_box(arm_l, Vector3(0, -0.34, 0.06), Vector3(0.17, 0.10, 0.18), LEATHER, Vector3.ZERO, 0.12)
-
-	var arm_r := Node3D.new()
-	arm_r.name = "arm_r"
-	arm_r.position = Vector3(0.30, 0.92, 0)
-	root.add_child(arm_r)
-	add_capsule(arm_r, Vector3(0, -0.16, 0.02), 0.075, 0.43, armor.darkened(0.08), 0.2)
-	add_sphere(arm_r, Vector3(0, 0.02, 0), 0.10, armor, 0.25)
-	add_box(arm_r, Vector3(0, -0.34, 0.06), Vector3(0.17, 0.10, 0.18), LEATHER, Vector3.ZERO, 0.12)
-
-	var weapon := Node3D.new()
-	weapon.name = "weapon"
-	arm_r.add_child(weapon)
-	match kind:
-		"swordsman", "bandit", "hero_malik":
-			add_box(weapon, Vector3(0.02, -0.35, 0.22), Vector3(0.06, 0.06, 0.78), metal, Vector3(12, 0, 8), 0.65)
-			add_box(weapon, Vector3(0.02, -0.32, 0.02), Vector3(0.16, 0.05, 0.05), GOLD, Vector3.ZERO, 0.5)
-		"spearman":
-			add_cyl(weapon, Vector3(0.0, -0.1, 0.15), 0.03, 1.35, WOOD, Vector3(18, 0, 0))
-			add_box(weapon, Vector3(0.0, 0.52, 0.32), Vector3(0.10, 0.10, 0.22), metal, Vector3(18, 0, 0), 0.5)
-		"shield", "hero_wardun":
-			add_box(arm_l, Vector3(-0.12, -0.12, 0.18), Vector3(0.08, 0.58, 0.44), metal, Vector3(0, 12, 0), 0.5)
-			add_box(weapon, Vector3(0.02, -0.28, 0.18), Vector3(0.06, 0.06, 0.58), metal, Vector3(10, 0, 6), 0.5)
-		"archer", "hero_layla":
-			add_box(arm_l, Vector3(-0.04, -0.05, 0.12), Vector3(0.05, 0.55, 0.05), WOOD)
-			add_box(arm_l, Vector3(-0.04, -0.05, 0.12), Vector3(0.05, 0.05, 0.42), WOOD)
-			add_cyl(weapon, Vector3(0.0, -0.05, 0.22), 0.02, 0.65, WOOD, Vector3(70, 0, 0))
-		"crossbow":
-			add_box(weapon, Vector3(0.0, -0.12, 0.22), Vector3(0.12, 0.08, 0.50), WOOD)
-			add_box(weapon, Vector3(0.0, -0.12, 0.42), Vector3(0.48, 0.06, 0.08), WOOD)
-		"mage", "hero_zahra", "hero_rami":
-			add_cyl(weapon, Vector3(0.0, 0.05, 0.08), 0.035, 1.25, WOOD)
-			var orb := Color(0.3, 0.75, 1.0) if kind != "hero_rami" else Color(1.0, 0.35, 0.08)
-			add_sphere(weapon, Vector3(0.0, 0.68, 0.08), 0.11, orb, 0.1)
-		_:
-			add_box(weapon, Vector3(0.02, -0.28, 0.18), Vector3(0.06, 0.06, 0.62), metal, Vector3(10, 0, 8), 0.5)
-
-	var head := Node3D.new()
-	head.name = "head"
-	head.position = Vector3(0, 1.12, 0)
-	root.add_child(head)
-	add_sphere(head, Vector3(0, 0, 0.015), 0.155, skin)
-	# Open-faced helmet: crown, brow and cheek guards keep the face readable.
-	add_cyl(head, Vector3(0, 0.105, 0), 0.17, 0.13, metal, Vector3.ZERO)
-	add_sphere(head, Vector3(0, 0.16, -0.015), 0.145, metal, 0.48)
-	add_box(head, Vector3(0, 0.055, 0.145), Vector3(0.23, 0.055, 0.045), metal, Vector3.ZERO, 0.42)
-	add_box(head, Vector3(-0.135, -0.005, 0.02), Vector3(0.055, 0.15, 0.12), metal, Vector3.ZERO, 0.38)
-	add_box(head, Vector3(0.135, -0.005, 0.02), Vector3(0.055, 0.15, 0.12), metal, Vector3.ZERO, 0.38)
-	add_box(head, Vector3(0, -0.075, 0.16), Vector3(0.08, 0.035, 0.035), LEATHER)
-	if is_hero:
-		add_box(head, Vector3(0, 0.26, 0), Vector3(0.10, 0.20, 0.08), GOLD, Vector3.ZERO, 0.7)
-		add_box(head, Vector3(-0.16, 0.22, 0), Vector3(0.08, 0.14, 0.06), GOLD, Vector3.ZERO, 0.7)
-		add_box(head, Vector3(0.16, 0.22, 0), Vector3(0.08, 0.14, 0.06), GOLD, Vector3.ZERO, 0.7)
-	add_box(root, Vector3(-0.28, 0.92, 0), Vector3(0.16, 0.14, 0.22), armor, Vector3.ZERO, 0.32)
-	add_box(root, Vector3(0.28, 0.92, 0), Vector3(0.16, 0.14, 0.22), armor, Vector3.ZERO, 0.32)
-	return root
+	return CharacterFactory.build(kind, team_color, scale, is_hero)
 
 
 static func make_cavalry(kind: String, team_color: Color, is_hero := false) -> Node3D:
@@ -428,7 +342,8 @@ static func make_road(length: float, width := 1.8) -> MeshInstance3D:
 
 static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 	var n := Node3D.new()
-	add_box(n, Vector3(0, height * 0.5, 0), Vector3(length, height, 0.55), STONE)
+	var wall := add_box(n, Vector3(0, height * 0.5, 0), Vector3(length, height, 0.55), STONE)
+	wall.material_override = ArtMaterials.stone(STONE, _quality)
 	add_box(n, Vector3(-length * 0.45, height * 0.85, 0), Vector3(0.45, height * 0.55, 0.65), STONE.darkened(0.05))
 	add_box(n, Vector3(length * 0.45, height * 0.85, 0), Vector3(0.45, height * 0.55, 0.65), STONE.darkened(0.05))
 	for i in 4:

@@ -14,6 +14,9 @@ func _initialize() -> void:
 		ff.data = FileAccess.get_file_as_bytes("res://assets/fonts/NotoSansArabic-Regular.ttf")
 	failed += _ok(err == OK or ff.data.size() > 1000, "arabic font loads")
 	failed += _ok(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")), "touch emulates mouse clicks")
+	failed += _ok(FileAccess.file_exists("res://assets/materials/stone_wall.jpg"), "stone albedo")
+	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
+	failed += _ok(FileAccess.file_exists("res://preview/img/castle.jpg"), "preview castle still")
 	var scenes := [
 		"res://scenes/boot.tscn",
 		"res://scenes/title.tscn",

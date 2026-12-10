@@ -40,6 +40,7 @@ var arm_l: Node3D
 var arm_r: Node3D
 var weapon: Node3D
 var attack_pulse: float = 0.0
+var anim: AnimationPlayer
 
 signal died(unit: UnitActor)
 signal struck(unit: UnitActor, amount: float)
@@ -72,6 +73,7 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	arm_l = vis.find_child("arm_l", true, false)
 	arm_r = vis.find_child("arm_r", true, false)
 	weapon = vis.find_child("weapon", true, false)
+	anim = vis.get_node_or_null("anim") as AnimationPlayer
 	hp_bar = MeshFactory.make_hp_bar()
 	hp_bar.position.y = 1.9 if not is_boss else 3.4
 	if is_hero:
@@ -110,6 +112,18 @@ func _process(delta: float) -> void:
 
 
 func _anim_limbs(moving: bool) -> void:
+	if anim:
+		var want := "idle"
+		if not alive:
+			want = "death"
+		elif attack_pulse > 0.12:
+			want = "attack"
+		elif moving:
+			want = "run" if move_speed >= 4.2 else "walk"
+		if anim.current_animation != want:
+			if anim.has_animation(want):
+				anim.play(want)
+		return
 	var swing := 30.0 if moving else 4.0
 	var s := sin(bob)
 	if leg_l:
@@ -152,6 +166,8 @@ func take_damage(amount: float) -> void:
 	hp -= amount
 	_refresh_bar()
 	struck.emit(self, amount)
+	if anim and anim.has_animation("hurt") and alive:
+		anim.play("hurt")
 	var tw := create_tween()
 	tw.tween_property(self, "scale", base_scale * 1.08, 0.05)
 	tw.tween_property(self, "scale", base_scale, 0.08)
@@ -178,7 +194,10 @@ func _die() -> void:
 	alive = false
 	state = ST_DEAD
 	hp = 0
-	rotation_degrees.z = 82
+	if anim and anim.has_animation("death"):
+		anim.play("death")
+	else:
+		rotation_degrees.z = 82
 	if hp_bar:
 		hp_bar.visible = false
 	died.emit(self)

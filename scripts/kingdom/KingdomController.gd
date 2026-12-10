@@ -40,10 +40,10 @@ func _ready() -> void:
 	_place_buildings()
 	_spawn_wanderers()
 	camera = IsoCamera.new()
-	camera.distance = 32.0
-	camera.height_ratio = 1.05
-	camera.yaw = 38.0
-	camera.fov = 38.0
+	camera.distance = 30.0
+	camera.height_ratio = 1.02
+	camera.yaw = 36.0
+	camera.fov = 36.0
 	camera.bounds = Rect2(-20, -18, 40, 36)
 	camera.focus = Vector3(0, 0, 1.5)
 	add_child(camera)
