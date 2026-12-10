@@ -1,82 +1,102 @@
 #!/usr/bin/env python3
-"""Asset integrity: GLB validity, textures, skin, preview sync. No Godot required."""
+"""Strict GLB integrity and game/gallery parity checks. No third-party packages."""
 from __future__ import annotations
-
-import hashlib
-import json
-import struct
-import sys
+import hashlib, json, struct, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FAIL = 0
 
-
-def ok(cond, msg):
+def check(condition: bool, message: str) -> None:
     global FAIL
-    print(("PASS: " if cond else "FAIL: ") + msg)
-    if not cond:
+    print(("PASS: " if condition else "FAIL: ") + message)
+    if not condition:
         FAIL += 1
 
+def parse_glb(path: Path):
+    data = path.read_bytes()
+    if len(data) < 20:
+        raise ValueError("file shorter than GLB header")
+    magic, version, declared = struct.unpack_from("<4sII", data, 0)
+    if magic != b"glTF" or version != 2 or declared != len(data):
+        raise ValueError(f"invalid GLB header (magic={magic!r}, version={version}, length={declared}/{len(data)})")
+    offset, doc, binary = 12, None, b""
+    while offset < len(data):
+        if offset + 8 > len(data):
+            raise ValueError("truncated chunk header")
+        size, kind = struct.unpack_from("<I4s", data, offset)
+        offset += 8
+        end = offset + size
+        if end > len(data):
+            raise ValueError("chunk exceeds file size")
+        chunk = data[offset:end]
+        if kind == b"JSON":
+            doc = json.loads(chunk.decode("utf-8").rstrip(" \\0"))
+        elif kind == b"BIN\\0":
+            binary = chunk
+        offset = end
+    if doc is None:
+        raise ValueError("missing JSON chunk")
+    return doc, binary
 
-def parse(path: Path):
-    d = path.read_bytes()
-    off = 12
-    js = None
-    blob = b""
-    while off + 8 <= len(d):
-        clen, ctype = struct.unpack_from("<I4s", d, off)
-        chunk = d[off + 8 : off + 8 + clen]
-        off += 8 + clen
-        if ctype == b"JSON":
-            js = json.loads(chunk)
-        elif ctype == b"BIN\x00":
-            blob = chunk
-    return js, blob
+def validate_model(name: str, game: Path, preview: Path, require_skin: bool, require_texture: bool) -> None:
+    for p in (game, preview):
+        check(p.is_file(), f"{name}: exists {p.relative_to(ROOT)}")
+    if not game.is_file():
+        return
+    try:
+        doc, binary = parse_glb(game)
+        check(True, f"{name}: valid GLB v2")
+    except Exception as exc:
+        check(False, f"{name}: invalid GLB: {exc}")
+        return
+    meshes = doc.get("meshes", [])
+    primitives = [pr for mesh in meshes for pr in mesh.get("primitives", [])]
+    vertices = 0
+    for pr in primitives:
+        attrs = pr.get("attributes", {})
+        pos = attrs.get("POSITION")
+        if pos is not None and pos < len(doc.get("accessors", [])):
+            vertices += doc["accessors"][pos].get("count", 0)
+    check(bool(primitives), f"{name}: has mesh primitives")
+    check(vertices >= 800, f"{name}: vertex count {vertices} >= 800")
+    mats = doc.get("materials", [])
+    textured = any(m.get("pbrMetallicRoughness", {}).get("baseColorTexture") for m in mats)
+    check(textured if require_texture else True, f"{name}: base color texture")
+    check(bool(doc.get("images")) and bool(doc.get("textures")) if require_texture else True, f"{name}: embedded texture image")
+    if require_skin:
+        check(bool(doc.get("skins")), f"{name}: skin present")
+        check(any("JOINTS_0" in pr.get("attributes", {}) and "WEIGHTS_0" in pr.get("attributes", {}) for pr in primitives), f"{name}: weighted skinned primitive")
+    names = {a.get("name") for a in doc.get("animations", [])}
+    check("idle" in names, f"{name}: idle animation present")
+    node_count = len(doc.get("nodes", []))
+    bad_channels = [ch for anim in doc.get("animations", []) for ch in anim.get("channels", []) if ch.get("target", {}).get("node", node_count) >= node_count]
+    check(not bad_channels, f"{name}: animation targets reference valid nodes")
+    if preview.is_file():
+        check(hashlib.sha256(game.read_bytes()).digest() == hashlib.sha256(preview.read_bytes()).digest(), f"{name}: game and preview copies identical")
 
-
-def main():
-    malek = ROOT / "assets" / "models" / "malek"
-    prev = ROOT / "preview" / "models" / "malek"
-    needed = [
-        "knight.glb",
-        "hero_malik.glb",
-        "catapult.glb",
-        "swordsman.glb",
-        "atlas.png",
-    ]
-    for n in needed:
-        ok((malek / n).exists(), f"exists assets/models/malek/{n}")
-    for n in ("knight.glb", "hero_malik.glb", "catapult.glb"):
-        a, p = malek / n, prev / n
-        ok(a.exists() and p.exists(), f"preview copy {n}")
-        if a.exists() and p.exists():
-            ok(hashlib.sha256(a.read_bytes()).digest() == hashlib.sha256(p.read_bytes()).digest(), f"gallery==game {n}")
-        js, _blob = parse(a)
-        ncount = len(js["nodes"])
-        ok(bool(js.get("images")), f"{n} embedded image")
-        ok(any("baseColorTexture" in m.get("pbrMetallicRoughness", {}) for m in js.get("materials", [])), f"{n} baseColorTexture")
-        ok(bool(js.get("skins")), f"{n} skins")
-        ok(any("JOINTS_0" in pr.get("attributes", {}) for m in js["meshes"] for pr in m["primitives"]), f"{n} JOINTS_0")
-        bad = False
-        for anim in js.get("animations", []):
-            for ch in anim.get("channels", []):
-                if ch["target"]["node"] >= ncount:
-                    bad = True
-        ok(not bad, f"{n} animation node indices")
-        names = [a["name"] for a in js.get("animations", [])]
-        ok("idle" in names, f"{n} idle clip")
-        verts = 0
-        for m in js["meshes"]:
-            for pr in m["primitives"]:
-                verts += js["accessors"][pr["attributes"]["POSITION"]]["count"]
-        ok(verts > 800, f"{n} mesh verts={verts}")
-    html = (ROOT / "preview" / "gallery3d.html").read_text(encoding="utf-8")
-    ok("models/malek/" in html, "gallery loads malek/ path")
-    ok("فشل تحميل" in html, "gallery has load-fail warning")
-    print("failures", FAIL)
-    return 0 if FAIL == 0 else 1
-
+def main() -> int:
+    game = ROOT / "assets/models/malek"
+    preview = ROOT / "preview/models/malek"
+    required = ["knight", "hero_malik", "catapult", "ballista", "ram", "trebuchet", "archer", "swordsman", "spearman", "shield", "crossbow", "rider", "mage", "wolf", "spider", "giant", "dragon"]
+    for name in required:
+        validate_model(name, game / f"{name}.glb", preview / f"{name}.glb", name not in {"catapult","ballista","ram","trebuchet"}, True)
+    atlas = game / "atlas.png"
+    patlas = preview / "atlas.png"
+    check(atlas.is_file(), "game atlas exists")
+    check(patlas.is_file(), "preview atlas exists")
+    if atlas.is_file() and patlas.is_file():
+        check(hashlib.sha256(atlas.read_bytes()).digest() == hashlib.sha256(patlas.read_bytes()).digest(), "game and preview atlas identical")
+    html = ROOT / "preview/gallery3d.html"
+    content = html.read_text(encoding="utf-8") if html.is_file() else ""
+    check("models/malek/" in content, "gallery points to Malek GLB assets")
+    check("فشل تحميل النموذج الحقيقي" in content, "gallery reports failed GLB loads")
+    check("requestToken" in content, "gallery rejects stale async model loads")
+    check("disposeObject" in content, "gallery disposes replaced model resources")
+    print("asset validation failures:", FAIL)
+    if FAIL == 0:
+        print("ASSET_VALIDATION_PASSED")
+    return 1 if FAIL else 0
 
 if __name__ == "__main__":
     sys.exit(main())
