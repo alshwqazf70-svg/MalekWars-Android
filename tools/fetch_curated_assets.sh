@@ -18,7 +18,8 @@ if [ "$SIZE" -lt 1000000 ]; then
 fi
 grep -q "Creative Commons Zero" "$OUT/KAYKIT_LICENSE.txt"
 
-# Keep the browser GLB gallery aligned with the in-game knight.
+# Keep the game and browser gallery copies byte-identical for asset validation.
+cp "$OUT/kaykit_knight.glb" "assets/models/malek/knight.glb"
 if [ -d "preview/models/malek" ]; then
   cp "$OUT/kaykit_knight.glb" "preview/models/malek/knight.glb"
 fi
