@@ -26,13 +26,13 @@ Do not claim packs that are not in this folder.
 
 `preview/vendor/three/` is three.js r160 (MIT) for the offline HTML GLB gallery. It is not used by the Godot APK.
 
-### KayKit Adventurers Character Pack 1.0 — Knight
+### KayKit Adventurers Character Pack 1.0 — Knight, Barbarian, Mage, Rogue
 
-- Runtime model: `assets/models/curated/kaykit_knight.glb`
+- Runtime models: `assets/models/curated/kaykit_{knight,barbarian,mage,rogue}.glb`
 - Author: Kay Lousberg / KayKit
 - Source repository: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
 - Pinned source revision: `672074b73ba276876a19e8816ecdc5241817ab47`
 - License: Creative Commons Zero (CC0 1.0); commercial use and modification allowed, attribution optional.
 - License text: `assets/models/curated/KAYKIT_LICENSE.txt`
 - Build fetcher: `tools/fetch_curated_assets.sh`
-- The original GLB is downloaded from the pinned public source during CI; it is not hand-copied into the repository. The game uses it for the `knight` visual only. All other unit visuals retain their existing models until individually reviewed.
+- The original GLBs are downloaded from the pinned public source during CI; they are not hand-copied into the repository. The coordinated models are used for knight, swordsman/spearman, archer/crossbow and mage troop visuals. Hero visuals and other specialist units retain their existing models pending individual art review.
