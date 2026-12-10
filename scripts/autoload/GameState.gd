@@ -53,9 +53,9 @@ func reset_new_game() -> void:
 	wounded = {}
 	training = {}
 	heroes_state = {
-		"malik": {"unlocked": true, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1},
+		"malik": {"unlocked": false, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1},
 	}
-	selected_heroes = ["malik"]
+	selected_heroes = []
 	research_lv = {}
 	researching = {}
 	inventory = []
@@ -485,9 +485,12 @@ func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String
 				if order.find(nxt) > order.find(unlocked_stage):
 					unlocked_stage = nxt
 			var uh := str(st.get("unlock_hero", ""))
-			if uh != "" and heroes_state.get(uh, {}).get("unlocked", false) == false:
-				heroes_state[uh] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1}
-				gained["hero"] = uh
+			if uh != "":
+				if not bool(heroes_state.get(uh, {}).get("unlocked", false)):
+					heroes_state[uh] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1}
+					gained["hero"] = uh
+				if not selected_heroes.has(uh):
+					selected_heroes.append(uh)
 			_maybe_drop_item(stars)
 			_occupy_stage(stage_id)
 	_return_march_if_any(win, player_losses)
