@@ -3,7 +3,14 @@ extends RefCounted
 
 const KENNEY := "res://assets/models/kenney/%s.glb"
 const MALEK := "res://assets/models/malek/%s.glb"
-const CURATED_KNIGHT := "res://assets/models/curated/kaykit_knight.glb"
+const CURATED_UNITS := {
+	"knight": "res://assets/models/curated/kaykit_knight.glb",
+	"swordsman": "res://assets/models/curated/kaykit_barbarian.glb",
+	"spearman": "res://assets/models/curated/kaykit_barbarian.glb",
+	"archer": "res://assets/models/curated/kaykit_rogue.glb",
+	"crossbow": "res://assets/models/curated/kaykit_rogue.glb",
+	"mage": "res://assets/models/curated/kaykit_mage.glb",
+}
 
 const UNIT_FILE := {
 	"swordsman": "swordsman",
@@ -39,7 +46,8 @@ static func has_kenney(id: String) -> bool:
 
 
 static func has_unit(visual: String) -> bool:
-	if visual == "knight" and FileAccess.file_exists(CURATED_KNIGHT):
+	var curated := str(CURATED_UNITS.get(visual, ""))
+	if curated != "" and FileAccess.file_exists(curated):
 		return true
 	var key := str(UNIT_FILE.get(visual, visual))
 	return FileAccess.file_exists(MALEK % key)
@@ -57,14 +65,16 @@ static func instance_unit(visual: String) -> Node3D:
 	var key := str(UNIT_FILE.get(visual, ""))
 	if key == "":
 		return null
-	var model_path := CURATED_KNIGHT if visual == "knight" and FileAccess.file_exists(CURATED_KNIGHT) else MALEK % key
+	var curated_path := str(CURATED_UNITS.get(visual, ""))
+	var use_curated := curated_path != "" and FileAccess.file_exists(curated_path)
+	var model_path := curated_path if use_curated else MALEK % key
 	var packed := _packed(model_path)
 	if packed == null:
 		return null
 	var n := packed.instantiate() as Node3D
-	if visual == "knight" and model_path == CURATED_KNIGHT:
-		# KayKit's source character is authored taller than Malek Wars' unit scale.
-		# Normalize it to the existing infantry silhouette without touching its rig.
+	if use_curated:
+		# The coordinated KayKit characters share one authored scale and palette.
+		# Normalize them together so infantry formations remain consistent.
 		n.scale = Vector3.ONE * 0.55
 	_loop_clips(n)
 	var ap := find_anim(n)
