@@ -21,11 +21,30 @@ jobs:
           chmod +x "$HOME/godot/godot"
       - name: Import project
         run: |
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import || true
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 1 || true
-      - name: Run tests
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import.log 2>&1
+          cat import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load" import.log; then
+            echo "Godot import reported errors"
+            exit 1
+          fi
+      - name: Load main scene
         run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 3 > boot.log 2>&1
+          cat boot.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load" boot.log; then
+            echo "Godot boot reported errors"
+            exit 1
+          fi
+      - name: Run unit tests
+        run: |
+          set -euo pipefail
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd
+      - name: Run scene tests
+        run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_scenes.gd
 
   android-apk:
     name: Android APK (debug + release)
@@ -59,14 +78,35 @@ jobs:
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" \
             "platform-tools" "platforms;android-34" "build-tools;34.0.0"
       - name: Keystores
+        env:
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           mkdir -p "$HOME/.android"
           keytool -genkeypair -noprompt -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
             -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android \
             -dname "CN=Android Debug,O=Android,C=US"
-          keytool -genkeypair -noprompt -alias malekwars -keyalg RSA -keysize 2048 -validity 10000 \
-            -keystore "$HOME/.android/ci-release.keystore" -storepass android -keypass android \
-            -dname "CN=MalekWars CI,O=MalekWars,C=US"
+          if [ -n "${ANDROID_RELEASE_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 -d > "$HOME/.android/release.keystore"
+            echo "HAVE_RELEASE_SECRET=1" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYSTORE=$HOME/.android/release.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_ALIAS=${ANDROID_RELEASE_KEY_ALIAS}" >> "$GITHUB_ENV"
+            echo "RELEASE_PASS=${ANDROID_RELEASE_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYPASS=${ANDROID_RELEASE_KEY_PASSWORD:-$ANDROID_RELEASE_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+          else
+            echo "::warning::لا يوجد سر ANDROID_RELEASE_KEYSTORE_BASE64. نسخة الإطلاق تُوقَّع بمفتاح CI مؤقت ولن تُثبَّت فوق نسخة سابقة موقّعة بمفتاح مختلف."
+            keytool -genkeypair -noprompt -alias malekwars -keyalg RSA -keysize 2048 -validity 10000 \
+              -keystore "$HOME/.android/ci-release.keystore" -storepass android -keypass android \
+              -dname "CN=MalekWars CI,O=MalekWars,C=US"
+            echo "HAVE_RELEASE_SECRET=0" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYSTORE=$HOME/.android/ci-release.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_ALIAS=malekwars" >> "$GITHUB_ENV"
+            echo "RELEASE_PASS=android" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYPASS=android" >> "$GITHUB_ENV"
+          fi
       - name: Download Godot + export templates
         run: |
           set -euo pipefail
@@ -85,7 +125,6 @@ jobs:
           else
             cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
           fi
-          ls "$HOME/.local/share/godot/export_templates/4.3.stable" | head
       - name: Editor settings + presets
         run: |
           python3 - << 'PY'
@@ -96,7 +135,10 @@ jobs:
           cfg = Path.home() / ".config" / "godot"
           cfg.mkdir(parents=True, exist_ok=True)
           dbg = Path.home() / ".android" / "debug.keystore"
-          rel = Path.home() / ".android" / "ci-release.keystore"
+          rel = os.environ["RELEASE_KEYSTORE"]
+          alias = os.environ["RELEASE_ALIAS"]
+          pw = os.environ["RELEASE_PASS"]
+          kpw = os.environ["RELEASE_KEYPASS"]
           (cfg / "editor_settings-4.tres").write_text(
               "[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\n"
               f"export/android/java_sdk_path = \"{java}\"\n"
@@ -109,32 +151,42 @@ jobs:
           t = p.read_text()
           t = t.replace('keystore/debug=""', f'keystore/debug="{dbg}"')
           t = t.replace('keystore/release=""', f'keystore/release="{rel}"')
-          t = t.replace('keystore/release_user=""', 'keystore/release_user="malekwars"')
-          t = t.replace('keystore/release_password=""', 'keystore/release_password="android"')
+          t = t.replace('keystore/release_user=""', f'keystore/release_user="{alias}"')
+          t = t.replace('keystore/release_password=""', f'keystore/release_password="{pw}"')
           p.write_text(t)
           print("JAVA", java)
           print("SDK", sdk)
           PY
       - name: Import
         run: |
+          set -euo pipefail
           mkdir -p build
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import || true
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 2 || true
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import2.log 2>&1
+          cat import2.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load" import2.log; then
+            exit 1
+          fi
       - name: Export debug APK
         run: |
+          set -euo pipefail
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "build/MalekWars-debug.apk"
           test -s build/MalekWars-debug.apk
           ls -lh build/MalekWars-debug.apk
       - name: Export release APK
         run: |
+          set -euo pipefail
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Release" "build/MalekWars-release.apk"
           test -s build/MalekWars-release.apk
           ls -lh build/MalekWars-release.apk
-      - name: Upload APKs
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: MalekWars-apk
-          path: |
-            build/MalekWars-debug.apk
-            build/MalekWars-release.apk
+          name: MalekWars-debug-apk
+          path: build/MalekWars-debug.apk
+          if-no-files-found: error
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-release-apk
+          path: build/MalekWars-release.apk
           if-no-files-found: error

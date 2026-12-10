@@ -29,7 +29,7 @@ func _ready() -> void:
 	var list := UIKit.vbox(12)
 	scroll.add_child(list)
 	for ch in Catalog.chapters:
-		list.add_child(UIKit.label("%s %d — %s" % [Loc.t("chapter"), int(ch["id"]), str(ch.get("name_%s" % Loc.lang, ""))], 20, UIKit.GOLD))
+		list.add_child(UIKit.label("%s %d — %s" % [Loc.t("chapter"), int(ch["id"]), str(ch.get("name_ar", ""))], 20, UIKit.GOLD))
 		for sid in Catalog.stage_ids_in_order():
 			var st: Dictionary = Catalog.stages[sid]
 			if int(st["chapter"]) != int(ch["id"]):
@@ -46,16 +46,20 @@ func _stage_row(sid: String, st: Dictionary) -> PanelContainer:
 	var star_s := ""
 	for i in 3:
 		star_s += "★" if i < stars else "☆"
-	var lab := UIKit.label("%s\n%s\n%s" % [str(st.get("name_%s" % Loc.lang, sid)), str(st.get("objective_%s" % Loc.lang, "")), star_s], 15)
+	var lab := UIKit.label("%s\n%s\n%s" % [str(st.get("name_ar", sid)), str(st.get("objective_ar", "")), star_s], 15)
 	lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(lab)
 	var b := UIKit.gold_button(Loc.t("start_battle") if unlocked else Loc.t("locked"), 160)
 	b.disabled = not unlocked
-	b.pressed.connect(func():
-		if not unlocked:
-			return
-		AudioManager.play_click()
-		App.go_battle({"stage_id": sid})
-	)
+	b.pressed.connect(_start_stage.bind(sid, unlocked))
 	hb.add_child(b)
 	return p
+
+
+func _start_stage(sid: String, unlocked: bool) -> void:
+	if not unlocked:
+		return
+	AudioManager.play_click()
+	if GameState.total_army() <= 0:
+		return
+	App.go_battle({"stage_id": sid})

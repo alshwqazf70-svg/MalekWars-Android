@@ -23,7 +23,40 @@ func ensure() -> void:
 	hit_stream = _tone(180, 90)
 	win_stream = _tone(523, 220)
 	lose_stream = _tone(110, 280)
+	music.stream = _drone()
 	_ready_ok = true
+	apply_music()
+
+
+func apply_music() -> void:
+	if not _ready_ok:
+		ensure()
+	if bool(GameState.settings.get("music", true)):
+		if not music.playing:
+			music.play()
+	else:
+		music.stop()
+
+
+func _drone() -> AudioStreamWAV:
+	var rate := 22050
+	var n := rate * 4
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var t := float(i) / float(rate)
+		var s := int((sin(t * 110.0 * TAU) * 0.35 + sin(t * 164.8 * TAU) * 0.22) * 4000.0)
+		data[i * 2] = s & 255
+		data[i * 2 + 1] = (s >> 8) & 255
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.stereo = false
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = n
+	stream.data = data
+	return stream
 
 
 func play_click() -> void:

@@ -17,7 +17,10 @@ var campaign_stars: Dictionary = {}
 var unlocked_stage: String = "c1s1"
 var occupied: Dictionary = {}
 var marches: Array = []
+var army_away: Dictionary = {}
+var item_seq: int = 1
 var settings: Dictionary = {}
+signal marches_changed
 var last_tick_unix: float = 0.0
 var player_name: String = "المالك"
 var tutorial_done: bool = false
@@ -51,11 +54,15 @@ func reset_new_game() -> void:
 	selected_heroes = ["malik"]
 	research_lv = {}
 	researching = {}
-	inventory = [{"id": "iron_sword", "count": 1}, {"id": "scale_mail", "count": 1}]
+	inventory = []
+	item_seq = 1
+	_add_item("iron_sword", 1)
+	_add_item("scale_mail", 1)
 	campaign_stars = {}
 	unlocked_stage = "c1s1"
 	occupied = {"home": true}
 	marches = []
+	army_away = {}
 	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true}
 	last_tick_unix = Time.get_unix_time_from_system()
 	tutorial_done = false
@@ -79,6 +86,8 @@ func to_save() -> Dictionary:
 		"unlocked_stage": unlocked_stage,
 		"occupied": occupied,
 		"marches": marches,
+		"army_away": army_away,
+		"item_seq": item_seq,
 		"settings": settings,
 		"last_tick_unix": last_tick_unix,
 		"player_name": player_name,
@@ -104,11 +113,15 @@ func apply_save(data: Dictionary) -> void:
 	unlocked_stage = str(data.get("unlocked_stage", "c1s1"))
 	occupied = data.get("occupied", occupied)
 	marches = data.get("marches", [])
+	army_away = _to_int_dict(data.get("army_away", {}))
+	item_seq = int(data.get("item_seq", 1))
 	settings = _merge_dict(settings, data.get("settings", {}))
+	settings["lang"] = "ar"
 	last_tick_unix = float(data.get("last_tick_unix", Time.get_unix_time_from_system()))
 	player_name = str(data.get("player_name", player_name))
 	tutorial_done = bool(data.get("tutorial_done", false))
-	Loc.lang = str(settings.get("lang", "ar"))
+	Loc.lang = "ar"
+	_normalize_inventory()
 
 
 func _merge_dict(base: Dictionary, over: Dictionary) -> Dictionary:
@@ -144,6 +157,7 @@ func apply_offline_progress() -> void:
 func tick(delta: float) -> void:
 	var t := now()
 	_resolve_timers(t)
+	_tick_marches(t)
 	_produce(delta)
 	_heal_wounded(delta)
 	last_tick_unix = t
@@ -217,8 +231,11 @@ func _resolve_timers(t: float) -> void:
 	for id in buildings.keys():
 		var b: Dictionary = buildings[id]
 		if float(b.get("busy_until", 0)) > 0.0 and t >= float(b["busy_until"]):
+			var pending := int(b.get("pending_level", 0))
+			if pending > 0:
+				b["level"] = pending
+				b["pending_level"] = 0
 			b["busy_until"] = 0
-			b["level"] = int(b.get("level", 0))
 			changed = true
 	if training.has("finish_at") and t >= float(training["finish_at"]):
 		var uid := str(training.get("unit", ""))
@@ -283,11 +300,11 @@ func start_upgrade(id: String) -> bool:
 	var cost := upgrade_cost(id)
 	EconomyMath.sub_res(resources, cost)
 	if not buildings.has(id):
-		buildings[id] = {"level": 0, "busy_until": 0}
+		buildings[id] = {"level": 0, "busy_until": 0, "pending_level": 0}
 	var next_lv := building_level(id) + 1
 	var bonus := 0.05 * float(research_level("build_spd"))
 	var secs := EconomyMath.build_seconds(next_lv, bonus)
-	buildings[id]["level"] = next_lv
+	buildings[id]["pending_level"] = next_lv
 	buildings[id]["busy_until"] = now() + float(secs)
 	resources_changed.emit()
 	buildings_changed.emit()
@@ -378,11 +395,17 @@ func unit_stat_bonus(role: String, stat: String) -> float:
 
 
 func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int) -> Dictionary:
+	var march_fight := false
+	for m in marches:
+		if str(m.get("status", "")) == "in_battle":
+			march_fight = true
+			break
 	for id in player_losses.keys():
 		var lost := int(player_losses[id])
-		var have := army_count(id)
-		lost = mini(lost, have)
-		army[id] = have - lost
+		if not march_fight:
+			var have := army_count(id)
+			lost = mini(lost, have)
+			army[id] = have - lost
 		var to_hospital := int(round(float(lost) * 0.55))
 		if building_level("hospital") <= 0:
 			to_hospital = int(round(float(lost) * 0.2))
@@ -408,6 +431,8 @@ func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String
 			heroes_state[uh] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}}
 			gained["hero"] = uh
 		_maybe_drop_item(stars)
+		_occupy_stage(stage_id)
+	_return_march_if_any(win, player_losses)
 	army_changed.emit()
 	resources_changed.emit()
 	campaign_changed.emit()
@@ -448,12 +473,192 @@ func _maybe_drop_item(stars: int) -> void:
 	_add_item(pick, 1)
 
 
-func _add_item(id: String, count: int) -> void:
+func _next_uid() -> String:
+	item_seq += 1
+	return "it%d" % item_seq
+
+
+func _normalize_inventory() -> void:
+	var out: Array = []
 	for it in inventory:
-		if str(it.get("id", "")) == id:
-			it["count"] = int(it.get("count", 0)) + count
-			return
-	inventory.append({"id": id, "count": count})
+		if typeof(it) != TYPE_DICTIONARY:
+			continue
+		if str(it.get("uid", "")) != "":
+			if not it.has("def_id"):
+				it["def_id"] = str(it.get("id", ""))
+			out.append(it)
+			continue
+		var def_id := str(it.get("def_id", it.get("id", "")))
+		var n := int(it.get("count", 1))
+		for _i in n:
+			out.append({"uid": _next_uid(), "def_id": def_id, "equipped_hero": str(it.get("equipped_hero", ""))})
+	inventory = out
+
+
+func _add_item(id: String, count: int) -> void:
+	for _i in count:
+		inventory.append({"uid": _next_uid(), "def_id": id, "equipped_hero": ""})
+
+
+func find_item(uid: String) -> Dictionary:
+	for it in inventory:
+		if str(it.get("uid", "")) == uid:
+			return it
+	return {}
+
+
+func unequip_slot(hero_id: String, slot: String) -> void:
+	var hs: Dictionary = heroes_state.get(hero_id, {})
+	var gear: Dictionary = hs.get("gear", {})
+	var uid := str(gear.get(slot, ""))
+	if uid != "":
+		var it := find_item(uid)
+		if not it.is_empty():
+			it["equipped_hero"] = ""
+		gear.erase(slot)
+		hs["gear"] = gear
+		heroes_state[hero_id] = hs
+
+
+func equip_item(hero_id: String, uid: String, slot: String) -> bool:
+	if not bool(heroes_state.get(hero_id, {}).get("unlocked", false)):
+		return false
+	var it := find_item(uid)
+	if it.is_empty():
+		return false
+	var def: Dictionary = Catalog.equipment.get(str(it.get("def_id", "")), {})
+	if str(def.get("slot", "")) != slot:
+		return false
+	var owner := str(it.get("equipped_hero", ""))
+	if owner != "" and owner != hero_id:
+		return false
+	unequip_slot(hero_id, slot)
+	it["equipped_hero"] = hero_id
+	var hs: Dictionary = heroes_state[hero_id]
+	var gear: Dictionary = hs.get("gear", {})
+	gear[slot] = uid
+	hs["gear"] = gear
+	heroes_state[hero_id] = hs
+	SaveSystem.save_game()
+	return true
+
+
+func available_army(id: String) -> int:
+	return maxi(0, army_count(id) - int(army_away.get(id, 0)))
+
+
+func has_active_march() -> bool:
+	for m in marches:
+		var st := str(m.get("status", ""))
+		if st in ["marching", "arrived", "in_battle"]:
+			return true
+	return false
+
+
+func start_march(node_id: String, composition: Dictionary, heroes: Array) -> String:
+	if has_active_march():
+		return ""
+	if composition.is_empty():
+		return ""
+	for k in composition.keys():
+		if int(composition[k]) > available_army(str(k)):
+			return ""
+	for k in composition.keys():
+		var n := int(composition[k])
+		army[k] = army_count(str(k)) - n
+		army_away[k] = int(army_away.get(k, 0)) + n
+	var dest := Vector2.ZERO
+	var home := Vector2.ZERO
+	var stage_id := ""
+	for node in Catalog.world_nodes:
+		if str(node["id"]) == "home":
+			home = node["pos"]
+		if str(node["id"]) == node_id:
+			dest = node["pos"]
+			stage_id = str(node.get("stage", ""))
+	var dist := home.distance_to(dest)
+	var bonus := 0.05 * float(research_level("march_spd")) + 0.04 * float(building_level("watchtower"))
+	var secs := maxf(8.0, dist * 1.15 / maxf(0.35, 1.0 + bonus))
+	var mid := "m%d" % int(now())
+	marches.append({
+		"id": mid,
+		"node_id": node_id,
+		"stage_id": stage_id,
+		"army": composition.duplicate(),
+		"heroes": heroes.duplicate(),
+		"depart": now(),
+		"arrive": now() + secs,
+		"status": "marching",
+	})
+	army_changed.emit()
+	marches_changed.emit()
+	SaveSystem.save_game()
+	return mid
+
+
+func _tick_marches(t: float) -> void:
+	var changed := false
+	for m in marches:
+		if str(m.get("status", "")) == "marching" and t >= float(m.get("arrive", 0)):
+			m["status"] = "arrived"
+			changed = true
+	if changed:
+		marches_changed.emit()
+		SaveSystem.save_game()
+
+
+func begin_march_battle(mid: String) -> Dictionary:
+	for m in marches:
+		if str(m.get("id", "")) == mid and str(m.get("status", "")) == "arrived":
+			m["status"] = "in_battle"
+			SaveSystem.save_game()
+			return m
+	return {}
+
+
+func _occupy_stage(stage_id: String) -> void:
+	for node in Catalog.world_nodes:
+		if str(node.get("stage", "")) == stage_id:
+			occupied[str(node["id"])] = true
+
+
+func _return_march_if_any(win: bool, losses: Dictionary) -> void:
+	var keep: Array = []
+	for m in marches:
+		if str(m.get("status", "")) != "in_battle":
+			keep.append(m)
+			continue
+		var sent: Dictionary = m.get("army", {})
+		for k in sent.keys():
+			var n := int(sent[k])
+			var lost := mini(n, int(losses.get(k, 0)))
+			var back := n - lost
+			army_away[k] = maxi(0, int(army_away.get(k, 0)) - n)
+			army[k] = army_count(str(k)) + back
+		if not win:
+			occupied[str(m.get("node_id", ""))] = false
+		keep.append(m) # drop finished
+	# drop in_battle marches
+	var out: Array = []
+	for m in marches:
+		if str(m.get("status", "")) != "in_battle":
+			out.append(m)
+	marches = out
+	marches_changed.emit()
+
+
+func march_by_id(mid: String) -> Dictionary:
+	for m in marches:
+		if str(m.get("id", "")) == mid:
+			return m
+	return {}
+
+
+func active_march_for_node(node_id: String) -> Dictionary:
+	for m in marches:
+		if str(m.get("node_id", "")) == node_id:
+			return m
+	return {}
 
 
 func unlocked_hero_ids() -> Array:

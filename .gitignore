@@ -16,4 +16,5 @@ godot-bin/
 .android/
 *.log
 .arena/
+google_drive/
 assets/ui/icon_source.png

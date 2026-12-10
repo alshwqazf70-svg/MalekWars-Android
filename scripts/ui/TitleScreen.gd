@@ -53,23 +53,23 @@ func _ready() -> void:
 		App.go_world()
 	)
 	v.add_child(world_b)
-	var lang := UIKit.gold_button("عربي  |  English")
-	lang.pressed.connect(func():
-		AudioManager.play_click()
-		Loc.set_lang("en" if Loc.lang == "ar" else "ar")
-		get_tree().reload_current_scene()
-	)
-	v.add_child(lang)
-	var q := UIKit.gold_button("%s: %s" % [Loc.t("quality"), GameState.quality()])
-	q.pressed.connect(func():
-		AudioManager.play_click()
-		var cur := GameState.quality()
-		GameState.settings["quality"] = "med" if cur == "low" else ("high" if cur == "med" else "low")
-		SaveSystem.save_game()
-		App._apply_quality()
-		get_tree().reload_current_scene()
-	)
+	var qn := Loc.t("quality_med")
+	if GameState.quality() == "low":
+		qn = Loc.t("quality_low")
+	elif GameState.quality() == "high":
+		qn = Loc.t("quality_high")
+	var q := UIKit.gold_button("%s: %s" % [Loc.t("quality"), qn])
+	q.pressed.connect(_cycle_quality)
 	v.add_child(q)
+
+
+func _cycle_quality() -> void:
+	AudioManager.play_click()
+	var cur := GameState.quality()
+	GameState.settings["quality"] = "med" if cur == "low" else ("high" if cur == "med" else "low")
+	SaveSystem.save_game()
+	App._apply_quality()
+	get_tree().reload_current_scene()
 
 
 func _process(delta: float) -> void:

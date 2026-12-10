@@ -13,6 +13,7 @@ var time_acc := 0.0
 var speed := 1.0
 var spawn_plan_player: Dictionary = {}
 var spawn_plan_enemy: Dictionary = {}
+var deploy_heroes: Array = []
 var initial_player := 0
 var camera: IsoCamera
 var world_root: Node3D
@@ -29,12 +30,16 @@ func configure(cfg: Dictionary) -> void:
 	biome = str(cfg.get("biome", st.get("biome", "meadow")))
 	var planned: Dictionary = cfg.get("player", st.get("player", {"swordsman": 6}))
 	spawn_plan_player = {}
+	var from_march: bool = cfg.has("march_id") or cfg.has("player")
 	for k in planned.keys():
 		var want := int(planned[k])
-		var have := GameState.army_count(k)
+		if from_march and cfg.has("march_id"):
+			if want > 0:
+				spawn_plan_player[k] = want
+			continue
+		var have := GameState.army_count(str(k))
 		var n := mini(want, have) if have > 0 else 0
-		# Always allow the opening tutorial to field a small squad even if depleted.
-		if n <= 0 and have <= 0 and k == "swordsman":
+		if n <= 0 and have <= 0 and str(k) == "swordsman":
 			n = mini(want, 6)
 		if n > 0:
 			spawn_plan_player[k] = n
@@ -43,6 +48,7 @@ func configure(cfg: Dictionary) -> void:
 		if int(spawn_plan_player["swordsman"]) <= 0:
 			spawn_plan_player["swordsman"] = 4
 	spawn_plan_enemy = cfg.get("enemy", st.get("enemy", {"bandit": 4}))
+	deploy_heroes = cfg.get("heroes", GameState.selected_heroes.duplicate())
 
 
 func _enter_tree() -> void:
@@ -62,7 +68,7 @@ func _ready() -> void:
 	camera.focus = Vector3(0, 0, 0)
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
-	_spawn_side(spawn_plan_player, 0, Vector3(-8, 0, 0), GameState.selected_heroes)
+	_spawn_side(spawn_plan_player, 0, Vector3(-8, 0, 0), deploy_heroes)
 	var st: Dictionary = Catalog.stage(stage_id)
 	var eh: Array = st.get("enemy_heroes", [])
 	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
@@ -310,9 +316,8 @@ func _estimate_losses(remaining: float) -> Dictionary:
 	for k in plan.keys():
 		if k in Catalog.heroes:
 			continue
-		var have := GameState.army_count(k)
 		var sent := int(plan[k])
-		var lost := int(round(float(mini(have, sent)) * loss_ratio))
+		var lost := int(round(float(sent) * loss_ratio))
 		if lost > 0:
 			losses[k] = lost
 	return losses

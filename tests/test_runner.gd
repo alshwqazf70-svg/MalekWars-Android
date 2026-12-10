@@ -15,6 +15,8 @@ func _init() -> void:
 	failed += _test_economy_scale()
 	failed += _test_storage_grows()
 	failed += _test_production()
+	failed += _test_font_file()
+	failed += _test_loss_no_stars()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
 	quit(0 if failed == 0 else 1)
@@ -70,3 +72,11 @@ func _test_production() -> int:
 	f += _ok(int(p["food"]) > 0, "farm produces food")
 	f += _ok(int(z["food"]) == 0, "level 0 produces nothing")
 	return f
+
+
+func _test_font_file() -> int:
+	return _ok(FileAccess.file_exists("res://assets/fonts/NotoSansArabic-Regular.ttf"), "arabic font on disk")
+
+
+func _test_loss_no_stars() -> int:
+	return _ok(CombatMathScr.star_rating(false, 1.0, 5.0, 40.0) == 0, "defeat grants no stars")

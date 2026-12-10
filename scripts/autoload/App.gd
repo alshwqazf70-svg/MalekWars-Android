@@ -26,8 +26,11 @@ func _ready() -> void:
 
 
 func setup() -> void:
+	Fonts.ensure()
+	TranslationServer.set_locale("ar")
 	_apply_quality()
 	AudioManager.ensure()
+	AudioManager.apply_music()
 
 
 func _apply_quality() -> void:

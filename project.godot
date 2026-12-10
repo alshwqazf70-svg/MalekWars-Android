@@ -8,18 +8,16 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Malek Wars"
-config/name_localized={
-"ar": "مالك وورز"
-}
-config/description="Fantasy 3D kingdom strategy. Build, train, and command original armies."
-config/version="0.2.0"
+config/name="مالك وورز"
+config/description="لعبة استراتيجية خيالية ثلاثية الأبعاد."
+config/version="0.3.0"
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility", "Mobile")
 config/icon="res://icon.png"
 
 [autoload]
 
+Fonts="*res://scripts/autoload/Fonts.gd"
 App="*res://scripts/autoload/App.gd"
 Loc="*res://scripts/autoload/Loc.gd"
 Catalog="*res://scripts/autoload/Catalog.gd"
@@ -39,8 +37,7 @@ window/handheld/orientation=1
 
 [gui]
 
-theme/custom_font="res://assets/fonts/NotoSansArabic-Regular.ttf"
-theme/default_font_multichannel_signed_distance_field=false
+theme/default_font_antialiasing=1
 
 [input_devices]
 
@@ -49,6 +46,8 @@ pointing/emulate_mouse_from_touch=false
 
 [internationalization]
 
+locale/locale_filter_mode=0
+locale/test="ar"
 locale/fallback="ar"
 
 [rendering]

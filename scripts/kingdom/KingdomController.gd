@@ -269,22 +269,14 @@ func _open_building(id: String) -> void:
 	var def: Dictionary = Catalog.buildings.get(id, {})
 	var lv := GameState.building_level(id)
 	var v := _open_shell("%s  %s %d" % [Loc.building_name(id), Loc.t("level"), lv])
-	v.add_child(UIKit.label(str(def.get("desc_%s" % Loc.lang, "")), 15))
+		v.add_child(UIKit.label(str(def.get("desc_ar", "")), 15))
 	if GameState.building_busy(id):
 		var left := int(float(GameState.buildings[id]["busy_until"]) - GameState.now())
 		v.add_child(UIKit.label("%s: %ds" % [Loc.t("in_progress"), maxi(0, left)], 16, UIKit.GOLD))
 	var cost := GameState.upgrade_cost(id)
 	v.add_child(UIKit.label(_cost_text(cost), 14))
 	var up := UIKit.gold_button(Loc.t("build") if lv <= 0 else Loc.t("upgrade"))
-	up.pressed.connect(func():
-		AudioManager.play_click()
-		if GameState.start_upgrade(id):
-			_rebuild_buildings()
-			resource_bar.refresh()
-			_open_building(id)
-		else:
-			_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, cost) else Loc.t("busy"))
-	)
+	up.pressed.connect(_on_upgrade_building.bind(id))
 	v.add_child(up)
 	match id:
 		"barracks", "training_grounds":
@@ -311,21 +303,13 @@ func _open_building(id: String) -> void:
 func _fill_workshop(v: VBoxContainer) -> void:
 	v.add_child(UIKit.label(Loc.t("inventory"), 16, UIKit.GOLD))
 	for it in GameState.inventory:
-		var def: Dictionary = Catalog.equipment.get(str(it.get("id", "")), {})
-		var nm := str(def.get("name_%s" % Loc.lang, it.get("id", "")))
-		v.add_child(UIKit.label("%s  x%d  (%s)" % [nm, int(it.get("count", 0)), str(def.get("rarity", ""))], 14))
+		var def: Dictionary = Catalog.equipment.get(str(it.get("def_id", it.get("id", ""))), {})
+		var nm := str(def.get("name_ar", it.get("def_id", "")))
+		var own := str(it.get("equipped_hero", ""))
+		var extra := Loc.hero_name(own) if own != "" else Loc.t("available")
+		v.add_child(UIKit.label("%s  (%s) — %s" % [nm, Loc.rarity_name(str(def.get("rarity", "common"))), extra], 14))
 	var craft := UIKit.gold_button(Loc.t("craft"))
-	craft.pressed.connect(func():
-		var cost := {"iron": 40, "gold": 30, "wood": 20}
-		if EconomyMath.can_afford(GameState.resources, cost):
-			EconomyMath.sub_res(GameState.resources, cost)
-			GameState._add_item("iron_sword", 1)
-			GameState.resources_changed.emit()
-			SaveSystem.save_game()
-			_open_building("workshop")
-		else:
-			_toast(Loc.t("not_enough"))
-	)
+	craft.pressed.connect(_on_craft)
 	v.add_child(craft)
 
 
@@ -342,53 +326,41 @@ func _open_army() -> void:
 	for id in ["swordsman", "spearman", "shieldguard", "archer", "crossbow", "rider", "knight", "catapult", "mage"]:
 		var def: Dictionary = Catalog.units[id]
 		var row := UIKit.hbox(8)
-		var info := UIKit.label("%s  x%d\nHP %s  ATK %s  %s" % [Loc.unit_name(id), GameState.army_count(id), str(def["hp"]), str(def["atk"]), def["role"]], 14)
+		var role_ar := Loc.t(str(def["role"]))
+		var info := UIKit.label("%s  ×%d\n%s %s  %s %s  %s" % [Loc.unit_name(id), GameState.army_count(id), Loc.t("hp"), str(def["hp"]), Loc.t("atk"), str(def["atk"]), role_ar], 14)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
 		var b5 := UIKit.gold_button("+5", 70)
-		var captured := id
-		b5.pressed.connect(func():
-			AudioManager.play_click()
-			if GameState.start_training(captured, 5):
-				_open_army()
-			else:
-				_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, GameState.train_cost(captured, 5)) else Loc.t("busy"))
-		)
+		b5.pressed.connect(_on_train.bind(id))
 		row.add_child(b5)
 		list.add_child(row)
 
 
 func _open_heroes() -> void:
 	var v := _open_shell(Loc.t("heroes"))
-	for hid in Catalog.heroes.keys():
+	v.add_child(UIKit.label(Loc.t("max_heroes"), 13, UIKit.GOLD))
+	for hid_v in Catalog.heroes.keys():
+		var hid := str(hid_v)
 		var hs: Dictionary = GameState.heroes_state.get(hid, {})
 		var unlocked := bool(hs.get("unlocked", false))
 		var h: Dictionary = Catalog.heroes[hid]
 		var row := UIKit.hbox(8)
-		var txt := "%s\n%s" % [Loc.hero_name(hid), str(h.get("lore_%s" % Loc.lang, ""))]
+		var txt := "%s\n%s" % [Loc.hero_name(hid), str(h.get("lore_ar", ""))]
 		if unlocked:
-			txt = "%s  %s %d\n%s" % [Loc.hero_name(hid), Loc.t("level"), int(hs.get("level", 1)), str(h.get("lore_%s" % Loc.lang, ""))]
+			txt = "%s  %s %d  %s %d\n%s" % [Loc.hero_name(hid), Loc.t("level"), int(hs.get("level", 1)), Loc.t("xp"), int(hs.get("xp", 0)), str(h.get("lore_ar", ""))]
 		else:
 			txt += "\n%s" % Loc.t("locked")
 		var lab := UIKit.label(txt, 14)
 		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lab)
 		if unlocked:
-			var sel := hid in GameState.selected_heroes
-			var b := UIKit.gold_button("●" if sel else "○", 56)
-			var captured := str(hid)
-			b.pressed.connect(func():
-				AudioManager.play_click()
-				if captured in GameState.selected_heroes:
-					GameState.selected_heroes.erase(captured)
-				else:
-					if GameState.selected_heroes.size() >= 3:
-						GameState.selected_heroes.pop_front()
-					GameState.selected_heroes.append(captured)
-				SaveSystem.save_game()
-				_open_heroes()
-			)
+			var is_sel: bool = GameState.selected_heroes.has(hid)
+			var b := UIKit.gold_button(Loc.t("selected") if is_sel else Loc.t("choose"), 90)
+			b.pressed.connect(_on_toggle_hero.bind(hid))
 			row.add_child(b)
+			var g := UIKit.gold_button(Loc.t("gear"), 80)
+			g.pressed.connect(_open_hero_gear.bind(hid))
+			row.add_child(g)
 		v.add_child(row)
 
 
@@ -410,18 +382,11 @@ func _open_research() -> void:
 		var def: Dictionary = Catalog.research[id]
 		var lv := GameState.research_level(id)
 		var row := UIKit.hbox(8)
-		var lab := UIKit.label("%s  %s %d/%d" % [str(def.get("name_%s" % Loc.lang, id)), Loc.t("level"), lv, int(def.get("max_level", 10))], 14)
+		var lab := UIKit.label("%s  %s %d/%d" % [str(def.get("name_ar", id)), Loc.t("level"), lv, int(def.get("max_level", 10))], 14)
 		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lab)
 		var b := UIKit.gold_button("+", 56)
-		var captured := str(id)
-		b.pressed.connect(func():
-			AudioManager.play_click()
-			if GameState.start_research(captured):
-				_open_research()
-			else:
-				_toast(Loc.t("not_enough"))
-		)
+		b.pressed.connect(_on_research.bind(str(id)))
 		row.add_child(b)
 		list.add_child(row)
 
@@ -429,41 +394,160 @@ func _open_research() -> void:
 func _open_settings() -> void:
 	AudioManager.play_click()
 	var v := _open_shell(Loc.t("settings"))
-	var lang := UIKit.gold_button("AR / EN")
-	lang.pressed.connect(func():
-		Loc.set_lang("en" if Loc.lang == "ar" else "ar")
-		App.go_kingdom()
-	)
-	v.add_child(lang)
-	var q := UIKit.gold_button("%s: %s" % [Loc.t("quality"), GameState.quality()])
-	q.pressed.connect(func():
-		var cur := GameState.quality()
-		var nxt := "med"
-		if cur == "low":
-			nxt = "med"
-		elif cur == "med":
-			nxt = "high"
-		else:
-			nxt = "low"
-		GameState.settings["quality"] = nxt
-		SaveSystem.save_game()
-		App._apply_quality()
-		App.go_kingdom()
-	)
+	var qn := Loc.t("quality_%s" % GameState.quality()) if GameState.quality() in ["low", "med", "high"] else GameState.quality()
+	if GameState.quality() == "med":
+		qn = Loc.t("quality_med")
+	var q := UIKit.gold_button("%s: %s" % [Loc.t("quality"), qn])
+	q.pressed.connect(_cycle_quality)
 	v.add_child(q)
-	var sfx := UIKit.gold_button(Loc.t("sfx"))
-	sfx.pressed.connect(func():
-		GameState.settings["sfx"] = not bool(GameState.settings.get("sfx", true))
-		SaveSystem.save_game()
-	)
+	var sfx_on: bool = bool(GameState.settings.get("sfx", true))
+	var sfx := UIKit.gold_button("%s: %s" % [Loc.t("sfx"), Loc.t("on") if sfx_on else Loc.t("off")])
+	sfx.pressed.connect(_toggle_sfx)
 	v.add_child(sfx)
+	var mus_on: bool = bool(GameState.settings.get("music", true))
+	var mus := UIKit.gold_button("%s: %s" % [Loc.t("music"), Loc.t("on") if mus_on else Loc.t("off")])
+	mus.pressed.connect(_toggle_music)
+	v.add_child(mus)
+
+
+func _on_upgrade_building(id: String) -> void:
+	AudioManager.play_click()
+	var cost := GameState.upgrade_cost(id)
+	if GameState.start_upgrade(id):
+		_rebuild_buildings()
+		resource_bar.refresh()
+		_open_building(id)
+	else:
+		_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, cost) else Loc.t("busy"))
+
+
+func _on_train(unit_id: String) -> void:
+	AudioManager.play_click()
+	if GameState.start_training(unit_id, 5):
+		_open_army()
+	else:
+		_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, GameState.train_cost(unit_id, 5)) else Loc.t("busy"))
+
+
+func _on_toggle_hero(hid: String) -> void:
+	AudioManager.play_click()
+	if GameState.selected_heroes.has(hid):
+		GameState.selected_heroes.erase(hid)
+	else:
+		if GameState.selected_heroes.size() >= 3:
+			_toast(Loc.t("max_heroes"))
+			return
+		GameState.selected_heroes.append(hid)
+	SaveSystem.save_game()
+	_open_heroes()
+
+
+func _on_research(rid: String) -> void:
+	AudioManager.play_click()
+	if GameState.start_research(rid):
+		_open_research()
+	else:
+		_toast(Loc.t("not_enough"))
+
+
+func _on_craft() -> void:
+	AudioManager.play_click()
+	var cost := {"iron": 40, "gold": 30, "wood": 20, "food": 0, "stone": 0, "gems": 0}
+	if EconomyMath.can_afford(GameState.resources, cost):
+		EconomyMath.sub_res(GameState.resources, cost)
+		GameState._add_item("iron_sword", 1)
+		GameState.resources_changed.emit()
+		SaveSystem.save_game()
+		_open_building("workshop")
+	else:
+		_toast(Loc.t("not_enough"))
+
+
+func _cycle_quality() -> void:
+	var cur := GameState.quality()
+	var nxt := "med"
+	if cur == "low":
+		nxt = "med"
+	elif cur == "med":
+		nxt = "high"
+	else:
+		nxt = "low"
+	GameState.settings["quality"] = nxt
+	SaveSystem.save_game()
+	App._apply_quality()
+	App.go_kingdom()
+
+
+func _toggle_sfx() -> void:
+	GameState.settings["sfx"] = not bool(GameState.settings.get("sfx", true))
+	SaveSystem.save_game()
+	_open_settings()
+
+
+func _toggle_music() -> void:
+	GameState.settings["music"] = not bool(GameState.settings.get("music", true))
+	SaveSystem.save_game()
+	AudioManager.apply_music()
+	_open_settings()
+
+
+func _open_hero_gear(hid: String) -> void:
+	AudioManager.play_click()
+	var hero := Hero.new()
+	hero.from_state(hid, GameState.heroes_state.get(hid, {}))
+	var stats: Dictionary = hero.battle_stats()
+	var v := _open_shell("%s — %s" % [Loc.hero_name(hid), Loc.t("gear")])
+	v.add_child(UIKit.label("%s %s   %s %s   %s %s" % [Loc.t("hp"), str(int(stats.get("hp", 0))), Loc.t("atk"), str(int(stats.get("atk", 0))), Loc.t("def"), str(int(stats.get("def", 0)))], 15, UIKit.GOLD))
+	var slots := ["weapon", "armor", "helm", "boots", "acc"]
+	for slot in slots:
+		var gear: Dictionary = GameState.heroes_state.get(hid, {}).get("gear", {})
+		var uid := str(gear.get(slot, ""))
+		var it := GameState.find_item(uid)
+		var def: Dictionary = Catalog.equipment.get(str(it.get("def_id", "")), {})
+		var nm := Loc.t("empty_slot")
+		if not def.is_empty():
+			nm = str(def.get("name_ar", ""))
+		var row := UIKit.hbox(8)
+		row.add_child(UIKit.label("%s: %s" % [Loc.t("slot_%s" % slot), nm], 14))
+		if uid != "":
+			var uq := UIKit.gold_button(Loc.t("unequip"), 90)
+			uq.pressed.connect(_on_unequip.bind(hid, slot))
+			row.add_child(uq)
+		v.add_child(row)
+	v.add_child(UIKit.label(Loc.t("inventory"), 16, UIKit.GOLD))
+	for it2 in GameState.inventory:
+		var d2: Dictionary = Catalog.equipment.get(str(it2.get("def_id", "")), {})
+		if d2.is_empty():
+			continue
+		var owner := str(it2.get("equipped_hero", ""))
+		if owner != "" and owner != hid:
+			continue
+		var row2 := UIKit.hbox(8)
+		row2.add_child(UIKit.label("%s (%s)" % [str(d2.get("name_ar", "")), Loc.rarity_name(str(d2.get("rarity", "common")))], 14))
+		var eb := UIKit.gold_button(Loc.t("equip"), 90)
+		eb.pressed.connect(_on_equip.bind(hid, str(it2.get("uid", "")), str(d2.get("slot", "weapon"))))
+		row2.add_child(eb)
+		v.add_child(row2)
+
+
+func _on_unequip(hid: String, slot: String) -> void:
+	GameState.unequip_slot(hid, slot)
+	SaveSystem.save_game()
+	_open_hero_gear(hid)
+
+
+func _on_equip(hid: String, uid: String, slot: String) -> void:
+	if GameState.equip_item(hid, uid, slot):
+		_open_hero_gear(hid)
+	else:
+		_toast(Loc.t("busy"))
 
 
 func _cost_text(cost: Dictionary) -> String:
 	var parts: Array = []
 	for k in cost.keys():
 		if int(cost[k]) > 0:
-			parts.append("%s %d" % [Loc.t(str(k)) if Loc._t.has(k) else k, int(cost[k])])
+			parts.append("%s %d" % [Loc.t(str(k)), int(cost[k])])
 	var s := ""
 	for i in parts.size():
 		if i > 0:

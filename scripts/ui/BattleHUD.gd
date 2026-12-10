@@ -27,13 +27,13 @@ func setup(c: BattleController) -> void:
 	var hb := UIKit.hbox(10)
 	bar.add_child(hb)
 	pause_btn = UIKit.gold_button("II", 56)
-	pause_btn.pressed.connect(func(): ctrl.toggle_pause())
+	pause_btn.pressed.connect(ctrl.toggle_pause)
 	hb.add_child(pause_btn)
-	spd_btn = UIKit.gold_button("x1", 64)
+	spd_btn = UIKit.gold_button("×1", 64)
 	spd_btn.pressed.connect(_cycle_speed)
 	hb.add_child(spd_btn)
 	var back := UIKit.gold_button(Loc.t("back"), 90)
-	back.pressed.connect(func(): App.go_campaign())
+	back.pressed.connect(App.go_kingdom)
 	hb.add_child(back)
 	top = UIKit.label("", 16)
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -46,17 +46,15 @@ func setup(c: BattleController) -> void:
 	skill_row.offset_bottom = -70
 	skill_row.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(skill_row)
-	for hid in GameState.selected_heroes:
+	var hero_list: Array = ctrl.deploy_heroes if ctrl.deploy_heroes.size() > 0 else GameState.selected_heroes
+	for hid_v in hero_list:
+		var hid := str(hid_v)
 		if not bool(GameState.heroes_state.get(hid, {}).get("unlocked", false)):
 			continue
 		var h: Dictionary = Catalog.heroes.get(hid, {})
 		var sk: Dictionary = h.get("skill", {})
-		var b := UIKit.gold_button(str(sk.get("name_%s" % Loc.lang, hid)), 150)
-		var captured := str(hid)
-		b.pressed.connect(func():
-			AudioManager.play_click()
-			ctrl.player_cast(captured)
-		)
+		var b := UIKit.gold_button(str(sk.get("name_ar", hid)), 150)
+		b.pressed.connect(_cast.bind(hid))
 		skill_row.add_child(b)
 	var help := UIKit.label(Loc.t("tap_move"), 14, UIKit.GOLD)
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -80,8 +78,13 @@ func _refresh_top() -> void:
 	if top == null or ctrl == null:
 		return
 	var st: Dictionary = Catalog.stage(ctrl.stage_id)
-	var nm := str(st.get("name_%s" % Loc.lang, ctrl.stage_id))
-	top.text = "%s   %s %d  —  %s %d" % [nm, Loc.t("play") if false else "●", ctrl._alive_count(ctrl.player_units), "◆", ctrl._alive_count(ctrl.enemy_units)]
+	var nm := str(st.get("name_ar", ctrl.stage_id))
+	top.text = "%s    %d  —  %d" % [nm, ctrl._alive_count(ctrl.player_units), ctrl._alive_count(ctrl.enemy_units)]
+
+
+func _cast(hid: String) -> void:
+	AudioManager.play_click()
+	ctrl.player_cast(hid)
 
 
 func _cycle_speed() -> void:
@@ -95,7 +98,7 @@ func _cycle_speed() -> void:
 
 
 func refresh_speed(s: float) -> void:
-	spd_btn.text = "x%d" % int(s)
+	spd_btn.text = "×%d" % int(s)
 
 
 func refresh_pause(running: bool) -> void:
@@ -130,7 +133,7 @@ func show_result(result: Dictionary) -> void:
 	var rw: Dictionary = result.get("rewards", {})
 	var lines := Loc.t("rewards") + "\n"
 	for k in rw.keys():
-		lines += "%s: %s\n" % [k, str(rw[k])]
+		lines += "%s: %s\n" % [Loc.t(str(k)) if str(k) != "hero" else Loc.hero_name(str(rw[k])), str(rw[k]) if str(k) != "hero" else Loc.t("heroes")]
 	v.add_child(UIKit.label(lines, 16))
 	var go := UIKit.gold_button(Loc.t("continue"))
 	go.pressed.connect(func():

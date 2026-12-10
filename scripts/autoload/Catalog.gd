@@ -22,19 +22,19 @@ func _ready() -> void:
 	_init_world()
 
 
-func unit_name(id: String, lang: String) -> String:
+func unit_name(id: String, lang: String = "ar") -> String:
 	var u: Dictionary = units.get(id, {})
-	return str(u.get("name_%s" % lang, u.get("name_en", id)))
+	return str(u.get("name_ar", u.get("name_%s" % lang, id)))
 
 
-func hero_name(id: String, lang: String) -> String:
+func hero_name(id: String, lang: String = "ar") -> String:
 	var h: Dictionary = heroes.get(id, {})
-	return str(h.get("name_%s" % lang, h.get("name_en", id)))
+	return str(h.get("name_ar", h.get("name_%s" % lang, id)))
 
 
-func building_name(id: String, lang: String) -> String:
+func building_name(id: String, lang: String = "ar") -> String:
 	var b: Dictionary = buildings.get(id, {})
-	return str(b.get("name_%s" % lang, b.get("name_en", id)))
+	return str(b.get("name_ar", b.get("name_%s" % lang, id)))
 
 
 func stage(id: String) -> Dictionary:
