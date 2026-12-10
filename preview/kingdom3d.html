@@ -48,7 +48,7 @@ const groups={buildings:new THREE.Group(),soldiers:new THREE.Group(),siege:new T
 const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
 function box(parent,pos,size,color){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat(color));m.position.set(...pos);parent.add(m);return m}
 const textureLoader=new THREE.TextureLoader();
-function tiled(path,repeat=2){const t=textureLoader.load('../assets/materials/'+path);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);return t}
+function tiled(path,repeat=2){const t=textureLoader.load('materials/'+path);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);return t}
 const stoneMaterial=new THREE.MeshStandardMaterial({map:tiled('stone_wall.jpg',2.4),color:0xd9d0bd,roughness:.92});
 const roofMaterial=new THREE.MeshStandardMaterial({map:tiled('roof_tiles.jpg',2.2),color:0xd7a08a,roughness:.72});
 const woodMaterial=new THREE.MeshStandardMaterial({map:tiled('wood_planks.jpg',2),color:0xd7b58a,roughness:.9});
