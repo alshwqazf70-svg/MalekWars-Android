@@ -3,11 +3,13 @@ extends RefCounted
 
 
 static func make_hills(size: Vector2, quality: String, biome: String, rng: RandomNumberGenerator) -> MeshInstance3D:
-	var res := 10
+	# Denser terrain sampling removes the broad flat facets visible at gameplay zoom.
+	# Keep mobile cost bounded while giving high quality a much smoother silhouette.
+	var res := 14
 	if quality == "med":
-		res = 14
+		res = 26
 	elif quality == "high":
-		res = 18
+		res = 38
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols: Array = []
@@ -31,7 +33,9 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var pz := (v - 0.5) * size.y
 			var broad := sin(px * 0.18) * 0.45 + cos(pz * 0.15) * 0.35 + sin((px + pz) * 0.09) * 0.5
 			var detail := sin(px * 0.43 + pz * 0.17) * 0.12 + cos(pz * 0.37 - px * 0.11) * 0.08
-			var h := broad + detail
+			var fine := sin(px * 0.91 + pz * 0.37) * 0.035 + cos(pz * 0.83 - px * 0.41) * 0.028
+			var ridge := pow(absf(sin(px * 0.075 + cos(pz * 0.08) * 1.4)), 3.0) * 0.24
+			var h := broad + detail + fine + ridge
 			var dist := Vector2(px, pz).length()
 			if biome == "kingdom":
 				# Flatten the full buildable town footprint, then blend into hills
