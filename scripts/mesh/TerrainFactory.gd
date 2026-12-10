@@ -82,10 +82,10 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 	p.size = size
 	mi.mesh = p
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.18, 0.38, 0.52, 0.72)
+	m.albedo_color = Color(0.08, 0.46, 0.82, 0.88)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.metallic = 0.35
-	m.roughness = 0.18
+	m.metallic = 0.18
+	m.roughness = 0.12
 	if quality == "low":
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	mi.material_override = m
@@ -98,6 +98,9 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 		n = 36
 	elif quality == "high":
 		n = 56
+	if tint.g > 0.5 and tint.r < 0.5:
+		# The kingdom uses a fuller grass carpet; MultiMesh keeps this inexpensive.
+		n = 24 if quality == "low" else (84 if quality == "med" else 128)
 	var blade := PrismMesh.new()
 	blade.size = Vector3(0.12, 0.42, 0.08)
 	var mm := MultiMesh.new()
