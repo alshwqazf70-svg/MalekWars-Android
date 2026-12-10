@@ -526,6 +526,9 @@ func _on_upgrade_building(id: String) -> void:
 
 func _on_train(unit_id: String) -> void:
 	AudioManager.play_click()
+	if str(Catalog.units.get(unit_id, {}).get("role", "")) == "siege" and GameState.building_level("workshop") <= 0:
+		_toast(Loc.t("locked"))
+		return
 	if GameState.start_training(unit_id, 5):
 		if TutorialDirector:
 			TutorialDirector.notify_trained(unit_id)
