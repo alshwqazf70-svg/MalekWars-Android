@@ -25,6 +25,7 @@ var has_formation_slot: bool = false
 var boss_phase: int = 1
 var is_hero: bool = false
 var is_boss: bool = false
+var is_structure: bool = false
 var skill: Dictionary = {}
 var skill_cd: float = 0.0
 var buff_atk: float = 1.0
@@ -65,6 +66,7 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	if is_hero and not visual_kind.begins_with("hero_") and Catalog.heroes.has(p_id):
 		visual_kind = str(Catalog.heroes[p_id].get("visual", "hero_%s" % p_id))
 	is_boss = bool(stats.get("is_boss", false))
+	is_structure = false
 	skill = stats.get("skill", {})
 	attack_cd = 0.75 if attack_range < 2.0 else 1.05
 	if is_hero:
@@ -104,8 +106,32 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	add_child(ring)
 
 
+func setup_structure(p_id: String, p_hp: float, building_id: String) -> void:
+	def_id = p_id
+	role = "structure"
+	team = 1
+	max_hp = p_hp
+	hp = p_hp
+	atk = 0.0
+	defense = 0.0
+	move_speed = 0.0
+	attack_range = 0.0
+	is_structure = true
+	is_hero = false
+	is_boss = false
+	alive = true
+	var model := MeshFactory.make_building(building_id, 2)
+	model.name = "structure_visual"
+	add_child(model)
+	hp_bar = MeshFactory.make_hp_bar()
+	hp_bar.position.y = 3.4
+	add_child(hp_bar)
+	base_scale = scale
+	_refresh_bar()
+
+
 func _process(delta: float) -> void:
-	if not alive:
+	if not alive or is_structure:
 		return
 	attack_timer = maxf(0.0, attack_timer - delta)
 	skill_cd = maxf(0.0, skill_cd - delta)
