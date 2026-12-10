@@ -53,7 +53,7 @@ jobs:
           cat import1.log
           echo "----- import pass 2 (exit $IMP) -----"
           cat import.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log import.log; then
             echo "Godot import reported script/parse errors"
             exit 1
           fi
