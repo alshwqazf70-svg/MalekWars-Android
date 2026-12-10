@@ -119,6 +119,7 @@ func _test_unlock_gates() -> int:
 	f += _ok(ProgressRulesScr.feature_open("kingdom", fresh), "kingdom always open")
 	f += _ok(not ProgressRulesScr.feature_open("army", fresh), "army locked without barracks")
 	f += _ok(not ProgressRulesScr.feature_open("world", fresh), "world locked for new player")
+	f += _ok(ProgressRulesScr.feature_open("campaign", {"barracks": 1, "army_total": 0}), "first campaign opens after barracks even with only the starting hero")
 	f += _ok(not ProgressRulesScr.feature_open("heroes", {"tutorial_done": true, "castle": 2, "c1s1_stars": 0, "barracks": 1}), "heroes locked until first campaign win")
 	f += _ok(ProgressRulesScr.feature_open("heroes", {"tutorial_done": false, "castle": 1, "c1s1_stars": 1, "barracks": 1}), "heroes open after first win")
 	var world_ok := {"tutorial_done": true, "tutorial_step": 20, "castle": 2, "barracks": 1, "academy": 1, "c1s1_stars": 1, "army_total": 8}
