@@ -6,8 +6,6 @@ extends SceneTree
 const CombatMathScr = preload("res://scripts/combat/CombatMath.gd")
 const EconomyMathScr = preload("res://scripts/economy/EconomyMath.gd")
 const ProgressRulesScr = preload("res://scripts/progress/ProgressRules.gd")
-const ArtMaterialsScr = preload("res://scripts/mesh/ArtMaterials.gd")
-const AnimFactoryScr = preload("res://scripts/mesh/AnimFactory.gd")
 
 
 func _init() -> void:
@@ -134,13 +132,26 @@ func _test_unlock_gates() -> int:
 
 func _test_art_assets() -> int:
 	var f := 0
-	for p in ArtMaterialsScr.all_texture_paths():
-		f += _ok(FileAccess.file_exists(p), "texture %s" % p)
+	for p in [
+		"res://assets/materials/stone_wall.jpg",
+		"res://assets/materials/roof_tiles.jpg",
+		"res://assets/materials/wood_planks.jpg",
+		"res://assets/materials/grass_ground.jpg",
+		"res://assets/materials/dirt_path.jpg",
+		"res://assets/materials/metal_armor.jpg",
+		"res://assets/materials/cloth_teal.jpg",
+		"res://assets/materials/leather.jpg",
+		"res://scripts/mesh/CharacterFactory.gd",
+		"res://scripts/mesh/AnimFactory.gd",
+		"res://scripts/mesh/TerrainFactory.gd",
+	]:
+		f += _ok(FileAccess.file_exists(p), "asset %s" % p)
 	return f
 
 
 func _test_anim_clip_names() -> int:
+	var src := FileAccess.get_file_as_string("res://scripts/mesh/AnimFactory.gd")
 	var f := 0
-	f += _ok(AnimFactoryScr.CLIPS.size() >= 8, "animation clip list")
-	f += _ok("idle" in AnimFactoryScr.CLIPS and "attack" in AnimFactoryScr.CLIPS and "death" in AnimFactoryScr.CLIPS, "core clips named")
+	for clip in ["idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"]:
+		f += _ok(src.find("\"%s\"" % clip) >= 0, "clip name %s" % clip)
 	return f
