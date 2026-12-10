@@ -72,12 +72,38 @@ static func add_cyl(parent: Node3D, pos: Vector3, radius: float, height: float, 
 	c.top_radius = radius
 	c.bottom_radius = radius
 	c.height = height
-	c.radial_segments = 8 if _quality != "low" else 6
+	c.radial_segments = 10 if _quality != "low" else 7
 	mi.mesh = c
 	mi.position = pos
 	mi.rotation_degrees = rot
 	mi.material_override = mat(color)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(mi)
+	return mi
+
+
+static func add_cone(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.02
+	c.bottom_radius = radius
+	c.height = height
+	c.radial_segments = 10 if _quality != "low" else 6
+	mi.mesh = c
+	mi.position = pos
+	mi.material_override = mat(color, 0.08, 0.55)
+	parent.add_child(mi)
+	return mi
+
+
+static func add_prism(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var p := PrismMesh.new()
+	p.size = size
+	mi.mesh = p
+	mi.position = pos
+	mi.rotation_degrees = rot
+	mi.material_override = mat(color, 0.04, 0.7)
 	parent.add_child(mi)
 	return mi
 
@@ -421,13 +447,14 @@ static func make_building(id: String, level: int) -> Node3D:
 			add_box(root, Vector3(1.1, 1.05, 1.25), Vector3(0.55, 0.08, 0.08), STEEL, Vector3.ZERO, 0.4)
 			add_box(root, Vector3(-1.0, 0.08, 1.4), Vector3(1.6, 0.1, 0.9), Color(0.42, 0.34, 0.22))
 		"farm":
-			add_box(root, Vector3(0, 0.55, 0), Vector3(1.7, 1.1, 1.5), Color(0.58, 0.44, 0.24))
-			add_box(root, Vector3(0, 1.22, 0), Vector3(2.0, 0.22, 1.7), Color(0.58, 0.22, 0.12))
-			add_box(root, Vector3(1.55, 0.06, 0), Vector3(1.5, 0.12, 1.8), Color(0.30, 0.48, 0.16))
-			add_box(root, Vector3(1.55, 0.16, 0.4), Vector3(0.15, 0.35, 0.15), Color(0.55, 0.45, 0.12))
+			add_box(root, Vector3(0, 0.62, 0), Vector3(1.85, 1.15, 1.55), Color(0.62, 0.46, 0.26))
+			add_prism(root, Vector3(0, 1.42, 0), Vector3(2.15, 0.7, 1.75), Color(0.55, 0.20, 0.12))
+			add_box(root, Vector3(0, 0.55, 0.82), Vector3(0.45, 0.85, 0.1), Color(0.28, 0.16, 0.08))
+			add_box(root, Vector3(1.7, 0.05, 0), Vector3(1.7, 0.1, 2.0), Color(0.28, 0.50, 0.16))
+			add_box(root, Vector3(1.7, 0.18, 0.35), Vector3(0.12, 0.38, 0.12), Color(0.55, 0.42, 0.12))
 			if tier >= 2:
-				add_cyl(root, Vector3(-1.3, 0.7, 0.2), 0.55, 1.3, Color(0.62, 0.5, 0.22))
-				add_box(root, Vector3(-1.3, 1.4, 0.2), Vector3(1.2, 0.12, 1.2), Color(0.5, 0.2, 0.12))
+				add_cyl(root, Vector3(-1.35, 0.75, 0.15), 0.58, 1.4, Color(0.62, 0.5, 0.22))
+				add_cone(root, Vector3(-1.35, 1.65, 0.15), 0.7, 0.55, Color(0.5, 0.2, 0.12))
 		"lumber":
 			add_box(root, Vector3(0, 0.65, 0), Vector3(2.0, 1.3, 1.5), WOOD)
 			add_box(root, Vector3(0, 1.4, 0), Vector3(2.2, 0.16, 1.7), Color(0.32, 0.2, 0.1))
@@ -450,14 +477,16 @@ static func make_building(id: String, level: int) -> Node3D:
 			add_cyl(root, Vector3(-0.7, 0.9, 0.3), 0.12, 1.6, WOOD)
 		"warehouse":
 			add_box(root, Vector3(0, 0.95, 0), Vector3(2.5, 1.9, 2.0), Color(0.42, 0.32, 0.18))
-			add_box(root, Vector3(0, 2.0, 0), Vector3(2.8, 0.22, 2.3), ROOF)
+			add_prism(root, Vector3(0, 2.15, 0), Vector3(2.85, 0.7, 2.25), ROOF)
 			add_box(root, Vector3(0, 0.7, 1.05), Vector3(0.7, 1.2, 0.12), WOOD)
 			if tier >= 2:
 				add_box(root, Vector3(2.2, 0.7, 0), Vector3(1.4, 1.4, 1.6), Color(0.4, 0.3, 0.16))
+				add_prism(root, Vector3(2.2, 1.55, 0), Vector3(1.55, 0.5, 1.75), ROOF)
 		"academy":
 			add_box(root, Vector3(0, 0.95, 0), Vector3(2.0, 1.9, 2.0), Color(0.74, 0.70, 0.56))
 			add_cyl(root, Vector3(0, 2.4, 0), 0.62, 1.2, Color(0.48, 0.16, 0.20))
-			add_sphere(root, Vector3(0, 3.1, 0), 0.20, GOLD, 0.65)
+			add_cone(root, Vector3(0, 3.15, 0), 0.78, 0.85, Color(0.48, 0.16, 0.20))
+			add_sphere(root, Vector3(0, 3.55, 0), 0.16, GOLD, 0.65)
 			add_box(root, Vector3(0, 1.1, 1.05), Vector3(0.55, 1.4, 0.12), Color(0.2, 0.12, 0.08))
 			if tier >= 2:
 				add_box(root, Vector3(1.6, 0.8, 0.6), Vector3(1.1, 1.6, 1.1), Color(0.7, 0.66, 0.52))
@@ -495,8 +524,9 @@ static func make_building(id: String, level: int) -> Node3D:
 		"watchtower":
 			add_cyl(root, Vector3(0, 1.3, 0), 0.50, 2.6, STONE)
 			add_box(root, Vector3(0, 2.7, 0), Vector3(1.5, 0.28, 1.5), WOOD)
-			add_cyl(root, Vector3(0, 3.15, 0), 0.12, 0.8, Color(0.72, 0.14, 0.12))
-			add_box(root, Vector3(0.35, 3.4, 0), Vector3(0.7, 0.35, 0.06), TEAL)
+			add_cone(root, Vector3(0, 3.25, 0), 0.72, 0.85, ROOF)
+			add_cyl(root, Vector3(0, 3.75, 0), 0.08, 0.7, Color(0.72, 0.14, 0.12))
+			add_box(root, Vector3(0.32, 4.0, 0), Vector3(0.65, 0.32, 0.06), TEAL)
 			if tier >= 2:
 				add_cyl(root, Vector3(0, 1.3, 0), 0.62, 2.6, STONE.darkened(0.08))
 		"alliance":
@@ -512,38 +542,55 @@ static func make_building(id: String, level: int) -> Node3D:
 
 static func _hall(root: Node3D, wall: Color, roof: Color, tier: int) -> void:
 	add_box(root, Vector3(0, 0.85, 0), Vector3(2.6, 1.7, 2.0), wall)
-	add_box(root, Vector3(0, 1.82, 0), Vector3(2.9, 0.22, 2.3), roof)
+	add_prism(root, Vector3(0, 1.95, 0), Vector3(2.95, 0.85, 2.2), roof)
 	add_box(root, Vector3(0, 0.7, 1.05), Vector3(0.7, 1.2, 0.12), WOOD)
+	add_box(root, Vector3(0, 1.15, 1.02), Vector3(0.28, 0.38, 0.08), Color(0.12, 0.22, 0.32))
 	if tier >= 2:
-		add_box(root, Vector3(1.8, 0.7, 0), Vector3(1.2, 1.4, 1.5), wall.darkened(0.05))
-		add_box(root, Vector3(1.8, 1.5, 0), Vector3(1.4, 0.16, 1.7), roof)
+		add_box(root, Vector3(1.85, 0.75, 0), Vector3(1.25, 1.4, 1.5), wall.darkened(0.05))
+		add_prism(root, Vector3(1.85, 1.65, 0), Vector3(1.5, 0.65, 1.7), roof)
 	if tier >= 3:
 		add_cyl(root, Vector3(-1.4, 1.5, -0.8), 0.28, 2.8, STONE)
+		add_cone(root, Vector3(-1.4, 3.05, -0.8), 0.38, 0.55, roof)
 
 
 static func _keep(root: Node3D, level: int, tier: int) -> void:
-	add_box(root, Vector3(0, 1.35, 0), Vector3(3.6, 2.7, 3.6), Color(0.50, 0.48, 0.44), Vector3.ZERO, 0.04)
-	add_box(root, Vector3(-1.7, 2.3, -1.7), Vector3(1.15, 4.6, 1.15), STONE)
-	add_box(root, Vector3(1.7, 2.3, -1.7), Vector3(1.15, 4.6, 1.15), STONE)
-	add_box(root, Vector3(-1.7, 2.3, 1.7), Vector3(1.15, 4.6, 1.15), STONE)
-	add_box(root, Vector3(1.7, 2.3, 1.7), Vector3(1.15, 4.6, 1.15), STONE)
-	add_box(root, Vector3(0, 2.9, 0), Vector3(2.4, 1.6, 2.4), Color(0.42, 0.16, 0.16))
-	add_box(root, Vector3(0, 3.9, 0), Vector3(0.16, 1.8, 0.16), WOOD)
-	add_box(root, Vector3(0.50, 4.55, 0), Vector3(1.0, 0.60, 0.08), TEAL)
-	add_box(root, Vector3(0, 0.85, 1.95), Vector3(1.2, 1.7, 0.28), Color(0.28, 0.16, 0.10))
-	add_box(root, Vector3(0, 1.4, 2.12), Vector3(0.55, 0.9, 0.08), GOLD, Vector3.ZERO, 0.35)
+	var stone := Color(0.62, 0.56, 0.46)
+	var stone_d := Color(0.48, 0.42, 0.34)
+	var cream := Color(0.78, 0.70, 0.52)
+	var roof := Color(0.42, 0.14, 0.12)
+	add_box(root, Vector3(0, 0.08, 0), Vector3(5.2, 0.16, 5.2), Color(0.45, 0.38, 0.28))
+	add_box(root, Vector3(0, 1.15, 0), Vector3(3.8, 2.2, 3.8), stone, Vector3.ZERO, 0.06)
+	add_prism(root, Vector3(0, 2.55, 0), Vector3(4.1, 1.15, 4.1), roof)
+	# corner towers with conical caps
+	for xz in [Vector2(-1.85, -1.85), Vector2(1.85, -1.85), Vector2(-1.85, 1.85), Vector2(1.85, 1.85)]:
+		add_cyl(root, Vector3(xz.x, 2.15, xz.y), 0.55, 4.2, stone_d)
+		add_cone(root, Vector3(xz.x, 4.55, xz.y), 0.72, 1.15, roof)
+		add_box(root, Vector3(xz.x, 1.6, xz.y + 0.42), Vector3(0.22, 0.38, 0.08), Color(0.12, 0.10, 0.08))
+		add_box(root, Vector3(xz.x, 2.35, xz.y + 0.42), Vector3(0.18, 0.28, 0.08), Color(0.18, 0.28, 0.42))
+	# gate
+	add_box(root, Vector3(0, 0.95, 2.05), Vector3(1.35, 1.7, 0.28), Color(0.28, 0.16, 0.08))
+	add_box(root, Vector3(0, 1.35, 2.18), Vector3(0.55, 1.05, 0.08), GOLD, Vector3.ZERO, 0.4)
+	add_cyl(root, Vector3(-0.85, 1.1, 2.05), 0.12, 2.1, stone_d)
+	add_cyl(root, Vector3(0.85, 1.1, 2.05), 0.12, 2.1, stone_d)
+	# windows
+	for x in [-0.7, 0.7]:
+		add_box(root, Vector3(x, 1.85, 1.92), Vector3(0.28, 0.42, 0.08), Color(0.12, 0.22, 0.32))
 	# battlements
-	for i in 5:
-		add_box(root, Vector3(-1.4 + i * 0.7, 2.85, 1.85), Vector3(0.28, 0.35, 0.22), STONE)
+	for i in 7:
+		add_box(root, Vector3(-1.8 + float(i) * 0.6, 2.35, 1.95), Vector3(0.28, 0.42, 0.22), cream)
+	# banner
+	add_cyl(root, Vector3(0, 3.35, 0), 0.06, 2.4, WOOD)
+	add_box(root, Vector3(0.42, 4.15, 0), Vector3(0.85, 0.55, 0.06), TEAL)
+	add_box(root, Vector3(0.42, 4.15, 0), Vector3(0.85, 0.08, 0.07), GOLD)
 	if tier >= 2 or level >= 3:
-		add_box(root, Vector3(3.0, 1.0, 0), Vector3(1.8, 2.0, 1.8), STONE.darkened(0.04))
-		add_box(root, Vector3(3.0, 2.15, 0), Vector3(2.0, 0.2, 2.0), ROOF)
+		add_box(root, Vector3(3.15, 1.05, 0), Vector3(1.9, 2.0, 1.9), stone)
+		add_prism(root, Vector3(3.15, 2.35, 0), Vector3(2.15, 0.85, 2.15), roof)
+		add_box(root, Vector3(3.15, 1.15, 1.0), Vector3(0.55, 1.1, 0.1), Color(0.22, 0.12, 0.08))
 	if tier >= 3 or level >= 6:
-		add_cyl(root, Vector3(-3.0, 1.9, 0.9), 0.48, 3.8, STONE)
-		add_box(root, Vector3(-3.0, 3.9, 0.9), Vector3(1.2, 0.2, 1.2), WOOD)
-		add_box(root, Vector3(-2.6, 4.2, 0.9), Vector3(0.7, 0.35, 0.08), GOLD)
+		add_cyl(root, Vector3(-3.15, 2.05, 0.4), 0.52, 4.0, stone_d)
+		add_cone(root, Vector3(-3.15, 4.35, 0.4), 0.7, 1.05, GOLD.darkened(0.15))
 	if level >= 8:
-		add_box(root, Vector3(0, 3.5, 0), Vector3(1.4, 1.2, 1.4), GOLD.darkened(0.2), Vector3.ZERO, 0.35)
+		add_box(root, Vector3(0, 3.15, 0), Vector3(1.5, 1.0, 1.5), GOLD.darkened(0.25), Vector3.ZERO, 0.35)
 
 
 static func make_hp_bar() -> MeshInstance3D:

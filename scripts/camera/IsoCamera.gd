@@ -43,8 +43,24 @@ func set_focus_clamped(p: Vector3) -> void:
 	_apply()
 
 
+func _gui_blocks(screen: Vector2) -> bool:
+	var vp := get_viewport()
+	if vp == null:
+		return false
+	var hovered := vp.gui_get_hovered_control()
+	if hovered != null and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		return true
+	return false
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	var emu := bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", true))
+	if emu and (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
 	if event is InputEventScreenTouch:
+		var st0 := event as InputEventScreenTouch
+		if _gui_blocks(st0.position):
+			return
 		var st := event as InputEventScreenTouch
 		if st.pressed:
 			_touches[st.index] = st.position
@@ -63,6 +79,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
+		if _gui_blocks(sd.position):
+			return
 		_touches[sd.index] = sd.position
 		if _touches.size() >= 2:
 			var d := _touch_dist()
@@ -84,6 +102,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if _gui_blocks(mb.position):
+			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			distance = clampf(distance - 1.6, min_distance, max_distance)
 			_apply()

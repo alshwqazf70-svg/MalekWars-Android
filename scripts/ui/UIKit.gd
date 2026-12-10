@@ -59,17 +59,30 @@ static func apply(root: Control) -> void:
 static func gold_button(text: String, min_w := 200) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(min_w, 52)
+	b.custom_minimum_size = Vector2(min_w, 56)
 	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return b
+
+
+static func bind_tap(b: BaseButton, cb: Callable) -> void:
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.focus_mode = Control.FOCUS_NONE
+	b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
+	if not b.pressed.is_connected(cb):
+		b.pressed.connect(cb)
 
 
 static func icon_button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(64, 58)
+	b.custom_minimum_size = Vector2(64, 60)
 	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return b
 

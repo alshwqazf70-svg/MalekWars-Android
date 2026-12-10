@@ -37,15 +37,15 @@ func _ready() -> void:
 	v.add_child(UIKit.label(Loc.t("new_game_hint"), 15))
 	v.add_child(UIKit.label(GameState.player_name, 16, UIKit.GOLD))
 	var play := UIKit.gold_button(Loc.t("play"))
-	play.pressed.connect(_go_kingdom)
+	UIKit.bind_tap(play, _go_kingdom)
 	v.add_child(play)
 	if UnlockManager.is_open("campaign"):
 		var camp := UIKit.gold_button(Loc.t("campaign"))
-		camp.pressed.connect(_go_campaign)
+		UIKit.bind_tap(camp, _go_campaign)
 		v.add_child(camp)
 	if UnlockManager.is_open("world"):
 		var world_b := UIKit.gold_button(Loc.t("world"))
-		world_b.pressed.connect(_go_world)
+		UIKit.bind_tap(world_b, _go_world)
 		v.add_child(world_b)
 	var qn := Loc.t("quality_med")
 	if GameState.quality() == "low":
@@ -53,7 +53,7 @@ func _ready() -> void:
 	elif GameState.quality() == "high":
 		qn = Loc.t("quality_high")
 	var q := UIKit.gold_button("%s: %s" % [Loc.t("quality"), qn])
-	q.pressed.connect(_cycle_quality)
+	UIKit.bind_tap(q, _cycle_quality)
 	v.add_child(q)
 
 

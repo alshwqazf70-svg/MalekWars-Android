@@ -16,13 +16,13 @@ const NAME_KINGDOM := "res://scenes/name_kingdom.tscn"
 
 func _ready() -> void:
 	overlay = CanvasLayer.new()
-	overlay.layer = 80
+	overlay.layer = 128
 	overlay.name = "AppOverlay"
 	add_child(overlay)
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 1)
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	overlay.add_child(fade)
 	_apply_quality()
 
@@ -90,6 +90,14 @@ func _change(path: String) -> void:
 
 
 func _fade_to(a: float) -> void:
+	if fade == null:
+		return
+	fade.visible = true
+	fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	var tw := create_tween()
-	tw.tween_property(fade, "color:a", a, 0.22)
+	tw.tween_property(fade, "color:a", a, 0.18)
 	await tw.finished
+	if a <= 0.02:
+		fade.color.a = 0.0
+		fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fade.visible = false

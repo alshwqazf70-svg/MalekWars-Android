@@ -29,15 +29,23 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	var ground := MeshFactory.make_ground(half * 2.0, ground_col)
 	parent.add_child(ground)
 	if biome == "kingdom":
-		var yard := MeshFactory.make_ground(Vector2(32, 28), Color(0.34, 0.56, 0.24))
-		yard.position = Vector3(0, 0.012, 0)
+		var yard := MeshFactory.make_ground(Vector2(34, 30), Color(0.28, 0.50, 0.20))
+		yard.position = Vector3(0, 0.01, 0)
 		parent.add_child(yard)
-		var plaza := MeshFactory.make_ground(Vector2(10, 10), Color(0.48, 0.40, 0.28))
-		plaza.position = Vector3(0, 0.022, 0)
+		var ring := MeshFactory.make_ground(Vector2(22, 20), Color(0.36, 0.55, 0.24))
+		ring.position = Vector3(0, 0.016, 0)
+		parent.add_child(ring)
+		var plaza := MeshFactory.make_ground(Vector2(11, 11), Color(0.55, 0.46, 0.32))
+		plaza.position = Vector3(0, 0.024, 0)
 		parent.add_child(plaza)
-		var inner := MeshFactory.make_ground(Vector2(4.8, 4.8), Color(0.55, 0.46, 0.32))
-		inner.position = Vector3(0, 0.034, 0)
+		var inner := MeshFactory.make_ground(Vector2(5.2, 5.2), Color(0.62, 0.52, 0.36))
+		inner.position = Vector3(0, 0.036, 0)
 		parent.add_child(inner)
+		for i in (4 if quality == "low" else 8):
+			var patch := MeshFactory.make_ground(Vector2(2.4, 1.6), Color(0.22, 0.46, 0.16))
+			var ang := float(i) * 0.85
+			patch.position = Vector3(cos(ang) * 11.0, 0.02, sin(ang) * 9.5)
+			parent.add_child(patch)
 	# river / road
 	if biome in ["meadow", "kingdom", "forest"]:
 		var road := MeshFactory.make_ground(Vector2(4.2, half.y * 2.0), Color(0.42, 0.34, 0.22))
@@ -80,22 +88,32 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		r.position = Vector3(rng.randf_range(-half.x + 4, half.x - 4), 0, rng.randf_range(-half.y + 4, half.y - 4))
 		parent.add_child(r)
 	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-52, -28, 0)
-	light.light_energy = 1.15 if biome != "cave" else 0.7
-	light.shadow_enabled = quality == "high"
+	light.rotation_degrees = Vector3(-48, -32, 0)
+	light.light_color = Color(1.0, 0.95, 0.85)
+	light.light_energy = 1.25 if biome != "cave" else 0.7
+	light.shadow_enabled = quality != "low"
 	parent.add_child(light)
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(0, 8, 0)
-	fill.light_energy = 0.35
-	fill.omni_range = 40
+	fill.position = Vector3(0, 10, 4)
+	fill.light_color = Color(0.85, 0.92, 1.0)
+	fill.light_energy = 0.42
+	fill.omni_range = 48
 	parent.add_child(fill)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = sky_top
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	var sky := Sky.new()
+	var ps := ProceduralSkyMaterial.new()
+	ps.sky_top_color = sky_top
+	ps.sky_horizon_color = sky_top.lightened(0.18)
+	ps.ground_bottom_color = ground_col.darkened(0.25)
+	ps.ground_horizon_color = sky_top.lightened(0.1)
+	ps.sun_angle_max = 18.0
+	sky.sky_material = ps
+	e.background_mode = Environment.BG_SKY
+	e.sky = sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.15)
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.85
 	e.fog_enabled = biome == "forest" or biome == "cave"
 	if e.fog_enabled:
 		e.fog_light_color = sky_top

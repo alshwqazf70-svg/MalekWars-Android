@@ -158,6 +158,7 @@ func _process(delta: float) -> void:
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
+	hud.layer = 20
 	add_child(hud)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)

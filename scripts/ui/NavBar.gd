@@ -38,7 +38,7 @@ func _rebuild() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if id != "kingdom" and UnlockManager and not UnlockManager.is_open(id):
 			b.modulate = Color(1, 1, 1, 0.45)
-		b.pressed.connect(_emit.bind(id))
+		UIKit.bind_tap(b, _emit.bind(id))
 		hb.add_child(b)
 
 
