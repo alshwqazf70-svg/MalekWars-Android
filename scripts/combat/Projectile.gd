@@ -7,6 +7,7 @@ var damage: float = 10.0
 var life: float = 2.2
 var team: int = 0
 var kind: String = "arrow"
+var impact_done: bool = false
 
 
 func _ready() -> void:
@@ -40,10 +41,37 @@ func _process(delta: float) -> void:
 		var to := target.global_position + Vector3(0, 0.8, 0)
 		var dir := (to - global_position)
 		if dir.length() < 0.35:
-			target.take_damage(damage)
+			_impact(target)
 			queue_free()
 			return
 		velocity = dir.normalized() * 18.0
 		if dir.length() > 0.05 and absf(dir.normalized().dot(Vector3.UP)) < 0.98:
 			look_at(to, Vector3.UP)
 	global_position += velocity * delta
+
+
+func _impact(primary: UnitActor) -> void:
+	if impact_done:
+		return
+	impact_done = true
+	if kind != "boulder":
+		if is_instance_valid(primary) and primary.alive:
+			primary.take_damage(damage)
+		return
+	# Catapult stones damage a compact cluster, with falloff toward the edge.
+	var root := get_parent()
+	if root == null:
+		if is_instance_valid(primary) and primary.alive:
+			primary.take_damage(damage)
+		return
+	for child in root.get_children():
+		if not child is UnitActor:
+			continue
+		var victim := child as UnitActor
+		if not victim.alive or victim.team == team:
+			continue
+		var distance := victim.global_position.distance_to(global_position)
+		if distance > 2.6:
+			continue
+		var falloff := 1.0 - 0.48 * (distance / 2.6)
+		victim.take_damage(damage * falloff)
