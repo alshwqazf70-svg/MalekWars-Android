@@ -21,6 +21,15 @@ func _run() -> void:
 	_check(Fonts.regular != null and Fonts.bold != null and Fonts.title != null, "Arabic fonts load")
 	_check(Loc.lang == "ar" and Loc.is_rtl(), "Arabic-only RTL locale")
 	_check(Loc.t("app_title") == "مالك وورز", "Arabic title string")
+	# Visual regression smoke tests: ensure the upgraded procedural rigs and building catalog instantiate.
+	for visual in ["swordsman", "spearman", "archer", "shield", "mage", "hero_malik", "hero_layla", "hero_faris"]:
+		var visual_node := MeshFactory.make_unit(visual, 0, visual.begins_with("hero"))
+		_check(visual_node != null and visual_node.get_child_count() > 0, "Visual rig builds: " + visual)
+		visual_node.free()
+	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
+		var building_node := MeshFactory.make_building(building_id, 3)
+		_check(building_node != null and building_node.get_child_count() > 0, "Building model builds: " + building_id)
+		building_node.free()
 	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0, "New game starts castle-only")
 	_check(GameState.army_count("swordsman") == 4, "New game starter garrison")
 
