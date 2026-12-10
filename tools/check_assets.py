@@ -59,7 +59,8 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         if pos is not None and pos < len(doc.get("accessors", [])):
             vertices += doc["accessors"][pos].get("count", 0)
     check(bool(primitives), f"{name}: has mesh primitives")
-    minimum_vertices = 500 if name in {"wolf", "spider", "giant", "dragon"} else 800\n    check(vertices >= minimum_vertices, f"{name}: vertex count {vertices} >= {minimum_vertices}")
+    minimum_vertices = 500 if name in {"wolf", "spider", "giant", "dragon"} else 800
+    check(vertices >= minimum_vertices, f"{name}: vertex count {vertices} >= {minimum_vertices}")
     mats = doc.get("materials", [])
     textured = any(m.get("pbrMetallicRoughness", {}).get("baseColorTexture") for m in mats)
     check(textured if require_texture else True, f"{name}: base color texture")
