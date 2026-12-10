@@ -22,6 +22,8 @@ var world_root: Node3D
 var hud: BattleHUD
 var rally := Vector3(-6, 0, 0)
 var rally_flag: Node3D
+var gate_breached: bool = false
+var tower_cooldowns: Dictionary = {}
 
 signal battle_over(result: Dictionary)
 
@@ -72,6 +74,8 @@ func _ready() -> void:
 	var st: Dictionary = Catalog.stage(stage_id)
 	var eh: Array = st.get("enemy_heroes", [])
 	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
+	gate_breached = false
+	tower_cooldowns.clear()
 	_spawn_siege_defenses()
 	initial_player = player_units.size()
 	hud = BattleHUD.new()
@@ -89,18 +93,24 @@ func _spawn_siege_defenses() -> void:
 	# ordinary troops still engage defenders before attempting the gate.
 	var defenses: Array[Dictionary] = [
 		{"id": "wall_north", "building": "walls", "hp": 620.0, "pos": Vector3(4.8, 0, -4.8)},
-		{"id": "gate", "building": "castle", "hp": 980.0, "pos": Vector3(4.8, 0, 0)},
+		{"id": "gate", "building": "gate", "hp": 980.0, "pos": Vector3(4.8, 0, 0)},
 		{"id": "wall_south", "building": "walls", "hp": 620.0, "pos": Vector3(4.8, 0, 4.8)},
 		{"id": "watchtower_north", "building": "watchtower", "hp": 460.0, "pos": Vector3(5.4, 0, -8.0)},
 		{"id": "watchtower_south", "building": "watchtower", "hp": 460.0, "pos": Vector3(5.4, 0, 8.0)},
 	]
-	for entry in defenses:
+		for entry in defenses:
 		var structure := UnitActor.new()
 		structure.position = entry["pos"]
 		structure.setup_structure(str(entry["id"]), float(entry["hp"]), str(entry["building"]))
 		structure.died.connect(_on_died)
 		world_root.add_child(structure)
 		enemy_units.append(structure)
+	# Two assault ladders provide a flank route for cavalry.
+	for lane in [-4.8, 4.8]:
+		MeshFactory.add_box(world_root, Vector3(4.45, 1.42, lane - 0.34), Vector3(0.12, 2.84, 0.12), Color(0.30, 0.19, 0.10), Vector3(-7, 0, 0))
+		MeshFactory.add_box(world_root, Vector3(4.45, 1.42, lane + 0.34), Vector3(0.12, 2.84, 0.12), Color(0.30, 0.19, 0.10), Vector3(-7, 0, 0))
+		for rung in range(1, 8):
+			MeshFactory.add_box(world_root, Vector3(4.43, float(rung) * 0.36, lane), Vector3(0.13, 0.07, 0.68), Color(0.48, 0.31, 0.16))
 
 
 func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) -> void:
@@ -230,6 +240,7 @@ func _process(delta: float) -> void:
 		return
 	var d := delta * speed
 	time_acc += d
+	_tick_defense_towers(d)
 	for b in brains:
 		if b.unit != null and is_instance_valid(b.unit) and b.unit.alive:
 			b.tick(d)
@@ -367,6 +378,9 @@ func _on_tap(point: Vector3) -> void:
 func _on_died(u: UnitActor) -> void:
 	if u == null:
 		return
+	if u.is_structure and u.def_id == "gate":
+		gate_breached = true
+		_burst(u, Color(0.95, 0.55, 0.18))
 	if u.team == 0 and not u.is_hero:
 		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + 1
 
