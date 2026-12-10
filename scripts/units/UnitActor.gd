@@ -26,6 +26,9 @@ var boss_phase: int = 1
 var is_hero: bool = false
 var is_boss: bool = false
 var is_structure: bool = false
+var is_climbing: bool = false
+var climb_progress: float = 0.0
+var climb_lane: float = 0.0
 var skill: Dictionary = {}
 var skill_cd: float = 0.0
 var buff_atk: float = 1.0
@@ -120,7 +123,7 @@ func setup_structure(p_id: String, p_hp: float, building_id: String) -> void:
 	is_hero = false
 	is_boss = false
 	alive = true
-	var model := MeshFactory.make_building(building_id, 2)
+	var model := MeshFactory.make_siege_gate() if building_id == "gate" else MeshFactory.make_building(building_id, 2)
 	model.name = "structure_visual"
 	add_child(model)
 	hp_bar = MeshFactory.make_hp_bar()
@@ -147,7 +150,7 @@ func _process(delta: float) -> void:
 
 func _anim_limbs(moving: bool) -> void:
 	if anim:
-		var want := "idle"
+		var want := "walk" if is_climbing else "idle"
 		if not alive:
 			want = "death"
 		elif attack_pulse > 0.12:
@@ -159,6 +162,16 @@ func _anim_limbs(moving: bool) -> void:
 			anim.play(clip)
 		return
 	var swing := 30.0 if moving else 4.0
+	if is_climbing:
+		if arm_l:
+			arm_l.rotation_degrees.x = -65.0
+		if arm_r:
+			arm_r.rotation_degrees.x = -65.0
+		if leg_l:
+			leg_l.rotation_degrees.x = sin(bob) * 38.0
+		if leg_r:
+			leg_r.rotation_degrees.x = -sin(bob) * 38.0
+		return
 	var s := sin(bob)
 	if leg_l:
 		leg_l.rotation_degrees.x = s * swing
