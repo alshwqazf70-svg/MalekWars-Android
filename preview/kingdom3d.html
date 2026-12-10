@@ -78,7 +78,7 @@ async function buildCastle(){
  // A continuous curtain wall, four integrated towers and a real gate opening.
  for(let i=0;i<7;i++){
   const t=-3+i;
-  if(i!==3){wallRun(groups.buildings,t,h);wallRun(groups.buildings,t,-h,Math.PI*180)}
+  if(i!==3){wallRun(groups.buildings,t,h);wallRun(groups.buildings,t,-h,180)}
   wallRun(groups.buildings,h,t,90);wallRun(groups.buildings,-h,t,-90);
  }
  for(const [x,z] of [[h,h],[-h,h],[h,-h],[-h,-h]])roundTower(groups.buildings,x,z);
