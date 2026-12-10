@@ -29,13 +29,19 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var v := float(z) / float(res)
 			var px := (u - 0.5) * size.x
 			var pz := (v - 0.5) * size.y
-			var h := sin(px * 0.18) * 0.45 + cos(pz * 0.15) * 0.35 + sin((px + pz) * 0.09) * 0.5
+			var broad := sin(px * 0.18) * 0.45 + cos(pz * 0.15) * 0.35 + sin((px + pz) * 0.09) * 0.5
+			var detail := sin(px * 0.43 + pz * 0.17) * 0.12 + cos(pz * 0.37 - px * 0.11) * 0.08
+			var h := broad + detail
 			var dist := Vector2(px, pz).length()
 			if dist < 9.0:
 				h *= dist / 9.0
 			if biome == "kingdom" and absf(px) < 2.2:
-				h *= 0.15
-			h += rng.randf_range(-0.04, 0.04)
+				h *= 0.12
+			# Keep the playable centre calm while adding layered low-frequency relief
+			# around the outer perimeter for a more natural strategy-map silhouette.
+			if biome == "kingdom" and dist > 11.0:
+				h += sin(dist * 0.42 + atan2(pz, px) * 2.0) * 0.18
+			h += rng.randf_range(-0.025, 0.025)
 			pts.append(Vector3(px, h, pz))
 			var c := grass
 			if absf(px) < 2.4 and biome in ["kingdom", "meadow", "forest"]:

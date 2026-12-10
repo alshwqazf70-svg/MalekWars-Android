@@ -26,17 +26,19 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			ground_col = Color(0.30, 0.52, 0.22)
 		_:
 			pass
+	# The terrain mesh carries the hills. Keep the broad ground sheet below it,
+	# otherwise a coplanar plane hides most of the relief and makes the world flat.
 	var hills := TerrainFactory.make_hills(half * 2.0, quality, biome, rng)
 	parent.add_child(hills)
 	var ground := MeshFactory.make_ground(half * 2.0, ground_col)
-	ground.position.y = 0.004
+	ground.position.y = -0.28
 	parent.add_child(ground)
 	if biome == "kingdom":
 		var yard := MeshFactory.make_ground(Vector2(34, 30), Color(0.28, 0.50, 0.20))
-		yard.position = Vector3(0, 0.01, 0)
+		yard.position = Vector3(0, 0.012, 0)
 		parent.add_child(yard)
 		var ring := MeshFactory.make_ground(Vector2(22, 20), Color(0.36, 0.55, 0.24))
-		ring.position = Vector3(0, 0.016, 0)
+		ring.position = Vector3(0, 0.018, 0)
 		parent.add_child(ring)
 		var plaza := MeshFactory.make_ground(Vector2(11, 11), Color(0.55, 0.46, 0.32))
 		plaza.position = Vector3(0, 0.024, 0)

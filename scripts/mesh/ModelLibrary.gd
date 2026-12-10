@@ -176,6 +176,9 @@ static func _castle(root: Node3D, tier: int, dense: bool) -> void:
 	var h := 3 if dense else 2
 	h = mini(h + (tier - 1), 4)
 	var half := 3.5
+	# Raised stone foundation makes the keep read as one designed structure.
+	add_piece(root, "tower-square-base-border", Vector3(0, 0, 0), 0, 4.2)
+	add_piece(root, "stairs-stone-square", Vector3(0, 0.02, half + 1.45), 0, 1.35)
 	# curtain walls
 	for i in 7:
 		var t := -3.0 + float(i)
@@ -196,16 +199,29 @@ static func _castle(root: Node3D, tier: int, dense: bool) -> void:
 	for c in corners:
 		_tower_at(root, c, h, true)
 		add_piece(root, "flag-banner-long", c + Vector3(0, 1.05 * float(h) + 0.2, 0), 0, 1.1)
-	# inner keep
-	_tower_at(root, Vector3(-0.7, 0, -0.4), h + 1, false)
-	_tower_at(root, Vector3(0.7, 0, -0.4), h, false)
-	add_piece(root, "tower-square-arch", Vector3(0, 0, 0.9), 0)
+	# Inner keep: layered towers, a gatehouse, roof accents and visible windows.
+	_tower_at(root, Vector3(-0.85, 0, -0.55), h + 1, false)
+	_tower_at(root, Vector3(0.85, 0, -0.55), h, false)
+	add_piece(root, "tower-square-arch", Vector3(0, 0, 0.9), 0, 1.15)
+	add_piece(root, "tower-square-top-color", Vector3(0, 2.0 + 0.95 * float(h), -0.55), 0, 1.05)
 	add_piece(root, "flag-wide", Vector3(0, 1.05 * float(h + 1) + 0.3, -0.4), 0, 1.4)
+	# Recessed-looking windows and corner stonework break up broad flat wall faces.
+	for side in [-1.0, 1.0]:
+		for z in [-1.55, -0.25]:
+			add_piece(root, "tower-square-mid-windows", Vector3(side * 2.45, 0.02, z), 90 if side > 0 else -90, 0.72)
+		add_piece(root, "wall-pillar", Vector3(side * 2.75, 0, 1.55), 0, 0.9)
 	if dense:
 		add_piece(root, "wall-pillar", Vector3(1.6, 0, 1.6))
 		add_piece(root, "wall-pillar", Vector3(-1.6, 0, 1.6))
 		add_piece(root, "rocks-small", Vector3(2.2, 0, -2.4), 20)
+		add_piece(root, "rocks-large", Vector3(-2.5, 0, -2.3), -12, 0.55)
 		add_piece(root, "tree-small", Vector3(-2.6, 0, 2.2))
+		var torch_a := MeshFactory.make_torch()
+		torch_a.position = Vector3(-1.9, 0, 2.75)
+		root.add_child(torch_a)
+		var torch_b := MeshFactory.make_torch()
+		torch_b.position = Vector3(1.9, 0, 2.75)
+		root.add_child(torch_b)
 
 
 static func _tower_at(root: Node3D, pos: Vector3, floors: int, hex: bool) -> void:
@@ -215,17 +231,23 @@ static func _tower_at(root: Node3D, pos: Vector3, floors: int, hex: bool) -> voi
 		y += 1.05
 		for i in maxi(0, floors - 2):
 			add_piece(root, "tower-hexagon-mid", pos + Vector3(0, y, 0))
+			# Alternate trim bands to create a readable masonry rhythm.
+			if i % 2 == 0:
+				add_piece(root, "tower-hexagon-top-wood", pos + Vector3(0, y + 0.12, 0), 0, 0.92)
 			y += 0.95
 		add_piece(root, "tower-hexagon-top", pos + Vector3(0, y, 0))
 		y += 0.85
 		add_piece(root, "tower-hexagon-roof", pos + Vector3(0, y, 0))
+		add_piece(root, "flag-pennant", pos + Vector3(0, y + 1.1, 0), 0, 0.9)
 	else:
 		add_piece(root, "tower-square-base", pos + Vector3(0, y, 0))
 		y += 1.02
 		for i in maxi(0, floors - 2):
 			add_piece(root, "tower-square-mid-windows" if i == 0 else "tower-square-mid", pos + Vector3(0, y, 0))
+			if i == 0:
+				add_piece(root, "tower-square-base-border", pos + Vector3(0, y + 0.05, 0), 0, 0.88)
 			y += 0.95
-		add_piece(root, "tower-square-top-roof-high", pos + Vector3(0, y, 0))
+		add_piece(root, "tower-square-top-roof-high-windows", pos + Vector3(0, y, 0))
 
 
 static func _barracks(root: Node3D, tier: int, dense: bool) -> void:
