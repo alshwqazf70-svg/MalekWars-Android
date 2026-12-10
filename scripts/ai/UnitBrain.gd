@@ -49,12 +49,8 @@ func tick(delta: float) -> void:
 			_move_to(retreat, delta)
 			return
 	else:
-		if unit.team == 0 and unit.rally != Vector3.ZERO:
-			var rd := unit.global_position.distance_to(unit.rally)
-			if rd > 6.0 and dist > engage * 1.2:
-				unit.state = UnitActor.ST_MOVE
-				_move_to(unit.rally, delta)
-				return
+		# A combat target takes priority over the home formation anchor.
+		# Rally points are used only when no live target is available.
 		if dist > engage:
 			unit.state = UnitActor.ST_MOVE
 			_move_to(_melee_position(target_pos), delta)
