@@ -186,93 +186,117 @@ document.querySelectorAll('[data-view]').forEach(b=>{
   b.onclick = ()=>applyView(b.dataset.view);
 });
 
+let requestToken = 0;
+function disposeObject(root){
+  const geometries = new Set(), materials = new Set(), textures = new Set();
+  root.traverse(o=>{
+    if(o.geometry) geometries.add(o.geometry);
+    const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    for(const mat of mats){
+      materials.add(mat);
+      for(const value of Object.values(mat)){
+        if(value && value.isTexture) textures.add(value);
+      }
+    }
+  });
+  for(const tex of textures) tex.dispose();
+  for(const mat of materials) mat.dispose();
+  for(const geo of geometries) geo.dispose();
+}
 function clearStage(){
   mixers.length = 0;
   while(stage.children.length){
-    const ch = stage.children[0];
-    ch.traverse(o=>{
-      if(o.geometry) o.geometry.dispose?.();
-    });
-    stage.remove(ch);
+    const child = stage.children[0];
+    stage.remove(child);
+    disposeObject(child);
   }
 }
-
 async function show(i){
+  const token = ++requestToken;
   clearStage();
   stage.scale.setScalar(1);
   const item = catalog[i];
   const loaded = [];
+  const addModel = (gltf, url, x=0, y=0, z=0, ry=0) => {
+    if(token !== requestToken){ disposeObject(gltf.scene); return false; }
+    add(gltf.scene,x,y,z,ry);
+    loaded.push(inspect(gltf.scene,url));
+    if(gltf.animations && gltf.animations.length){
+      const mix = new THREE.AnimationMixer(gltf.scene);
+      const clip = gltf.animations.find(a=>a.name==='idle') || gltf.animations[0];
+      mix.clipAction(clip).play();
+      mixers.push(mix);
+    }
+    return true;
+  };
+  const loadAdd = async (url,x=0,y=0,z=0,ry=0) => {
+    const gltf = await loadGLB(url);
+    return addModel(gltf,url,x,y,z,ry);
+  };
   try {
     if(item.kind==='unit'){
       const url = M+item.id+'.glb';
       const gltf = await loadGLB(url);
-      add(gltf.scene, 0,0,0);
-      loaded.push(inspect(gltf.scene, url));
-      if(gltf.animations && gltf.animations.length){
-        const mix = new THREE.AnimationMixer(gltf.scene);
-        const clip = gltf.animations.find(a=>a.name==='idle') || gltf.animations[0];
-        mix.clipAction(clip).play();
-        mixers.push(mix);
-      }
+      if(!addModel(gltf,url)) return;
       if(compare){
         const fb = fallbackMan();
-        fb.position.set(-1.7, 0, 0);
+        fb.position.set(-1.7,0,0);
         stage.add(fb);
         gltf.scene.position.x = 1.5;
       }
       const siege = ['catapult','ballista','ram','trebuchet'].includes(item.id);
-      controls.target.set(0, siege ? 0.7 : 1.05, 0);
-      camera.position.set(siege ? 4.2 : 3.1, siege ? 2.4 : 2.1, siege ? 5.2 : 4.2);
+      controls.target.set(0,siege?0.7:1.05,0);
+      camera.position.set(siege?4.2:3.1,siege?2.4:2.1,siege?5.2:4.2);
     } else if(item.kind==='castle'){
       const half=3.5;
       for(let n=0;n<7;n++){
+        if(token!==requestToken) return;
         const t=-3+n;
         if(n===3){
-          const a=await loadGLB(K+'wall-doorway.glb'); add(a.scene, 0,0,half); loaded.push(inspect(a.scene, K+'wall-doorway.glb'));
-          const b=await loadGLB(K+'gate.glb'); add(b.scene, 0,0.05,half+0.12); loaded.push(inspect(b.scene, K+'gate.glb'));
-        } else {
-          const w=await loadGLB(K+'wall.glb'); add(w.scene, t,0,half); loaded.push(inspect(w.scene, K+'wall.glb'));
-        }
-        add((await loadGLB(K+'wall.glb')).scene, t,0,-half, 180);
-        add((await loadGLB(K+'wall.glb')).scene, half,0,t, 90);
-        add((await loadGLB(K+'wall.glb')).scene, -half,0,t, -90);
+          if(!await loadAdd(K+'wall-doorway.glb',0,0,half)) return;
+          if(!await loadAdd(K+'gate.glb',0,0.05,half+0.12)) return;
+        } else if(!await loadAdd(K+'wall.glb',t,0,half)) return;
+        if(!await loadAdd(K+'wall.glb',t,0,-half,180)) return;
+        if(!await loadAdd(K+'wall.glb',half,0,t,90)) return;
+        if(!await loadAdd(K+'wall.glb',-half,0,t,-90)) return;
       }
-      for (const c of [[half,half],[-half,half],[half,-half],[-half,-half]]){
-        add((await loadGLB(K+'tower-hexagon-base.glb')).scene, c[0],0,c[1]);
-        add((await loadGLB(K+'tower-hexagon-mid.glb')).scene, c[0],1.05,c[1]);
-        add((await loadGLB(K+'tower-hexagon-roof.glb')).scene, c[0],2.0,c[1]);
+      for(const c of [[half,half],[-half,half],[half,-half],[-half,-half]]){
+        if(!await loadAdd(K+'tower-hexagon-base.glb',c[0],0,c[1])) return;
+        if(!await loadAdd(K+'tower-hexagon-mid.glb',c[0],1.05,c[1])) return;
+        if(!await loadAdd(K+'tower-hexagon-roof.glb',c[0],2.0,c[1])) return;
       }
-      add((await loadGLB(K+'tower-square-base.glb')).scene, 0,0,-0.4);
-      add((await loadGLB(K+'tower-square-mid.glb')).scene, 0,1.02,-0.4);
-      add((await loadGLB(K+'tower-square-top-roof-high.glb')).scene, 0,1.95,-0.4);
+      if(!await loadAdd(K+'tower-square-base.glb',0,0,-0.4)) return;
+      if(!await loadAdd(K+'tower-square-mid.glb',0,1.02,-0.4)) return;
+      if(!await loadAdd(K+'tower-square-top-roof-high.glb',0,1.95,-0.4)) return;
       stage.scale.setScalar(1.15);
       controls.target.set(0,1.6,0);
       camera.position.set(12,10,14);
     } else {
       for(const part of item.parts){
+        if(token!==requestToken) return;
         const [id,p,src] = part;
         const url = src==='malek' ? M+id+'.glb' : K+id+'.glb';
-        const g = await loadGLB(url);
-        add(g.scene, p[0], p[1], p[2]);
-        loaded.push(inspect(g.scene, url));
+        if(!await loadAdd(url,p[0],p[1],p[2])) return;
       }
       controls.target.set(0,1.0,0);
       camera.position.set(6,4,8);
     }
-    const files = loaded.map(s=>s.url).join(' | ');
-    const verts = loaded.reduce((a,s)=>a+s.verts,0);
-    const tex = loaded.reduce((a,s)=>a+s.mapCount,0);
-    const sk = loaded.reduce((a,s)=>a+s.skinned,0);
-    const missingTex = loaded.some(s=>s.meshes>0 && s.mapCount===0);
+    if(token!==requestToken) return;
+    const files=loaded.map(s=>s.url).join(' | ');
+    const verts=loaded.reduce((a,s)=>a+s.verts,0);
+    const tex=loaded.reduce((a,s)=>a+s.mapCount,0);
+    const sk=loaded.reduce((a,s)=>a+s.skinned,0);
+    const missingTex=loaded.some(s=>s.meshes>0 && s.mapCount===0);
     setStatus(!missingTex || item.kind==='castle',
-      'ملف: '+files+'\nرؤوس: '+verts+' — خامات محملة: '+(tex? 'نعم ('+tex+')':'لا')+' — جلد: '+(sk?'نعم':'لا')
-      +(missingTex && item.kind!=='castle' ? '\nتحذير: لا توجد خريطة لون على الشبكة.' : ''));
+      'ملف: '+files+'\\nرؤوس: '+verts+' — خامات محملة: '+(tex?'نعم ('+tex+')':'لا')+' — جلد: '+(sk?'نعم':'لا')
+      +(missingTex && item.kind!=='castle'?'\\nتحذير: لا توجد خريطة لون على الشبكة.':''));
   } catch(err){
+    if(token!==requestToken) return;
     console.error(err);
-    const url = err.url || (item.kind==='unit' ? M+item.id+'.glb' : item.id);
-    setStatus(false, 'فشل تحميل النموذج الحقيقي: '+url+'\nلم يُستبدل بمجسم بديل.');
+    const url=err.url || (item.kind==='unit'?M+item.id+'.glb':item.id);
+    setStatus(false,'فشل تحميل النموذج الحقيقي: '+url+'\\nلم يُستبدل بمجسم بديل.');
   }
-  controls.update();
+  if(token===requestToken) controls.update();
 }
 
 function resize(){
