@@ -110,13 +110,20 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		"gold_mine":
 			_mine(root, true, dense)
 		"warehouse":
-			_stack(root, ["tower-square-base", "tower-square-mid", "tower-square-roof"], tier)
+			_stack(root, ["tower-square-base", "tower-square-mid-door", "tower-square-roof"], tier)
+			add_piece(root, "wall-narrow-wood", Vector3(-1.25, 0, 1.25), 0, 0.9)
+			add_piece(root, "wall-narrow-wood", Vector3(1.25, 0, 1.25), 0, 0.9)
+			add_piece(root, "flag-wide", Vector3(0, 2.8 + 0.8 * float(tier), -0.2), 0, 0.9)
 		"academy":
 			_stack(root, ["tower-hexagon-base", "tower-hexagon-mid", "tower-hexagon-roof"], tier)
+			add_piece(root, "tower-hexagon-top-wood", Vector3(0, 1.95, 0), 0, 1.08)
 			add_piece(root, "flag-wide", Vector3(0, 2.6 + 0.9 * float(tier), 0), 0, 1.2)
+			add_piece(root, "stairs-stone-square", Vector3(0, 0.02, 1.5), 0, 0.8)
 		"hospital":
 			_stack(root, ["tower-square-base", "tower-square-mid-windows", "tower-square-roof"], tier)
-			add_piece(root, "flag-pennant", Vector3(0.15, 2.4, 0.2))
+			add_piece(root, "flag-wide", Vector3(0.15, 2.7, 0.2), 0, 0.8)
+			add_piece(root, "tower-square-mid-windows", Vector3(0, 0.02, 1.02), 180, 0.72)
+			add_piece(root, "stairs-stone", Vector3(0, 0, 1.35), 0, 0.85)
 		"workshop":
 			add_piece(root, "tower-square-mid-door", Vector3(-0.7, 0, 0))
 			var cat := instance_unit("catapult")
@@ -138,8 +145,10 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 					add_piece(root, "siege-ballista", Vector3(1.3, 0, -0.9), 40)
 		"hero_hall":
 			_stack(root, ["tower-square-base-color", "tower-square-mid-color", "tower-square-top-roof-high"], maxi(2, tier))
-			add_piece(root, "flag-banner-long", Vector3(-0.4, 3.2, 0.2), 0, 1.3)
-			add_piece(root, "flag-banner-long", Vector3(0.4, 3.2, 0.2), 180, 1.3)
+			add_piece(root, "tower-square-top-color", Vector3(0, 2.9, 0), 0, 0.9)
+			add_piece(root, "flag-banner-long", Vector3(-0.8, 3.2, 0.2), 0, 1.3)
+			add_piece(root, "flag-banner-long", Vector3(0.8, 3.2, 0.2), 180, 1.3)
+			add_piece(root, "stairs-stone-square", Vector3(0, 0.02, 1.6), 0, 0.9)
 		"training_grounds":
 			add_piece(root, "wall-narrow", Vector3(-1.4, 0, 1.2), 0)
 			add_piece(root, "wall-narrow", Vector3(1.4, 0, 1.2), 0)
@@ -151,7 +160,9 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 				add_piece(root, "wall-stud", Vector3(0.7, 0, 0), 0, 1.2)
 		"watchtower":
 			_stack(root, ["tower-hexagon-base", "tower-hexagon-mid", "tower-hexagon-top", "tower-hexagon-roof"], tier)
+			add_piece(root, "tower-hexagon-roof-secondary", Vector3(0, 2.6, 0), 0, 0.86)
 			add_piece(root, "flag", Vector3(0, 3.4, 0), 0, 1.2)
+			add_piece(root, "stairs-stone", Vector3(0, 0, 1.25), 0, 0.85)
 		"alliance":
 			add_piece(root, "tower-square-arch", Vector3(0, 0, 0), 0, 1.3)
 			add_piece(root, "flag-wide", Vector3(0, 2.2, 0))

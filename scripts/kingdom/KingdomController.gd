@@ -62,13 +62,40 @@ func _ready() -> void:
 
 func _build_city_frame() -> void:
 	var wall_lv := maxi(1, GameState.building_level("walls"))
-	var posts := 28
-	if GameState.quality() == "high":
-		posts = 52
-	elif GameState.quality() == "med":
-		posts = 40
-	var pal := MeshFactory.make_palisade_ring(17.8, 15.6, posts, 1.55 + 0.14 * float(wall_lv))
-	world.add_child(pal)
+	# Replace the primitive timber palisade with a continuous stone curtain wall.
+	# Kenney castle modules are instanced directly in the playable kingdom.
+	var step := 2.0 if GameState.quality() != "low" else 3.0
+	var half_x := 17.8
+	var half_z := 15.6
+	var z_count := int(floor((half_x * 2.0) / step))
+	var x_count := int(floor((half_z * 2.0) / step))
+	for i in range(z_count + 1):
+		var x := -half_x + float(i) * step
+		if absf(x) < 2.3:
+			continue
+		ModelLibrary.add_piece(world, "wall", Vector3(x, 0, half_z), 0, step)
+		ModelLibrary.add_piece(world, "wall", Vector3(x, 0, -half_z), 180, step)
+	for i in range(x_count + 1):
+		var z := -half_z + float(i) * step
+		ModelLibrary.add_piece(world, "wall", Vector3(half_x, 0, z), 90, step)
+		ModelLibrary.add_piece(world, "wall", Vector3(-half_x, 0, z), -90, step)
+	for corner in [Vector3(-half_x, 0, -half_z), Vector3(half_x, 0, -half_z), Vector3(-half_x, 0, half_z), Vector3(half_x, 0, half_z)]:
+		var tower := ModelLibrary.instance_kenney("wall-corner-half-tower")
+		if tower:
+			tower.position = corner
+			tower.scale = Vector3.ONE * (1.45 if GameState.quality() != "low" else 1.25)
+			world.add_child(tower)
+	var gatehouse := ModelLibrary.instance_kenney("wall-doorway")
+	if gatehouse:
+		gatehouse.position = Vector3(0, 0, half_z)
+		gatehouse.scale = Vector3(2.2, 1.8, 1.8)
+		world.add_child(gatehouse)
+	ModelLibrary.add_piece(world, "gate", Vector3(0, 0.05, half_z + 0.18), 0, 1.8)
+	ModelLibrary.add_piece(world, "metal-gate", Vector3(0, 0.08, half_z + 0.08), 0, 1.55)
+	ModelLibrary.add_piece(world, "stairs-stone", Vector3(0, 0, half_z + 1.0), 0, 1.5)
+	for x in [-2.8, 2.8]:
+		ModelLibrary.add_piece(world, "flag-wide", Vector3(x, 0, half_z - 0.5), 0, 1.25)
+	# Inner keep walls remain as a second defensive courtyard ring.
 	var inner_h := 1.35 + 0.1 * float(wall_lv)
 	for ang in [0.0, 90.0, 180.0, 270.0]:
 		var w := MeshFactory.make_wall_segment(inner_h, 7.2)
@@ -76,12 +103,6 @@ func _build_city_frame() -> void:
 		w.position = Vector3(sin(rad) * 5.4, 0, cos(rad) * 5.4)
 		w.rotation_degrees.y = ang
 		world.add_child(w)
-	var flag_l := MeshFactory.make_flag(MeshFactory.TEAL)
-	flag_l.position = Vector3(-2.2, 0, 15.4)
-	world.add_child(flag_l)
-	var flag_r := MeshFactory.make_flag(MeshFactory.GOLD)
-	flag_r.position = Vector3(2.2, 0, 15.4)
-	world.add_child(flag_r)
 	# paths from plaza to buildings
 	for id in SLOTS.keys():
 		if id == "castle":
