@@ -171,6 +171,17 @@ func _test_anim_clip_names() -> int:
 	return f
 
 
+func _glb_json_text(path: String) -> String:
+	var buf := FileAccess.get_file_as_bytes(path)
+	if buf.size() < 20:
+		return ""
+	# GLB header has NUL bytes; only decode the JSON chunk.
+	var cl := int(buf[12]) | (int(buf[13]) << 8) | (int(buf[14]) << 16) | (int(buf[15]) << 24)
+	var start := 20
+	var end := mini(buf.size(), start + maxi(0, cl))
+	return buf.slice(start, end).get_string_from_utf8()
+
+
 func _test_skinned_glb() -> int:
 	var f := 0
 	for p in [
@@ -179,11 +190,11 @@ func _test_skinned_glb() -> int:
 		"res://assets/models/malek/knight.glb",
 		"res://assets/models/malek/wolf.glb",
 	]:
-		var buf := FileAccess.get_file_as_bytes(p)
-		var txt := buf.get_string_from_utf8()
+		var txt := _glb_json_text(p)
 		f += _ok(txt.find("JOINTS_0") >= 0, "JOINTS_0 in %s" % p)
 		f += _ok(txt.find("WEIGHTS_0") >= 0, "WEIGHTS_0 in %s" % p)
 		f += _ok(txt.find("inverseBindMatrices") >= 0, "IBM in %s" % p)
+		f += _ok(txt.find("\"skins\"") >= 0, "skins array in %s" % p)
 	return f
 
 

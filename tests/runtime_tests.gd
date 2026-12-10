@@ -32,13 +32,11 @@ func _run() -> void:
 	for visual in ["swordsman", "spearman", "archer", "shield", "mage", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "crossbow"]:
 		var visual_node := MeshFactory.make_unit(visual, 0, visual.begins_with("hero"))
 		_check(visual_node != null and visual_node.get_child_count() > 0, "Visual rig builds: " + visual)
-		var ap := visual_node.find_child("anim", true, false) as AnimationPlayer
-		if ap == null:
-			ap = visual_node.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var ap := ModelLibrary.find_anim(visual_node)
 		_check(ap != null, "Animation player: " + visual)
 		if ap:
 			_check(ap.has_animation("idle") or ap.has_animation("malek/idle"), "Animation idle: " + visual)
-		var skel := visual_node.find_child("Skeleton3D", true, false) as Skeleton3D
+		var skel := ModelLibrary.find_skel(visual_node)
 		_check(skel != null, "Skinned Skeleton3D: " + visual)
 		if skel:
 			_check(skel.get_bone_count() >= 6, "Bone count: " + visual)

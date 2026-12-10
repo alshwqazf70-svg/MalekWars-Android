@@ -140,12 +140,18 @@ func _process(delta: float) -> void:
 		var dest: Vector3 = w["t"]
 		n.position = n.position.move_toward(dest, 1.55 * delta)
 		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
-		var leg_l: Node = n.find_child("leg_l", true, false)
-		var leg_r: Node = n.find_child("leg_r", true, false)
-		if leg_l is Node3D:
-			(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * 28.0
-		if leg_r is Node3D:
-			(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * 28.0
+		var ap := ModelLibrary.find_anim(n)
+		if ap:
+			var idle := "idle" if ap.has_animation("idle") else ("malek/idle" if ap.has_animation("malek/idle") else "")
+			if idle != "" and ap.current_animation != idle:
+				ap.play(idle)
+		else:
+			var leg_l: Node = n.find_child("leg_l", true, false)
+			var leg_r: Node = n.find_child("leg_r", true, false)
+			if leg_l is Node3D:
+				(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * 28.0
+			if leg_r is Node3D:
+				(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * 28.0
 		if bool(w.get("still", false)):
 			continue
 		if n.position.distance_to(dest) < 0.2:

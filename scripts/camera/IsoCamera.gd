@@ -33,7 +33,9 @@ func _apply() -> void:
 	var h := d * height_ratio
 	var rad := deg_to_rad(yaw)
 	position = focus + Vector3(sin(rad) * d * 0.72, h, cos(rad) * d * 0.72)
-	look_at(focus + Vector3(0, 0.4, 0), Vector3.UP)
+	var look := focus + Vector3(0, 0.4, 0)
+	if position.distance_to(look) > 0.05:
+		look_at(look, Vector3.UP)
 
 
 func set_focus_clamped(p: Vector3) -> void:

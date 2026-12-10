@@ -55,6 +55,12 @@ static func instance_unit(visual: String) -> Node3D:
 		return null
 	var n := packed.instantiate() as Node3D
 	_loop_clips(n)
+	var ap := find_anim(n)
+	if ap:
+		if ap.has_animation("idle"):
+			ap.play("idle")
+		elif ap.has_animation("malek/idle"):
+			ap.play("malek/idle")
 	return n
 
 
@@ -265,14 +271,24 @@ static func _packed(path: String) -> PackedScene:
 	return null
 
 
-static func _loop_clips(n: Node) -> void:
+static func find_anim(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n as AnimationPlayer
 	var ap := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if ap == null:
-		return
-	for clip in ap.get_animation_list():
-		var a := ap.get_animation(clip)
-		if a == null:
-			continue
-		var low := clip.to_lower()
-		if "idle" in low or "walk" in low or "run" in low or "victory" in low:
-			a.loop_mode = Animation.LOOP_LINEAR
+	if ap:
+		return ap
+	return n.find_child("anim", true, false) as AnimationPlayer
+
+
+static func find_skel(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n as Skeleton3D
+	var found := n.find_children("*", "Skeleton3D", true, false)
+	if found.size() > 0:
+		return found[0] as Skeleton3D
+	return null
+
+
+static func _loop_clips(_n: Node) -> void:
+	# Imported GLB clips are read-only. UnitActor / gallery replay idle when the player stops.
+	pass

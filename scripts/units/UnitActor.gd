@@ -75,12 +75,10 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	arm_l = vis.find_child("arm_l", true, false)
 	arm_r = vis.find_child("arm_r", true, false)
 	weapon = vis.find_child("weapon", true, false)
-	anim = vis.get_node_or_null("anim") as AnimationPlayer
-	if anim == null:
-		anim = vis.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	var skel := vis.find_child("Skeleton3D", true, false) as Skeleton3D
+	anim = ModelLibrary.find_anim(vis)
+	var skel := ModelLibrary.find_skel(vis)
 	if skel and anim == null:
-		anim = skel.get_node_or_null("AnimationPlayer") as AnimationPlayer
+		anim = ModelLibrary.find_anim(skel)
 	hp_bar = MeshFactory.make_hp_bar()
 	hp_bar.position.y = 1.9 if not is_boss else 3.4
 	if is_hero:
@@ -185,7 +183,10 @@ func set_rally(p: Vector3) -> void:
 
 func look_flat(to: Vector3) -> void:
 	var p := Vector3(to.x, global_position.y, to.z)
-	if global_position.distance_to(p) < 0.08:
+	var dir := p - global_position
+	if dir.length() < 0.08:
+		return
+	if absf(dir.normalized().dot(Vector3.UP)) > 0.98:
 		return
 	look_at(p, Vector3.UP)
 
@@ -197,6 +198,9 @@ func take_damage(amount: float) -> void:
 		var use := minf(shield, amount)
 		shield -= use
 		amount -= use
+	if amount <= 0.0:
+		_refresh_bar()
+		return
 	hp -= amount
 	_refresh_bar()
 	struck.emit(self, amount)

@@ -173,12 +173,12 @@ func _show(i: int) -> void:
 		var vis := str(e["id"])
 		var n := MeshFactory.make_unit(vis, 0, vis.begins_with("hero"))
 		stage.add_child(n)
-		if compare:
+		if compare and vis not in ["catapult", "wolf", "spider", "giant", "dragon"]:
 			var old := MeshFactory.make_humanoid(vis, MeshFactory.PLAYER, 1.0, vis.begins_with("hero"))
 			old.position = Vector3(-1.6, 0, 0)
 			stage.add_child(old)
 			n.position = Vector3(1.6, 0, 0)
-		var ap := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var ap := ModelLibrary.find_anim(n)
 		if ap and (ap.has_animation("idle") or ap.has_animation("malek/idle")):
 			ap.play("idle" if ap.has_animation("idle") else "malek/idle")
 		dist = 6.5
