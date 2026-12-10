@@ -290,12 +290,15 @@ jobs:
         run: |
           set -euo pipefail
           test -s preview/index.html
+          test -s preview/kingdom3d.html
           test -s preview/visual/siege-battle-preview.png
           test -s preview/visual/siege-breach-preview.png
           test -s preview/siege-preview.html
           test -s index.html
           grep -q 'MALEK WARS' preview/index.html
           grep -q 'data-tab="kingdom"' preview/index.html
+          grep -q 'kingdom3d.html' preview/index.html
+          grep -q 'models/malek/hero_malik.glb' preview/kingdom3d.html
           grep -q 'name_kingdom' index.html
           mkdir -p build/preview
           cp -a preview/. build/preview/
