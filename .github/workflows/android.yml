@@ -47,6 +47,13 @@ jobs:
             exit 1
           fi
 
+      - name: Install virtual display and software OpenGL
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
       - name: Run pure logic tests
         shell: bash
         run: |
@@ -59,9 +66,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 180 res://tests/runtime_harness.tscn 2>&1 | tee runtime-tests.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --quit-after 180 res://tests/runtime_harness.tscn 2>&1 | tee runtime-tests.log
           grep -q "RUNTIME_SCENE_TESTS_PASSED" runtime-tests.log
-          if grep -E "SCRIPT ERROR|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource" runtime-tests.log; then
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource" runtime-tests.log; then
             exit 1
           fi
 
@@ -69,8 +76,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 120 2>&1 | tee boot.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --quit-after 120 2>&1 | tee boot.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
             exit 1
           fi
 
