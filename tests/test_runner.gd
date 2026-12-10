@@ -145,6 +145,13 @@ func _test_art_assets() -> int:
 		"res://scripts/mesh/CharacterFactory.gd",
 		"res://scripts/mesh/AnimFactory.gd",
 		"res://scripts/mesh/TerrainFactory.gd",
+		"res://assets/models/kenney/wall.glb",
+		"res://assets/models/kenney/gate.glb",
+		"res://assets/models/kenney/Textures/colormap.png",
+		"res://assets/models/malek/swordsman.glb",
+		"res://assets/models/malek/hero_malik.glb",
+		"res://assets/models/malek/knight.glb",
+		"res://scenes/gallery.tscn",
 	]:
 		f += _ok(FileAccess.file_exists(p), "asset %s" % p)
 	return f

@@ -12,6 +12,7 @@ const WORLD := "res://scenes/world_map.tscn"
 const CAMPAIGN := "res://scenes/campaign.tscn"
 const INTRO := "res://scenes/intro.tscn"
 const NAME_KINGDOM := "res://scenes/name_kingdom.tscn"
+const GALLERY := "res://scenes/gallery.tscn"
 
 
 func _ready() -> void:
@@ -57,6 +58,10 @@ func go_name() -> void:
 
 func go_title() -> void:
 	_change(TITLE)
+
+
+func go_gallery() -> void:
+	_change(GALLERY)
 
 
 func go_kingdom() -> void:

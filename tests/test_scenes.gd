@@ -26,6 +26,7 @@ func _initialize() -> void:
 		"res://scenes/world_map.tscn",
 		"res://scenes/intro.tscn",
 		"res://scenes/name_kingdom.tscn",
+		"res://scenes/gallery.tscn",
 	]
 	for p in scenes:
 		var res = load(p)

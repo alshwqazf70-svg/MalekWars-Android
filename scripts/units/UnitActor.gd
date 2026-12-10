@@ -76,6 +76,8 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	arm_r = vis.find_child("arm_r", true, false)
 	weapon = vis.find_child("weapon", true, false)
 	anim = vis.get_node_or_null("anim") as AnimationPlayer
+	if anim == null:
+		anim = vis.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	hp_bar = MeshFactory.make_hp_bar()
 	hp_bar.position.y = 1.9 if not is_boss else 3.4
 	if is_hero:
@@ -123,7 +125,7 @@ func _anim_limbs(moving: bool) -> void:
 		elif moving:
 			want = "run" if move_speed >= 4.2 else "walk"
 		var clip := _anim_clip(want)
-		if clip != "" and anim.current_animation != clip:
+		if clip != "" and (anim.current_animation != clip or not anim.is_playing()):
 			anim.play(clip)
 		return
 	var swing := 30.0 if moving else 4.0
@@ -148,11 +150,27 @@ func _anim_limbs(moving: bool) -> void:
 func _anim_clip(clip: String) -> String:
 	if anim == null:
 		return ""
-	if anim.has_animation(clip):
-		return clip
-	var prefixed := "malek/%s" % clip
-	if anim.has_animation(prefixed):
-		return prefixed
+	var aliases: Array = [clip, "malek/%s" % clip, clip.capitalize(), clip.to_lower()]
+	match clip:
+		"idle":
+			aliases.append_array(["Idle", "Idle_A", "idle"])
+		"walk":
+			aliases.append_array(["Walking_A", "walk"])
+		"run":
+			aliases.append_array(["Running_A", "run"])
+		"attack":
+			aliases.append_array(["Melee_1H_Attack_Chop", "attack"])
+		"defend":
+			aliases.append_array(["Melee_Block", "defend"])
+		"hurt":
+			aliases.append_array(["Hit_A", "hurt"])
+		"death":
+			aliases.append_array(["Death_A", "death"])
+		"victory":
+			aliases.append_array(["Jump_Idle", "victory"])
+	for name in aliases:
+		if anim.has_animation(str(name)):
+			return str(name)
 	return ""
 
 

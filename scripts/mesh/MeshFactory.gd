@@ -291,14 +291,34 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 	var col := hero_color(visual, team)
 	if visual in ["wolf", "spider", "giant", "dragon"]:
 		return make_monster(visual)
+	if visual == "catapult":
+		var siege := ModelLibrary.instance_kenney("siege-catapult")
+		if siege:
+			siege.scale = Vector3(1.6, 1.6, 1.6)
+			return siege
+		return make_catapult(col)
+	var glb := ModelLibrary.instance_unit(visual)
+	if glb:
+		if is_hero and visual != "hero_faris":
+			glb.scale = Vector3(1.12, 1.12, 1.12)
+		return glb
 	if visual in ["knight", "rider", "hero_faris"]:
 		return make_cavalry(visual, col, is_hero)
-	if visual == "catapult":
-		return make_catapult(col)
 	return make_humanoid(visual, col, 1.18 if is_hero else 1.0, is_hero)
 
 
 static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
+	if biome != "desert" and ModelLibrary.has_kenney("tree-large"):
+		var id := "tree-small" if rng.randf() > 0.55 else "tree-large"
+		if biome == "snow":
+			id = "tree-small"
+		var n := ModelLibrary.instance_kenney(id)
+		if n:
+			var s := 1.15 + rng.randf() * 0.7
+			n.scale = Vector3(s, s, s)
+			n.rotation_degrees.y = rng.randf() * 360.0
+			n.set_script(preload("res://scripts/mesh/WindSway.gd"))
+			return n
 	var root := Node3D.new()
 	var trunk_h := 1.3 + rng.randf() * 1.2
 	add_cyl(root, Vector3(0, trunk_h * 0.5, 0), 0.13 + rng.randf() * 0.06, trunk_h, WOOD.darkened(0.12))
@@ -373,6 +393,8 @@ static func make_plot() -> Node3D:
 
 
 static func make_building(id: String, level: int) -> Node3D:
+	if ModelLibrary.has_kenney("wall"):
+		return ModelLibrary.building(id, level, _quality)
 	var root := Node3D.new()
 	if level <= 0:
 		root.add_child(make_plot())

@@ -23,16 +23,22 @@ func _run() -> void:
 	_check(Loc.t("app_title") == "مالك وورز", "Arabic title string")
 	_check(Loc.t("losses") == "خسائر" and Loc.t("no_losses") == "لا خسائر", "Battle loss strings")
 	_check(CombatMath.scale_losses(20, 10, 5) == 10, "Losses scale from spawned deaths")
+	_check(FileAccess.file_exists("res://assets/models/kenney/wall.glb"), "Kenney wall GLB")
+	_check(FileAccess.file_exists("res://assets/models/malek/swordsman.glb"), "Malek swordsman GLB")
+	_check(FileAccess.file_exists("res://assets/models/malek/hero_malik.glb"), "Malek hero GLB")
+	_check(ModelLibrary.has_kenney("gate") and ModelLibrary.has_unit("swordsman"), "ModelLibrary sees GLBs")
 	# Visual regression smoke tests: ensure the upgraded procedural rigs and building catalog instantiate.
 	for visual in ["swordsman", "spearman", "archer", "shield", "mage", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "crossbow"]:
 		var visual_node := MeshFactory.make_unit(visual, 0, visual.begins_with("hero"))
 		_check(visual_node != null and visual_node.get_child_count() > 0, "Visual rig builds: " + visual)
 		var ap := visual_node.find_child("anim", true, false) as AnimationPlayer
+		if ap == null:
+			ap = visual_node.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		_check(ap != null, "Animation player: " + visual)
 		if ap:
 			_check(ap.has_animation("idle") or ap.has_animation("malek/idle"), "Animation idle: " + visual)
 		_check(visual_node.find_child("skel", true, false) == null, "No dummy skeleton: " + visual)
-		_check(visual_node.find_child("arm_l", true, false) != null, "Limb nodes: " + visual)
+		_check(visual_node.find_child("arm_l", true, false) != null or visual in ["knight", "rider", "hero_faris"], "Limb nodes: " + visual)
 		visual_node.free()
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
@@ -52,6 +58,7 @@ func _run() -> void:
 		"res://scenes/battle.tscn",
 		"res://scenes/campaign.tscn",
 		"res://scenes/world_map.tscn",
+		"res://scenes/gallery.tscn",
 	]
 	for path in scenes:
 		var packed := load(path) as PackedScene

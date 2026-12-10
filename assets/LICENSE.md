@@ -1,11 +1,23 @@
 # Malek Wars art sources
 
-All 3D models in this game are **original Malek Wars** constructions authored for this project (stylized low-poly kits assembled in Godot 4.3). They are not imported from Lords Mobile or any other commercial game.
+## Original Malek Wars
 
 | Path | What | License |
 |---|---|---|
-| `assets/materials/*.jpg` | Original albedo maps (stone, roof, wood, grass, dirt, metal, teal cloth, leather) created for Malek Wars | Original / project owned |
-| `preview/img/*.jpg` | HTML preview stills of the same original look | Original / project owned |
-| `scripts/mesh/*.gd` | Procedural kits, skeleton, AnimationPlayer clips | Original / project owned |
+| `assets/materials/*.jpg` | Original albedo maps | Project owned |
+| `assets/models/malek/*.glb` | Original characters, cavalry, and hero kits with node rigs and clips (`idle`, `walk`, `run`, `attack`, `defend`, `hurt`, `death`, `victory`) authored for Malek Wars | Project owned |
+| `scripts/mesh/*.gd` | Procedural fallback kits, Kenney assemblers, gallery | Project owned |
+| `preview/img/*.jpg` | Still frames | Project owned |
 
-No third-party glTF packs were available from the allowed download hosts for this build, so no external character or building meshes were vendored. Do not claim Mixamo/Kenney/Quaternius content unless those files are actually present in `assets/models/`.
+These characters are **not** Mixamo, KayKit, or Lords Mobile. KayKit Adventurers could not be fetched (Git LFS host blocked in this environment).
+
+## Third-party CC0 (actually vendored)
+
+Kenney Castle Kit 2.0 (`assets/models/kenney/*.glb`, `Textures/colormap.png`)
+
+- Author: Kenney (www.kenney.nl)
+- License: Creative Commons Zero (CC0 1.0) — `assets/models/kenney/LICENSE.txt`
+- Use: modular walls, towers, gates, flags, trees, rocks, siege engines
+- Malek Wars **castle and buildings** are original layouts assembled from these modules, not a copy of Lords Mobile architecture
+
+Do not claim packs that are not in this folder.

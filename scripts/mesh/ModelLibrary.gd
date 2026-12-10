@@ -1,0 +1,274 @@
+class_name ModelLibrary
+extends RefCounted
+
+const KENNEY := "res://assets/models/kenney/%s.glb"
+const MALEK := "res://assets/models/malek/%s.glb"
+
+const UNIT_FILE := {
+	"swordsman": "swordsman",
+	"spearman": "spearman",
+	"shield": "shield",
+	"archer": "archer",
+	"crossbow": "crossbow",
+	"mage": "mage",
+	"bandit": "bandit",
+	"rider": "rider",
+	"knight": "knight",
+	"hero_malik": "hero_malik",
+	"hero_layla": "hero_layla",
+	"hero_zahra": "hero_zahra",
+	"hero_wardun": "hero_wardun",
+	"hero_rami": "hero_rami",
+	"hero_faris": "hero_faris",
+}
+
+static var _cache: Dictionary = {}
+
+
+static func has_kenney(id: String) -> bool:
+	return FileAccess.file_exists(KENNEY % id)
+
+
+static func has_unit(visual: String) -> bool:
+	var key := str(UNIT_FILE.get(visual, visual))
+	return FileAccess.file_exists(MALEK % key)
+
+
+static func instance_kenney(id: String) -> Node3D:
+	var path := KENNEY % id
+	var packed := _packed(path)
+	if packed == null:
+		return null
+	return packed.instantiate() as Node3D
+
+
+static func instance_unit(visual: String) -> Node3D:
+	var key := str(UNIT_FILE.get(visual, ""))
+	if key == "":
+		return null
+	var packed := _packed(MALEK % key)
+	if packed == null:
+		return null
+	var n := packed.instantiate() as Node3D
+	_loop_clips(n)
+	return n
+
+
+static func add_piece(parent: Node3D, id: String, pos: Vector3, rot_y := 0.0, scl := 1.0) -> Node3D:
+	var n := instance_kenney(id)
+	if n == null:
+		return null
+	n.position = pos
+	n.rotation_degrees.y = rot_y
+	if not is_equal_approx(scl, 1.0):
+		n.scale = Vector3.ONE * scl
+	if id.begins_with("flag") or id.begins_with("tree"):
+		n.set_script(preload("res://scripts/mesh/WindSway.gd"))
+	parent.add_child(n)
+	return n
+
+
+static func building(id: String, level: int, quality := "med") -> Node3D:
+	var root := Node3D.new()
+	root.name = "b_%s" % id
+	if level <= 0:
+		root.add_child(MeshFactory.make_plot())
+		return root
+	var tier := 1
+	if level >= 4:
+		tier = 2
+	if level >= 7:
+		tier = 3
+	var dense := quality != "low"
+	match id:
+		"castle":
+			_castle(root, tier, dense)
+		"barracks":
+			_barracks(root, tier, dense)
+		"farm":
+			_farm(root, tier, dense)
+		"lumber":
+			_lumber(root, tier, dense)
+		"quarry":
+			_quarry(root, dense)
+		"iron_mine":
+			_mine(root, false, dense)
+		"gold_mine":
+			_mine(root, true, dense)
+		"warehouse":
+			_stack(root, ["tower-square-base", "tower-square-mid", "tower-square-roof"], tier)
+		"academy":
+			_stack(root, ["tower-hexagon-base", "tower-hexagon-mid", "tower-hexagon-roof"], tier)
+			add_piece(root, "flag-wide", Vector3(0, 2.6 + 0.9 * float(tier), 0), 0, 1.2)
+		"hospital":
+			_stack(root, ["tower-square-base", "tower-square-mid-windows", "tower-square-roof"], tier)
+			add_piece(root, "flag-pennant", Vector3(0.15, 2.4, 0.2))
+		"workshop":
+			add_piece(root, "tower-square-mid-door", Vector3(-0.7, 0, 0))
+			add_piece(root, "siege-catapult", Vector3(1.1, 0, 0.4), -25)
+			if tier >= 2:
+				add_piece(root, "siege-ballista", Vector3(1.3, 0, -0.9), 40)
+		"hero_hall":
+			_stack(root, ["tower-square-base-color", "tower-square-mid-color", "tower-square-top-roof-high"], maxi(2, tier))
+			add_piece(root, "flag-banner-long", Vector3(-0.4, 3.2, 0.2), 0, 1.3)
+			add_piece(root, "flag-banner-long", Vector3(0.4, 3.2, 0.2), 180, 1.3)
+		"training_grounds":
+			add_piece(root, "wall-narrow", Vector3(-1.4, 0, 1.2), 0)
+			add_piece(root, "wall-narrow", Vector3(1.4, 0, 1.2), 0)
+			add_piece(root, "wall-narrow-gate", Vector3(0, 0, -1.3), 180)
+			add_piece(root, "flag", Vector3(-1.4, 1.3, 1.2))
+		"walls":
+			add_piece(root, "wall", Vector3(0, 0, 0), 0, 1.6 + 0.15 * float(tier))
+			if dense:
+				add_piece(root, "wall-stud", Vector3(0.7, 0, 0), 0, 1.2)
+		"watchtower":
+			_stack(root, ["tower-hexagon-base", "tower-hexagon-mid", "tower-hexagon-top", "tower-hexagon-roof"], tier)
+			add_piece(root, "flag", Vector3(0, 3.4, 0), 0, 1.2)
+		"alliance":
+			add_piece(root, "tower-square-arch", Vector3(0, 0, 0), 0, 1.3)
+			add_piece(root, "flag-wide", Vector3(0, 2.2, 0))
+		_:
+			_stack(root, ["tower-square-base", "tower-square-mid", "tower-square-roof"], 1)
+	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
+	if id == "castle":
+		lv_scale *= 1.35
+	root.scale = Vector3(lv_scale, (1.0 + 0.06 * float(tier - 1)) * (1.25 if id == "castle" else 1.0), lv_scale)
+	return root
+
+
+static func _stack(root: Node3D, parts: Array, tier: int) -> void:
+	var y := 0.0
+	var n := mini(parts.size(), 1 + tier)
+	for i in n:
+		add_piece(root, str(parts[i]), Vector3(0, y, 0))
+		y += 1.05 if i == 0 else 0.95
+
+
+static func _castle(root: Node3D, tier: int, dense: bool) -> void:
+	var h := 3 if dense else 2
+	h = mini(h + (tier - 1), 4)
+	var half := 3.5
+	# curtain walls
+	for i in 7:
+		var t := -3.0 + float(i)
+		if i == 3:
+			add_piece(root, "wall-doorway", Vector3(0, 0, half), 0)
+			add_piece(root, "gate", Vector3(0, 0.05, half + 0.12), 0, 1.6)
+			add_piece(root, "door", Vector3(0, 0.02, half + 0.18), 0, 1.8)
+			add_piece(root, "metal-gate", Vector3(0, 0.1, half + 0.05), 0, 1.3)
+			add_piece(root, "stairs-stone", Vector3(0, 0, half + 0.85), 0)
+		else:
+			add_piece(root, "wall", Vector3(t, 0, half), 0)
+		add_piece(root, "wall", Vector3(t, 0, -half), 180)
+	for i in 7:
+		var t := -3.0 + float(i)
+		add_piece(root, "wall", Vector3(half, 0, t), 90)
+		add_piece(root, "wall", Vector3(-half, 0, t), -90)
+	var corners := [Vector3(half, 0, half), Vector3(-half, 0, half), Vector3(half, 0, -half), Vector3(-half, 0, -half)]
+	for c in corners:
+		_tower_at(root, c, h, true)
+		add_piece(root, "flag-banner-long", c + Vector3(0, 1.05 * float(h) + 0.2, 0), 0, 1.1)
+	# inner keep
+	_tower_at(root, Vector3(-0.7, 0, -0.4), h + 1, false)
+	_tower_at(root, Vector3(0.7, 0, -0.4), h, false)
+	add_piece(root, "tower-square-arch", Vector3(0, 0, 0.9), 0)
+	add_piece(root, "flag-wide", Vector3(0, 1.05 * float(h + 1) + 0.3, -0.4), 0, 1.4)
+	if dense:
+		add_piece(root, "wall-pillar", Vector3(1.6, 0, 1.6))
+		add_piece(root, "wall-pillar", Vector3(-1.6, 0, 1.6))
+		add_piece(root, "rocks-small", Vector3(2.2, 0, -2.4), 20)
+		add_piece(root, "tree-small", Vector3(-2.6, 0, 2.2))
+
+
+static func _tower_at(root: Node3D, pos: Vector3, floors: int, hex: bool) -> void:
+	var y := 0.0
+	if hex:
+		add_piece(root, "tower-hexagon-base", pos + Vector3(0, y, 0))
+		y += 1.05
+		for i in maxi(0, floors - 2):
+			add_piece(root, "tower-hexagon-mid", pos + Vector3(0, y, 0))
+			y += 0.95
+		add_piece(root, "tower-hexagon-top", pos + Vector3(0, y, 0))
+		y += 0.85
+		add_piece(root, "tower-hexagon-roof", pos + Vector3(0, y, 0))
+	else:
+		add_piece(root, "tower-square-base", pos + Vector3(0, y, 0))
+		y += 1.02
+		for i in maxi(0, floors - 2):
+			add_piece(root, "tower-square-mid-windows" if i == 0 else "tower-square-mid", pos + Vector3(0, y, 0))
+			y += 0.95
+		add_piece(root, "tower-square-top-roof-high", pos + Vector3(0, y, 0))
+
+
+static func _barracks(root: Node3D, tier: int, dense: bool) -> void:
+	add_piece(root, "tower-square-base", Vector3(-0.8, 0, 0))
+	add_piece(root, "tower-square-mid-door", Vector3(-0.8, 1.02, 0))
+	add_piece(root, "tower-square-roof", Vector3(-0.8, 1.95, 0))
+	add_piece(root, "wall", Vector3(0.7, 0, 0.6), 0)
+	add_piece(root, "wall", Vector3(0.7, 0, -0.6), 0)
+	add_piece(root, "flag", Vector3(-0.8, 2.7, 0.1))
+	if tier >= 2:
+		add_piece(root, "tower-square-base", Vector3(1.4, 0, -0.2))
+		add_piece(root, "tower-square-mid", Vector3(1.4, 1.02, -0.2))
+	if dense:
+		add_piece(root, "siege-ram", Vector3(1.6, 0, 1.1), -30)
+
+
+static func _farm(root: Node3D, tier: int, dense: bool) -> void:
+	add_piece(root, "wall-narrow-wood", Vector3(-1.2, 0, 1.0), 0)
+	add_piece(root, "wall-narrow-wood", Vector3(1.2, 0, 1.0), 0)
+	add_piece(root, "wall-narrow-wood", Vector3(-1.2, 0, -1.0), 180)
+	add_piece(root, "wall-narrow-wood", Vector3(1.2, 0, -1.0), 180)
+	add_piece(root, "tree-small", Vector3(0.9, 0, 0.2))
+	if dense:
+		add_piece(root, "tree-small", Vector3(-0.8, 0, -0.3), 40)
+	if tier >= 2:
+		add_piece(root, "tower-square-base", Vector3(0, 0, 0), 0, 0.85)
+
+
+static func _lumber(root: Node3D, _tier: int, dense: bool) -> void:
+	add_piece(root, "tree-large", Vector3(-0.7, 0, 0.2))
+	add_piece(root, "tree-log", Vector3(0.8, 0, 0.4), 90)
+	add_piece(root, "tree-log", Vector3(0.9, 0, -0.3), 70)
+	add_piece(root, "wall-narrow-wood", Vector3(0, 0, -1.1), 0)
+	if dense:
+		add_piece(root, "tree-trunk", Vector3(1.2, 0, 0.9))
+
+
+static func _quarry(root: Node3D, dense: bool) -> void:
+	add_piece(root, "rocks-large", Vector3(0, 0, 0))
+	add_piece(root, "rocks-small", Vector3(0.9, 0, 0.6), 25)
+	if dense:
+		add_piece(root, "rocks-small", Vector3(-0.7, 0, -0.5), -15)
+
+
+static func _mine(root: Node3D, gold: bool, dense: bool) -> void:
+	add_piece(root, "rocks-large", Vector3(0.4, 0, 0.2))
+	add_piece(root, "tower-square-base" if not gold else "tower-square-base-color", Vector3(-0.7, 0, -0.3), 0, 0.9)
+	if dense:
+		add_piece(root, "rocks-small", Vector3(1.0, 0, -0.6))
+
+
+static func _packed(path: String) -> PackedScene:
+	if _cache.has(path):
+		return _cache[path]
+	if not FileAccess.file_exists(path):
+		return null
+	var res = load(path)
+	if res is PackedScene:
+		_cache[path] = res
+		return res
+	return null
+
+
+static func _loop_clips(n: Node) -> void:
+	var ap := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap == null:
+		return
+	for clip in ap.get_animation_list():
+		var a := ap.get_animation(clip)
+		if a == null:
+			continue
+		var low := clip.to_lower()
+		if "idle" in low or "walk" in low or "run" in low or "victory" in low:
+			a.loop_mode = Animation.LOOP_LINEAR

@@ -39,6 +39,12 @@ func _ready() -> void:
 	var play := UIKit.gold_button(Loc.t("play"))
 	UIKit.bind_tap(play, _go_kingdom)
 	v.add_child(play)
+	var gal := UIKit.gold_button(Loc.t("gallery"))
+	UIKit.bind_tap(gal, func() -> void:
+		AudioManager.play_click()
+		App.go_gallery()
+	)
+	v.add_child(gal)
 	if UnlockManager.is_open("campaign"):
 		var camp := UIKit.gold_button(Loc.t("campaign"))
 		UIKit.bind_tap(camp, _go_campaign)
