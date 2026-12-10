@@ -405,6 +405,14 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 	return root
 
 
+static func make_grass_tuft(color: Color = Color(0.20, 0.42, 0.14)) -> Node3D:
+	var root := Node3D.new()
+	add_box(root, Vector3(-0.10, 0.20, 0), Vector3(0.09, 0.40, 0.07), color, Vector3(0, 0, -22))
+	add_box(root, Vector3(0.08, 0.22, 0.02), Vector3(0.09, 0.44, 0.07), color.lightened(0.08), Vector3(0, 0, 18))
+	add_box(root, Vector3(0, 0.16, -0.08), Vector3(0.08, 0.32, 0.07), color.darkened(0.08), Vector3(18, 0, 0))
+	return root
+
+
 static func make_rock(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var s := 0.45 + rng.randf() * 0.75
