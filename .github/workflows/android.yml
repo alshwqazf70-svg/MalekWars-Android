@@ -243,11 +243,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
       - name: Download Godot and Web export templates
         shell: bash
         run: |
@@ -294,11 +289,18 @@ jobs:
           path: build/web/
           if-no-files-found: error
 
+      - name: Configure GitHub Pages (optional first-time setup)
+        id: pages
+        continue-on-error: true
+        uses: actions/configure-pages@v5
+
       - name: Upload GitHub Pages artifact
+        if: steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
 
       - name: Deploy browser preview
         id: deployment
+        if: steps.pages.outcome == 'success'
         uses: actions/deploy-pages@v4
