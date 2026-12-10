@@ -17,6 +17,19 @@ func _initialize() -> void:
 	failed += _ok(FileAccess.file_exists("res://assets/materials/stone_wall.jpg"), "stone albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
 	failed += _ok(FileAccess.file_exists("res://preview/img/castle.jpg"), "preview castle still")
+	var mounted_knight := ModelLibrary.instance_unit("knight")
+	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")
+	if mounted_knight:
+		var knight_skeleton := ModelLibrary.find_skel(mounted_knight)
+		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("horse") >= 0, "knight has a horse skeleton")
+		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("head") >= 0, "mounted knight has a rider skeleton")
+		mounted_knight.free()
+	var faris_model := ModelLibrary.instance_unit("hero_faris")
+	failed += _ok(faris_model != null, "mounted hero Faris GLB loads")
+	if faris_model:
+		var faris_skeleton := ModelLibrary.find_skel(faris_model)
+		failed += _ok(faris_skeleton != null and faris_skeleton.find_bone("horse") >= 0, "hero Faris has a horse skeleton")
+		faris_model.free()
 	var scenes := [
 		"res://scenes/boot.tscn",
 		"res://scenes/title.tscn",
