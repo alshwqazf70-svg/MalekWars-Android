@@ -25,8 +25,10 @@ func _run() -> void:
 	for visual in ["swordsman", "spearman", "archer", "shield", "mage", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "crossbow"]:
 		var visual_node := MeshFactory.make_unit(visual, 0, visual.begins_with("hero"))
 		_check(visual_node != null and visual_node.get_child_count() > 0, "Visual rig builds: " + visual)
-		var ap := visual_node.find_child("anim", true, false)
-		_check(ap != null and (ap as AnimationPlayer).has_animation("idle"), "Animation idle: " + visual)
+		var ap := visual_node.find_child("anim", true, false) as AnimationPlayer
+		_check(ap != null, "Animation player: " + visual)
+		if ap:
+			_check(ap.has_animation("idle") or ap.has_animation("malek/idle"), "Animation idle: " + visual)
 		_check(visual_node.find_child("skel", true, false) != null, "Skeleton: " + visual)
 		visual_node.free()
 	for p in ArtMaterials.all_texture_paths():

@@ -120,9 +120,9 @@ func _anim_limbs(moving: bool) -> void:
 			want = "attack"
 		elif moving:
 			want = "run" if move_speed >= 4.2 else "walk"
-		if anim.current_animation != want:
-			if anim.has_animation(want):
-				anim.play(want)
+		var clip := _anim_clip(want)
+		if clip != "" and anim.current_animation != clip:
+			anim.play(clip)
 		return
 	var swing := 30.0 if moving else 4.0
 	var s := sin(bob)
@@ -141,6 +141,17 @@ func _anim_limbs(moving: bool) -> void:
 		rig.position.y = absf(s) * 0.045
 	elif rig:
 		rig.position.y = 0.0
+
+
+func _anim_clip(clip: String) -> String:
+	if anim == null:
+		return ""
+	if anim.has_animation(clip):
+		return clip
+	var prefixed := "malek/%s" % clip
+	if anim.has_animation(prefixed):
+		return prefixed
+	return ""
 
 
 func set_rally(p: Vector3) -> void:
@@ -166,8 +177,10 @@ func take_damage(amount: float) -> void:
 	hp -= amount
 	_refresh_bar()
 	struck.emit(self, amount)
-	if anim and anim.has_animation("hurt") and alive:
-		anim.play("hurt")
+	if anim and alive:
+		var hurt := _anim_clip("hurt")
+		if hurt != "":
+			anim.play(hurt)
 	var tw := create_tween()
 	tw.tween_property(self, "scale", base_scale * 1.08, 0.05)
 	tw.tween_property(self, "scale", base_scale, 0.08)
@@ -194,8 +207,9 @@ func _die() -> void:
 	alive = false
 	state = ST_DEAD
 	hp = 0
-	if anim and anim.has_animation("death"):
-		anim.play("death")
+	var death_clip := _anim_clip("death")
+	if anim and death_clip != "":
+		anim.play(death_clip)
 	else:
 		rotation_degrees.z = 82
 	if hp_bar:
