@@ -17,8 +17,8 @@ func _ready() -> void:
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov = 40
 	cam.position = Vector3(10, 14, 16)
-	cam.look_at(Vector3(0, 1.5, 0), Vector3.UP)
 	add_child(cam)
+	cam.look_at(Vector3(0, 1.5, 0), Vector3.UP)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var root := Control.new()
