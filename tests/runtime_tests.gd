@@ -86,7 +86,8 @@ func _run() -> void:
 		_check(building_node != null and building_node.get_child_count() > 0, "Building model builds: " + building_id)
 		building_node.free()
 	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0, "New game starts castle-only")
-	_check(GameState.army_count("swordsman") == 4, "New game starter garrison")
+	_check(GameState.army_count("swordsman") == 0, "New game begins without a trained garrison")
+	_check(bool(GameState.heroes_state["malik"].get("unlocked", false)) and GameState.selected_heroes.has("malik"), "King Malik is the starting playable hero")
 
 	# Tactical formation and role-priority regression checks.
 	var formation_probe := BattleController.new()
@@ -305,7 +306,7 @@ func _run() -> void:
 	_check(GameState.army_count("swordsman") == before + 2, "Completed training adds the selected troop count")
 
 	GameState.reset_new_game()
-	_check(not bool(GameState.heroes_state["malik"].get("unlocked", false)), "Starter hero remains locked before first campaign win")
+	_check(bool(GameState.heroes_state["malik"].get("unlocked", false)), "King Malik is already unlocked at the start")
 	GameState.apply_battle_outcome(true, {}, "c1s1", 3)
 	_check(bool(GameState.heroes_state["malik"].get("unlocked", false)), "First campaign victory unlocks Malik")
 	_check(GameState.selected_heroes.has("malik"), "Newly unlocked hero joins the selected team")
