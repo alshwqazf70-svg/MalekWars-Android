@@ -34,12 +34,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	ground.position.y = -0.28
 	parent.add_child(ground)
 	if biome == "kingdom":
-		var yard := MeshFactory.make_ground(Vector2(34, 30), Color(0.28, 0.50, 0.20))
-		yard.position = Vector3(0, 0.012, 0)
-		parent.add_child(yard)
-		var ring := MeshFactory.make_ground(Vector2(22, 20), Color(0.36, 0.55, 0.24))
-		ring.position = Vector3(0, 0.018, 0)
-		parent.add_child(ring)
+		# Keep only the central stone plaza as a separate surface. Large grass
+		# planes here used to cover the height mesh and erase the surrounding hills.
 		var plaza := MeshFactory.make_ground(Vector2(11, 11), Color(0.55, 0.46, 0.32))
 		plaza.position = Vector3(0, 0.024, 0)
 		parent.add_child(plaza)

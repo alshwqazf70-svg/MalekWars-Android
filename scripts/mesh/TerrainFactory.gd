@@ -33,14 +33,17 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var detail := sin(px * 0.43 + pz * 0.17) * 0.12 + cos(pz * 0.37 - px * 0.11) * 0.08
 			var h := broad + detail
 			var dist := Vector2(px, pz).length()
-			if dist < 9.0:
+			if biome == "kingdom":
+				# Flatten the full buildable town footprint, then blend into hills
+				# beyond the outer wall instead of placing a giant plane over them.
+				var relief := clampf((dist - 17.5) / 8.0, 0.0, 1.0)
+				h *= relief
+				if dist > 17.5:
+					h += sin(dist * 0.42 + atan2(pz, px) * 2.0) * 0.18 * relief
+			elif dist < 9.0:
 				h *= dist / 9.0
 			if biome == "kingdom" and absf(px) < 2.2:
 				h *= 0.12
-			# Keep the playable centre calm while adding layered low-frequency relief
-			# around the outer perimeter for a more natural strategy-map silhouette.
-			if biome == "kingdom" and dist > 11.0:
-				h += sin(dist * 0.42 + atan2(pz, px) * 2.0) * 0.18
 			h += rng.randf_range(-0.025, 0.025)
 			pts.append(Vector3(px, h, pz))
 			var c := grass
