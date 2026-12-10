@@ -65,7 +65,17 @@ func _impact(primary: UnitActor) -> void:
 			primary.take_damage(damage)
 		return
 	for child in root.get_children():
-		if not child is UnitActor:
+		if child is UnitActor:
+			var victim := child as UnitActor
+			if not victim.alive or victim.team == team:
+				continue
+			var distance := victim.global_position.distance_to(global_position)
+			if distance > 2.6:
+				continue
+			var falloff := 1.0 - 0.48 * (distance / 2.6)
+			victim.take_damage(damage * falloff)
+			continue
+		else:
 			continue
 		var victim := child as UnitActor
 		if not victim.alive or victim.team == team:
