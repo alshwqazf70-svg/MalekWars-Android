@@ -4,6 +4,13 @@ extends RefCounted
 static var _mats: Dictionary = {}
 static var _quality: String = "med"
 
+
+static func _fonts_node() -> Node:
+	var main_loop := Engine.get_main_loop()
+	if main_loop is SceneTree:
+		return (main_loop as SceneTree).root.get_node_or_null("Fonts")
+	return null
+
 const PLAYER := Color(0.16, 0.44, 0.52)
 const ENEMY := Color(0.62, 0.16, 0.16)
 const GOLD := Color(0.82, 0.64, 0.18)
@@ -675,10 +682,12 @@ static func make_count_badge(n: int, fill: Color) -> Node3D:
 	lab.modulate = Color(1, 1, 1, 1)
 	lab.no_depth_test = true
 	lab.render_priority = 8
-	if Fonts != null:
-		Fonts.ensure()
-		if Fonts.bold:
-			lab.font = Fonts.bold
+	var fonts := _fonts_node()
+	if fonts != null:
+		fonts.call("ensure")
+		var bold_font := fonts.get("bold") as Font
+		if bold_font != null:
+			lab.font = bold_font
 	root.add_child(lab)
 	return root
 
@@ -747,8 +756,10 @@ static func make_nameplate(text: String) -> Label3D:
 	lab.outline_modulate = Color(0.05, 0.04, 0.02, 1)
 	lab.modulate = GOLD
 	lab.no_depth_test = true
-	if Fonts != null:
-		Fonts.ensure()
-		if Fonts.regular:
-			lab.font = Fonts.regular
+	var fonts := _fonts_node()
+	if fonts != null:
+		fonts.call("ensure")
+		var regular_font := fonts.get("regular") as Font
+		if regular_font != null:
+			lab.font = regular_font
 	return lab
