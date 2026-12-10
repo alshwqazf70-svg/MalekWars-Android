@@ -68,11 +68,18 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     if require_skin:
         check(bool(doc.get("skins")), f"{name}: skin present")
         check(any("JOINTS_0" in pr.get("attributes", {}) and "WEIGHTS_0" in pr.get("attributes", {}) for pr in primitives), f"{name}: weighted skinned primitive")
-        if name == "knight":
+        if name in {"knight", "hero_faris", "rider"}:
             skin_joints = doc.get("skins", [{}])[0].get("joints", []) if doc.get("skins") else []
-            node_names = {str(doc.get("nodes", [])[j].get("name", "")).lower() for j in skin_joints if j < len(doc.get("nodes", []))}
-            required_horse_rig = {"horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "weapon"}
-            check(required_horse_rig.issubset(node_names), f"{name}: mounted horse + rider skeleton present")
+            node_names = {str(doc.get("nodes", [])[j].get("name", "") for j in skin_joints if j < len(doc.get("nodes", []))}
+            required_horse_rig = {"horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "weapon", "spine", "head", "arm_l", "arm_r"}
+            check(required_horse_rig.issubset(node_names), f"{name}: complete mounted horse + rider skeleton present")
+            animation_names = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
+            required_clips = {"idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"}
+            check(required_clips.issubset(animation_names), f"{name}: mounted gait and combat animation set present")
+            if name in {"knight", "hero_faris"}:
+                mesh_names = {str(m.get("name", "")).lower() for m in doc.get("meshes", [])}
+                required_armor = {"barding", "horse_shoulder_plates", "barding_trim", "barding_heraldry", "horse_chamfron"}
+                check(required_armor.issubset(mesh_names), f"{name}: detailed warhorse armor and heraldry present")
     names = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
     check(bool(names.intersection({"idle", "idle_a"})), f"{name}: idle animation present")
     node_count = len(doc.get("nodes", []))
