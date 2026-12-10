@@ -39,7 +39,7 @@ func _process(delta: float) -> void:
 		return
 	if is_instance_valid(target) and target.alive:
 		var to := target.global_position + Vector3(0, 0.8, 0)
-		var dir := (to - global_position)
+		var dir := to - global_position
 		if dir.length() < 0.35:
 			_impact(target)
 			queue_free()
@@ -64,18 +64,9 @@ func _impact(primary: UnitActor) -> void:
 		if is_instance_valid(primary) and primary.alive:
 			primary.take_damage(damage)
 		return
+	var hit_any := false
 	for child in root.get_children():
-		if child is UnitActor:
-			var victim := child as UnitActor
-			if not victim.alive or victim.team == team:
-				continue
-			var distance := victim.global_position.distance_to(global_position)
-			if distance > 2.6:
-				continue
-			var falloff := 1.0 - 0.48 * (distance / 2.6)
-			victim.take_damage(damage * falloff)
-			continue
-		else:
+		if not child is UnitActor:
 			continue
 		var victim := child as UnitActor
 		if not victim.alive or victim.team == team:
@@ -85,3 +76,6 @@ func _impact(primary: UnitActor) -> void:
 			continue
 		var falloff := 1.0 - 0.48 * (distance / 2.6)
 		victim.take_damage(damage * falloff)
+		hit_any = true
+	if not hit_any and is_instance_valid(primary) and primary.alive:
+		primary.take_damage(damage)
