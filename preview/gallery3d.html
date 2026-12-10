@@ -225,10 +225,22 @@ function applyView(name){
     reset: new THREE.Vector3(0.62,0.28,0.78)
   };
   const direction = (directions[activeView] || directions.quarter).normalize();
+
+  // Clear any accumulated OrbitControls drag/damping offset before reframing.
+  // Otherwise a new target can inherit the previous model's orbit and appear
+  // far away from the center on narrow mobile viewports.
+  controls.enableDamping = false;
   controls.target.copy(fitTarget);
+  controls.update();
+
+  camera.up.set(0,1,0);
   camera.position.copy(fitTarget).addScaledVector(direction, fitDistance);
   camera.lookAt(fitTarget);
+  camera.updateMatrixWorld(true);
+  controls.target.copy(fitTarget);
   controls.update();
+  controls.saveState();
+  controls.enableDamping = true;
 }
 document.querySelectorAll('[data-view]').forEach(b=>{
   b.onclick = ()=>applyView(b.dataset.view);
