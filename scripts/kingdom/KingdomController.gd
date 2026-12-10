@@ -175,6 +175,94 @@ func _spawn_wanderers() -> void:
 		hero_index += 1
 
 
+	# A small crew is present from the first visit. Workers are civilian
+	# townfolk, not combat units, and remain visible as the kingdom is rebuilt.
+	var worker_spots := [Vector3(-11.0, 0, -3.0), Vector3(-7.0, 0, -6.5), Vector3(-12.5, 0, -8.0)]
+	for worker_index in worker_spots.size():
+		var worker := _make_worker(worker_index)
+		worker.position = worker_spots[worker_index]
+		world.add_child(worker)
+		wanderers.append({"n": worker, "t": worker.position + Vector3(1.2, 0, 0.8), "bob": rng.randf() * TAU, "still": false})
+
+
+func _make_worker(index: int) -> Node3D:
+	var root := Node3D.new()
+	root.name = "KingdomWorker_%d" % index
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.68, 0.43, 0.29)
+	var tunic := StandardMaterial3D.new()
+	tunic.albedo_color = [Color(0.43, 0.31, 0.19), Color(0.28, 0.38, 0.31), Color(0.52, 0.39, 0.22)][index % 3]
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = Color(0.76, 0.67, 0.48)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.30, 0.19, 0.10)
+	var body := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.25
+	body_mesh.height = 0.78
+	body.mesh = body_mesh
+	body.material_override = tunic
+	body.position = Vector3(0, 0.83, 0)
+	root.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.19
+	head_mesh.height = 0.38
+	head.mesh = head_mesh
+	head.material_override = skin
+	head.position = Vector3(0, 1.38, 0)
+	root.add_child(head)
+	var cap := MeshInstance3D.new()
+	var cap_mesh := CylinderMesh.new()
+	cap_mesh.top_radius = 0.12
+	cap_mesh.bottom_radius = 0.23
+	cap_mesh.height = 0.16
+	cap.mesh = cap_mesh
+	cap.material_override = cloth
+	cap.position = Vector3(0, 1.59, 0)
+	root.add_child(cap)
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.075
+		arm_mesh.height = 0.48
+		arm.mesh = arm_mesh
+		arm.material_override = tunic
+		arm.position = Vector3(side * 0.29, 0.91, 0)
+		arm.rotation.z = side * -0.28
+		root.add_child(arm)
+		var leg := MeshInstance3D.new()
+		var leg_mesh := CylinderMesh.new()
+		leg_mesh.top_radius = 0.085
+		leg_mesh.bottom_radius = 0.10
+		leg_mesh.height = 0.48
+		leg.mesh = leg_mesh
+		leg.material_override = wood
+		leg.name = "leg_l" if side < 0.0 else "leg_r"
+		leg.position = Vector3(side * 0.12, 0.25, 0)
+		root.add_child(leg)
+	# A visible wooden tool identifies the figures as builders rather than soldiers.
+	var handle := MeshInstance3D.new()
+	var handle_mesh := CylinderMesh.new()
+	handle_mesh.top_radius = 0.025
+	handle_mesh.bottom_radius = 0.025
+	handle_mesh.height = 0.82
+	handle.mesh = handle_mesh
+	handle.material_override = wood
+	handle.position = Vector3(0.43, 0.79, -0.05)
+	handle.rotation.z = -0.42
+	root.add_child(handle)
+	var tool_head := MeshInstance3D.new()
+	var blade := BoxMesh.new()
+	blade.size = Vector3(0.28, 0.12, 0.07)
+	tool_head.mesh = blade
+	tool_head.material_override = cloth
+	tool_head.position = Vector3(0.60, 1.12, -0.05)
+	tool_head.rotation.z = -0.42
+	root.add_child(tool_head)
+	return root
+
+
 func _process(delta: float) -> void:
 	for w in wanderers:
 		var n: Node3D = w["n"]
