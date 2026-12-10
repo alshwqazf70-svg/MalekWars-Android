@@ -386,6 +386,8 @@ func start_training(unit_id: String, count: int) -> bool:
 		return false
 	if not Catalog.units.has(unit_id):
 		return false
+	if str(Catalog.units[unit_id].get("role", "")) == "siege" and building_level("workshop") <= 0:
+		return false
 	var cost := train_cost(unit_id, count)
 	if not EconomyMath.can_afford(resources, cost):
 		return false
@@ -439,10 +441,14 @@ func unit_stat_bonus(role: String, stat: String) -> float:
 			mul += 0.05 * research_level("arch_atk")
 		elif role == "cavalry":
 			mul += 0.05 * research_level("cav_atk")
+		elif role == "siege":
+			mul += 0.05 * research_level("siege_atk")
 		mul += 0.02 * building_level("training_grounds")
 	elif stat == "hp":
 		if role == "infantry":
 			mul += 0.04 * research_level("inf_hp")
+		elif role == "siege":
+			mul += 0.04 * research_level("siege_hp")
 		mul += 0.04 * research_level("hp_all")
 	elif stat == "def":
 		mul += 0.04 * research_level("def_all")
