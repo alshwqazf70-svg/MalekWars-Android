@@ -115,6 +115,39 @@ func _run() -> void:
 	archer_target.position = Vector3(3.5, 0, 0)
 	var tactical_brain := UnitBrain.new(cavalry_probe, [], [infantry_target, archer_target], self)
 	_check(tactical_brain._select_target() == archer_target, "Cavalry prioritizes exposed ranged targets")
+	var guard_probe := UnitActor.new()
+	var protected_archer := UnitActor.new()
+	var nearby_raider := UnitActor.new()
+	var archer_threat := UnitActor.new()
+	add_child(guard_probe)
+	add_child(protected_archer)
+	add_child(nearby_raider)
+	add_child(archer_threat)
+	guard_probe.role = "infantry"
+	guard_probe.position = Vector3.ZERO
+	protected_archer.role = "archer"
+	protected_archer.attack_range = 7.5
+	protected_archer.position = Vector3(8, 0, 0)
+	nearby_raider.position = Vector3(3, 0, 0)
+	archer_threat.position = Vector3(8.2, 0, 0)
+	var guard_brain := UnitBrain.new(guard_probe, [guard_probe, protected_archer], [nearby_raider, archer_threat], self)
+	_check(guard_brain._select_target() == archer_threat, "Infantry bodyguards intercept enemies threatening nearby archers")
+	var ram_probe := UnitActor.new()
+	var gate_probe := UnitActor.new()
+	var enemy_probe := UnitActor.new()
+	add_child(ram_probe)
+	add_child(gate_probe)
+	add_child(enemy_probe)
+	ram_probe.role = "siege"
+	ram_probe.def_id = "ram"
+	gate_probe.def_id = "gate"
+	gate_probe.role = "structure"
+	gate_probe.is_structure = true
+	gate_probe.position = Vector3(5, 0, 0)
+	enemy_probe.role = "infantry"
+	enemy_probe.position = Vector3(3, 0, 0)
+	var ram_brain := UnitBrain.new(ram_probe, [], [enemy_probe, gate_probe], self)
+	_check(ram_brain._select_target() == gate_probe, "Battering ram prioritizes the enemy gate")
 	var pursuing_infantry := UnitActor.new()
 	var distant_enemy := UnitActor.new()
 	add_child(pursuing_infantry)
@@ -135,6 +168,13 @@ func _run() -> void:
 	pursuing_infantry.free()
 	distant_enemy.free()
 	cavalry_probe.free()
+	guard_probe.free()
+	protected_archer.free()
+	nearby_raider.free()
+	archer_threat.free()
+	ram_probe.free()
+	gate_probe.free()
+	enemy_probe.free()
 	infantry_target.free()
 	archer_target.free()
 	formation_probe.free()
