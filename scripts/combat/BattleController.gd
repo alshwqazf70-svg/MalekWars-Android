@@ -218,10 +218,10 @@ func cast_skill(caster: UnitActor) -> void:
 		"buff":
 			caster.buff_atk = float(sk.get("atk_mul", 1.25)) * pmul
 			caster.buff_time = float(sk.get("duration", 6))
-		for u in _allies(caster.team):
-			if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
-				u.buff_atk = float(sk.get("atk_mul", 1.25)) * pmul
-				u.buff_time = float(sk.get("duration", 6))
+			for u in _allies(caster.team):
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+					u.buff_atk = float(sk.get("atk_mul", 1.25)) * pmul
+					u.buff_time = float(sk.get("duration", 6))
 		"heal":
 			for u in _allies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
