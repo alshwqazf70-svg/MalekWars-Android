@@ -31,12 +31,14 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var v := float(z) / float(res)
 			var px := (u - 0.5) * size.x
 			var pz := (v - 0.5) * size.y
-			var broad := sin(px * 0.18) * 0.45 + cos(pz * 0.15) * 0.35 + sin((px + pz) * 0.09) * 0.5
-			var detail := sin(px * 0.43 + pz * 0.17) * 0.12 + cos(pz * 0.37 - px * 0.11) * 0.08
-			var fine := sin(px * 0.91 + pz * 0.37) * 0.035 + cos(pz * 0.83 - px * 0.41) * 0.028
-			var ridge := pow(absf(sin(px * 0.075 + cos(pz * 0.08) * 1.4)), 3.0) * 0.24
-			var micro := sin(px * 1.73 + pz * 0.63) * 0.018 + cos(pz * 1.51 - px * 0.72) * 0.016
-			var h := broad + detail + fine + ridge + micro
+			# Multi-frequency fields break the obvious repeated wave pattern in the old terrain.
+			var continental := sin(px * 0.071 + sin(pz * 0.043) * 2.1) * 0.46 + cos(pz * 0.093 + sin(px * 0.057) * 1.7) * 0.38
+			var rolling := sin((px + pz * 0.63) * 0.19 + cos(px * 0.11 - pz * 0.17)) * 0.18
+			var detail := sin(px * 0.43 + pz * 0.17) * 0.085 + cos(pz * 0.37 - px * 0.11) * 0.065
+			var fine := sin(px * 0.91 + pz * 0.37) * 0.028 + cos(pz * 0.83 - px * 0.41) * 0.022
+			var ridge := pow(absf(sin(px * 0.075 + cos(pz * 0.08) * 1.4)), 3.0) * 0.20
+			var micro := sin(px * 1.73 + pz * 0.63) * 0.014 + cos(pz * 1.51 - px * 0.72) * 0.012
+			var h := continental + rolling + detail + fine + ridge + micro
 			var dist := Vector2(px, pz).length()
 			if biome == "kingdom":
 				# Flatten the full buildable town footprint, then blend into hills
@@ -49,7 +51,6 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 				h *= dist / 9.0
 			if biome == "kingdom" and absf(px) < 2.2:
 				h *= 0.12
-			h += rng.randf_range(-0.025, 0.025)
 			pts.append(Vector3(px, h, pz))
 			var c := grass
 			var mottling := sin(px * 0.34 + pz * 0.17) * 0.035 + cos(pz * 0.29 - px * 0.21) * 0.025
@@ -67,6 +68,7 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = ArtMaterials.grass(Color(0.88, 0.92, 0.82), quality)
+	(mi.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 

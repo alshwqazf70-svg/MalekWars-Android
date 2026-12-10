@@ -33,13 +33,15 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),info=document.getElementById('info');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aafc0);scene.fog=new THREE.Fog(0x9aafc0,58,145);
 const camera=new THREE.PerspectiveCamera(43,1,.1,180);camera.position.set(25,24,31);
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.07;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=8;controls.maxDistance=75;controls.target.set(0,0,0);
 scene.add(new THREE.HemisphereLight(0xe7f1ff,0x596044,2.0));
 const sun=new THREE.DirectionalLight(0xffe6c6,2.8);sun.position.set(-22,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9ebeff,.65);fill.position.set(18,12,-18);scene.add(fill);
+const textureLoader=new THREE.TextureLoader();
+function tiled(path,repeat=2){const t=textureLoader.load('materials/'+path);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);return t}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150,64,64),new THREE.MeshStandardMaterial({map:tiled('grass_ground.jpg',14),color:0xb8c49c,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;ground.receiveShadow=true;scene.add(ground);
 const pathMat=new THREE.MeshStandardMaterial({map:tiled('dirt_path.jpg',5),color:0xb9a17a,roughness:1});
 function pathStrip(x,z,w,d){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),pathMat);p.rotation.x=-Math.PI/2;p.position.set(x,.006,z);p.receiveShadow=true;scene.add(p)}
@@ -48,27 +50,27 @@ function sceneryTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.
 function boulder(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,1),new THREE.MeshStandardMaterial({color:0x77776d,roughness:.96}));m.position.set(x,.35*s,z);m.scale.set(1.2*s,.8*s,.9*s);m.castShadow=true;scene.add(m)}
 for(let i=0;i<28;i++){const a=i*2.399,r=25+(i%5)*3;sceneryTree(Math.cos(a)*r,Math.sin(a)*r,.65+(i%4)*.12)}
 for(const p of [[-18,-16],[-23,8],[19,-18],[24,9],[-17,21],[16,22]])boulder(p[0],p[1],.8+(Math.abs(p[0])%3)*.12);
-const grid=new THREE.GridHelper(80,40,0x66744f,0x586a49);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.16;scene.add(grid);
+const grid=new THREE.GridHelper(80,40,0x66744f,0x586a49);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.08;scene.add(grid);
+const courtyard=new THREE.Mesh(new THREE.PlaneGeometry(15,15),new THREE.MeshStandardMaterial({map:tiled('stone_wall.jpg',4),color:0xb7ad99,roughness:.94}));courtyard.rotation.x=-Math.PI/2;courtyard.position.y=.012;courtyard.receiveShadow=true;scene.add(courtyard);
 const root=new THREE.Group();scene.add(root);const loader=new GLTFLoader();const mixers=[];
 const K='models/kenney/',M='models/malek/';
 const groups={buildings:new THREE.Group(),soldiers:new THREE.Group(),siege:new THREE.Group()};Object.values(groups).forEach(g=>root.add(g));
 const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
-function box(parent,pos,size,color){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat(color));m.position.set(...pos);parent.add(m);return m}
-const textureLoader=new THREE.TextureLoader();
-function tiled(path,repeat=2){const t=textureLoader.load('materials/'+path);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);return t}
+function box(parent,pos,size,color,material=null){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),material||mat(color));m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 const stoneMaterial=new THREE.MeshStandardMaterial({map:tiled('stone_wall.jpg',2.4),color:0xd9d0bd,roughness:.92});
 const roofMaterial=new THREE.MeshStandardMaterial({map:tiled('roof_tiles.jpg',2.2),color:0xd7a08a,roughness:.72});
 const woodMaterial=new THREE.MeshStandardMaterial({map:tiled('wood_planks.jpg',2),color:0xd7b58a,roughness:.9});
 function wallRun(parent,x,z,yaw=0){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=yaw*Math.PI/180;parent.add(g);
- const base=new THREE.Mesh(new THREE.BoxGeometry(1.02,2.45,.62),stoneMaterial);base.position.y=1.22;g.add(base);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(1.02,2.45,.62),stoneMaterial);base.position.y=1.22;base.castShadow=true;base.receiveShadow=true;g.add(base);
+ for(let course=0;course<3;course++){for(let side of [-1,1]){const seam=new THREE.Mesh(new THREE.BoxGeometry(.98,.045,.018),mat(0x8f8779));seam.position.set(0,.48+course*.72,side*.318);g.add(seam)}}
  for(let y of [.42,1.18,1.94]){const band=new THREE.Mesh(new THREE.BoxGeometry(1.04,.055,.65),mat(0x9b8d78));band.position.y=y;g.add(band)}
  for(let i=0;i<3;i++){const merlon=new THREE.Mesh(new THREE.BoxGeometry(.24,.42,.68),stoneMaterial);merlon.position.set(-.34+i*.34,2.63,0);g.add(merlon)}
  return g;
 }
 function roundTower(parent,x,z){
  const g=new THREE.Group();g.position.set(x,0,z);parent.add(g);
- const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.72,.86,3.25,12),stoneMaterial);shaft.position.y=1.62;g.add(shaft);
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.72,.86,3.25,16),stoneMaterial);shaft.position.y=1.62;shaft.castShadow=true;shaft.receiveShadow=true;g.add(shaft);
  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.92,.88,.25,12),mat(0xb6a58a));rim.position.y=3.25;g.add(rim);
  for(let i=0;i<10;i++){const a=i*Math.PI/5;const m=new THREE.Mesh(new THREE.BoxGeometry(.27,.48,.28),stoneMaterial);m.position.set(Math.cos(a)*.72,3.58,Math.sin(a)*.72);g.add(m)}
  const roof=new THREE.Mesh(new THREE.ConeGeometry(.83,1.18,12),roofMaterial);roof.position.y=4.25;g.add(roof);
@@ -77,9 +79,9 @@ function roundTower(parent,x,z){
  return g;
 }
 
-async function model(path,parent,pos,scale=1,ry=0){const gltf=await new Promise((resolve,reject)=>loader.load(path,resolve,undefined,reject));const o=gltf.scene;o.position.set(...pos);o.scale.setScalar(scale);o.rotation.y=ry*Math.PI/180;parent.add(o);if(gltf.animations?.length){const mix=new THREE.AnimationMixer(o);const clip=gltf.animations.find(a=>a.name.toLowerCase().includes('idle'))||gltf.animations[0];mix.clipAction(clip).play();mixers.push(mix)}return o}
+async function model(path,parent,pos,scale=1,ry=0){const gltf=await new Promise((resolve,reject)=>loader.load(path,resolve,undefined,reject));const o=gltf.scene;o.position.set(...pos);o.scale.setScalar(scale);o.rotation.y=ry*Math.PI/180;o.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material)n.material.needsUpdate=true}});parent.add(o);if(gltf.animations?.length){const mix=new THREE.AnimationMixer(o);const clip=gltf.animations.find(a=>a.name.toLowerCase().includes('idle'))||gltf.animations[0];mix.clipAction(clip).play();mixers.push(mix)}return o}
 async function piece(id,pos,scale=1,ry=0){return model(K+id+'.glb',groups.buildings,pos,scale,ry)}
-async function unit(id,pos,scale=1,ry=0,parent=groups.soldiers){return model(M+id+'.glb',parent,pos,scale,ry)}
+async function unit(id,pos,scale=1,ry=0,parent=groups.soldiers){const shadow=new THREE.Mesh(new THREE.CircleGeometry(id==='dragon'||id==='giant'?1.25:.55,20),new THREE.MeshBasicMaterial({color:0x172019,transparent:true,opacity:.22,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(pos[0],.014,pos[2]);parent.add(shadow);return model(M+id+'.glb',parent,pos,scale,ry)}
 async function buildCastle(){
  const h=3.5;
  // A continuous curtain wall, four integrated towers and a real gate opening.
@@ -109,10 +111,11 @@ async function buildBarracks(x,z){
  await piece('siege-ram',[x+1.6,0,z+1.1],.8,-30);await piece('siege-ballista',[x+.5,0,z-1.25],.62,25);
 }
 async function buildFarm(x,z){
- for(const [dx,dz,ry] of [[-1.2,1,0],[1.2,1,0],[-1.2,-1,180],[1.2,-1,180]])await piece('wall-narrow-wood',[x+dx,0,z+dz],1,ry);
- await piece('tree-small',[x+.9,0,z+.2]);await piece('tree-log',[x-.85,.06,z+.85],.7,90);await piece('tree-small',[x-.8,0,z-.3],1,40);await piece('tree-large',[x+1.45,0,z-.9],.72,-18);
+ for(const [dx,dz,ry] of [[-1.7,1.2,0],[1.7,1.2,0],[-1.7,-1.2,180],[1.7,-1.2,180]])await piece('wall-narrow-wood',[x+dx,0,z+dz],1,ry);
+ await piece('tower-square-base',[x-1.25,0,z-.1],.8);await piece('tower-square-mid-door',[x-1.25,.82,z-.1],.8);await piece('tower-square-roof',[x-1.25,1.6,z-.1],.8);
+ for(let row=0;row<4;row++){const zz=z-.78+row*.48;box(groups.buildings,[x+.55,.08,zz],[1.75,.14,.30],0x60482b);for(let col=0;col<6;col++){const xx=x-.18+col*.28;const stem=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.38,6),mat(0x4e792d));stem.position.set(xx,.30,zz);stem.castShadow=true;groups.buildings.add(stem);const head=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),mat(0xc3a34e));head.position.set(xx,.51,zz);groups.buildings.add(head)}}
 }
-async function buildLumber(x,z){await piece('tree-large',[x-.7,0,z+.2]);await piece('tree-log',[x+.8,0,z+.4],1,90);await piece('tree-log',[x+.9,0,z-.3],1,70);await piece('wall-narrow-wood',[x,0,z-1.1]);await piece('tree-trunk',[x-1.25,0,z-.65],.9,90)}
+async function buildLumber(x,z){await piece('tree-large',[x-.7,0,z+.2]);await piece('tree-log',[x+.8,0,z+.4],1,90);await piece('tree-log',[x+.9,0,z-.3],1,70);await piece('wall-narrow-wood',[x,0,z-1.1]);await piece('tree-trunk',[x-1.25,0,z-.65],.9,90);for(let side of [-1,1])box(groups.buildings,[x+side*.75,1.0,z-1.25],[.12,2,.12],0x634126,woodMaterial);box(groups.buildings,[x,1.95,z-1.25],[1.7,.14,.14],0x634126,woodMaterial);box(groups.buildings,[x+.48,.92,z-1.25],[.08,.95,.08],0x634126,woodMaterial);box(groups.buildings,[x+.48,.40,z-1.25],[.36,.08,.36],0x777d83)}
 async function buildAcademy(x,z){await piece('tower-hexagon-base',[x,0,z]);await piece('tower-hexagon-mid',[x,1.05,z]);await piece('tower-hexagon-roof',[x,2,z]);await piece('tower-hexagon-top-wood',[x,1.95,z],1.08);await piece('flag-wide',[x,2.8,z],1.2);await piece('stairs-stone-square',[x,.02,z+1.5],.8)}
 async function buildWatch(x,z){await piece('tower-hexagon-base',[x,0,z]);await piece('tower-hexagon-mid',[x,1.05,z]);await piece('tower-hexagon-top',[x,2,z]);await piece('tower-hexagon-roof',[x,2.85,z]);await piece('flag',[x,3.7,z],1.2);await piece('stairs-stone',[x,0,z+1.25],.85)}
 async function addTroops(){

@@ -68,7 +68,7 @@ static func add_sphere(parent: Node3D, pos: Vector3, radius: float, color: Color
 	mi.mesh = s
 	mi.position = pos
 	mi.material_override = mat(color, metallic)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _quality == "high" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
 
@@ -414,6 +414,20 @@ static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 	add_box(n, Vector3(length * 0.45, height * 0.85, 0), Vector3(0.45, height * 0.55, 0.65), STONE.darkened(0.05))
 	for i in 4:
 		add_box(n, Vector3(-length * 0.35 + i * (length * 0.22), height + 0.18, 0), Vector3(0.28, 0.36, 0.40), STONE)
+	if _quality != "low":
+		var blocks := maxi(2, int(round(length * 1.25)))
+		for face in [-1.0, 1.0]:
+			for course in range(2):
+				for block in range(blocks):
+					var stagger := 0.5 if course % 2 == 1 else 0.0
+					var x := -length * 0.5 + (float(block) + 0.5 + stagger) * length / float(blocks)
+					if x > length * 0.5:
+						continue
+					var seam := add_box(n, Vector3(x, 0.48 + float(course) * 0.82, face * 0.286), Vector3(length / float(blocks) * 0.90, 0.055, 0.018), Color(0.60, 0.57, 0.51))
+					seam.material_override = ArtMaterials.stone(Color(0.82, 0.78, 0.69), _quality)
+			for x in [-length * 0.38, length * 0.38]:
+				var quoin := add_box(n, Vector3(x, height * 0.48, face * 0.294), Vector3(0.09, height * 0.82, 0.025), Color(0.72, 0.68, 0.59))
+				quoin.material_override = ArtMaterials.stone(Color(0.90, 0.86, 0.77), _quality)
 	return n
 
 

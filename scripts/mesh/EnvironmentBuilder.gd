@@ -109,7 +109,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		shrub_count = 10 if quality == "low" else (22 if quality == "med" else 32)
 	for i in shrub_count:
 		var ang := rng.randf() * TAU
-		var rad := rng.randf_range(half.x * 0.48, half.x * 0.88)
+		var rad := rng.randf_range(minf(half.x, half.y) * 0.48, minf(half.x, half.y) * 0.88)
 		var shrub := MeshFactory.make_tree("meadow", rng)
 		shrub.scale = Vector3.ONE * rng.randf_range(0.28, 0.52)
 		shrub.position = Vector3(cos(ang) * rad, 0, sin(ang) * rad)
@@ -123,7 +123,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 				var curb := MeshFactory.add_box(parent, Vector3(side * 2.22, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
 				curb.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
 
-	if biome in ["meadow", "forest", "kingdom"] and quality != "low":
+	if biome in ["meadow", "forest"] and quality != "low":
 		var pond := TerrainFactory.make_water(Vector2(5.5, 3.6), quality)
 		pond.position = Vector3(half.x * 0.42, 0.05, -half.y * 0.28)
 		parent.add_child(pond)

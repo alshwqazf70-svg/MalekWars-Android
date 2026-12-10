@@ -64,16 +64,20 @@ static func instance_unit(visual: String) -> Node3D:
 	var key := str(UNIT_FILE.get(visual, ""))
 	if key == "":
 		return null
+	var authored_path := MALEK % key
 	var curated_path := str(CURATED_UNITS.get(visual, ""))
-	var use_curated := curated_path != "" and FileAccess.file_exists(curated_path)
-	var model_path := curated_path if use_curated else MALEK % key
+	var use_authored := FileAccess.file_exists(authored_path)
+	var use_curated := not use_authored and curated_path != "" and FileAccess.file_exists(curated_path)
+	var model_path := authored_path if use_authored else (curated_path if use_curated else "")
+	if model_path == "":
+		return null
 	var packed := _packed(model_path)
 	if packed == null:
 		return null
 	var n := packed.instantiate() as Node3D
 	if use_curated:
-		# The coordinated KayKit characters share one authored scale and palette.
-		# Normalize them together so infantry formations remain consistent.
+		# Curated models are compatibility fallbacks only; authored Malek GLBs
+		# are the canonical in-game and browser-preview character models.
 		n.scale = Vector3.ONE * 0.55
 	_loop_clips(n)
 	var ap := find_anim(n)
