@@ -264,7 +264,7 @@ func _tick_defense_towers(delta: float) -> void:
 		for candidate in player_units:
 			if not is_instance_valid(candidate) or not candidate.alive:
 				continue
-			var distance := tower.global_position.distance_to(candidate.global_position)
+			var distance: float = tower.global_position.distance_to(candidate.global_position)
 			if distance < best_distance:
 				best_distance = distance
 				target_unit = candidate
