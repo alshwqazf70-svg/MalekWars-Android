@@ -298,7 +298,8 @@ jobs:
           grep -q 'MALEK WARS' preview/index.html
           grep -q 'data-tab="kingdom"' preview/index.html
           grep -q 'kingdom3d.html' preview/index.html
-          grep -q 'models/malek/hero_malik.glb' preview/kingdom3d.html
+          grep -q "M='models/malek/'" preview/kingdom3d.html
+          grep -q "unit('hero_malik'" preview/kingdom3d.html
           grep -q 'name_kingdom' index.html
           mkdir -p build/preview
           cp -a preview/. build/preview/
