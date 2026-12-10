@@ -4,7 +4,6 @@ extends RefCounted
 const KENNEY := "res://assets/models/kenney/%s.glb"
 const MALEK := "res://assets/models/malek/%s.glb"
 const CURATED_UNITS := {
-	"knight": "res://assets/models/curated/kaykit_knight.glb",
 	"swordsman": "res://assets/models/curated/kaykit_barbarian.glb",
 	"spearman": "res://assets/models/curated/kaykit_barbarian.glb",
 	"archer": "res://assets/models/curated/kaykit_rogue.glb",
