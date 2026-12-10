@@ -35,6 +35,8 @@ func _run() -> void:
 		_check(packed != null, "Scene resource loads: " + path)
 		if packed == null or path == "res://scenes/boot.tscn":
 			continue
+		if path == "res://scenes/battle.tscn":
+			App.pending_battle = {"stage_id": "c1s1", "player": {"swordsman": 2}, "enemy": {"bandit": 2}}
 		var instance := packed.instantiate()
 		_check(instance != null, "Scene instantiates: " + path)
 		if instance == null:
@@ -43,6 +45,8 @@ func _run() -> void:
 		await get_tree().process_frame
 		instance.queue_free()
 		await get_tree().process_frame
+		if path == "res://scenes/battle.tscn":
+			App.pending_battle = {}
 
 	GameState.reset_new_game()
 	var home_swords := GameState.army_count("swordsman")
