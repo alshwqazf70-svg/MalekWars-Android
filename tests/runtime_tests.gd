@@ -57,7 +57,7 @@ func _run() -> void:
 		_check(imported_unit != null and imported_meshes > 0, "Imported GLB renders in Godot: " + str(visual_id))
 		if imported_unit:
 			var imported_anim := ModelLibrary.find_anim(imported_unit)
-			_check(imported_anim != null and (imported_anim.has_animation("idle") or imported_anim.has_animation("malek/idle") or imported_anim.has_animation("Idle_A")), "Imported GLB idle animation: " + str(visual_id))
+			_check(imported_anim != null and ModelLibrary.idle_animation_name(imported_anim) != "", "Imported GLB idle animation: " + str(visual_id))
 			imported_unit.free()
 	# Building regression matrix: every level tier and both density modes must produce visible geometry.
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
