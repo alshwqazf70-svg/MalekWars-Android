@@ -268,6 +268,7 @@ func _run() -> void:
 			App.pending_battle = {}
 
 	GameState.reset_new_game()
+	GameState.army["swordsman"] = 4
 	var home_swords := GameState.army_count("swordsman")
 	var blocked := GameState.start_march("village_a", {"swordsman": 1}, [])
 	_check(blocked == "", "Locked chapter target rejects march")
@@ -328,6 +329,7 @@ func _run() -> void:
 	_check(str(GameState.find_item(sword_uid).get("equipped_hero", "")) == "", "Unequipping returns the item to inventory")
 
 	GameState.reset_new_game()
+	GameState.army["swordsman"] = 4
 	GameState.unlocked_stage = "c2s1"
 	var army_before_march := GameState.army_count("swordsman")
 	var march_id := GameState.start_march("village_a", {"swordsman": 4}, [])
@@ -343,6 +345,7 @@ func _run() -> void:
 		_check(bool(GameState.occupied.get("village_a", false)), "Successful world battle occupies its target")
 
 	GameState.reset_new_game()
+	GameState.army["swordsman"] = 4
 	GameState.unlocked_stage = "c2s1"
 	var defeat_home := GameState.army_count("swordsman")
 	var defeat_march := GameState.start_march("village_a", {"swordsman": 4}, [])
@@ -355,6 +358,7 @@ func _run() -> void:
 		_check(not bool(GameState.occupied.get("village_a", false)), "Defeat does not occupy the target")
 
 	GameState.reset_new_game()
+	GameState.army["swordsman"] = 4
 	var gold_before_gather := int(GameState.resources.get("gold", 0))
 	var gather_home := GameState.army_count("swordsman")
 	var gather_id := GameState.start_march("oasis", {"swordsman": 1}, [])
