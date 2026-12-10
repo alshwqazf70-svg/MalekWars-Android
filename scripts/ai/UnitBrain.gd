@@ -106,7 +106,14 @@ func _select_target() -> UnitActor:
 			continue
 		var distance_sq := unit.global_position.distance_squared_to(candidate.global_position)
 		var priority := 1.0
-		if unit.role == "cavalry" and candidate.role in ["archer", "siege", "magic"]:
+		if candidate.is_structure:
+			if unit.role == "siege":
+				priority = 5.5 if unit.def_id == "ram" and candidate.def_id == "gate" else 2.35
+			else:
+				# Keep the frontline focused on living defenders; siege engines
+				# are responsible for opening the breach.
+				priority = 0.12
+		elif unit.role == "cavalry" and candidate.role in ["archer", "siege", "magic"]:
 			priority = 1.75
 		elif unit.role == "archer" and candidate.role in ["siege", "magic", "archer"]:
 			priority = 1.45
@@ -114,8 +121,25 @@ func _select_target() -> UnitActor:
 			priority = 1.55
 		elif unit.role == "infantry" and candidate.role in ["cavalry", "monster"]:
 			priority = 1.18
+		if unit.role == "infantry" and not candidate.is_structure:
+			priority = maxf(priority, _guard_priority(candidate))
 		var score := distance_sq / priority
 		if score < best_score:
 			best_score = score
 			best = candidate
+
 	return best
+
+
+func _guard_priority(candidate: UnitActor) -> float:
+	# Infantry and shield troops intercept enemies threatening nearby ranged allies.
+	var priority := 1.0
+	for ally in allies:
+		if ally == null or ally == unit or not is_instance_valid(ally) or not ally.alive:
+			continue
+		if ally.attack_range <= 2.2 or ally.role not in ["archer", "magic", "siege"]:
+			continue
+		var threat_distance := candidate.global_position.distance_to(ally.global_position)
+		if threat_distance <= 3.8:
+			priority = maxf(priority, 9.0 - threat_distance * 0.55)
+	return priority
