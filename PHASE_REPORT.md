@@ -44,3 +44,12 @@
 - فاحص الأصول الصارم `tools/check_assets.py` يتحقق من سلامة GLB، والـ textures/skins/animations، وتطابق نسخ اللعبة والمعرض.
 - CI يشغّل فاحص الأصول قبل اختبارات Godot.
 - معرض HTML يستخدم رقم طلب لمنع نتائج التحميل القديمة من استبدال الاختيار الحالي، ويتخلص من هندسة وخامات النموذج عند تبديله.
+
+
+## Art overhaul — 2026-12-10
+
+- Expanded the modular castle composition with a raised foundation, gate approach, layered keep details, windowed wall accents, corner stonework, roofline variation, banners, rocks and entrance torches.
+- Improved tower assembly with alternating architectural trim, upper window/roof variants and pennants.
+- Corrected kingdom terrain layering: the large ground sheet now sits below the height mesh instead of hiding most relief.
+- Removed the oversized flat yard/ring overlays and flattened the buildable town footprint in the terrain mesh itself, blending into perimeter hills beyond the outer wall.
+- This is a cohesive in-game scene and architecture pass, not a claim of AAA or exact asset parity with Lords Mobile. The current architecture still uses licensed modular Kenney GLBs; bespoke high-detail building art and a visual device review remain future work.
