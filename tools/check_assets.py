@@ -68,6 +68,11 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     if require_skin:
         check(bool(doc.get("skins")), f"{name}: skin present")
         check(any("JOINTS_0" in pr.get("attributes", {}) and "WEIGHTS_0" in pr.get("attributes", {}) for pr in primitives), f"{name}: weighted skinned primitive")
+        if name == "knight":
+            skin_joints = doc.get("skins", [{}])[0].get("joints", []) if doc.get("skins") else []
+            node_names = {str(doc.get("nodes", [])[j].get("name", "")).lower() for j in skin_joints if j < len(doc.get("nodes", []))}
+            required_horse_rig = {"horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "weapon"}
+            check(required_horse_rig.issubset(node_names), f"{name}: mounted horse + rider skeleton present")
     names = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
     check(bool(names.intersection({"idle", "idle_a"})), f"{name}: idle animation present")
     node_count = len(doc.get("nodes", []))
@@ -82,6 +87,9 @@ def main() -> int:
     required = ["knight", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "catapult", "ballista", "ram", "trebuchet", "archer", "swordsman", "spearman", "shield", "crossbow", "rider", "mage", "bandit", "wolf", "spider", "giant", "dragon"]
     for name in required:
         validate_model(name, game / f"{name}.glb", preview / f"{name}.glb", name not in {"catapult","ballista","ram","trebuchet"}, True)
+    model_library = (ROOT / "scripts/mesh/ModelLibrary.gd").read_text(encoding="utf-8")
+    check('"knight": "res://assets/models/curated/kaykit_knight.glb"' not in model_library,
+          "game keeps the authored mounted knight instead of replacing it with infantry")
     atlas = game / "atlas.png"
     patlas = preview / "atlas.png"
     check(atlas.is_file(), "game atlas exists")
