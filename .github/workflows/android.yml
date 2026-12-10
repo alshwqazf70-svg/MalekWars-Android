@@ -234,7 +234,7 @@ jobs:
           if-no-files-found: error
 
   web-preview:
-    name: Browser preview (Web export + GitHub Pages)
+    name: Interactive UI preview (lightweight static site)
     needs: headless-tests
     runs-on: ubuntu-22.04
     environment:
@@ -243,67 +243,40 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download Godot and Web export templates
+      - name: Validate interactive preview files
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 8 -o godot.zip \
-            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip
-          mkdir -p "$HOME/godot"
-          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/godot/godot"
-          chmod +x "$HOME/godot/godot"
-          curl -fL --retry 8 -o templates.tpz \
-            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          unzip -q templates.tpz -d /tmp/godot_tpz
-          if [ -d /tmp/godot_tpz/templates ]; then
-            cp -a /tmp/godot_tpz/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
-          else
-            cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
-          fi
+          test -s preview/index.html
+          grep -q 'MALEK WARS' preview/index.html
+          grep -q 'data-tab="kingdom"' preview/index.html
+          grep -q 'data-tab="heroes"' preview/index.html
+          grep -q 'data-building=' preview/index.html
+          mkdir -p build/preview
+          cp -a preview/. build/preview/
+          echo "Preview size:"
+          du -sh build/preview
+          echo "Godot engine and game exports are intentionally excluded."
 
-      - name: Import Web project resources
-        shell: bash
-        run: |
-          set -euo pipefail
-          "$HOME/godot/godot" --headless --editor --path "$GITHUB_WORKSPACE" --quit > web-import.log 2>&1
-          cat web-import.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" web-import.log; then exit 1; fi
-
-      - name: Export browser preview
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p build/web
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Web Preview" "build/web/index.html"
-          test -s build/web/index.html
-          find build/web -maxdepth 1 -type f -printf "%f %k KB\n"
-          test -n "$(find build/web -maxdepth 1 -type f -name '*.wasm' -print -quit)"
-          test -n "$(find build/web -maxdepth 1 -type f -name '*.pck' -print -quit)"
-
-      - name: Upload browser preview files
+      - name: Upload interactive preview artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MalekWars-Web-Preview
-          path: build/web/
+          name: MalekWars-Interactive-Preview
+          path: build/preview/
           if-no-files-found: error
 
-      - name: Configure GitHub Pages (optional first-time setup)
+      - name: Configure GitHub Pages
         id: pages
-        continue-on-error: true
         uses: actions/configure-pages@v5
 
-      - name: Upload GitHub Pages artifact
-        if: steps.pages.outcome == 'success'
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/web
+          path: build/preview
           name: malekwars-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: Deploy browser preview
+      - name: Deploy interactive UI preview
         id: deployment
-        if: steps.pages.outcome == 'success'
         uses: actions/deploy-pages@v4
         with:
           artifact_name: malekwars-pages-${{ github.run_id }}-${{ github.run_attempt }}
