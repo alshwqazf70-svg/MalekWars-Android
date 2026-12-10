@@ -24,6 +24,8 @@ func _ready() -> void:
 	add_child(layer)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# The full-screen root is only a layout container; let touch input reach its buttons.
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIKit.apply(root)
 	layer.add_child(root)
 	var panel := UIKit.panel()
