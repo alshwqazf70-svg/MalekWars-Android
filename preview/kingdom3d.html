@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101316"><title>Malek Wars | معاينة المملكة ثلاثية الأبعاد</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#121a19;color:#f4ead4;font-family:Tahoma,Arial,sans-serif}
+#view{position:fixed;inset:0}
+header{position:fixed;z-index:3;top:0;left:0;right:0;padding:9px 10px;background:linear-gradient(#11191bea,#11191b99);border-bottom:1px solid #80683d;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:bold;color:#f4d58a;margin-inline-end:auto;font-size:15px}
+button,select{background:#302515;color:#f4ead4;border:1px solid #b18b48;border-radius:9px;padding:9px 10px;font-size:13px}
+#info{position:fixed;z-index:2;top:62px;left:10px;right:10px;max-width:450px;background:#11191bd9;border:1px solid #685634;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.6;color:#e4dcc8;pointer-events:none}
+#bottom{position:fixed;z-index:3;bottom:10px;left:8px;right:8px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#bottom button{background:#18211fe8}
+#loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#101716;color:#f4d58a;text-align:center;padding:24px}
+#loading small{display:block;color:#c5bda9;margin-top:10px}
+a{color:#f4d58a}
+@media(max-width:430px){.brand{width:100%;margin:0}button,select{padding:8px;font-size:12px}#info{top:94px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<header><div class="brand">⚔ MALEK WARS — المملكة ثلاثية الأبعاد</div>
+<select id="focus"><option value="all">المملكة كاملة</option><option value="buildings">المباني والقلعة</option><option value="soldiers">الجنود والأبطال</option><option value="siege">آلات الحصار والوحوش</option></select>
+<button id="reset">إعادة زاوية العرض</button><button onclick="location.href='index.html'">العودة</button></header>
+<div id="info">هذه معاينة ثلاثية الأبعاد تستخدم ملفات النماذج نفسها الموجودة في المشروع. اسحب للتدوير، وقرّب بإصبعين لرؤية التفاصيل.</div>
+<div id="loading">جاري تحميل القلعة والمباني والجنود…<small>قد يستغرق التحميل الأول قليلًا حسب سرعة الإنترنت.</small></div>
+<div id="bottom"><button data-camera="overview">من الأعلى</button><button data-camera="ground">من مستوى الجنود</button><button data-camera="front">واجهة القلعة</button></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const canvas=document.getElementById('view'),loading=document.getElementById('loading'),info=document.getElementById('info');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x283b3b);scene.fog=new THREE.Fog(0x283b3b,34,82);
+const camera=new THREE.PerspectiveCamera(43,1,.1,180);camera.position.set(25,24,31);
+const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.07;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=8;controls.maxDistance=75;controls.target.set(0,0,0);
+scene.add(new THREE.HemisphereLight(0xdbe9ff,0x39412c,.9));
+const sun=new THREE.DirectionalLight(0xffe4b4,2.15);sun.position.set(-18,28,16);sun.castShadow=true;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9ebeff,.65);fill.position.set(18,12,-18);scene.add(fill);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x526747,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+const grid=new THREE.GridHelper(80,40,0x66744f,0x586a49);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.16;scene.add(grid);
+const root=new THREE.Group();scene.add(root);const loader=new GLTFLoader();const mixers=[];
+const K='models/kenney/',M='models/malek/';
+const groups={buildings:new THREE.Group(),soldiers:new THREE.Group(),siege:new THREE.Group()};Object.values(groups).forEach(g=>root.add(g));
+const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+function box(parent,pos,size,color){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat(color));m.position.set(...pos);parent.add(m);return m}
+async function model(path,parent,pos,scale=1,ry=0){const gltf=await new Promise((resolve,reject)=>loader.load(path,resolve,undefined,reject));const o=gltf.scene;o.position.set(...pos);o.scale.setScalar(scale);o.rotation.y=ry*Math.PI/180;parent.add(o);if(gltf.animations?.length){const mix=new THREE.AnimationMixer(o);const clip=gltf.animations.find(a=>a.name.toLowerCase().includes('idle'))||gltf.animations[0];mix.clipAction(clip).play();mixers.push(mix)}return o}
+async function piece(id,pos,scale=1,ry=0){return model(K+id+'.glb',groups.buildings,pos,scale,ry)}
+async function unit(id,pos,scale=1,ry=0,parent=groups.soldiers){return model(M+id+'.glb',parent,pos,scale,ry)}
+async function buildCastle(){
+ const h=3.5;
+ for(let i=0;i<7;i++){const t=-3+i;
+  if(i===3){await piece('wall-doorway',[0,0,h]);await piece('gate',[0,.05,h+.12],1.6);await piece('door',[0,.02,h+.18],1.8);await piece('metal-gate',[0,.1,h+.05],1.3)}
+  else await piece('wall',[t,0,h]);
+  await piece('wall',[t,0,-h],1,180);await piece('wall',[h,0,t],1,90);await piece('wall',[-h,0,t],1,-90);
+ }
+ for(const [x,z] of [[h,h],[-h,h],[h,-h],[-h,-h]]){
+  await piece('tower-hexagon-base',[x,0,z]);await piece('tower-hexagon-mid',[x,1.05,z]);await piece('tower-hexagon-top',[x,2,z]);await piece('tower-hexagon-roof',[x,2.85,z]);await piece('flag-pennant',[x,4,z],.9);
+ }
+ await piece('tower-square-base',[0,0,-.4],1.2);await piece('tower-square-mid',[0,1.02,-.4],1.2);await piece('tower-square-top-roof-high',[0,1.95,-.4],1.2);
+ await piece('stairs-stone-square',[0,.02,h+1.45],1.35);
+}
+async function buildBarracks(x,z){
+ await piece('tower-square-base',[x-.8,0,z]);await piece('tower-square-mid-door',[x-.8,1.02,z]);await piece('tower-square-roof',[x-.8,1.95,z]);
+ await piece('wall',[x+.7,0,z+.6]);await piece('wall',[x+.7,0,z-.6]);await piece('wall-pillar',[x-1.9,0,z],.85);
+ await piece('flag-banner-short',[x-.8,2.65,z+.1],.9);await piece('stairs-stone',[x-.8,0,z+1.25],.8);
+ await piece('siege-ram',[x+1.6,0,z+1.1],.8,-30);await piece('siege-ballista',[x+.5,0,z-1.25],.62,25);
+}
+async function buildFarm(x,z){
+ for(const [dx,dz,ry] of [[-1.2,1,0],[1.2,1,0],[-1.2,-1,180],[1.2,-1,180]])await piece('wall-narrow-wood',[x+dx,0,z+dz],1,ry);
+ await piece('tree-small',[x+.9,0,z+.2]);await piece('tree-log',[x-.85,.06,z+.85],.7,90);await piece('tree-small',[x-.8,0,z-.3],1,40);await piece('tree-large',[x+1.45,0,z-.9],.72,-18);
+}
+async function buildLumber(x,z){await piece('tree-large',[x-.7,0,z+.2]);await piece('tree-log',[x+.8,0,z+.4],1,90);await piece('tree-log',[x+.9,0,z-.3],1,70);await piece('wall-narrow-wood',[x,0,z-1.1]);await piece('tree-trunk',[x-1.25,0,z-.65],.9,90)}
+async function buildAcademy(x,z){await piece('tower-hexagon-base',[x,0,z]);await piece('tower-hexagon-mid',[x,1.05,z]);await piece('tower-hexagon-roof',[x,2,z]);await piece('tower-hexagon-top-wood',[x,1.95,z],1.08);await piece('flag-wide',[x,2.8,z],1.2);await piece('stairs-stone-square',[x,.02,z+1.5],.8)}
+async function buildWatch(x,z){await piece('tower-hexagon-base',[x,0,z]);await piece('tower-hexagon-mid',[x,1.05,z]);await piece('tower-hexagon-top',[x,2,z]);await piece('tower-hexagon-roof',[x,2.85,z]);await piece('flag',[x,3.7,z],1.2);await piece('stairs-stone',[x,0,z+1.25],.85)}
+async function addTroops(){
+ await unit('hero_malik',[-1,0,7],1.05,180);
+ await unit('swordsman',[-4,0,9],.86,180);await unit('spearman',[-2,0,10],.86,180);await unit('shield',[0,0,10],.86,180);await unit('archer',[2,0,10],.86,180);await unit('crossbow',[4,0,9],.86,180);
+ await unit('rider',[-6,0,6],.88,180);await unit('knight',[6,0,6],.9,180);
+ await unit('hero_layla',[10,0,5],.95,180);await unit('hero_faris',[-10,0,5],.95,180);
+}
+async function addSiege(){
+ await unit('ram',[-13,0,-1],1.05,90,groups.siege);await unit('ballista',[-10,0,-5],1,90,groups.siege);await unit('catapult',[12,0,-4],1,90,groups.siege);await unit('trebuchet',[14,0,1],.9,90,groups.siege);
+ await unit('wolf',[11,0,10],.85,180,groups.siege);await unit('giant',[-12,0,10],1.2,180,groups.siege);await unit('dragon',[0,0,-13],1.35,180,groups.siege);
+}
+function setFocus(v){groups.buildings.visible=v==='all'||v==='buildings';groups.soldiers.visible=v==='all'||v==='soldiers';groups.siege.visible=v==='all'||v==='siege';if(v==='buildings'){controls.target.set(0,1,0);camera.position.set(20,23,27)}else if(v==='soldiers'){controls.target.set(0,1,8);camera.position.set(0,11,24)}else if(v==='siege'){controls.target.set(0,1,0);camera.position.set(20,15,25)}else{controls.target.set(0,0,0);camera.position.set(25,24,31)}}
+document.getElementById('focus').onchange=e=>setFocus(e.target.value);
+document.getElementById('reset').onclick=()=>setFocus(document.getElementById('focus').value);
+document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{const v=b.dataset.camera;if(v==='overview'){camera.position.set(25,24,31);controls.target.set(0,0,0)}if(v==='ground'){camera.position.set(0,7,25);controls.target.set(0,1,3)}if(v==='front'){camera.position.set(0,11,25);controls.target.set(0,1,0)}});
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+async function init(){try{
+ await buildCastle();
+ await buildBarracks(-10,-10);await buildFarm(10,-10);await buildLumber(-10,11);await buildAcademy(10,11);await buildWatch(14,-12);await buildWatch(-14,-12);
+ await addTroops();await addSiege();
+ info.textContent='المملكة ثلاثية الأبعاد — نماذج GLB الفعلية من المشروع. اسحب لتدوير المشهد، وقرّب بإصبعين. استخدم القائمة لإظهار المباني أو الجنود أو آلات الحصار وحدها.';
+ loading.style.display='none';
+ }catch(e){console.error(e);loading.innerHTML='تعذر تحميل أحد النماذج.<small>'+String(e.message||e)+'</small><small>تحقق من اتصال الإنترنت ثم أعد فتح الصفحة.</small>'}}
+init();
+const clock=new THREE.Clock();function frame(){const dt=clock.getDelta();mixers.forEach(m=>m.update(dt));controls.update();renderer.render(scene,camera);requestAnimationFrame(frame)}frame();
+</script></body></html>
