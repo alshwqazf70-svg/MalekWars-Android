@@ -299,8 +299,11 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
+          name: malekwars-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Deploy browser preview
         id: deployment
         if: steps.pages.outcome == 'success'
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: malekwars-pages-${{ github.run_id }}-${{ github.run_attempt }}
