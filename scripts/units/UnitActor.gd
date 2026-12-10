@@ -172,6 +172,13 @@ func _anim_clip(clip: String) -> String:
 	for name in aliases:
 		if anim.has_animation(str(name)):
 			return str(name)
+	# glTF importers may namespace clips with the armature/scene name.
+	for imported_name in anim.get_animation_list():
+		var normalized := str(imported_name).to_lower()
+		for alias in aliases:
+			var suffix := str(alias).to_lower()
+			if normalized.ends_with("|" + suffix) or normalized.ends_with("/" + suffix):
+				return str(imported_name)
 	return ""
 
 
