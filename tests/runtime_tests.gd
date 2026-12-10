@@ -168,6 +168,11 @@ func _run() -> void:
 		if child is Projectile:
 			tower_fired = true
 	_check(tower_fired, "Enemy watchtower fires a tracking projectile at an approaching unit")
+	var obstacle_probe := UnitActor.new()
+	obstacle_probe.position = Vector3.ZERO
+	siege_world.add_child(obstacle_probe)
+	var detour_point := siege_probe.navigation_destination(obstacle_probe, Vector3(10, 0, 0))
+	_check(absf(detour_point.z) > 2.5 and absf(detour_point.x - 5.0) < 0.2, "Moving units receive a detour around tower collision space")
 	var gate_runner := UnitActor.new()
 	gate_runner.team = 0
 	gate_runner.role = "infantry"
@@ -183,17 +188,18 @@ func _run() -> void:
 	climbing_cavalry.team = 0
 	climbing_cavalry.role = "cavalry"
 	climbing_cavalry.move_speed = 4.0
-	climbing_cavalry.position = Vector3.ZERO
+	var cavalry_lane := -4.8 if int(climbing_cavalry.get_instance_id()) % 2 == 0 else 4.8
+	climbing_cavalry.position = Vector3(3.35, 0, cavalry_lane)
 	siege_world.add_child(climbing_cavalry)
 	siege_probe.gate_breached = false
-	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, -4.8), 1.0)
-	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, -4.8), 0.1)
-	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, -4.8), 0.5)
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, cavalry_lane), 0.1)
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, cavalry_lane), 0.5)
 	_check(climbing_cavalry.is_climbing and climbing_cavalry.global_position.y > 0.5, "Cavalry visibly climbs the assault ladder over the wall")
-	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, -4.8), 1.0)
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, cavalry_lane), 1.0)
 	_check(not climbing_cavalry.is_climbing and climbing_cavalry.global_position.x >= 6.3, "Climbing cavalry reaches the inner side of the wall")
 	gate_runner.free()
 	climbing_cavalry.free()
+	obstacle_probe.free()
 	tower_target.free()
 	tower_probe.free()
 	siege_world.free()
