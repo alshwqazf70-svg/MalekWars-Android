@@ -267,12 +267,18 @@ static func _barracks(root: Node3D, tier: int, dense: bool) -> void:
 	add_piece(root, "tower-square-roof", Vector3(-0.8, 1.95, 0))
 	add_piece(root, "wall", Vector3(0.7, 0, 0.6), 0)
 	add_piece(root, "wall", Vector3(0.7, 0, -0.6), 0)
-	add_piece(root, "flag", Vector3(-0.8, 2.7, 0.1))
+	add_piece(root, "wall-pillar", Vector3(-1.9, 0, 0.0), 0, 0.85)
+	add_piece(root, "flag-banner-short", Vector3(-0.8, 2.65, 0.1), 0, 0.9)
+	add_piece(root, "stairs-stone", Vector3(-0.8, 0, 1.25), 0, 0.8)
+	add_piece(root, "tower-square-mid-windows", Vector3(0.7, 0, 0.6), 90, 0.72)
 	if tier >= 2:
 		add_piece(root, "tower-square-base", Vector3(1.4, 0, -0.2))
 		add_piece(root, "tower-square-mid", Vector3(1.4, 1.02, -0.2))
+		add_piece(root, "tower-square-roof", Vector3(1.4, 1.95, -0.2), 0, 0.9)
 	if dense:
-		add_piece(root, "siege-ram", Vector3(1.6, 0, 1.1), -30)
+		add_piece(root, "siege-ram", Vector3(1.6, 0, 1.1), -30, 0.8)
+		add_piece(root, "siege-ballista", Vector3(0.5, 0, -1.25), 25, 0.62)
+		add_piece(root, "flag-pennant", Vector3(1.35, 2.6, -0.2), 0, 0.8)
 
 
 static func _farm(root: Node3D, tier: int, dense: bool) -> void:
@@ -281,10 +287,14 @@ static func _farm(root: Node3D, tier: int, dense: bool) -> void:
 	add_piece(root, "wall-narrow-wood", Vector3(-1.2, 0, -1.0), 180)
 	add_piece(root, "wall-narrow-wood", Vector3(1.2, 0, -1.0), 180)
 	add_piece(root, "tree-small", Vector3(0.9, 0, 0.2))
+	add_piece(root, "tree-log", Vector3(-0.85, 0.06, 0.85), 90, 0.7)
 	if dense:
 		add_piece(root, "tree-small", Vector3(-0.8, 0, -0.3), 40)
+		add_piece(root, "tree-large", Vector3(1.45, 0, -0.9), -18, 0.72)
+		add_piece(root, "rocks-small", Vector3(-1.45, 0, 0.1), 25, 0.55)
 	if tier >= 2:
 		add_piece(root, "tower-square-base", Vector3(0, 0, 0), 0, 0.85)
+		add_piece(root, "flag-pennant", Vector3(0, 2.4, -0.2), 0, 0.8)
 
 
 static func _lumber(root: Node3D, _tier: int, dense: bool) -> void:
@@ -292,22 +302,32 @@ static func _lumber(root: Node3D, _tier: int, dense: bool) -> void:
 	add_piece(root, "tree-log", Vector3(0.8, 0, 0.4), 90)
 	add_piece(root, "tree-log", Vector3(0.9, 0, -0.3), 70)
 	add_piece(root, "wall-narrow-wood", Vector3(0, 0, -1.1), 0)
+	add_piece(root, "tree-trunk", Vector3(-1.25, 0, -0.65), 90, 0.9)
 	if dense:
 		add_piece(root, "tree-trunk", Vector3(1.2, 0, 0.9))
+		add_piece(root, "tree-large", Vector3(-1.45, 0, 0.9), 25, 0.65)
+		add_piece(root, "rocks-small", Vector3(0.2, 0, -1.15), 0, 0.55)
 
 
 static func _quarry(root: Node3D, dense: bool) -> void:
 	add_piece(root, "rocks-large", Vector3(0, 0, 0))
 	add_piece(root, "rocks-small", Vector3(0.9, 0, 0.6), 25)
+	add_piece(root, "rocks-large", Vector3(-0.85, 0, 0.65), 18, 0.72)
+	add_piece(root, "tree-log", Vector3(0.2, 0, 1.1), 70, 0.8)
 	if dense:
 		add_piece(root, "rocks-small", Vector3(-0.7, 0, -0.5), -15)
+		add_piece(root, "wall-narrow-wood", Vector3(1.2, 0, -0.8), 90, 0.7)
 
 
 static func _mine(root: Node3D, gold: bool, dense: bool) -> void:
 	add_piece(root, "rocks-large", Vector3(0.4, 0, 0.2))
 	add_piece(root, "tower-square-base" if not gold else "tower-square-base-color", Vector3(-0.7, 0, -0.3), 0, 0.9)
+	add_piece(root, "wall-narrow-wood", Vector3(-0.75, 0, 1.1), 0, 0.85)
+	add_piece(root, "wall-narrow-wood", Vector3(0.75, 0, 1.1), 0, 0.85)
+	add_piece(root, "flag-pennant", Vector3(-0.7, 2.1, -0.3), 0, 0.7)
 	if dense:
 		add_piece(root, "rocks-small", Vector3(1.0, 0, -0.6))
+		add_piece(root, "rocks-small", Vector3(-1.2, 0, 0.6), -20, 0.6)
 
 
 static func _packed(path: String) -> PackedScene:
