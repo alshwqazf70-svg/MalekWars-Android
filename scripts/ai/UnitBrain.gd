@@ -29,7 +29,7 @@ func tick(delta: float) -> void:
 	var to_target := target_pos - unit.global_position
 	to_target.y = 0.0
 	var dist := to_target.length()
-	var ranged := unit.role in ["archer", "magic", "siege"]
+	var ranged := unit.attack_range > 2.2 and unit.role in ["archer", "magic", "siege"]
 	var engage := unit.attack_range
 
 	# Ranged troops keep a firing lane instead of charging into melee.
