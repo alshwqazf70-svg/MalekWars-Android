@@ -245,6 +245,8 @@ jobs:
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Download Godot and Web export templates
         shell: bash
