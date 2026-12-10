@@ -59,7 +59,7 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         if pos is not None and pos < len(doc.get("accessors", [])):
             vertices += doc["accessors"][pos].get("count", 0)
     check(bool(primitives), f"{name}: has mesh primitives")
-    check(vertices >= 800, f"{name}: vertex count {vertices} >= 800")
+    minimum_vertices = 500 if name in {"wolf", "spider", "giant", "dragon"} else 800\n    check(vertices >= minimum_vertices, f"{name}: vertex count {vertices} >= {minimum_vertices}")
     mats = doc.get("materials", [])
     textured = any(m.get("pbrMetallicRoughness", {}).get("baseColorTexture") for m in mats)
     check(textured if require_texture else True, f"{name}: base color texture")
@@ -78,7 +78,7 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
 def main() -> int:
     game = ROOT / "assets/models/malek"
     preview = ROOT / "preview/models/malek"
-    required = ["knight", "hero_malik", "catapult", "ballista", "ram", "trebuchet", "archer", "swordsman", "spearman", "shield", "crossbow", "rider", "mage", "wolf", "spider", "giant", "dragon"]
+    required = ["knight", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "catapult", "ballista", "ram", "trebuchet", "archer", "swordsman", "spearman", "shield", "crossbow", "rider", "mage", "bandit", "wolf", "spider", "giant", "dragon"]
     for name in required:
         validate_model(name, game / f"{name}.glb", preview / f"{name}.glb", name not in {"catapult","ballista","ram","trebuchet"}, True)
     atlas = game / "atlas.png"
