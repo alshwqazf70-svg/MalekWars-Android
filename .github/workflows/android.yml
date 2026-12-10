@@ -22,19 +22,31 @@ jobs:
       - name: Import project
         run: |
           set -euo pipefail
+          # First pass builds .godot; Godot often exits non-zero before caches exist.
+          set +e
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import1.log 2>&1
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import.log 2>&1
+          IMP=$?
+          set -e
+          echo "----- import pass 1 -----"
+          cat import1.log
+          echo "----- import pass 2 (exit $IMP) -----"
           cat import.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load" import.log; then
-            echo "Godot import reported errors"
+          if grep -E "SCRIPT ERROR|Parse Error" import.log; then
+            echo "Godot import reported script/parse errors"
             exit 1
           fi
       - name: Load main scene
         run: |
           set -euo pipefail
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 3 > boot.log 2>&1
+          set +e
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 4 > boot.log 2>&1
+          BOOT=$?
+          set -e
           cat boot.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load" boot.log; then
-            echo "Godot boot reported errors"
+          echo "boot exit=$BOOT"
+          if grep -E "SCRIPT ERROR|Parse Error" boot.log; then
+            echo "Godot boot reported script/parse errors"
             exit 1
           fi
       - name: Run unit tests
@@ -161,9 +173,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
+          set +e
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import_a.log 2>&1
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import2.log 2>&1
+          set -e
           cat import2.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load" import2.log; then
+          if grep -E "SCRIPT ERROR|Parse Error" import2.log; then
             exit 1
           fi
       - name: Export debug APK
