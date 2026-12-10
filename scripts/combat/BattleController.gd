@@ -109,7 +109,7 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			var u := UnitActor.new()
 			var role_index := int(role_counts.get(role, 0))
 			role_counts[role] = role_index + 1
-			var slot := _formation_position(role, team, origin, role_index)
+			var slot := _formation_position(role, team, origin, role_index, str(k))
 			u.position = slot
 			u.formation_slot = slot
 			u.has_formation_slot = true
@@ -163,7 +163,7 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			enemy_units.append(u)
 
 
-func _formation_position(role: String, team: int, origin: Vector3, index: int) -> Vector3:
+func _formation_position(role: String, team: int, origin: Vector3, index: int, unit_id: String = "") -> Vector3:
 	var direction := 1.0 if team == 0 else -1.0
 	var depth := 1.8
 	var z_shift := 0.0
@@ -171,7 +171,7 @@ func _formation_position(role: String, team: int, origin: Vector3, index: int) -
 		"archer", "magic":
 			depth = -4.0
 		"siege":
-			depth = -6.2
+			depth = 2.0 if unit_id == "ram" else -6.2
 		"cavalry":
 			depth = 1.0
 			z_shift = -4.0 if index % 2 == 0 else 4.0
@@ -217,9 +217,11 @@ func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
 	if attacker == null or defender == null or not attacker.alive or not defender.alive:
 		return
 	var dmg := CombatMath.roll_damage(attacker.atk * attacker.buff_atk, defender.defense, attacker.role, defender.role, rng)
+	if attacker.def_id == "ballista":
+		dmg *= 1.22
 	if attacker.attack_range > 2.2:
 		var p := Projectile.new()
-		p.kind = "magic" if attacker.role == "magic" else ("boulder" if attacker.role == "siege" else "arrow")
+		p.kind = "magic" if attacker.role == "magic" else ("boulder" if attacker.def_id in ["catapult", "trebuchet"] else "arrow")
 		p.team = attacker.team
 		p.damage = dmg
 		p.target = defender
