@@ -95,7 +95,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_siege_preview.gd 2>&1 | tee siege-preview.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_siege_preview.tscn 2>&1 | tee siege-preview.log
           grep -q "SIEGE_VISUAL_PREVIEWS_CAPTURED" siege-preview.log
           test -s build/siege-battle-preview.png
           test -s build/siege-breach-preview.png
