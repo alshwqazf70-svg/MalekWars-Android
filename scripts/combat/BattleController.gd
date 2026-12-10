@@ -85,6 +85,7 @@ func _ready() -> void:
 
 func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) -> void:
 	var i := 0
+	var role_counts: Dictionary = {}
 	var cap := 22 if GameState.quality() != "low" else 14
 	var total := 0
 	for k in plan.keys():
@@ -106,12 +107,15 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 				stats["atk"] = float(stats["atk"]) * GameState.unit_stat_bonus(role, "atk")
 				stats["def"] = float(stats["def"]) * GameState.unit_stat_bonus(role, "def")
 			var u := UnitActor.new()
-			var col := 3
-			var x := (i % col) * 1.15 - 1.15
-			var z := float(int(i / col)) * 1.15
-			u.position = origin + Vector3(x, 0, z - 2.0)
+			var role := str(stats.get("role", "infantry"))
+			var role_index := int(role_counts.get(role, 0))
+			role_counts[role] = role_index + 1
+			var slot := _formation_position(role, team, origin, role_index)
+			u.position = slot
+			u.formation_slot = slot
+			u.has_formation_slot = true
 			u.setup(k, team, stats, rng)
-			u.rally = origin
+			u.rally = slot
 			u.died.connect(_on_died)
 			if team == 0:
 				player_spawned[k] = int(player_spawned.get(k, 0)) + 1
@@ -144,10 +148,13 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 		h["is_hero"] = true
 		h["role"] = _role_from_hero(str(h.get("role", "infantry_lead")))
 		var u := UnitActor.new()
-		u.position = origin + Vector3(float(hi) * 1.3 - 1.3, 0, -3.2)
+		var hero_slot := origin + Vector3(-1.0 - float(hi) * 0.8 * (1.0 if team == 0 else -1.0), 0, -3.2 - float(hi % 2) * 1.0)
+		u.position = hero_slot
+		u.formation_slot = hero_slot
+		u.has_formation_slot = true
 		hi += 1
 		u.setup(str(hid), team, h, rng)
-		u.rally = origin
+		u.rally = hero_slot
 		u.died.connect(_on_died)
 		world_root.add_child(u)
 		brains.append(UnitBrain.new(u, _allies(team), _enemies(team), self))
@@ -155,6 +162,27 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			player_units.append(u)
 		else:
 			enemy_units.append(u)
+
+
+func _formation_position(role: String, team: int, origin: Vector3, index: int) -> Vector3:
+	var direction := 1.0 if team == 0 else -1.0
+	var depth := 1.8
+	var z_shift := 0.0
+	match role:
+		"archer", "magic":
+			depth = -4.0
+		"siege":
+			depth = -6.2
+		"cavalry":
+			depth = 1.0
+			z_shift = -4.0 if index % 2 == 0 else 4.0
+		_:
+			depth = 1.8
+	var column := (index % 5) - 2
+	var row := int(index / 5)
+	var x := origin.x + direction * depth - direction * float(row) * 0.85
+	var z := origin.z + z_shift + float(column) * 1.15 + float(row) * 0.8
+	return Vector3(x, 0, z)
 
 
 func _role_from_hero(r: String) -> String:
@@ -250,6 +278,23 @@ func cast_skill(caster: UnitActor) -> void:
 			_burst(caster, Color(1.0, 0.55, 0.15))
 	AudioManager.play_skill()
 	hud.flash_skill(caster)
+
+
+func boss_phase_changed(boss: UnitActor, phase: int) -> void:
+	if boss == null or not is_instance_valid(boss):
+		return
+	var radius := 3.8 if phase == 2 else 5.2
+	var color := Color(0.95, 0.42, 0.12) if phase == 2 else Color(0.72, 0.12, 0.08)
+	_burst(boss, color)
+	# A phase transition is a readable shockwave, not an invisible stat change.
+	for victim in _enemies(boss.team):
+		if not is_instance_valid(victim) or not victim.alive:
+			continue
+		var distance := victim.global_position.distance_to(boss.global_position)
+		if distance <= radius:
+			var power := 0.16 if phase == 2 else 0.26
+			victim.take_damage(boss.atk * power * (1.0 - distance / (radius * 1.8)))
+	AudioManager.play_skill()
 
 
 func _burst(caster: UnitActor, color: Color) -> void:
