@@ -101,13 +101,12 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			var stats: Dictionary = Catalog.units.get(k, {}).duplicate()
 			if stats.is_empty():
 				continue
+			var role := str(stats.get("role", "infantry"))
 			if team == 0:
-				var role := str(stats.get("role", "infantry"))
 				stats["hp"] = float(stats["hp"]) * GameState.unit_stat_bonus(role, "hp")
 				stats["atk"] = float(stats["atk"]) * GameState.unit_stat_bonus(role, "atk")
 				stats["def"] = float(stats["def"]) * GameState.unit_stat_bonus(role, "def")
 			var u := UnitActor.new()
-			var role := str(stats.get("role", "infantry"))
 			var role_index := int(role_counts.get(role, 0))
 			role_counts[role] = role_index + 1
 			var slot := _formation_position(role, team, origin, role_index)
