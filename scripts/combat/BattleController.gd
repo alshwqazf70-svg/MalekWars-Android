@@ -210,30 +210,34 @@ func cast_skill(caster: UnitActor) -> void:
 	caster.skill_cd = float(sk.get("cooldown", 12))
 	var kind := str(sk.get("kind", "aoe"))
 	var radius := float(sk.get("radius", 4.0))
+	var slv := 1
+	if GameState:
+		slv = GameState.hero_skill_level(caster.def_id)
+	var pmul := 1.0 + 0.08 * float(maxi(0, slv - 1))
 	match kind:
 		"buff":
-			caster.buff_atk = float(sk.get("atk_mul", 1.25))
+			caster.buff_atk = float(sk.get("atk_mul", 1.25)) * pmul
 			caster.buff_time = float(sk.get("duration", 6))
-			for u in _allies(caster.team):
-				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
-					u.buff_atk = float(sk.get("atk_mul", 1.25))
-					u.buff_time = float(sk.get("duration", 6))
+		for u in _allies(caster.team):
+			if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+				u.buff_atk = float(sk.get("atk_mul", 1.25)) * pmul
+				u.buff_time = float(sk.get("duration", 6))
 		"heal":
 			for u in _allies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
-					u.heal(u.max_hp * float(sk.get("power", 0.2)))
+					u.heal(u.max_hp * float(sk.get("power", 0.2)) * pmul)
 		"shield":
 			for u in _allies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
-					u.shield = u.max_hp * float(sk.get("power", 0.3))
+					u.shield = u.max_hp * float(sk.get("power", 0.3)) * pmul
 		"charge":
 			if caster.target and is_instance_valid(caster.target):
 				caster.global_position = caster.global_position.move_toward(caster.target.global_position, 2.4)
-				caster.target.take_damage(caster.atk * float(sk.get("power", 1.8)))
+				caster.target.take_damage(caster.atk * float(sk.get("power", 1.8)) * pmul)
 		_:
 			for u in _enemies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
-					u.take_damage(caster.atk * float(sk.get("power", 1.5)))
+					u.take_damage(caster.atk * float(sk.get("power", 1.5)) * pmul)
 	hud.flash_skill(caster)
 
 
@@ -294,6 +298,8 @@ func _check_end() -> void:
 	var stars := CombatMath.star_rating(win, remaining, time_acc, float(st.get("par_time", 60)))
 	var losses := _estimate_losses(remaining)
 	var gained := GameState.apply_battle_outcome(win, losses, stage_id, stars)
+	if TutorialDirector:
+		TutorialDirector.notify_battle(win, stage_id)
 	var result := {
 		"win": win, "stars": stars, "stage_id": stage_id, "rewards": gained,
 		"time": time_acc, "remaining": remaining,

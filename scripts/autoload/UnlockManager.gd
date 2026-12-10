@@ -13,6 +13,9 @@ func snapshot() -> Dictionary:
 		"workshop": GameState.building_level("workshop"),
 		"hospital": GameState.building_level("hospital"),
 		"farm": GameState.building_level("farm"),
+		"c1s1_stars": int(GameState.campaign_stars.get("c1s1", 0)),
+		"unlocked_stage": GameState.unlocked_stage,
+		"army_total": GameState.total_army(),
 	}
 
 
@@ -22,6 +25,10 @@ func is_open(id: String) -> bool:
 
 func reason(id: String) -> String:
 	return Loc.t(ProgressRules.lock_reason(id))
+
+
+func requirement_text(id: String) -> String:
+	return reason(id)
 
 
 func refresh() -> void:

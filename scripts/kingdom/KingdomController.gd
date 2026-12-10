@@ -185,6 +185,14 @@ func _build_hud() -> void:
 	rot.offset_bottom = 166
 	rot.pressed.connect(func(): camera.rotate_by(25))
 	root.add_child(rot)
+	var quests_b := UIKit.gold_button("!", 52)
+	quests_b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	quests_b.offset_left = -70
+	quests_b.offset_top = 172
+	quests_b.offset_right = -12
+	quests_b.offset_bottom = 220
+	quests_b.pressed.connect(_open_quests)
+	root.add_child(quests_b)
 	modal = Control.new()
 	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal.visible = false
@@ -193,9 +201,14 @@ func _build_hud() -> void:
 
 
 func _on_tab(id: String) -> void:
+	if TutorialDirector and TutorialDirector.is_active() and not TutorialDirector.allow_tab(id):
+		_toast(Loc.t(str(TutorialDirector.current().get("text_key", "locked_feature"))))
+		return
 	if id != "kingdom" and UnlockManager and not UnlockManager.is_open(id):
 		_toast(UnlockManager.reason(id))
 		return
+	if TutorialDirector:
+		TutorialDirector.notify_tab(id)
 	match id:
 		"kingdom":
 			pass
@@ -275,6 +288,9 @@ func _open_building(id: String) -> void:
 	var lv := GameState.building_level(id)
 	var v := _open_shell("%s  %s %d" % [Loc.building_name(id), Loc.t("level"), lv])
 	v.add_child(UIKit.label(str(def.get("desc_ar", "")), 15))
+	var missing := GameState.requirement_missing(id)
+	if missing != "":
+		v.add_child(UIKit.label("%s: %s" % [Loc.t("need_building"), Loc.building_name(missing)], 15, UIKit.GOLD))
 	if GameState.building_busy(id):
 		var left := int(float(GameState.buildings[id]["busy_until"]) - GameState.now())
 		v.add_child(UIKit.label("%s: %ds" % [Loc.t("in_progress"), maxi(0, left)], 16, UIKit.GOLD))
@@ -389,6 +405,9 @@ func _open_heroes() -> void:
 			var g := UIKit.gold_button(Loc.t("gear"), 80)
 			g.pressed.connect(_open_hero_gear.bind(hid))
 			row.add_child(g)
+			var sk := UIKit.gold_button("%s %d" % [Loc.t("skill_lv"), GameState.hero_skill_level(hid)], 110)
+			sk.pressed.connect(_on_upgrade_skill.bind(hid))
+			row.add_child(sk)
 		v.add_child(row)
 
 
@@ -454,6 +473,8 @@ func _on_upgrade_building(id: String) -> void:
 func _on_train(unit_id: String) -> void:
 	AudioManager.play_click()
 	if GameState.start_training(unit_id, 5):
+		if TutorialDirector:
+			TutorialDirector.notify_trained(unit_id)
 		_open_army()
 	else:
 		_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, GameState.train_cost(unit_id, 5)) else Loc.t("busy"))
@@ -475,6 +496,8 @@ func _on_toggle_hero(hid: String) -> void:
 func _on_research(rid: String) -> void:
 	AudioManager.play_click()
 	if GameState.start_research(rid):
+		if TutorialDirector:
+			TutorialDirector.notify_research()
 		_open_research()
 	else:
 		_toast(Loc.t("not_enough"))
@@ -572,6 +595,8 @@ func _on_unequip(hid: String, slot: String) -> void:
 
 func _on_equip(hid: String, uid: String, slot: String) -> void:
 	if GameState.equip_item(hid, uid, slot):
+		if TutorialDirector:
+			TutorialDirector.notify_equip()
 		_open_hero_gear(hid)
 	else:
 		_toast(Loc.t("busy"))
@@ -588,6 +613,28 @@ func _cost_text(cost: Dictionary) -> String:
 			s += "  "
 		s += str(parts[i])
 	return s
+
+
+func _on_upgrade_skill(hid: String) -> void:
+	AudioManager.play_click()
+	if GameState.upgrade_hero_skill(hid):
+		_open_heroes()
+	else:
+		_toast(Loc.t("not_enough"))
+
+
+func _open_quests() -> void:
+	AudioManager.play_click()
+	var v := _open_shell(Loc.t("quests"))
+	for q in ProgressRules.QUESTS:
+		var qid := str(q.get("id", ""))
+		var mark := Loc.t("claimed") if QuestManager.is_claimed(qid) else Loc.t("idle")
+		v.add_child(UIKit.label("%s — %s" % [Loc.t(str(q.get("text_key", qid))), mark], 14))
+	v.add_child(UIKit.label(Loc.t("rewards"), 16, UIKit.GOLD))
+	for q2 in ProgressRules.DAILY:
+		var did := str(q2.get("id", ""))
+		var mark2 := Loc.t("claimed") if QuestManager.is_daily_claimed(did) else Loc.t("idle")
+		v.add_child(UIKit.label("%s — %s" % [Loc.t(str(q2.get("text_key", did))), mark2], 14))
 
 
 func _toast(msg: String) -> void:

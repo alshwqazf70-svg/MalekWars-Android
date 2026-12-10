@@ -102,24 +102,27 @@ func _test_heal_cost_scales() -> int:
 
 func _test_tutorial_steps() -> int:
 	var f := 0
-	f += _ok(ProgressRulesScr.step_count() >= 5, "tutorial has steps")
-	f += _ok(str(ProgressRulesScr.step_at(1).get("target", "")) == "castle", "step 1 targets castle")
-	f += _ok(str(ProgressRulesScr.step_at(2).get("target", "")) == "farm", "step 2 targets farm")
+	f += _ok(ProgressRulesScr.step_count() >= 12, "tutorial has steps")
+	f += _ok(str(ProgressRulesScr.step_at(0).get("target", "")) == "castle", "step 0 targets castle")
+	f += _ok(str(ProgressRulesScr.step_at(1).get("target", "")) == "farm", "step 1 targets farm")
+	f += _ok(str(ProgressRulesScr.step_at(1).get("event", "")) == "level_ready", "farm waits for real build")
 	return f
 
 
 func _test_unlock_gates() -> int:
-	var fresh := {"tutorial_done": false, "tutorial_step": 0, "castle": 1, "barracks": 0, "academy": 0}
+	var fresh := {"tutorial_done": false, "tutorial_step": 0, "castle": 1, "barracks": 0, "academy": 0, "c1s1_stars": 0, "army_total": 4}
 	var f := 0
 	f += _ok(ProgressRulesScr.feature_open("kingdom", fresh), "kingdom always open")
 	f += _ok(not ProgressRulesScr.feature_open("army", fresh), "army locked without barracks")
 	f += _ok(not ProgressRulesScr.feature_open("world", fresh), "world locked for new player")
-	var done := {"tutorial_done": true, "tutorial_step": 9, "castle": 2, "barracks": 1, "academy": 1}
-	f += _ok(ProgressRulesScr.feature_open("world", done), "world opens after tutorial+castle2")
-	f += _ok(ProgressRulesScr.feature_open("army", {"tutorial_done": false, "barracks": 1, "castle": 1, "tutorial_step": 0}), "army opens with barracks")
-	var done_early := {"tutorial_done": true, "tutorial_step": 9, "castle": 1, "barracks": 0, "academy": 0}
+	f += _ok(not ProgressRulesScr.feature_open("heroes", {"tutorial_done": true, "castle": 2, "c1s1_stars": 0, "barracks": 1}), "heroes locked until first campaign win")
+	f += _ok(ProgressRulesScr.feature_open("heroes", {"tutorial_done": false, "castle": 1, "c1s1_stars": 1, "barracks": 1}), "heroes open after first win")
+	var world_ok := {"tutorial_done": true, "tutorial_step": 20, "castle": 2, "barracks": 1, "academy": 1, "c1s1_stars": 1, "army_total": 8}
+	f += _ok(ProgressRulesScr.feature_open("world", world_ok), "world opens after first win and castle 2")
+	f += _ok(ProgressRulesScr.feature_open("army", {"tutorial_done": false, "barracks": 1, "castle": 1, "tutorial_step": 0, "c1s1_stars": 0}), "army opens with barracks")
+	var done_early := {"tutorial_done": true, "tutorial_step": 20, "castle": 1, "barracks": 0, "academy": 0, "c1s1_stars": 0, "army_total": 4}
 	f += _ok(not ProgressRulesScr.feature_open("army", done_early), "tutorial skip does not open army without barracks")
-	f += _ok(not ProgressRulesScr.feature_open("heroes", done_early), "tutorial done does not open heroes before castle 2")
+	f += _ok(not ProgressRulesScr.feature_open("heroes", done_early), "tutorial done does not open heroes without a win")
 	f += _ok(not ProgressRulesScr.feature_open("world", done_early), "tutorial done does not open world before castle 2")
-	f += _ok(ProgressRulesScr.feature_open("campaign", done_early), "campaign opens after tutorial")
+	f += _ok(not ProgressRulesScr.feature_open("campaign", done_early), "campaign stays locked without barracks")
 	return f

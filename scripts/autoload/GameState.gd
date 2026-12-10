@@ -1,6 +1,6 @@
 extends Node
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 const OFFLINE_CAP_SECONDS := 8.0 * 3600.0
 
 var resources: Dictionary = {}
@@ -29,6 +29,9 @@ var intro_seen: bool = false
 var kingdom_named: bool = false
 var prod_frac: Dictionary = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 var heal_frac: float = 0.0
+var quest_claimed: Dictionary = {}
+var daily_day: String = ""
+var daily_claimed: Dictionary = {}
 
 signal resources_changed
 signal buildings_changed
@@ -50,7 +53,7 @@ func reset_new_game() -> void:
 	wounded = {}
 	training = {}
 	heroes_state = {
-		"malik": {"unlocked": true, "level": 1, "xp": 0, "gear": {}},
+		"malik": {"unlocked": true, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1},
 	}
 	selected_heroes = ["malik"]
 	research_lv = {}
@@ -72,6 +75,9 @@ func reset_new_game() -> void:
 	tutorial_step = 0
 	intro_seen = false
 	kingdom_named = false
+	quest_claimed = {}
+	daily_day = ""
+	daily_claimed = {}
 	Loc.lang = "ar"
 
 
@@ -103,6 +109,9 @@ func to_save() -> Dictionary:
 		"tutorial_step": tutorial_step,
 		"intro_seen": intro_seen,
 		"kingdom_named": kingdom_named,
+		"quest_claimed": quest_claimed,
+		"daily_day": daily_day,
+		"daily_claimed": daily_claimed,
 	}
 
 
@@ -147,8 +156,12 @@ func apply_save(data: Dictionary) -> void:
 			player_name = "المالك"
 	elif not kingdom_named:
 		kingdom_named = player_name != "" and player_name != "المالك"
+	quest_claimed = data.get("quest_claimed", {})
+	daily_day = str(data.get("daily_day", ""))
+	daily_claimed = data.get("daily_claimed", {})
 	Loc.lang = "ar"
 	_normalize_inventory()
+	_normalize_heroes()
 
 
 func _merge_dict(base: Dictionary, over: Dictionary) -> Dictionary:
@@ -206,6 +219,8 @@ func _produce(seconds: float) -> void:
 	cap["food"] = int(cap["food"] * (1.0 + 0.08 * research_level("storage")))
 	var hours := seconds / 3600.0
 	var changed := false
+	var upkeep := float(total_army() + wounded_total()) * 0.12 * hours
+	prod_frac["food"] = float(prod_frac.get("food", 0.0)) - upkeep
 	for k in prod_frac.keys():
 		prod_frac[k] = float(prod_frac[k]) + float(per_hour.get(k, 0)) * hours
 		var whole := int(prod_frac[k])
@@ -300,18 +315,28 @@ func castle_cap() -> int:
 	return building_level("castle")
 
 
+func requirement_missing(id: String) -> String:
+	var def: Dictionary = Catalog.buildings.get(id, {})
+	var req: Dictionary = def.get("requires", {})
+	for k in req.keys():
+		if building_level(str(k)) < int(req[k]):
+			return str(k)
+	return ""
+
+
 func can_upgrade(id: String) -> bool:
 	var lv := building_level(id)
 	var def: Dictionary = Catalog.buildings.get(id, {})
 	if lv >= int(def.get("max_level", 10)):
 		return false
 	if id != "castle" and lv >= castle_cap() and lv > 0:
-		# other buildings cannot exceed castle level
 		if lv >= castle_cap():
 			return false
 	if building_busy(id):
 		return false
 	if id == "alliance":
+		return false
+	if requirement_missing(id) != "":
 		return false
 	var cost := upgrade_cost(id)
 	return EconomyMath.can_afford(resources, cost)
@@ -444,25 +469,27 @@ func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String
 	var gained := {}
 	if win:
 		var st: Dictionary = Catalog.stage(stage_id)
-		gained = st.get("reward", {}).duplicate()
-		for k in gained.keys():
-			if k == "xp":
-				_grant_hero_xp(int(gained[k]))
-			elif resources.has(k):
-				resources[k] = int(resources[k]) + int(gained[k])
 		var prev := int(campaign_stars.get(stage_id, 0))
+		var first_clear := prev <= 0
 		campaign_stars[stage_id] = maxi(prev, stars)
-		var nxt := Catalog.next_stage(stage_id)
-		if nxt != "":
-			var order: Array = Catalog.stage_ids_in_order()
-			if order.find(nxt) > order.find(unlocked_stage):
-				unlocked_stage = nxt
-		var uh := str(st.get("unlock_hero", ""))
-		if uh != "" and heroes_state.get(uh, {}).get("unlocked", false) == false:
-			heroes_state[uh] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}}
-			gained["hero"] = uh
-		_maybe_drop_item(stars)
-		_occupy_stage(stage_id)
+		if first_clear:
+			gained = st.get("reward", {}).duplicate()
+			for k in gained.keys():
+				if k == "xp":
+					_grant_hero_xp(int(gained[k]))
+				elif resources.has(k):
+					resources[k] = int(resources[k]) + int(gained[k])
+			var nxt := Catalog.next_stage(stage_id)
+			if nxt != "":
+				var order: Array = Catalog.stage_ids_in_order()
+				if order.find(nxt) > order.find(unlocked_stage):
+					unlocked_stage = nxt
+			var uh := str(st.get("unlock_hero", ""))
+			if uh != "" and heroes_state.get(uh, {}).get("unlocked", false) == false:
+				heroes_state[uh] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1}
+				gained["hero"] = uh
+			_maybe_drop_item(stars)
+			_occupy_stage(stage_id)
 	_return_march_if_any(win, player_losses)
 	army_changed.emit()
 	resources_changed.emit()
@@ -791,3 +818,35 @@ func hero_level(id: String) -> int:
 
 func quality() -> String:
 	return str(settings.get("quality", "med"))
+
+
+func _normalize_heroes() -> void:
+	for hid in heroes_state.keys():
+		var hs: Dictionary = heroes_state[hid]
+		if not hs.has("skill_lv"):
+			hs["skill_lv"] = 1
+		if not hs.has("gear"):
+			hs["gear"] = {}
+		heroes_state[hid] = hs
+
+
+func hero_skill_level(hero_id: String) -> int:
+	return int(heroes_state.get(hero_id, {}).get("skill_lv", 1))
+
+
+func upgrade_hero_skill(hero_id: String) -> bool:
+	if not bool(heroes_state.get(hero_id, {}).get("unlocked", false)):
+		return false
+	var lv := hero_skill_level(hero_id)
+	if lv >= 5:
+		return false
+	var cost := EconomyMath.empty_res()
+	cost["gold"] = 40 + lv * 35
+	cost["food"] = 20 + lv * 10
+	if not EconomyMath.can_afford(resources, cost):
+		return false
+	EconomyMath.sub_res(resources, cost)
+	heroes_state[hero_id]["skill_lv"] = lv + 1
+	resources_changed.emit()
+	SaveSystem.save_game()
+	return true

@@ -6,7 +6,18 @@ var hud: CanvasLayer
 var arrow: Control
 var panel: PanelContainer
 var text_lbl: Label
+var next_b: Button
 var kingdom: Node
+
+
+func _ready() -> void:
+	if GameState:
+		if not GameState.buildings_changed.is_connected(_on_buildings):
+			GameState.buildings_changed.connect(_on_buildings)
+		if not GameState.army_changed.is_connected(_on_army):
+			GameState.army_changed.connect(_on_army)
+		if not GameState.campaign_changed.is_connected(_on_campaign):
+			GameState.campaign_changed.connect(_on_campaign)
 
 
 func is_active() -> bool:
@@ -20,6 +31,7 @@ func current() -> Dictionary:
 func attach_kingdom(k: Node, host: CanvasLayer) -> void:
 	kingdom = k
 	_ensure_hud(host)
+	_sync_satisfied()
 	_refresh()
 
 
@@ -33,28 +45,47 @@ func allow_building(id: String) -> bool:
 	return id == target
 
 
+func allow_tab(id: String) -> bool:
+	if not is_active():
+		return true
+	if id == "kingdom":
+		return true
+	var st := current()
+	var tab := str(st.get("tab", ""))
+	if tab == "":
+		return false
+	return id == tab
+
+
 func notify_opened(building_id: String) -> void:
-	if not is_active():
-		return
-	var st := current()
-	if str(st.get("event", "")) == "open_building" and str(st.get("target", "")) == building_id:
-		_advance()
+	_try_event("open_building", {"target": building_id})
 
 
-func notify_built(building_id: String) -> void:
-	if not is_active():
-		return
-	var st := current()
-	if str(st.get("event", "")) == "built_%s" % building_id:
-		_advance()
+func notify_tab(tab_id: String) -> void:
+	_try_event("tab", {"tab": tab_id})
 
 
-func ack() -> void:
-	if not is_active():
-		return
-	var ev := str(current().get("event", ""))
-	if ev == "ack" or ev == "complete":
-		_advance()
+func notify_trained(unit_id: String) -> void:
+	_try_event("train", {"unit": unit_id})
+	if QuestManager:
+		QuestManager.notify_train(unit_id)
+
+
+func notify_research() -> void:
+	_try_event("research", {})
+	if QuestManager:
+		QuestManager.notify_research()
+
+
+func notify_equip() -> void:
+	_try_event("equip", {})
+
+
+func notify_battle(win: bool, stage_id: String) -> void:
+	if win:
+		_try_event("battle_win", {"stage": stage_id})
+	if QuestManager:
+		QuestManager.notify_battle(win, stage_id)
 
 
 func skip() -> void:
@@ -66,11 +97,79 @@ func skip() -> void:
 		GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
 	if GameState.building_level("lumber") <= 0:
 		GameState.buildings["lumber"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	if GameState.army_count("swordsman") < 8:
+		GameState.army["swordsman"] = 8
 	GameState.buildings_changed.emit()
+	GameState.army_changed.emit()
 	SaveSystem.save_game()
 	UnlockManager.refresh()
 	_refresh()
 	step_changed.emit()
+
+
+func _on_buildings() -> void:
+	_sync_satisfied()
+	if QuestManager:
+		QuestManager.notify_buildings()
+
+
+func _on_army() -> void:
+	pass
+
+
+func _on_campaign() -> void:
+	_sync_satisfied()
+
+
+func _sync_satisfied() -> void:
+	var guard := 0
+	while is_active() and _satisfied(current()) and guard < 20:
+		guard += 1
+		_advance()
+
+
+func _satisfied(st: Dictionary) -> bool:
+	if st.is_empty():
+		return false
+	var ev := str(st.get("event", ""))
+	match ev:
+		"level_ready":
+			return GameState.building_level(str(st.get("target", ""))) >= int(st.get("min_level", 1))
+		"battle_win":
+			return int(GameState.campaign_stars.get(str(st.get("stage", "")), 0)) >= 1
+		"equip":
+			for hid in GameState.heroes_state.keys():
+				var gear: Dictionary = GameState.heroes_state[hid].get("gear", {})
+				if not gear.is_empty():
+					return true
+			return false
+		"train":
+			return GameState.army_count("swordsman") > 4 or (not GameState.training.is_empty())
+		"research":
+			return GameState.research_level("food_prod") > 0 or not GameState.researching.is_empty()
+		_:
+			return false
+
+
+func _try_event(ev: String, payload: Dictionary) -> void:
+	if not is_active():
+		return
+	var st := current()
+	if str(st.get("event", "")) != ev:
+		return
+	if ev == "open_building" and str(st.get("target", "")) != str(payload.get("target", "")):
+		return
+	if ev == "tab" and str(st.get("tab", "")) != str(payload.get("tab", "")):
+		return
+	if ev == "train":
+		var need := str(st.get("unit", ""))
+		if need != "" and need != str(payload.get("unit", "")):
+			return
+	if ev == "battle_win":
+		var need_s := str(st.get("stage", ""))
+		if need_s != "" and need_s != str(payload.get("stage", "")):
+			return
+	_advance()
 
 
 func _advance() -> void:
@@ -84,7 +183,7 @@ func _advance() -> void:
 
 
 func _ensure_hud(host: CanvasLayer) -> void:
-	if hud != null and is_instance_valid(hud):
+	if hud != null and is_instance_valid(hud) and hud == host:
 		return
 	hud = host
 	panel = UIKit.panel()
@@ -100,8 +199,8 @@ func _ensure_hud(host: CanvasLayer) -> void:
 	text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(text_lbl)
 	var row := UIKit.hbox(8)
-	var next_b := UIKit.gold_button(Loc.t("continue"), 140)
-	next_b.pressed.connect(ack)
+	next_b = UIKit.gold_button(Loc.t("continue"), 140)
+	next_b.visible = false
 	row.add_child(next_b)
 	var skip_b := UIKit.gold_button(Loc.t("skip_tutorial"), 160)
 	skip_b.pressed.connect(skip)
@@ -123,6 +222,8 @@ func _refresh() -> void:
 	panel.visible = true
 	var st := current()
 	text_lbl.text = Loc.t(str(st.get("text_key", "")))
+	if next_b:
+		next_b.visible = false
 	var target := str(st.get("target", ""))
 	if arrow:
-		arrow.visible = target != ""
+		arrow.visible = target != "" or str(st.get("tab", "")) != ""

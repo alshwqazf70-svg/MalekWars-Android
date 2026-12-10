@@ -79,7 +79,7 @@ func _run() -> void:
 	GameState.apply_save(snapshot)
 	_check(absf(GameState.heal_frac - 0.42) < 0.001, "Healing fraction survives save and restore")
 	_check(absf(float(GameState.prod_frac.get("food", 0.0)) - 0.37) < 0.001, "Production fraction survives save and restore")
-	_check(int(snapshot.get("version", 0)) == 2, "Save version is 2")
+	_check(int(snapshot.get("version", 0)) == 3, "Save version is 3")
 
 	GameState.reset_new_game()
 	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
@@ -153,7 +153,12 @@ func _run() -> void:
 	GameState.apply_battle_outcome(true, {}, "c1s1", 3)
 	_check(GameState.campaign_stars.get("c1s1", 0) == 3, "Victory records campaign stars")
 	_check(GameState.unlocked_stage == "c1s2", "Victory unlocks the next campaign stage")
+	var gold_after_first := int(GameState.resources.get("gold", 0))
+	GameState.apply_battle_outcome(true, {}, "c1s1", 3)
+	_check(int(GameState.resources.get("gold", 0)) == gold_after_first, "Repeat victory does not grant campaign rewards again")
 	_check(Catalog.next_stage("c1s5") == "c2s1", "Campaign stages follow numeric chapter order")
+	_check(not ProgressRules.feature_open("heroes", {"c1s1_stars": 0, "castle": 2, "barracks": 1}), "Heroes stay gated without first win")
+	_check(ProgressRules.feature_open("heroes", {"c1s1_stars": 1, "castle": 1, "barracks": 1}), "Heroes open after first campaign win")
 
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
