@@ -1,62 +1,78 @@
-name: Build Android APK
+name: Malek Wars - Tests, Android APK and Browser Preview
 
 on:
   push:
+    branches:
+      - arena/f7a0484c-malekwars-android
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: malekwars-{github.ref}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.3
 
 jobs:
   headless-tests:
-    name: Headless tests
+    name: Strict Godot validation
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - name: Download Godot 4.3
+
+      - name: Download Godot
+        shell: bash
         run: |
           set -euo pipefail
-          curl -L --retry 8 --retry-delay 2 -o godot.zip \
-            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -o godot.zip
+          curl -fL --retry 8 --retry-delay 2 -o godot.zip \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
           mkdir -p "$HOME/godot"
-          mv Godot_v4.3-stable_linux.x86_64 "$HOME/godot/godot"
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/godot/godot"
           chmod +x "$HOME/godot/godot"
-      - name: Import project
+
+      - name: Import and parse project strictly
+        shell: bash
         run: |
           set -euo pipefail
-          # First pass builds .godot; Godot often exits non-zero before caches exist.
-          set +e
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import1.log 2>&1
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import.log 2>&1
-          IMP=$?
-          set -e
-          echo "----- import pass 1 -----"
-          cat import1.log
-          echo "----- import pass 2 (exit $IMP) -----"
-          cat import.log
-          if grep -E "SCRIPT ERROR|Parse Error" import.log; then
-            echo "Godot import reported script/parse errors"
+          "$HOME/godot/godot" --headless --editor --path "$GITHUB_WORKSPACE" --quit > editor.log 2>&1
+          cat editor.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" editor.log; then
+            echo "Godot editor reported script/resource errors."
             exit 1
           fi
-      - name: Load main scene
+
+      - name: Run pure logic tests
+        shell: bash
         run: |
           set -euo pipefail
-          set +e
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 4 > boot.log 2>&1
-          BOOT=$?
-          set -e
-          cat boot.log
-          echo "boot exit=$BOOT"
-          if grep -E "SCRIPT ERROR|Parse Error" boot.log; then
-            echo "Godot boot reported script/parse errors"
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd 2>&1 | tee unit-tests.log
+          grep -q "ALL_TESTS_PASSED" unit-tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log; then exit 1; fi
+
+      - name: Run runtime integration and scene tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 180 res://tests/runtime_harness.tscn 2>&1 | tee runtime-tests.log
+          grep -q "RUNTIME_SCENE_TESTS_PASSED" runtime-tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource" runtime-tests.log; then
             exit 1
           fi
-      - name: Run unit tests
+
+      - name: Launch the real game entry scene
+        shell: bash
         run: |
           set -euo pipefail
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd
-      - name: Run scene tests
-        run: |
-          set -euo pipefail
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_scenes.gd
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 120 2>&1 | tee boot.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
+            exit 1
+          fi
 
   android-apk:
     name: Android APK (debug + release)
@@ -64,19 +80,22 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
       - name: Install Android command-line tools
+        shell: bash
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y unzip wget
           export ANDROID_SDK_ROOT="$HOME/android-sdk"
           mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
-          curl -L --retry 8 -o /tmp/cmdtools.zip \
+          curl -fL --retry 8 -o /tmp/cmdtools.zip \
             https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
           mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools/latest"
@@ -89,12 +108,14 @@ jobs:
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null || true
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" \
             "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-      - name: Keystores
+
+      - name: Prepare temporary CI signing keys
         env:
-          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
-          ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
-          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
-          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${"{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }"}
+          ANDROID_RELEASE_KEYSTORE_PASSWORD: ${"{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }"}
+          ANDROID_RELEASE_KEY_ALIAS: ${"{ secrets.ANDROID_RELEASE_KEY_ALIAS }"}
+          ANDROID_RELEASE_KEY_PASSWORD: ${"{ secrets.ANDROID_RELEASE_KEY_PASSWORD }"}
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$HOME/.android"
@@ -103,42 +124,43 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
           if [ -n "${ANDROID_RELEASE_KEYSTORE_BASE64:-}" ]; then
             echo "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 -d > "$HOME/.android/release.keystore"
-            echo "HAVE_RELEASE_SECRET=1" >> "$GITHUB_ENV"
             echo "RELEASE_KEYSTORE=$HOME/.android/release.keystore" >> "$GITHUB_ENV"
-            echo "RELEASE_ALIAS=${ANDROID_RELEASE_KEY_ALIAS}" >> "$GITHUB_ENV"
-            echo "RELEASE_PASS=${ANDROID_RELEASE_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
-            echo "RELEASE_KEYPASS=${ANDROID_RELEASE_KEY_PASSWORD:-$ANDROID_RELEASE_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "RELEASE_ALIAS=$ANDROID_RELEASE_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "RELEASE_PASS=$ANDROID_RELEASE_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           else
-            echo "::warning::لا يوجد سر ANDROID_RELEASE_KEYSTORE_BASE64. نسخة الإطلاق تُوقَّع بمفتاح CI مؤقت ولن تُثبَّت فوق نسخة سابقة موقّعة بمفتاح مختلف."
+            echo "::warning::Release signing key intentionally deferred. This build uses a temporary CI key and is not suitable for update-over-install."
             keytool -genkeypair -noprompt -alias malekwars -keyalg RSA -keysize 2048 -validity 10000 \
               -keystore "$HOME/.android/ci-release.keystore" -storepass android -keypass android \
               -dname "CN=MalekWars CI,O=MalekWars,C=US"
-            echo "HAVE_RELEASE_SECRET=0" >> "$GITHUB_ENV"
             echo "RELEASE_KEYSTORE=$HOME/.android/ci-release.keystore" >> "$GITHUB_ENV"
             echo "RELEASE_ALIAS=malekwars" >> "$GITHUB_ENV"
             echo "RELEASE_PASS=android" >> "$GITHUB_ENV"
-            echo "RELEASE_KEYPASS=android" >> "$GITHUB_ENV"
           fi
-      - name: Download Godot + export templates
+
+      - name: Download Godot and Android export templates
+        shell: bash
         run: |
           set -euo pipefail
-          curl -L --retry 8 -o godot.zip \
-            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -o godot.zip
+          curl -fL --retry 8 -o godot.zip \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
           mkdir -p "$HOME/godot"
-          mv Godot_v4.3-stable_linux.x86_64 "$HOME/godot/godot"
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/godot/godot"
           chmod +x "$HOME/godot/godot"
-          curl -L --retry 8 -o templates.tpz \
-            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
-          unzip -o templates.tpz -d /tmp/godot_tpz
+          curl -fL --retry 8 -o templates.tpz \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          unzip -q templates.tpz -d /tmp/godot_tpz
           if [ -d /tmp/godot_tpz/templates ]; then
-            cp -a /tmp/godot_tpz/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+            cp -a /tmp/godot_tpz/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           else
-            cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+            cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           fi
-      - name: Editor settings + presets
+
+      - name: Configure Godot Android export
+        shell: bash
         run: |
+          set -euo pipefail
           python3 - << 'PY'
           import os
           from pathlib import Path
@@ -150,7 +172,6 @@ jobs:
           rel = os.environ["RELEASE_KEYSTORE"]
           alias = os.environ["RELEASE_ALIAS"]
           pw = os.environ["RELEASE_PASS"]
-          kpw = os.environ["RELEASE_KEYPASS"]
           (cfg / "editor_settings-4.tres").write_text(
               "[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\n"
               f"export/android/java_sdk_path = \"{java}\"\n"
@@ -166,42 +187,101 @@ jobs:
           t = t.replace('keystore/release_user=""', f'keystore/release_user="{alias}"')
           t = t.replace('keystore/release_password=""', f'keystore/release_password="{pw}"')
           p.write_text(t)
-          print("JAVA", java)
-          print("SDK", sdk)
           PY
-      - name: Import
+
+      - name: Import Android project resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --editor --path "$GITHUB_WORKSPACE" --quit > android-import.log 2>&1
+          cat android-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" android-import.log; then exit 1; fi
+
+      - name: Export debug APK
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p build
-          set +e
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import_a.log 2>&1
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import2.log 2>&1
-          set -e
-          cat import2.log
-          if grep -E "SCRIPT ERROR|Parse Error" import2.log; then
-            exit 1
-          fi
-      - name: Export debug APK
-        run: |
-          set -euo pipefail
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "build/MalekWars-debug.apk"
           test -s build/MalekWars-debug.apk
           ls -lh build/MalekWars-debug.apk
+
       - name: Export release APK
+        shell: bash
         run: |
           set -euo pipefail
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Release" "build/MalekWars-release.apk"
           test -s build/MalekWars-release.apk
           ls -lh build/MalekWars-release.apk
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+
+      - uses: actions/upload-artifact@v4
         with:
           name: MalekWars-debug-apk
           path: build/MalekWars-debug.apk
           if-no-files-found: error
-      - name: Upload release APK
-        uses: actions/upload-artifact@v4
+
+      - uses: actions/upload-artifact@v4
         with:
           name: MalekWars-release-apk
           path: build/MalekWars-release.apk
           if-no-files-found: error
+
+  web-preview:
+    name: Browser preview (Web export + GitHub Pages)
+    needs: headless-tests
+    runs-on: ubuntu-22.04
+    environment:
+      name: github-pages
+      url: ${"{ steps.deployment.outputs.page_url }"}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Download Godot and Web export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 8 -o godot.zip \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          mkdir -p "$HOME/godot"
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/godot/godot"
+          chmod +x "$HOME/godot/godot"
+          curl -fL --retry 8 -o templates.tpz \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          unzip -q templates.tpz -d /tmp/godot_tpz
+          if [ -d /tmp/godot_tpz/templates ]; then
+            cp -a /tmp/godot_tpz/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          else
+            cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          fi
+
+      - name: Export browser preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/web
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Web Preview" "build/web/index.html"
+          test -s build/web/index.html
+          find build/web -maxdepth 1 -type f -printf "%f %k KB\n"
+          test -n "$(find build/web -maxdepth 1 -type f -name '*.wasm' -print -quit)"
+          test -n "$(find build/web -maxdepth 1 -type f -name '*.pck' -print -quit)"
+
+      - name: Upload browser preview files
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Web-Preview
+          path: build/web/
+          if-no-files-found: error
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - name: Deploy browser preview
+        id: deployment
+        uses: actions/deploy-pages@v4
