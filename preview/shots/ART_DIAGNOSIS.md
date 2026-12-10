@@ -32,3 +32,11 @@ Lighting was a secondary issue. Axis/scale were not the root cause.
 These are **original stylized procedural meshes**, not hand-sculpted or Mixamo/KayKit characters. Silhouettes are now humanoid (helm, shield, sword, horse) instead of cube-kits. They are **not** yet a realistic knight or AAA character. KayKit Adventurers could not be vendored (Git LFS 403). This art pass remains **not complete**.
 
 CPU previews in this folder are Lambert bind-pose shots of the real GLBs (texture tint approximated by material factors). The GLB files are now the current game/gallery assets; this diagnosis has been updated to reflect that.
+
+## First corrective pass — 2026-12-10
+
+A visual inspection of the committed bind-pose shots exposed a specific mounted-unit defect: the heavy horse coat used a near-black material factor while the shared horse atlas was already dark. The factors multiplied, producing an almost black horse in both the diagnostic renderer and the game. The source generator now uses a mid-value coat tint and adds separate mane, tail plume, saddle/bridle, eyes, and gold barding trim.
+
+CI now regenerates the original Malek GLBs from the checked-in procedural source before asset validation, Android export, and HTML preview packaging. The Android job also uploads a MalekWars-3D-Assets artifact so the exact generated GLBs used by that build can be reviewed.
+
+This is a focused correction, not completion of the art target. The current castle/building kit is still assembled from modular Kenney pieces; unique high-detail buildings, a richer city silhouette, and broader terrain dressing remain the next major art pass. The CI build is not a substitute for checking the refreshed models visually on-device.
