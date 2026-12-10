@@ -97,6 +97,11 @@ func _run() -> void:
 	_check(Catalog.units.has("ballista") and ModelLibrary.has_unit("ballista"), "Ballista is a playable siege unit")
 	_check(Catalog.units.has("ram") and ModelLibrary.has_unit("ram"), "Battering ram is a playable melee siege unit")
 	_check(Catalog.units.has("trebuchet") and ModelLibrary.has_unit("trebuchet"), "Trebuchet is a playable siege unit")	
+	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	_check(not GameState.start_training("ballista", 1), "Siege engines require a workshop before training")
+	GameState.research_lv["siege_atk"] = 1
+	_check(GameState.unit_stat_bonus("siege", "atk") > 1.0, "Siege attack research improves siege units")
+	GameState.reset_new_game()
 	var cavalry_probe := UnitActor.new()
 	var infantry_target := UnitActor.new()
 	var archer_target := UnitActor.new()
