@@ -287,6 +287,12 @@ jobs:
         with:
           path: build/preview
           name: github-pages
+      # Pages artifacts can take a short time to become visible to the deployment API.
+      # The previous run finalized the artifact, then deploy-pages queried it almost immediately.
+      - name: Wait for Pages artifact metadata
+        run: sleep 15
       - name: Deploy interactive UI preview
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages
