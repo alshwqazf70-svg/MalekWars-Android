@@ -21,3 +21,7 @@ Kenney Castle Kit 2.0 (`assets/models/kenney/*.glb`, `Textures/colormap.png`)
 - Malek Wars **castle and buildings** are original layouts assembled from these modules, not a copy of Lords Mobile architecture
 
 Do not claim packs that are not in this folder.
+
+## Preview vendor
+
+`preview/vendor/three/` is three.js r160 (MIT) for the offline HTML GLB gallery. It is not used by the Godot APK.

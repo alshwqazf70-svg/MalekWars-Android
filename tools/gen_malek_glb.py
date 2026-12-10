@@ -603,17 +603,153 @@ def horse_anims() -> list[dict]:
     return [idle, walk, run, attack, rest, hurt, death, victory]
 
 
+def _quad_anims(leg_l=7, leg_r=8, extra=None) -> list[dict]:
+    def rot_ch(node, keys):
+        times = [k[0] for k in keys]
+        values = []
+        for k in keys:
+            values.extend(_q_from_euler(*k[1]))
+        return {"node": node, "path": "rotation", "times": times, "values": values}
+
+    chans = extra or []
+    idle = {"name": "idle", "channels": chans + [rot_ch(1, [(0, (0, 0, 0)), (0.8, (3, 0, 0)), (1.6, (0, 0, 0))])]}
+    walk = {
+        "name": "walk",
+        "channels": [
+            rot_ch(leg_l, [(0, (-28, 0, 0)), (0.5, (28, 0, 0)), (1.0, (-28, 0, 0))]),
+            rot_ch(leg_r, [(0, (28, 0, 0)), (0.5, (-28, 0, 0)), (1.0, (28, 0, 0))]),
+        ],
+    }
+    run = {
+        "name": "run",
+        "channels": [
+            rot_ch(leg_l, [(0, (-40, 0, 0)), (0.28, (40, 0, 0)), (0.55, (-40, 0, 0))]),
+            rot_ch(leg_r, [(0, (40, 0, 0)), (0.28, (-40, 0, 0)), (0.55, (40, 0, 0))]),
+        ],
+    }
+    attack = {"name": "attack", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (18, 0, 0)), (0.4, (0, 0, 0))])]}
+    defend = {"name": "defend", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.3, (0, 0, 0))])]}
+    hurt = {"name": "hurt", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (-14, 0, 0)), (0.35, (0, 0, 0))])]}
+    death = {"name": "death", "channels": [rot_ch(0, [(0, (0, 0, 0)), (0.8, (0, 0, 80))])]}
+    victory = {"name": "victory", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.5, (10, 0, 0)), (1.0, (0, 0, 0))])]}
+    return [idle, walk, run, attack, defend, hurt, death, victory]
+
+
+def build_wolf() -> list[dict]:
+    fur = (0.18, 0.18, 0.22)
+    body = Mesh("wolf_body", fur, 0.02, 0.85)
+    body.box(0, 0.08, 0.05, 0.42, 0.36, 0.95)
+    body.box(0, 0.16, -0.55, 0.32, 0.30, 0.36)
+    body.box(0, 0.08, -0.78, 0.24, 0.16, 0.24)
+    body.box(-0.08, 0.38, -0.58, 0.08, 0.18, 0.06)
+    body.box(0.08, 0.38, -0.58, 0.08, 0.18, 0.06)
+    body.sphere(-0.08, 0.18, -0.72, 0.04, 5, 6)
+    body.sphere(0.08, 0.18, -0.72, 0.04, 5, 6)
+    tail = Mesh("tail", fur, 0.02, 0.85)
+    tail.box(0, 0.04, 0.28, 0.08, 0.08, 0.55)
+    leg = Mesh("wleg", fur, 0.02, 0.85)
+    leg.box(0, -0.16, 0, 0.10, 0.38, 0.10)
+    return [
+        {"name": "rig", "translation": [0, 0, 0], "children": [1, 4, 5, 6, 7, 8]},
+        {"name": "spine", "translation": [0, 0.42, 0], "mesh": body, "children": [2, 3]},
+        {"name": "head", "translation": [0, 0.12, -0.55]},
+        {"name": "weapon", "translation": [0, 0.1, 0.55], "mesh": tail},
+        {"name": "leg_l", "translation": [-0.12, 0.36, 0.28], "mesh": leg},
+        {"name": "leg_r", "translation": [0.12, 0.36, 0.28], "mesh": leg},
+        {"name": "arm_l", "translation": [-0.12, 0.36, -0.28], "mesh": leg},
+        {"name": "arm_r", "translation": [0.12, 0.36, -0.28], "mesh": leg},
+        {"name": "hips", "translation": [0, 0.36, 0]},
+    ]
+
+
+def build_spider() -> list[dict]:
+    body_c = (0.16, 0.07, 0.09)
+    abdomen = Mesh("abd", body_c, 0.05, 0.55)
+    abdomen.sphere(0, 0.0, -0.18, 0.38, 8, 10)
+    ceph = Mesh("ceph", body_c, 0.05, 0.55)
+    ceph.sphere(0, 0.04, 0.18, 0.26, 7, 9)
+    ceph.sphere(-0.08, 0.12, 0.32, 0.04, 4, 6)
+    ceph.sphere(0.08, 0.12, 0.32, 0.04, 4, 6)
+    leg = Mesh("sleg", body_c, 0.04, 0.6)
+    leg.box(0, -0.02, 0.18, 0.06, 0.06, 0.55)
+    return [
+        {"name": "rig", "translation": [0, 0.34, 0], "children": [1, 2, 3, 4, 5, 6]},
+        {"name": "spine", "translation": [0, 0, 0], "mesh": abdomen, "children": []},
+        {"name": "head", "translation": [0, 0.02, 0.22], "mesh": ceph},
+        {"name": "leg_l", "translation": [-0.22, 0.02, 0.05], "mesh": leg, "rotation": _q_from_euler(0, 0, 22)},
+        {"name": "leg_r", "translation": [0.22, 0.02, 0.05], "mesh": leg, "rotation": _q_from_euler(0, 0, -22)},
+        {"name": "arm_l", "translation": [-0.22, 0.02, -0.12], "mesh": leg, "rotation": _q_from_euler(0, 20, 22)},
+        {"name": "arm_r", "translation": [0.22, 0.02, -0.12], "mesh": leg, "rotation": _q_from_euler(0, -20, -22)},
+    ]
+
+
+def build_giant() -> list[dict]:
+    rock = (0.46, 0.42, 0.36)
+    torso = Mesh("gtorso", rock, 0.08, 0.7)
+    torso.box(0, 0.2, 0, 1.05, 1.45, 0.62)
+    head = Mesh("ghead", (0.55, 0.48, 0.40), 0.05, 0.7)
+    head.sphere(0, 0.08, 0, 0.40, 8, 10)
+    leg = Mesh("gleg", rock, 0.08, 0.7)
+    leg.box(0, -0.22, 0, 0.34, 0.78, 0.34)
+    arm = Mesh("garm", rock, 0.08, 0.7)
+    arm.box(0, -0.35, 0, 0.28, 1.05, 0.28)
+    club = Mesh("club", (0.32, 0.28, 0.24), 0.02, 0.8)
+    club.box(0, 0.0, 0.35, 0.22, 0.22, 1.05)
+    return [
+        {"name": "rig", "translation": [0, 0, 0], "children": [1, 4, 5, 7, 8]},
+        {"name": "spine", "translation": [0, 1.15, 0], "mesh": torso, "children": [2, 3]},
+        {"name": "head", "translation": [0, 0.95, 0], "mesh": head},
+        {"name": "hips", "translation": [0, -0.4, 0]},
+        {"name": "arm_l", "translation": [-0.72, 1.55, 0], "mesh": arm},
+        {"name": "arm_r", "translation": [0.72, 1.55, 0], "mesh": arm, "children": [6]},
+        {"name": "weapon", "translation": [0.0, -0.7, 0.1], "mesh": club},
+        {"name": "leg_l", "translation": [-0.28, 0.55, 0], "mesh": leg},
+        {"name": "leg_r", "translation": [0.28, 0.55, 0], "mesh": leg},
+    ]
+
+
+def build_dragon() -> list[dict]:
+    sc = (0.48, 0.12, 0.08)
+    body = Mesh("dbody", sc, 0.18, 0.45)
+    body.box(0, 0.1, 0, 0.78, 0.58, 1.75)
+    body.box(0, 0.28, -1.02, 0.50, 0.42, 0.58)
+    body.box(0, 0.32, -1.38, 0.55, 0.30, 0.42)
+    body.box(-0.20, 0.62, -1.22, 0.10, 0.32, 0.08)
+    body.box(0.20, 0.62, -1.22, 0.10, 0.32, 0.08)
+    body.sphere(0, 0.22, -1.55, 0.13, 6, 8)
+    wing = Mesh("wing", (0.62, 0.18, 0.08), 0.05, 0.55)
+    wing.box(0.55, 0.0, 0.0, 1.55, 0.08, 0.78)
+    tail = Mesh("dtail", sc, 0.15, 0.5)
+    tail.box(0, 0.0, 0.45, 0.18, 0.18, 1.15)
+    leg = Mesh("dleg", sc, 0.15, 0.5)
+    leg.box(0, -0.18, 0, 0.16, 0.5, 0.16)
+    return [
+        {"name": "rig", "translation": [0, 0.7, 0], "children": [1, 4, 5, 7, 8]},
+        {"name": "spine", "translation": [0, 0.25, 0], "mesh": body, "children": [2, 3]},
+        {"name": "head", "translation": [0, 0.35, -1.2]},
+        {"name": "weapon", "translation": [0, -0.05, 0.9], "mesh": tail},
+        {"name": "arm_l", "translation": [-0.4, 0.5, 0.05], "mesh": wing, "rotation": _q_from_euler(0, 0, 16)},
+        {"name": "arm_r", "translation": [0.4, 0.5, 0.05], "mesh": wing, "rotation": _q_from_euler(0, 0, -16)},
+        {"name": "hips", "translation": [0, 0, 0]},
+        {"name": "leg_l", "translation": [-0.28, -0.15, 0.35], "mesh": leg},
+        {"name": "leg_r", "translation": [0.28, -0.15, 0.35], "mesh": leg},
+    ]
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, kit in KITS.items():
         nodes = build_character(name, kit)
         write_glb(OUT / f"{name}.glb", nodes, {"animations": anims_for_human()})
         print("wrote", name)
-    # cavalry
     write_glb(OUT / "rider.glb", build_horse(False, KITS["swordsman"]), {"animations": horse_anims()})
     write_glb(OUT / "knight.glb", build_horse(True, KITS["swordsman"]), {"animations": horse_anims()})
     write_glb(OUT / "hero_faris.glb", build_horse(True, KITS["hero_malik"]), {"animations": horse_anims()})
-    print("wrote cavalry")
+    write_glb(OUT / "wolf.glb", build_wolf(), {"animations": _quad_anims(4, 5)})
+    write_glb(OUT / "spider.glb", build_spider(), {"animations": _quad_anims(3, 4)})
+    write_glb(OUT / "giant.glb", build_giant(), {"animations": anims_for_human()})
+    write_glb(OUT / "dragon.glb", build_dragon(), {"animations": _quad_anims(7, 8)})
+    print("wrote cavalry + monsters")
 
 
 if __name__ == "__main__":

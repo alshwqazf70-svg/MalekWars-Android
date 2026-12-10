@@ -20,11 +20,11 @@ select,button{background:#2a1c08;color:#f4ead4;border:1px solid #d9ae55;border-r
   <a href="index.html"><button type="button">الواجهات</button></a>
   <select id="pick"></select>
 </div>
-<p class="note">اسحب للتدوير — إصبعان للتقريب. هذه ملفات GLB الحقيقية من المشروع.</p>
+<p class="note">اسحب للتدوير — إصبعان للتقريب. ملفات GLB من المشروع — بدون اعتماد على CDN.</p>
 <script type="importmap">
 {"imports":{
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/"
 }}
 </script>
 <script type="module">
@@ -75,6 +75,10 @@ const catalog = [
   {id:'hero_zahra', title:'زهرة الواحة', kind:'unit'},
   {id:'hero_wardun', title:'وردان السور', kind:'unit'},
   {id:'hero_rami', title:'رامي النار', kind:'unit'},
+  {id:'wolf', title:'ذئب ظلال', kind:'unit'},
+  {id:'spider', title:'عنكبوت ويب', kind:'unit'},
+  {id:'giant', title:'عملاق الحجر', kind:'unit'},
+  {id:'dragon', title:'تنين الجمر', kind:'unit'},
 ];
 
 const pick = document.getElementById('pick');

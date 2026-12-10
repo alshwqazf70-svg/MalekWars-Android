@@ -147,6 +147,11 @@ func _fill_entries() -> void:
 		{"id": "hero_zahra", "title": Loc.hero_name("zahra"), "kind": "unit"},
 		{"id": "hero_wardun", "title": Loc.hero_name("wardun"), "kind": "unit"},
 		{"id": "hero_rami", "title": Loc.hero_name("rami"), "kind": "unit"},
+		{"id": "wolf", "title": Loc.unit_name("wolf"), "kind": "unit"},
+		{"id": "spider", "title": Loc.unit_name("spider"), "kind": "unit"},
+		{"id": "giant", "title": Loc.unit_name("giant"), "kind": "unit"},
+		{"id": "dragon", "title": Loc.unit_name("dragon"), "kind": "unit"},
+		{"id": "catapult", "title": Loc.unit_name("catapult"), "kind": "unit"},
 	]
 
 

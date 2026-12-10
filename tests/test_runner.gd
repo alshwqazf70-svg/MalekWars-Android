@@ -151,6 +151,10 @@ func _test_art_assets() -> int:
 		"res://assets/models/malek/swordsman.glb",
 		"res://assets/models/malek/hero_malik.glb",
 		"res://assets/models/malek/knight.glb",
+		"res://assets/models/malek/wolf.glb",
+		"res://assets/models/malek/dragon.glb",
+		"res://preview/vendor/three/three.module.js",
+		"res://preview/gallery3d.html",
 		"res://scenes/gallery.tscn",
 	]:
 		f += _ok(FileAccess.file_exists(p), "asset %s" % p)

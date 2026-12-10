@@ -20,6 +20,10 @@ const UNIT_FILE := {
 	"hero_wardun": "hero_wardun",
 	"hero_rami": "hero_rami",
 	"hero_faris": "hero_faris",
+	"wolf": "wolf",
+	"spider": "spider",
+	"giant": "giant",
+	"dragon": "dragon",
 }
 
 static var _cache: Dictionary = {}

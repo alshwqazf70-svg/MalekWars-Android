@@ -290,6 +290,13 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 		is_hero = true
 	var col := hero_color(visual, team)
 	if visual in ["wolf", "spider", "giant", "dragon"]:
+		var mon := ModelLibrary.instance_unit(visual)
+		if mon:
+			if visual == "giant":
+				mon.scale = Vector3(1.15, 1.15, 1.15)
+			elif visual == "dragon":
+				mon.scale = Vector3(1.25, 1.25, 1.25)
+			return mon
 		return make_monster(visual)
 	if visual == "catapult":
 		var siege := ModelLibrary.instance_kenney("siege-catapult")
@@ -341,13 +348,23 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 
 static func make_grass_tuft(color: Color = Color(0.20, 0.42, 0.14)) -> Node3D:
 	var root := Node3D.new()
+	root.name = "tree_grass"
 	add_box(root, Vector3(-0.10, 0.20, 0), Vector3(0.09, 0.40, 0.07), color, Vector3(0, 0, -22))
 	add_box(root, Vector3(0.08, 0.22, 0.02), Vector3(0.09, 0.44, 0.07), color.lightened(0.08), Vector3(0, 0, 18))
 	add_box(root, Vector3(0, 0.16, -0.08), Vector3(0.08, 0.32, 0.07), color.darkened(0.08), Vector3(18, 0, 0))
+	root.set_script(preload("res://scripts/mesh/WindSway.gd"))
 	return root
 
 
 static func make_rock(rng: RandomNumberGenerator) -> Node3D:
+	if ModelLibrary.has_kenney("rocks-small"):
+		var id := "rocks-large" if rng.randf() > 0.55 else "rocks-small"
+		var n := ModelLibrary.instance_kenney(id)
+		if n:
+			var s := 0.7 + rng.randf() * 0.9
+			n.scale = Vector3(s, s * (0.8 + rng.randf() * 0.4), s)
+			n.rotation_degrees.y = rng.randf() * 360.0
+			return n
 	var root := Node3D.new()
 	var s := 0.45 + rng.randf() * 0.75
 	add_box(root, Vector3(0, s * 0.32, 0), Vector3(s, s * 0.65, s * 0.82), STONE, Vector3(0, rng.randf() * 50.0, 10))
