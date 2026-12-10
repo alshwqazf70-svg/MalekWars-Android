@@ -294,7 +294,7 @@ func boss_phase_changed(boss: UnitActor, phase: int) -> void:
 	for victim in _enemies(boss.team):
 		if not is_instance_valid(victim) or not victim.alive:
 			continue
-		var distance := victim.global_position.distance_to(boss.global_position)
+		var distance: float = victim.global_position.distance_to(boss.global_position)
 		if distance <= radius:
 			var power := 0.16 if phase == 2 else 0.26
 			victim.take_damage(boss.atk * power * (1.0 - distance / (radius * 1.8)))
