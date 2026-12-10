@@ -86,6 +86,9 @@ func _melee_position(target_pos: Vector3) -> Vector3:
 
 func _move_to(dest: Vector3, delta: float) -> void:
 	var p := Vector3(dest.x, 0, dest.z)
+	if controller != null and controller.has_method("navigate_unit"):
+		if bool(controller.call("navigate_unit", unit, p, delta)):
+			return
 	var here := Vector3(unit.global_position.x, 0, unit.global_position.z)
 	var d := p - here
 	if d.length() < 0.12:
