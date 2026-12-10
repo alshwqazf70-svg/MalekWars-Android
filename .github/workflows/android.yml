@@ -22,6 +22,11 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+      - name: Validate GLB art assets
+        run: |
+          set -euo pipefail
+          python3 tools/check_assets.py | tee asset-validation.log
+          grep -q "ASSET_VALIDATION_PASSED" asset-validation.log
       - name: Download Godot 4.3
         run: |
           set -euo pipefail
