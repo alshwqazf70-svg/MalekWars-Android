@@ -259,6 +259,14 @@ jobs:
             cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           fi
 
+      - name: Import Web project resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --editor --path "$GITHUB_WORKSPACE" --quit > web-import.log 2>&1
+          cat web-import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" web-import.log; then exit 1; fi
+
       - name: Export browser preview
         shell: bash
         run: |
