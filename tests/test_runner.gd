@@ -25,6 +25,7 @@ func _init() -> void:
 	failed += _test_art_assets()
 	failed += _test_anim_clip_names()
 	failed += _test_scale_losses()
+	failed += _test_skinned_glb()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
 	quit(0 if failed == 0 else 1)
@@ -166,7 +167,23 @@ func _test_anim_clip_names() -> int:
 	var f := 0
 	for clip in ["idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"]:
 		f += _ok(src.find("\"%s\"" % clip) >= 0, "clip name %s" % clip)
-	f += _ok(src.find("Skeleton3D") < 0, "no unused Skeleton3D")
+	f += _ok(src.find("Skeleton3D") < 0, "no unused Skeleton3D in procedural factory")
+	return f
+
+
+func _test_skinned_glb() -> int:
+	var f := 0
+	for p in [
+		"res://assets/models/malek/swordsman.glb",
+		"res://assets/models/malek/hero_malik.glb",
+		"res://assets/models/malek/knight.glb",
+		"res://assets/models/malek/wolf.glb",
+	]:
+		var buf := FileAccess.get_file_as_bytes(p)
+		var txt := buf.get_string_from_utf8()
+		f += _ok(txt.find("JOINTS_0") >= 0, "JOINTS_0 in %s" % p)
+		f += _ok(txt.find("WEIGHTS_0") >= 0, "WEIGHTS_0 in %s" % p)
+		f += _ok(txt.find("inverseBindMatrices") >= 0, "IBM in %s" % p)
 	return f
 
 

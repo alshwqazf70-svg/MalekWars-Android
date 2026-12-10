@@ -38,8 +38,10 @@ func _run() -> void:
 		_check(ap != null, "Animation player: " + visual)
 		if ap:
 			_check(ap.has_animation("idle") or ap.has_animation("malek/idle"), "Animation idle: " + visual)
-		_check(visual_node.find_child("skel", true, false) == null, "No dummy skeleton: " + visual)
-		_check(visual_node.find_child("arm_l", true, false) != null or visual in ["knight", "rider", "hero_faris"], "Limb nodes: " + visual)
+		var skel := visual_node.find_child("Skeleton3D", true, false) as Skeleton3D
+		_check(skel != null, "Skinned Skeleton3D: " + visual)
+		if skel:
+			_check(skel.get_bone_count() >= 6, "Bone count: " + visual)
 		visual_node.free()
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)

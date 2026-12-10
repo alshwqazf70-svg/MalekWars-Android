@@ -5,7 +5,7 @@
 | Path | What | License |
 |---|---|---|
 | `assets/materials/*.jpg` | Original albedo maps | Project owned |
-| `assets/models/malek/*.glb` | Original characters, cavalry, and hero kits with node rigs and clips (`idle`, `walk`, `run`, `attack`, `defend`, `hurt`, `death`, `victory`) authored for Malek Wars | Project owned |
+| `assets/models/malek/*.glb` | Original skinned characters (glTF `skins`, `JOINTS_0` / `WEIGHTS_0`, inverse bind matrices) plus clips idle/walk/run/attack/defend/hurt/death/victory | Project owned |
 | `scripts/mesh/*.gd` | Procedural fallback kits, Kenney assemblers, gallery | Project owned |
 | `preview/img/*.jpg` | Still frames | Project owned |
 

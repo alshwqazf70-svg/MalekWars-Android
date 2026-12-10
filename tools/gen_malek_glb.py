@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Original Malek Wars character/horse GLB exporter (glTF 2.0). No third-party meshes."""
+"""Original Malek Wars skinned GLB exporter (glTF 2.0 linear-blend skinning)."""
 from __future__ import annotations
 
 import json
 import math
-import os
 import struct
 from pathlib import Path
 
@@ -16,16 +15,24 @@ def _q_from_euler(x_deg: float, y_deg: float, z_deg: float) -> list[float]:
     cx, sx = math.cos(x * 0.5), math.sin(x * 0.5)
     cy, sy = math.cos(y * 0.5), math.sin(y * 0.5)
     cz, sz = math.cos(z * 0.5), math.sin(z * 0.5)
-    # XYZ
-    qx = sx * cy * cz + cx * sy * sz
-    qy = cx * sy * cz - sx * cy * sz
-    qz = cx * cy * sz + sx * sy * cz
-    qw = cx * cy * cz - sx * sy * sz
-    return [qx, qy, qz, qw]
+    return [
+        sx * cy * cz + cx * sy * sz,
+        cx * sy * cz - sx * cy * sz,
+        cx * cy * sz + sx * sy * cz,
+        cx * cy * cz - sx * sy * sz,
+    ]
+
+
+def _pack_f32(vals):
+    return struct.pack("<" + "f" * len(vals), *vals)
+
+
+def _pack_u16(vals):
+    return struct.pack("<" + "H" * len(vals), *vals)
 
 
 class Mesh:
-    def __init__(self, name: str, color: tuple[float, float, float], metal=0.05, rough=0.72):
+    def __init__(self, name: str, color: tuple[float, float, float], metal=0.08, rough=0.62):
         self.name = name
         self.color = color
         self.metal = metal
@@ -34,27 +41,39 @@ class Mesh:
         self.norm: list[float] = []
         self.uv: list[float] = []
         self.idx: list[int] = []
+        self.joints: list[int] = []
+        self.weights: list[float] = []
 
-    def _v(self, p, n, u):
+    def _jw(self, bone: int, parent: int, blend: float):
+        b = max(0.0, min(1.0, blend))
+        if parent < 0 or b >= 0.999:
+            return (bone, 0, 0, 0), (1.0, 0.0, 0.0, 0.0)
+        return (bone, parent, 0, 0), (b, 1.0 - b, 0.0, 0.0)
+
+    def _v(self, p, n, u, bone, parent, blend):
         i = len(self.pos) // 3
         self.pos.extend(p)
         self.norm.extend(n)
         self.uv.extend(u)
+        j, w = self._jw(bone, parent, blend)
+        self.joints.extend(j)
+        self.weights.extend(w)
         return i
 
-    def add_tri(self, a, b, c, n):
-        ua, ub, uc = (0.0, 0.0), (1.0, 0.0), (0.5, 1.0)
-        ia, ib, ic = self._v(a, n, ua), self._v(b, n, ub), self._v(c, n, uc)
+    def add_tri(self, a, b, c, n, bone, parent=-1, blend=1.0):
+        ia = self._v(a, n, (0, 0), bone, parent, blend)
+        ib = self._v(b, n, (1, 0), bone, parent, blend)
+        ic = self._v(c, n, (0.5, 1), bone, parent, blend)
         self.idx.extend((ia, ib, ic))
 
-    def add_quad(self, a, b, c, d, n):
-        ia = self._v(a, n, (0, 0))
-        ib = self._v(b, n, (1, 0))
-        ic = self._v(c, n, (1, 1))
-        id_ = self._v(d, n, (0, 1))
+    def add_quad(self, a, b, c, d, n, bone, parent=-1, blend=1.0):
+        ia = self._v(a, n, (0, 0), bone, parent, blend)
+        ib = self._v(b, n, (1, 0), bone, parent, blend)
+        ic = self._v(c, n, (1, 1), bone, parent, blend)
+        id_ = self._v(d, n, (0, 1), bone, parent, blend)
         self.idx.extend((ia, ib, ic, ia, ic, id_))
 
-    def box(self, cx, cy, cz, sx, sy, sz):
+    def box(self, cx, cy, cz, sx, sy, sz, bone, parent=-1, blend=1.0):
         hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
         p = [
             (cx - hx, cy - hy, cz - hz),
@@ -75,34 +94,41 @@ class Mesh:
             (3, 2, 6, 7, (0, 1, 0)),
         ]
         for a, b, c, d, n in faces:
-            self.add_quad(p[a], p[b], p[c], p[d], n)
+            self.add_quad(p[a], p[b], p[c], p[d], n, bone, parent, blend)
 
-    def cyl(self, cx, cy, cz, r, h, seg=12, axis="y"):
-        for i in range(seg):
-            a0 = i / seg * math.tau
-            a1 = (i + 1) / seg * math.tau
-            c0, s0 = math.cos(a0), math.sin(a0)
-            c1, s1 = math.cos(a1), math.sin(a1)
-            if axis == "y":
-                p0 = (cx + r * c0, cy - h * 0.5, cz + r * s0)
-                p1 = (cx + r * c1, cy - h * 0.5, cz + r * s1)
-                p2 = (cx + r * c1, cy + h * 0.5, cz + r * s1)
-                p3 = (cx + r * c0, cy + h * 0.5, cz + r * s0)
+    def cyl(self, cx, cy, cz, r, h, bone, parent=-1, seg=10, rings=5, axis="y"):
+        """Cylinder along Y (or X). Weight blends from parent at the start toward bone."""
+        for ri in range(rings):
+            t0 = ri / rings
+            t1 = (ri + 1) / rings
+            b0 = 0.15 + 0.85 * t0
+            b1 = 0.15 + 0.85 * t1
+            y0 = cy - h * 0.5 + h * t0
+            y1 = cy - h * 0.5 + h * t1
+            for i in range(seg):
+                a0 = i / seg * math.tau
+                a1 = (i + 1) / seg * math.tau
+                c0, s0 = math.cos(a0), math.sin(a0)
+                c1, s1 = math.cos(a1), math.sin(a1)
                 n = ((c0 + c1) * 0.5, 0.0, (s0 + s1) * 0.5)
-                self.add_quad(p0, p1, p2, p3, n)
-                top = (cx, cy + h * 0.5, cz)
-                bot = (cx, cy - h * 0.5, cz)
-                self.add_tri(top, p3, p2, (0, 1, 0))
-                self.add_tri(bot, p1, p0, (0, -1, 0))
-            else:
-                p0 = (cx - h * 0.5, cy + r * c0, cz + r * s0)
-                p1 = (cx + h * 0.5, cy + r * c0, cz + r * s0)
-                p2 = (cx + h * 0.5, cy + r * c1, cz + r * s1)
-                p3 = (cx - h * 0.5, cy + r * c1, cz + r * s1)
-                n = (0.0, (c0 + c1) * 0.5, (s0 + s1) * 0.5)
-                self.add_quad(p0, p1, p2, p3, n)
+                if axis == "y":
+                    p0 = (cx + r * c0, y0, cz + r * s0)
+                    p1 = (cx + r * c1, y0, cz + r * s1)
+                    p2 = (cx + r * c1, y1, cz + r * s1)
+                    p3 = (cx + r * c0, y1, cz + r * s0)
+                else:
+                    p0 = (cx + (y0 - cy), cy + r * c0, cz + r * s0)
+                    p1 = (cx + (y0 - cy), cy + r * c1, cz + r * s1)
+                    p2 = (cx + (y1 - cy), cy + r * c1, cz + r * s1)
+                    p3 = (cx + (y1 - cy), cy + r * c0, cz + r * s0)
+                    n = (0.0, (c0 + c1) * 0.5, (s0 + s1) * 0.5)
+                ia = self._v(p0, n, (0, t0), bone, parent, b0)
+                ib = self._v(p1, n, (1, t0), bone, parent, b0)
+                ic = self._v(p2, n, (1, t1), bone, parent, b1)
+                id_ = self._v(p3, n, (0, t1), bone, parent, b1)
+                self.idx.extend((ia, ib, ic, ia, ic, id_))
 
-    def sphere(self, cx, cy, cz, r, lat=8, lon=12):
+    def sphere(self, cx, cy, cz, r, bone, parent=-1, blend=1.0, lat=8, lon=10):
         for i in range(lat):
             v0 = i / lat * math.pi
             v1 = (i + 1) / lat * math.pi
@@ -120,10 +146,10 @@ class Mesh:
                 b, nb = sp(v1, u0)
                 c, nc = sp(v1, u1)
                 d, nd = sp(v0, u1)
-                self.add_tri(a, b, c, na)
-                self.add_tri(a, c, d, nd)
+                self.add_tri(a, b, c, na, bone, parent, blend)
+                self.add_tri(a, c, d, nd, bone, parent, blend)
 
-    def cone(self, cx, cy, cz, r, h, seg=10):
+    def cone(self, cx, cy, cz, r, h, bone, parent=-1, seg=10):
         tip = (cx, cy + h * 0.5, cz)
         for i in range(seg):
             a0 = i / seg * math.tau
@@ -131,61 +157,79 @@ class Mesh:
             p0 = (cx + r * math.cos(a0), cy - h * 0.5, cz + r * math.sin(a0))
             p1 = (cx + r * math.cos(a1), cy - h * 0.5, cz + r * math.sin(a1))
             n = (math.cos((a0 + a1) * 0.5), 0.45, math.sin((a0 + a1) * 0.5))
-            self.add_tri(tip, p0, p1, n)
+            self.add_tri(tip, p0, p1, n, bone, parent, 1.0)
 
 
-def _pack_f32(vals):
-    return struct.pack("<" + "f" * len(vals), *vals)
+def write_skinned_glb(path: Path, bones: list[dict], meshes: list[Mesh], animations: list[dict], joint_names: list[str]):
+    """bones[0] is rig root. Bone dict: name, translation, parent (index or -1), children filled later."""
+    name_to_idx = {b["name"]: i for i, b in enumerate(bones)}
+    joint_nodes = [name_to_idx[n] for n in joint_names]
+    joint_lookup = {node: ji for ji, node in enumerate(joint_nodes)}
 
+    # remap mesh joint ids from bone-node index to skin joint index
+    for m in meshes:
+        rem = []
+        for k in range(0, len(m.joints), 4):
+            quad = m.joints[k : k + 4]
+            rem.extend(joint_lookup.get(j, 0) for j in quad)
+        m.joints = rem
 
-def _pack_u16(vals):
-    return struct.pack("<" + "H" * len(vals), *vals)
+    parents = {i: b.get("parent", -1) for i, b in enumerate(bones)}
 
+    def world_pos(idx: int) -> tuple[float, float, float]:
+        x = y = z = 0.0
+        chain = []
+        i = idx
+        guard = 0
+        while i >= 0 and guard < 32:
+            chain.append(i)
+            i = parents.get(i, -1)
+            guard += 1
+        for i in reversed(chain):
+            t = bones[i].get("translation", [0.0, 0.0, 0.0])
+            x += t[0]
+            y += t[1]
+            z += t[2]
+        return x, y, z
 
-def write_glb(path: Path, nodes_spec: list[dict], extras: dict | None = None):
-    """nodes_spec: {name, mesh?: Mesh, translation, children:[idx], extras?} root is 0."""
     bin_blob = bytearray()
     views = []
     accessors = []
-    meshes = []
-    materials = []
-    mesh_for_node = {}
 
-    def add_accessor(data: bytes, ctype, count, typ, mv=None):
-        offset = len(bin_blob)
-        pad = (4 - (offset % 4)) % 4
+    def add_accessor(data: bytes, ctype, count, typ, mv=None, stride=None):
+        pad = (4 - (len(bin_blob) % 4)) % 4
         bin_blob.extend(b"\x00" * pad)
         offset = len(bin_blob)
         bin_blob.extend(data)
-        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(data)})
+        view = {"buffer": 0, "byteOffset": offset, "byteLength": len(data)}
+        if stride:
+            view["byteStride"] = stride
+        views.append(view)
         acc = {"bufferView": len(views) - 1, "componentType": ctype, "count": count, "type": typ}
         if mv:
             acc["min"], acc["max"] = mv
         accessors.append(acc)
         return len(accessors) - 1
 
-    for i, ns in enumerate(nodes_spec):
-        m: Mesh | None = ns.get("mesh")
-        if not m or not m.idx:
+    materials = []
+    primitives = []
+    for m in meshes:
+        if not m.idx:
             continue
-        pos = m.pos
-        nrm = m.norm
-        uv = m.uv
-        idx = m.idx
-        px = pos[0::3]
-        py = pos[1::3]
-        pz = pos[2::3]
+        px, py, pz = m.pos[0::3], m.pos[1::3], m.pos[2::3]
         ai = add_accessor(
-            _pack_f32(pos),
+            _pack_f32(m.pos),
             5126,
-            len(pos) // 3,
+            len(m.pos) // 3,
             "VEC3",
             ([min(px), min(py), min(pz)], [max(px), max(py), max(pz)]),
         )
-        an = add_accessor(_pack_f32(nrm), 5126, len(nrm) // 3, "VEC3")
-        au = add_accessor(_pack_f32(uv), 5126, len(uv) // 2, "VEC2")
-        ad = add_accessor(_pack_u16(idx), 5123, len(idx), "SCALAR")
-        mat_i = len(materials)
+        an = add_accessor(_pack_f32(m.norm), 5126, len(m.norm) // 3, "VEC3")
+        au = add_accessor(_pack_f32(m.uv), 5126, len(m.uv) // 2, "VEC2")
+        aj = add_accessor(_pack_u16(m.joints), 5123, len(m.joints) // 4, "VEC4")
+        aw = add_accessor(_pack_f32(m.weights), 5126, len(m.weights) // 4, "VEC4")
+        ad = add_accessor(_pack_u16(m.idx), 5123, len(m.idx), "SCALAR")
+        mi = len(materials)
         materials.append(
             {
                 "name": m.name + "_mat",
@@ -196,35 +240,43 @@ def write_glb(path: Path, nodes_spec: list[dict], extras: dict | None = None):
                 },
             }
         )
-        meshes.append(
+        primitives.append(
             {
-                "name": m.name,
-                "primitives": [
-                    {"attributes": {"POSITION": ai, "NORMAL": an, "TEXCOORD_0": au}, "indices": ad, "material": mat_i}
-                ],
+                "attributes": {
+                    "POSITION": ai,
+                    "NORMAL": an,
+                    "TEXCOORD_0": au,
+                    "JOINTS_0": aj,
+                    "WEIGHTS_0": aw,
+                },
+                "indices": ad,
+                "material": mi,
             }
         )
-        mesh_for_node[i] = len(meshes) - 1
+
+    ibm = []
+    for jn in joint_nodes:
+        wx, wy, wz = world_pos(jn)
+        ibm.extend([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -wx, -wy, -wz, 1])
+    ibm_acc = add_accessor(_pack_f32(ibm), 5126, len(joint_nodes), "MAT4")
 
     gl_nodes = []
-    for i, ns in enumerate(nodes_spec):
-        n = {"name": ns["name"]}
-        if "translation" in ns:
-            n["translation"] = list(ns["translation"])
-        if "rotation" in ns:
-            n["rotation"] = list(ns["rotation"])
-        if "scale" in ns:
-            n["scale"] = list(ns["scale"])
-        if "children" in ns and ns["children"]:
-            n["children"] = ns["children"]
-        if i in mesh_for_node:
-            n["mesh"] = mesh_for_node[i]
+    for i, b in enumerate(bones):
+        n = {"name": b["name"]}
+        if "translation" in b:
+            n["translation"] = list(b["translation"])
+        kids = [j for j, p in parents.items() if p == i]
+        if kids:
+            n["children"] = kids
         gl_nodes.append(n)
 
+    mesh_node = len(gl_nodes)
+    gl_nodes.append({"name": "Body", "mesh": 0, "skin": 0})
+    gl_nodes[0].setdefault("children", []).append(mesh_node)
+
     anims = []
-    for anim in (extras or {}).get("animations", []):
-        chans = []
-        samps = []
+    for anim in animations:
+        chans, samps = [], []
         for ch in anim["channels"]:
             times = ch["times"]
             values = ch["values"]
@@ -236,18 +288,24 @@ def write_glb(path: Path, nodes_spec: list[dict], extras: dict | None = None):
         anims.append({"name": anim["name"], "channels": chans, "samplers": samps})
 
     gjson = {
-        "asset": {"version": "2.0", "generator": "MalekWars original GLB"},
+        "asset": {"version": "2.0", "generator": "MalekWars skinned GLB"},
         "scene": 0,
         "scenes": [{"nodes": [0], "name": "Scene"}],
         "nodes": gl_nodes,
-        "meshes": meshes,
+        "meshes": [{"name": "skinned", "primitives": primitives}],
         "materials": materials,
+        "skins": [{"name": "rigSkin", "joints": joint_nodes, "inverseBindMatrices": ibm_acc, "skeleton": 0}],
         "accessors": accessors,
         "bufferViews": views,
-        "buffers": [{"byteLength": len(bin_blob)}],
+        "buffers": [{"byteLength": 0}],
     }
     if anims:
         gjson["animations"] = anims
+
+    # byteLength filled after JSON is known? Buffer length is bin size; JSON references it.
+    raw_tmp = json.dumps(gjson, separators=(",", ":")).encode("utf-8")
+    # bin length already final
+    gjson["buffers"][0]["byteLength"] = len(bin_blob) + (4 - (len(bin_blob) % 4)) % 4
     raw = json.dumps(gjson, separators=(",", ":")).encode("utf-8")
     json_pad = (4 - (len(raw) % 4)) % 4
     raw += b" " * json_pad
@@ -265,179 +323,155 @@ def write_glb(path: Path, nodes_spec: list[dict], extras: dict | None = None):
     return path
 
 
-def limb_mesh(kind: str, kit: dict) -> Mesh:
-    c = kit[kind]
-    m = Mesh(kind, c, kit.get("metal_" + kind, 0.08), 0.62)
-    return m
+def human_bones() -> list[dict]:
+    # indices: 0 rig, 1 hips, 2 spine, 3 head, 4 arm_l, 5 arm_r, 6 weapon, 7 leg_l, 8 leg_r
+    return [
+        {"name": "rig", "translation": [0, 0, 0], "parent": -1},
+        {"name": "hips", "translation": [0, 0.42, 0], "parent": 0},
+        {"name": "spine", "translation": [0, 0.36, 0], "parent": 1},
+        {"name": "head", "translation": [0, 0.36, 0], "parent": 2},
+        {"name": "arm_l", "translation": [-0.30, 0.14, 0], "parent": 2},
+        {"name": "arm_r", "translation": [0.30, 0.14, 0], "parent": 2},
+        {"name": "weapon", "translation": [0.0, -0.32, 0.08], "parent": 5},
+        {"name": "leg_l", "translation": [-0.13, 0.0, 0], "parent": 1},
+        {"name": "leg_r", "translation": [0.13, 0.0, 0], "parent": 1},
+    ]
 
 
-def build_character(kind: str, kit: dict) -> list[dict]:
-    armor = kit["armor"]
-    cloth = kit["cloth"]
-    metal = kit["metal"]
-    skin = kit["skin"]
-    pants = kit["pants"]
-    leather = kit.get("leather", (0.36, 0.22, 0.12))
+JOINTS_HUMAN = ["hips", "spine", "head", "arm_l", "arm_r", "weapon", "leg_l", "leg_r"]
 
-    def M(name, color, metal_f=0.08, rough=0.65):
-        return Mesh(name, color, metal_f, rough)
 
-    # meshes attached to named bones
-    hips_m = M("hips_m", pants, 0.02, 0.8)
-    hips_m.box(0, 0.02, 0, 0.34, 0.16, 0.22)
-    spine_m = M("spine_m", armor, 0.25 if kit.get("plate") else 0.08, 0.45)
-    spine_m.box(0, 0.16, 0, 0.42, 0.42, 0.26)
+def _wp(bones, idx):
+    x = y = z = 0.0
+    chain = []
+    i = idx
+    while i >= 0:
+        chain.append(i)
+        i = bones[i].get("parent", -1)
+    for i in reversed(chain):
+        t = bones[i].get("translation", [0, 0, 0])
+        x += t[0]
+        y += t[1]
+        z += t[2]
+    return x, y, z
+
+
+def build_human_meshes(kit: dict, bones: list[dict]) -> list[Mesh]:
+    H, S, HD, AL, AR, WP, LL, LR = 1, 2, 3, 4, 5, 6, 7, 8
+    hx, hy, hz = _wp(bones, H)
+    sx, sy, sz = _wp(bones, S)
+    hdx, hdy, hdz = _wp(bones, HD)
+    alx, aly, alz = _wp(bones, AL)
+    arx, ary, arz = _wp(bones, AR)
+    wpx, wpy, wpz = _wp(bones, WP)
+    llx, lly, llz = _wp(bones, LL)
+    lrx, lry, lrz = _wp(bones, LR)
+
+    armor, cloth, metal, skin, pants = kit["armor"], kit["cloth"], kit["metal"], kit["skin"], kit["pants"]
+    out: list[Mesh] = []
+
+    hips_m = Mesh("hips", pants, 0.02, 0.8)
+    hips_m.box(hx, hy + 0.02, hz, 0.34, 0.16, 0.22, H, S, 0.7)
+    out.append(hips_m)
+
+    spine_m = Mesh("spine", armor, 0.28 if kit.get("plate") else 0.1, 0.45)
+    spine_m.box(sx, sy + 0.16, sz, 0.42, 0.42, 0.26, S, H, 0.9)
     if kit.get("belt"):
-        spine_m.box(0, -0.02, 0, 0.44, 0.08, 0.28)
+        spine_m.box(sx, sy - 0.02, sz, 0.44, 0.08, 0.28, S, H, 0.55)
     if kit.get("cape"):
-        cape = M("cape_m", kit.get("cape_c", cloth), 0.0, 0.85)
-        cape.box(0, 0.05, -0.18, 0.38, 0.7, 0.05)
-        spine_m.pos += cape.pos
-        spine_m.norm += cape.norm
-        spine_m.uv += cape.uv
-        off = (len(spine_m.pos) - len(cape.pos)) // 3
-        # already concatenated verts; need reindex - simpler: just extra box on same mesh via methods
-    # redo cape on spine mesh directly
-    if kit.get("cape"):
-        spine_m.box(0, 0.02, -0.20, 0.40, 0.72, 0.06)
+        cape = Mesh("cape", kit.get("cape_c", cloth), 0.0, 0.85)
+        cape.box(sx, sy + 0.02, sz - 0.20, 0.40, 0.72, 0.06, S, H, 0.85)
+        out.append(cape)
     if kit.get("robe"):
-        spine_m.box(0, -0.12, 0.02, 0.48, 0.55, 0.32)
+        spine_m.box(sx, sy - 0.12, sz + 0.02, 0.48, 0.55, 0.32, S, H, 0.75)
+    if kit.get("pauldrons"):
+        spine_m.sphere(sx - 0.24, sy + 0.22, sz, 0.12, S, AL, 0.7, 6, 8)
+        spine_m.sphere(sx + 0.24, sy + 0.22, sz, 0.12, S, AR, 0.7, 6, 8)
+    out.append(spine_m)
 
-    head_m = M("head_m", skin, 0.0, 0.7)
-    head_m.sphere(0, 0.08, 0, 0.13, 8, 12)
-    # eyes
-    head_m.box(-0.045, 0.10, 0.10, 0.04, 0.03, 0.03)
-    head_m.box(0.045, 0.10, 0.10, 0.04, 0.03, 0.03)
-    head_m.box(0, 0.06, 0.12, 0.04, 0.03, 0.04)
+    head_m = Mesh("head", skin, 0.0, 0.7)
+    head_m.sphere(hdx, hdy + 0.08, hdz, 0.13, HD, S, 0.92, 8, 12)
+    head_m.box(hdx - 0.045, hdy + 0.10, hdz + 0.11, 0.035, 0.025, 0.025, HD)
+    head_m.box(hdx + 0.045, hdy + 0.10, hdz + 0.11, 0.035, 0.025, 0.025, HD)
+    head_m.box(hdx, hdy + 0.055, hdz + 0.125, 0.035, 0.03, 0.04, HD)
     helm = kit.get("helm", "open")
+    helm_m = Mesh("helm", metal, 0.55, 0.32)
     if helm == "open":
-        hm = M("helm_x", metal, 0.55, 0.32)
-        hm.cyl(0, 0.14, 0, 0.145, 0.10)
-        head_m.pos += hm.pos
-        head_m.norm += hm.norm
-        head_m.uv += hm.uv
-        head_m.idx += [i + (len(head_m.pos) - len(hm.pos)) // 3 for i in hm.idx]
-    # The concat above is error-prone if we already added idx. Build helm on same mesh instead.
-    # Restart head with helm using same Mesh methods only:
-    head_m = M("head_m", skin, 0.0, 0.7)
-    head_m.sphere(0, 0.08, 0, 0.13, 8, 12)
-    head_m.box(-0.045, 0.10, 0.11, 0.035, 0.025, 0.025)
-    head_m.box(0.045, 0.10, 0.11, 0.035, 0.025, 0.025)
-    head_m.box(0, 0.055, 0.125, 0.035, 0.03, 0.04)
-    if helm == "open":
-        head_m.cyl(0, 0.16, 0, 0.145, 0.09)
-        head_m.box(0, 0.20, 0, 0.16, 0.04, 0.16)
+        helm_m.cyl(hdx, hdy + 0.16, hdz, 0.145, 0.09, HD, S, 8, 3)
+        helm_m.box(hdx, hdy + 0.20, hdz, 0.16, 0.04, 0.16, HD)
     elif helm == "kettle":
-        head_m.cyl(0, 0.16, 0, 0.16, 0.10)
-        head_m.cyl(0, 0.12, 0, 0.22, 0.04)
+        helm_m.cyl(hdx, hdy + 0.16, hdz, 0.16, 0.10, HD, S, 8, 3)
+        helm_m.cyl(hdx, hdy + 0.12, hdz, 0.22, 0.04, HD, S, 8, 2)
     elif helm == "pointed":
-        head_m.cyl(0, 0.14, 0, 0.14, 0.10)
-        head_m.cone(0, 0.28, 0, 0.12, 0.22)
+        helm_m.cyl(hdx, hdy + 0.14, hdz, 0.14, 0.10, HD, S, 8, 3)
+        helm_m.cone(hdx, hdy + 0.28, hdz, 0.12, 0.22, HD)
     elif helm == "crown":
-        head_m.cyl(0, 0.18, 0, 0.15, 0.07)
+        helm_m.cyl(hdx, hdy + 0.18, hdz, 0.15, 0.07, HD, S, 8, 2)
         for a in range(5):
             ang = a / 5 * math.tau
-            head_m.box(0.14 * math.cos(ang), 0.26, 0.14 * math.sin(ang), 0.05, 0.12, 0.05)
-        # gold already via metal color on extra boxes - use metal color by mixing into skin mesh
-        head_m.box(0, 0.18, 0, 0.18, 0.05, 0.18)
+            helm_m.box(hdx + 0.14 * math.cos(ang), hdy + 0.26, hdz + 0.14 * math.sin(ang), 0.05, 0.12, 0.05, HD)
     elif helm == "hood":
-        head_m.box(0, 0.16, -0.02, 0.28, 0.18, 0.28)
-        head_m.box(0, 0.08, -0.14, 0.22, 0.28, 0.08)
-    elif helm == "none":
-        head_m.box(0, 0.20, 0.02, 0.18, 0.04, 0.16)
+        hood = Mesh("hood", cloth, 0.02, 0.8)
+        hood.box(hdx, hdy + 0.16, hdz - 0.02, 0.28, 0.18, 0.28, HD, S, 0.85)
+        hood.box(hdx, hdy + 0.08, hdz - 0.14, 0.22, 0.28, 0.08, HD, S, 0.8)
+        out.append(hood)
+    out.append(head_m)
+    if helm_m.idx:
+        out.append(helm_m)
 
-    arm_l = M("arm_l_m", armor, 0.15, 0.5)
-    arm_l.cyl(0, -0.16, 0, 0.07, 0.42)
-    arm_l.sphere(0, 0.02, 0, 0.09, 6, 8)
-    arm_l.box(0, -0.34, 0.02, 0.12, 0.10, 0.12)
-    arm_r = M("arm_r_m", armor, 0.15, 0.5)
-    arm_r.cyl(0, -0.16, 0, 0.07, 0.42)
-    arm_r.sphere(0, 0.02, 0, 0.09, 6, 8)
-    arm_r.box(0, -0.34, 0.02, 0.12, 0.10, 0.12)
-
-    wpn = M("weapon_m", metal, 0.7, 0.28)
-    wkind = kit.get("weapon", "sword")
-    if wkind == "sword":
-        wpn.box(0, -0.02, 0.22, 0.05, 0.05, 0.72)
-        wpn.box(0, -0.02, 0.02, 0.16, 0.04, 0.06)
-        wpn.box(0, -0.02, -0.08, 0.06, 0.06, 0.14)
-    elif wkind == "spear":
-        wpn.cyl(0, -0.02, 0.35, 0.025, 1.15, 8)
-        wpn.cone(0, -0.02, 0.95, 0.05, 0.18, 8)
-    elif wkind == "bow":
-        wpn.cyl(0, 0.0, 0.12, 0.025, 0.85, 8)
-        wpn.box(0.12, 0.0, 0.12, 0.02, 0.55, 0.02)
-        wpn.box(-0.02, 0.28, 0.12, 0.22, 0.02, 0.02)
-        wpn.box(-0.02, -0.28, 0.12, 0.22, 0.02, 0.02)
-    elif wkind == "crossbow":
-        wpn.box(0, 0.0, 0.18, 0.08, 0.08, 0.55)
-        wpn.box(0, 0.0, 0.22, 0.55, 0.06, 0.08)
-    elif wkind == "staff":
-        wpn.cyl(0, -0.02, 0.28, 0.03, 1.05, 8)
-        wpn.sphere(0, -0.02, 0.82, 0.09, 6, 8)
-    elif wkind == "dagger":
-        wpn.box(0, -0.02, 0.12, 0.04, 0.04, 0.32)
-        wpn.box(0, -0.02, 0.0, 0.12, 0.03, 0.05)
-    elif wkind == "lance":
-        wpn.cyl(0, -0.02, 0.45, 0.03, 1.4, 8)
-        wpn.cone(0, -0.02, 1.15, 0.06, 0.2, 8)
-
+    arm = Mesh("arms", armor, 0.18, 0.5)
+    arm.cyl(alx, aly - 0.16, alz, 0.07, 0.42, AL, S, 10, 6)
+    arm.sphere(alx, aly + 0.02, alz, 0.09, AL, S, 0.55, 6, 8)
+    arm.box(alx, aly - 0.34, alz + 0.02, 0.12, 0.10, 0.12, AL)
+    arm.cyl(arx, ary - 0.16, arz, 0.07, 0.42, AR, S, 10, 6)
+    arm.sphere(arx, ary + 0.02, arz, 0.09, AR, S, 0.55, 6, 8)
+    arm.box(arx, ary - 0.34, arz + 0.02, 0.12, 0.10, 0.12, AR)
     if kit.get("shield"):
-        sh = M("sh_m", metal, 0.55, 0.35)
         if kit["shield"] == "tower":
-            sh.box(0.02, -0.12, 0.12, 0.08, 0.72, 0.42)
+            arm.box(alx + 0.02, aly - 0.12, alz + 0.12, 0.08, 0.72, 0.42, AL)
         else:
-            sh.cyl(0.02, -0.12, 0.10, 0.22, 0.06, 12)
-        arm_l.box  # keep
-        # merge shield into arm_l
-        base = len(arm_l.pos) // 3
-        arm_l.pos += sh.pos
-        arm_l.norm += sh.norm
-        arm_l.uv += sh.uv
-        arm_l.idx += [i + base for i in sh.idx]
+            arm.cyl(alx + 0.02, aly - 0.12, alz + 0.10, 0.22, 0.06, AL, -1, 12, 2)
+    out.append(arm)
 
-    leg_l = M("leg_l_m", pants, 0.04, 0.75)
-    leg_l.cyl(0, -0.20, 0, 0.08, 0.46)
-    leg_l.box(0, -0.42, 0.06, 0.16, 0.08, 0.26)
+    wpn = Mesh("weapon", metal, 0.7, 0.28)
+    wk = kit.get("weapon", "sword")
+    if wk == "sword":
+        wpn.box(wpx, wpy - 0.02, wpz + 0.22, 0.05, 0.05, 0.72, WP, AR, 0.95)
+        wpn.box(wpx, wpy - 0.02, wpz + 0.02, 0.16, 0.04, 0.06, WP)
+    elif wk == "spear":
+        wpn.box(wpx, wpy - 0.02, wpz + 0.45, 0.05, 0.05, 1.15, WP, AR, 0.95)
+        wpn.cone(wpx, wpy - 0.02, wpz + 1.05, 0.05, 0.18, WP)
+    elif wk == "bow":
+        wpn.cyl(wpx, wpy, wpz + 0.12, 0.025, 0.85, WP, AR, 8, 4)
+        wpn.box(wpx + 0.12, wpy, wpz + 0.12, 0.02, 0.55, 0.02, WP)
+    elif wk == "crossbow":
+        wpn.box(wpx, wpy, wpz + 0.18, 0.08, 0.08, 0.55, WP, AR, 0.95)
+        wpn.box(wpx, wpy, wpz + 0.22, 0.55, 0.06, 0.08, WP)
+    elif wk == "staff":
+        wpn.cyl(wpx, wpy - 0.02, wpz + 0.28, 0.03, 1.05, WP, AR, 8, 5)
+        wpn.sphere(wpx, wpy - 0.02, wpz + 0.82, 0.09, WP, AR, 0.9, 6, 8)
+    elif wk == "dagger":
+        wpn.box(wpx, wpy - 0.02, wpz + 0.12, 0.04, 0.04, 0.32, WP, AR, 0.9)
+    elif wk == "lance":
+        wpn.box(wpx, wpy - 0.02, wpz + 0.45, 0.05, 0.05, 1.4, WP, AR, 0.95)
+    out.append(wpn)
+
+    legs = Mesh("legs", pants, 0.04, 0.75)
+    legs.cyl(llx, lly - 0.20, llz, 0.08, 0.46, LL, H, 10, 6)
+    legs.box(llx, lly - 0.42, llz + 0.06, 0.16, 0.08, 0.26, LL)
+    legs.cyl(lrx, lry - 0.20, lrz, 0.08, 0.46, LR, H, 10, 6)
+    legs.box(lrx, lry - 0.42, lrz + 0.06, 0.16, 0.08, 0.26, LR)
     if kit.get("greaves"):
-        leg_l.cyl(0, -0.22, 0, 0.10, 0.22)
-    leg_r = M("leg_r_m", pants, 0.04, 0.75)
-    leg_r.cyl(0, -0.20, 0, 0.08, 0.46)
-    leg_r.box(0, -0.42, 0.06, 0.16, 0.08, 0.26)
-    if kit.get("greaves"):
-        leg_r.cyl(0, -0.22, 0, 0.10, 0.22)
-
-    # pauldrons on spine
-    if kit.get("pauldrons"):
-        spine_m.sphere(-0.24, 0.22, 0, 0.12, 6, 8)
-        spine_m.sphere(0.24, 0.22, 0, 0.12, 6, 8)
-
-    # node graph
-    # 0 root
-    # 1 hips
-    # 2 spine
-    # 3 head
-    # 4 arm_l
-    # 5 arm_r
-    # 6 weapon
-    # 7 leg_l
-    # 8 leg_r
-    nodes = [
-        {"name": "rig", "translation": [0, 0, 0], "children": [1, 7, 8, 4, 5]},
-        {"name": "hips", "translation": [0, 0.42, 0], "mesh": hips_m, "children": [2]},
-        {"name": "spine", "translation": [0, 0.36, 0], "mesh": spine_m, "children": [3]},
-        {"name": "head", "translation": [0, 0.36, 0], "mesh": head_m},
-        {"name": "arm_l", "translation": [-0.30, 0.92, 0], "mesh": arm_l},
-        {"name": "arm_r", "translation": [0.30, 0.92, 0], "mesh": arm_r, "children": [6]},
-        {"name": "weapon", "translation": [0.0, -0.32, 0.05], "mesh": wpn},
-        {"name": "leg_l", "translation": [-0.13, 0.42, 0], "mesh": leg_l},
-        {"name": "leg_r", "translation": [0.13, 0.42, 0], "mesh": leg_r},
-    ]
-    return nodes
+        g = Mesh("greaves", metal, 0.5, 0.35)
+        g.cyl(llx, lly - 0.22, llz, 0.10, 0.22, LL, H, 8, 3)
+        g.cyl(lrx, lry - 0.22, lrz, 0.10, 0.22, LR, H, 8, 3)
+        out.append(g)
+    out.append(legs)
+    return [m for m in out if m.idx]
 
 
-def anims_for_human() -> list[dict]:
-    # node indices: 3 head, 4 arm_l, 5 arm_r, 6 weapon, 7 leg_l, 8 leg_r, 2 spine
+def human_anims() -> list[dict]:
+    # node indices match human_bones
     def rot_ch(node, keys):
         times = [k[0] for k in keys]
         values = []
@@ -445,70 +479,72 @@ def anims_for_human() -> list[dict]:
             values.extend(_q_from_euler(*k[1]))
         return {"node": node, "path": "rotation", "times": times, "values": values}
 
-    idle = {
-        "name": "idle",
-        "channels": [
-            rot_ch(4, [(0, (8, 0, 6)), (0.8, (4, 0, 8)), (1.6, (8, 0, 6))]),
-            rot_ch(5, [(0, (6, 0, -6)), (0.8, (10, 0, -4)), (1.6, (6, 0, -6))]),
-            rot_ch(3, [(0, (0, 0, 0)), (0.8, (3, 6, 0)), (1.6, (0, 0, 0))]),
-        ],
-    }
-    walk = {
-        "name": "walk",
-        "channels": [
-            rot_ch(7, [(0, (-28, 0, 0)), (0.5, (28, 0, 0)), (1.0, (-28, 0, 0))]),
-            rot_ch(8, [(0, (28, 0, 0)), (0.5, (-28, 0, 0)), (1.0, (28, 0, 0))]),
-            rot_ch(4, [(0, (20, 0, 8)), (0.5, (-20, 0, 8)), (1.0, (20, 0, 8))]),
-            rot_ch(5, [(0, (-20, 0, -8)), (0.5, (20, 0, -8)), (1.0, (-20, 0, -8))]),
-        ],
-    }
-    run = {
-        "name": "run",
-        "channels": [
-            rot_ch(7, [(0, (-42, 0, 0)), (0.28, (42, 0, 0)), (0.55, (-42, 0, 0))]),
-            rot_ch(8, [(0, (42, 0, 0)), (0.28, (-42, 0, 0)), (0.55, (42, 0, 0))]),
-            rot_ch(4, [(0, (30, 0, 8)), (0.28, (-30, 0, 8)), (0.55, (30, 0, 8))]),
-            rot_ch(5, [(0, (-30, 0, -8)), (0.28, (30, 0, -8)), (0.55, (-30, 0, -8))]),
-        ],
-    }
-    attack = {
-        "name": "attack",
-        "channels": [
-            rot_ch(5, [(0, (20, 0, -10)), (0.12, (-95, 10, -20)), (0.45, (10, 0, -8))]),
-            rot_ch(6, [(0, (0, 0, 0)), (0.12, (-40, 0, 0)), (0.45, (0, 0, 0))]),
-            rot_ch(2, [(0, (0, 0, 0)), (0.12, (12, 18, 0)), (0.45, (0, 0, 0))]),
-        ],
-    }
-    defend = {
-        "name": "defend",
-        "channels": [
-            rot_ch(4, [(0, (10, 0, 8)), (0.2, (-25, 0, 35)), (0.6, (-10, 0, 20))]),
-            rot_ch(3, [(0, (0, 0, 0)), (0.2, (8, 0, 0)), (0.6, (4, 0, 0))]),
-        ],
-    }
-    hurt = {
-        "name": "hurt",
-        "channels": [
-            rot_ch(2, [(0, (0, 0, 0)), (0.12, (-18, -12, 0)), (0.35, (0, 0, 0))]),
-            rot_ch(3, [(0, (0, 0, 0)), (0.12, (16, -10, 0)), (0.35, (0, 0, 0))]),
-        ],
-    }
-    death = {
-        "name": "death",
-        "channels": [
-            rot_ch(2, [(0, (0, 0, 0)), (0.8, (0, 0, 82))]),
-            rot_ch(7, [(0, (0, 0, 0)), (0.8, (20, 0, 10))]),
-            rot_ch(8, [(0, (0, 0, 0)), (0.8, (-10, 0, -8))]),
-        ],
-    }
-    victory = {
-        "name": "victory",
-        "channels": [
-            rot_ch(5, [(0, (-10, 0, 0)), (0.4, (-160, 0, 10)), (0.8, (-120, 0, -10)), (1.2, (-160, 0, 10))]),
-            rot_ch(3, [(0, (0, 0, 0)), (0.6, (-8, 12, 0)), (1.2, (0, 0, 0))]),
-        ],
-    }
-    return [idle, walk, run, attack, defend, hurt, death, victory]
+    return [
+        {
+            "name": "idle",
+            "channels": [
+                rot_ch(4, [(0, (8, 0, 6)), (0.8, (4, 0, 8)), (1.6, (8, 0, 6))]),
+                rot_ch(5, [(0, (6, 0, -6)), (0.8, (10, 0, -4)), (1.6, (6, 0, -6))]),
+                rot_ch(3, [(0, (0, 0, 0)), (0.8, (3, 6, 0)), (1.6, (0, 0, 0))]),
+                rot_ch(2, [(0, (0, 0, 0)), (0.8, (2, 0, 0)), (1.6, (0, 0, 0))]),
+            ],
+        },
+        {
+            "name": "walk",
+            "channels": [
+                rot_ch(7, [(0, (-28, 0, 0)), (0.5, (28, 0, 0)), (1.0, (-28, 0, 0))]),
+                rot_ch(8, [(0, (28, 0, 0)), (0.5, (-28, 0, 0)), (1.0, (28, 0, 0))]),
+                rot_ch(4, [(0, (20, 0, 8)), (0.5, (-20, 0, 8)), (1.0, (20, 0, 8))]),
+                rot_ch(5, [(0, (-20, 0, -8)), (0.5, (20, 0, -8)), (1.0, (-20, 0, -8))]),
+            ],
+        },
+        {
+            "name": "run",
+            "channels": [
+                rot_ch(7, [(0, (-42, 0, 0)), (0.28, (42, 0, 0)), (0.55, (-42, 0, 0))]),
+                rot_ch(8, [(0, (42, 0, 0)), (0.28, (-42, 0, 0)), (0.55, (42, 0, 0))]),
+                rot_ch(4, [(0, (30, 0, 8)), (0.28, (-30, 0, 8)), (0.55, (30, 0, 8))]),
+                rot_ch(5, [(0, (-30, 0, -8)), (0.28, (30, 0, -8)), (0.55, (-30, 0, -8))]),
+            ],
+        },
+        {
+            "name": "attack",
+            "channels": [
+                rot_ch(5, [(0, (20, 0, -10)), (0.12, (-95, 10, -20)), (0.45, (10, 0, -8))]),
+                rot_ch(6, [(0, (0, 0, 0)), (0.12, (-40, 0, 0)), (0.45, (0, 0, 0))]),
+                rot_ch(2, [(0, (0, 0, 0)), (0.12, (12, 18, 0)), (0.45, (0, 0, 0))]),
+            ],
+        },
+        {
+            "name": "defend",
+            "channels": [
+                rot_ch(4, [(0, (10, 0, 8)), (0.2, (-25, 0, 35)), (0.6, (-10, 0, 20))]),
+                rot_ch(3, [(0, (0, 0, 0)), (0.2, (8, 0, 0)), (0.6, (4, 0, 0))]),
+            ],
+        },
+        {
+            "name": "hurt",
+            "channels": [
+                rot_ch(2, [(0, (0, 0, 0)), (0.12, (-18, -12, 0)), (0.35, (0, 0, 0))]),
+                rot_ch(3, [(0, (0, 0, 0)), (0.12, (16, -10, 0)), (0.35, (0, 0, 0))]),
+            ],
+        },
+        {
+            "name": "death",
+            "channels": [
+                rot_ch(2, [(0, (0, 0, 0)), (0.8, (0, 0, 70))]),
+                rot_ch(7, [(0, (0, 0, 0)), (0.8, (20, 0, 10))]),
+                rot_ch(8, [(0, (0, 0, 0)), (0.8, (-10, 0, -8))]),
+            ],
+        },
+        {
+            "name": "victory",
+            "channels": [
+                rot_ch(5, [(0, (-10, 0, 0)), (0.4, (-160, 0, 10)), (0.8, (-120, 0, -10)), (1.2, (-160, 0, 10))]),
+                rot_ch(3, [(0, (0, 0, 0)), (0.6, (-8, 12, 0)), (1.2, (0, 0, 0))]),
+            ],
+        },
+    ]
 
 
 KITS = {
@@ -527,48 +563,72 @@ KITS = {
 }
 
 
-def build_horse(heavy: bool, rider_kit: dict) -> list[dict]:
-    hide = (0.82, 0.78, 0.68) if not heavy else (0.16, 0.12, 0.10)
-    body = Mesh("horse_body", hide, 0.02, 0.8)
-    body.box(0, 0.58, 0.05, 0.46, 0.40, 1.15)
-    body.box(0, 0.78, -0.55, 0.30, 0.30, 0.38)
-    body.box(0, 0.88, -0.78, 0.24, 0.20, 0.24)
-    body.box(0, 0.72, 0.58, 0.08, 0.08, 0.42)
-    if heavy:
-        body.box(0, 0.64, 0.05, 0.55, 0.12, 0.78)
-    rider_nodes = build_character("rider", rider_kit)
-    # remap rider as children under a rider root at hips height
-    # We keep rider graph but offset: put rider nodes after horse nodes.
-    # Horse: 0 root, 1 body, 2-5 legs, then rider nodes shifted
-    leg_m = Mesh("hleg", hide, 0.02, 0.8)
-    leg_m.box(0, -0.18, 0, 0.10, 0.44, 0.10)
-    nodes = [
-        {"name": "rig", "translation": [0, 0, 0], "children": [1, 2, 3, 4, 5, 6]},
-        {"name": "horse", "translation": [0, 0, 0], "mesh": body},
-        {"name": "leg_fl", "translation": [-0.14, 0.42, 0.32], "mesh": leg_m},
-        {"name": "leg_fr", "translation": [0.14, 0.42, 0.32], "mesh": leg_m},
-        {"name": "leg_bl", "translation": [-0.14, 0.42, -0.32], "mesh": leg_m},
-        {"name": "leg_br", "translation": [0.14, 0.42, -0.32], "mesh": leg_m},
+def horse_bones(rider: bool) -> list[dict]:
+    bones = [
+        {"name": "rig", "translation": [0, 0, 0], "parent": -1},
+        {"name": "horse", "translation": [0, 0.0, 0], "parent": 0},
+        {"name": "leg_fl", "translation": [-0.14, 0.42, 0.32], "parent": 1},
+        {"name": "leg_fr", "translation": [0.14, 0.42, 0.32], "parent": 1},
+        {"name": "leg_bl", "translation": [-0.14, 0.42, -0.32], "parent": 1},
+        {"name": "leg_br", "translation": [0.14, 0.42, -0.32], "parent": 1},
+        {"name": "leg_l", "translation": [-0.14, 0.42, 0.32], "parent": 1},
+        {"name": "leg_r", "translation": [0.14, 0.42, 0.32], "parent": 1},
     ]
-    # rider: reuse character nodes with translations, parent under 6
-    shift = len(nodes)
-    rider_root_children = []
-    mapped = []
-    for i, n in enumerate(rider_nodes):
-        nn = dict(n)
-        ch = [c + shift for c in n.get("children", [])]
-        nn["children"] = ch
-        if i == 0:
-            nn["name"] = "rider"
-            nn["translation"] = [0, 0.78, -0.02]
-            nn["scale"] = [0.70, 0.70, 0.70]
-        mapped.append(nn)
-    nodes[0]["children"] = [1, 2, 3, 4, 5, shift]
-    nodes.extend(mapped)
-    return nodes
+    if rider:
+        # rider skeleton parented to horse
+        bones += [
+            {"name": "hips", "translation": [0, 0.78, -0.02], "parent": 1},
+            {"name": "spine", "translation": [0, 0.25, 0], "parent": 8},
+            {"name": "head", "translation": [0, 0.25, 0], "parent": 9},
+            {"name": "arm_l", "translation": [-0.21, 0.10, 0], "parent": 9},
+            {"name": "arm_r", "translation": [0.21, 0.10, 0], "parent": 9},
+            {"name": "weapon", "translation": [0.0, -0.22, 0.06], "parent": 12},
+        ]
+    return bones
 
 
-def horse_anims() -> list[dict]:
+def horse_meshes(heavy: bool, rider_kit: dict | None) -> tuple[list[dict], list[Mesh], list[str]]:
+    bones = horse_bones(rider_kit is not None)
+    hide = (0.16, 0.12, 0.10) if heavy else (0.82, 0.78, 0.68)
+    hx, hy, hz = _wp(bones, 1)
+    body = Mesh("horse", hide, 0.02, 0.8)
+    body.box(hx, hy + 0.58, hz + 0.05, 0.46, 0.40, 1.15, 1)
+    body.box(hx, hy + 0.78, hz - 0.55, 0.30, 0.30, 0.38, 1)
+    body.box(hx, hy + 0.88, hz - 0.78, 0.24, 0.20, 0.24, 1)
+    body.box(hx, hy + 0.72, hz + 0.58, 0.08, 0.08, 0.42, 1)
+    if heavy:
+        body.box(hx, hy + 0.64, hz + 0.05, 0.55, 0.12, 0.78, 1)
+    meshes = [body]
+    legs = Mesh("hlegs", hide, 0.02, 0.8)
+    for bi in (2, 3, 4, 5):
+        x, y, z = _wp(bones, bi)
+        legs.cyl(x, y - 0.18, z, 0.055, 0.44, bi, 1, 8, 5)
+    meshes.append(legs)
+    joints = ["horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "leg_l", "leg_r"]
+    if rider_kit is not None:
+        # scale rider geometry ~0.7 around rider hips
+        rb = human_bones()
+        # remap human bones onto horse bone indices 8-13 with scaled offsets already in horse_bones
+        hb = human_bones()
+        hm = build_human_meshes(rider_kit, hb)
+        seat = _wp(bones, 8)
+        for m in hm:
+            for i in range(0, len(m.pos), 3):
+                m.pos[i] = seat[0] + m.pos[i] * 0.70
+                m.pos[i + 1] = seat[1] + (m.pos[i + 1] - 0.42) * 0.70
+                m.pos[i + 2] = seat[2] + m.pos[i + 2] * 0.70
+            # remap joints: human node idx -> horse node idx (hips 1->8, spine 2->9, ...)
+            remap_node = {1: 8, 2: 9, 3: 10, 4: 11, 5: 12, 6: 13, 7: 8, 8: 8}
+            nj = []
+            for k in range(len(m.joints)):
+                nj.append(remap_node.get(m.joints[k], 8))
+            m.joints = nj
+            meshes.append(m)
+        joints += ["hips", "spine", "head", "arm_l", "arm_r", "weapon"]
+    return bones, meshes, joints
+
+
+def horse_anims(rider: bool) -> list[dict]:
     def rot_ch(node, keys):
         times = [k[0] for k in keys]
         values = []
@@ -576,6 +636,7 @@ def horse_anims() -> list[dict]:
             values.extend(_q_from_euler(*k[1]))
         return {"node": node, "path": "rotation", "times": times, "values": values}
 
+    idle = {"name": "idle", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.8, (2, 0, 0)), (1.6, (0, 0, 0))])]}
     walk = {
         "name": "walk",
         "channels": [
@@ -585,7 +646,6 @@ def horse_anims() -> list[dict]:
             rot_ch(5, [(0, (-24, 0, 0)), (0.5, (24, 0, 0)), (1.0, (-24, 0, 0))]),
         ],
     }
-    idle = {"name": "idle", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.8, (2, 0, 0)), (1.6, (0, 0, 0))])]}
     run = {
         "name": "run",
         "channels": [
@@ -595,161 +655,144 @@ def horse_anims() -> list[dict]:
             rot_ch(5, [(0, (-36, 0, 0)), (0.28, (36, 0, 0)), (0.55, (-36, 0, 0))]),
         ],
     }
-    attack = {"name": "attack", "channels": [rot_ch(6, [(0, (0, 0, 0)), (0.12, (0, 20, 0)), (0.4, (0, 0, 0))])]}
+    attack = {"name": "attack", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (8, 0, 0)), (0.4, (0, 0, 0))])]}
+    if rider:
+        attack["channels"].append(rot_ch(12, [(0, (20, 0, -10)), (0.12, (-80, 0, -10)), (0.4, (10, 0, 0))]))
     rest = {"name": "defend", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.4, (0, 0, 0))])]}
     hurt = {"name": "hurt", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (-8, 0, 0)), (0.35, (0, 0, 0))])]}
-    death = {"name": "death", "channels": [rot_ch(0, [(0, (0, 0, 0)), (0.8, (0, 0, 80))])]}
+    death = {"name": "death", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.8, (0, 0, 70))])]}
     victory = {"name": "victory", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.4, (6, 0, 0)), (1.0, (0, 0, 0))])]}
     return [idle, walk, run, attack, rest, hurt, death, victory]
 
 
-def _quad_anims(leg_l=7, leg_r=8, extra=None) -> list[dict]:
-    def rot_ch(node, keys):
-        times = [k[0] for k in keys]
-        values = []
-        for k in keys:
-            values.extend(_q_from_euler(*k[1]))
-        return {"node": node, "path": "rotation", "times": times, "values": values}
+def monster_quad(kind: str) -> tuple[list[dict], list[Mesh], list[str], list[dict]]:
+    if kind == "wolf":
+        bones = [
+            {"name": "rig", "translation": [0, 0, 0], "parent": -1},
+            {"name": "spine", "translation": [0, 0.42, 0], "parent": 0},
+            {"name": "head", "translation": [0, 0.12, -0.55], "parent": 1},
+            {"name": "weapon", "translation": [0, 0.08, 0.55], "parent": 1},
+            {"name": "leg_l", "translation": [-0.12, -0.06, 0.28], "parent": 1},
+            {"name": "leg_r", "translation": [0.12, -0.06, 0.28], "parent": 1},
+            {"name": "arm_l", "translation": [-0.12, -0.06, -0.28], "parent": 1},
+            {"name": "arm_r", "translation": [0.12, -0.06, -0.28], "parent": 1},
+            {"name": "hips", "translation": [0, -0.06, 0], "parent": 1},
+        ]
+        fur = (0.18, 0.18, 0.22)
+        sx, sy, sz = _wp(bones, 1)
+        body = Mesh("wolf", fur, 0.02, 0.85)
+        body.box(sx, sy + 0.08, sz + 0.05, 0.42, 0.36, 0.95, 1)
+        body.sphere(sx - 0.08, sy + 0.18, sz - 0.72, 0.04, 2, 1, 0.8, 5, 6)
+        body.sphere(sx + 0.08, sy + 0.18, sz - 0.72, 0.04, 2, 1, 0.8, 5, 6)
+        hx, hy, hz = _wp(bones, 2)
+        body.box(hx, hy, hz - 0.05, 0.32, 0.28, 0.34, 2, 1, 0.75)
+        tx, ty, tz = _wp(bones, 3)
+        tail = Mesh("tail", fur, 0.02, 0.85)
+        tail.box(tx, ty, tz + 0.2, 0.08, 0.08, 0.5, 3, 1, 0.7)
+        legs = Mesh("wleg", fur, 0.02, 0.85)
+        for bi in (4, 5, 6, 7):
+            x, y, z = _wp(bones, bi)
+            legs.cyl(x, y - 0.16, z, 0.05, 0.38, bi, 1, 8, 5)
+        meshes = [body, tail, legs]
+        joints = ["spine", "head", "weapon", "leg_l", "leg_r", "arm_l", "arm_r", "hips"]
+        anims = human_anims()
+        return bones, meshes, joints, anims
 
-    chans = extra or []
-    idle = {"name": "idle", "channels": chans + [rot_ch(1, [(0, (0, 0, 0)), (0.8, (3, 0, 0)), (1.6, (0, 0, 0))])]}
-    walk = {
-        "name": "walk",
-        "channels": [
-            rot_ch(leg_l, [(0, (-28, 0, 0)), (0.5, (28, 0, 0)), (1.0, (-28, 0, 0))]),
-            rot_ch(leg_r, [(0, (28, 0, 0)), (0.5, (-28, 0, 0)), (1.0, (28, 0, 0))]),
-        ],
-    }
-    run = {
-        "name": "run",
-        "channels": [
-            rot_ch(leg_l, [(0, (-40, 0, 0)), (0.28, (40, 0, 0)), (0.55, (-40, 0, 0))]),
-            rot_ch(leg_r, [(0, (40, 0, 0)), (0.28, (-40, 0, 0)), (0.55, (40, 0, 0))]),
-        ],
-    }
-    attack = {"name": "attack", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (18, 0, 0)), (0.4, (0, 0, 0))])]}
-    defend = {"name": "defend", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.3, (0, 0, 0))])]}
-    hurt = {"name": "hurt", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (-14, 0, 0)), (0.35, (0, 0, 0))])]}
-    death = {"name": "death", "channels": [rot_ch(0, [(0, (0, 0, 0)), (0.8, (0, 0, 80))])]}
-    victory = {"name": "victory", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.5, (10, 0, 0)), (1.0, (0, 0, 0))])]}
-    return [idle, walk, run, attack, defend, hurt, death, victory]
+    if kind == "spider":
+        bones = [
+            {"name": "rig", "translation": [0, 0.34, 0], "parent": -1},
+            {"name": "spine", "translation": [0, 0, 0], "parent": 0},
+            {"name": "head", "translation": [0, 0.02, 0.22], "parent": 1},
+            {"name": "leg_l", "translation": [-0.22, 0.02, 0.05], "parent": 1},
+            {"name": "leg_r", "translation": [0.22, 0.02, 0.05], "parent": 1},
+            {"name": "arm_l", "translation": [-0.22, 0.02, -0.12], "parent": 1},
+            {"name": "arm_r", "translation": [0.22, 0.02, -0.12], "parent": 1},
+            {"name": "hips", "translation": [0, 0, -0.1], "parent": 1},
+            {"name": "weapon", "translation": [0, 0, 0.3], "parent": 2},
+        ]
+        c = (0.16, 0.07, 0.09)
+        sx, sy, sz = _wp(bones, 1)
+        abd = Mesh("abd", c, 0.05, 0.55)
+        abd.sphere(sx, sy, sz - 0.18, 0.38, 1, -1, 1.0, 8, 10)
+        hx, hy, hz = _wp(bones, 2)
+        ceph = Mesh("ceph", c, 0.05, 0.55)
+        ceph.sphere(hx, hy, hz, 0.26, 2, 1, 0.8, 7, 9)
+        legs = Mesh("sleg", c, 0.04, 0.6)
+        for bi in (3, 4, 5, 6):
+            x, y, z = _wp(bones, bi)
+            legs.box(x, y, z + 0.18, 0.06, 0.06, 0.55, bi, 1, 0.85)
+        return bones, [abd, ceph, legs], ["spine", "head", "leg_l", "leg_r", "arm_l", "arm_r", "hips", "weapon"], human_anims()
 
+    if kind == "giant":
+        bones = human_bones()
+        rock = (0.46, 0.42, 0.36)
+        sx, sy, sz = _wp(bones, 2)
+        torso = Mesh("gtorso", rock, 0.08, 0.7)
+        torso.box(sx, sy + 0.2, sz, 1.05, 1.45, 0.62, 2, 1, 0.85)
+        hx, hy, hz = _wp(bones, 3)
+        head = Mesh("ghead", (0.55, 0.48, 0.40), 0.05, 0.7)
+        head.sphere(hx, hy + 0.08, hz, 0.40, 3, 2, 0.85, 8, 10)
+        legs = Mesh("gleg", rock, 0.08, 0.7)
+        for bi in (7, 8):
+            x, y, z = _wp(bones, bi)
+            legs.cyl(x, y - 0.22, z, 0.16, 0.78, bi, 1, 8, 5)
+        arms = Mesh("garm", rock, 0.08, 0.7)
+        for bi in (4, 5):
+            x, y, z = _wp(bones, bi)
+            arms.cyl(x, y - 0.35, z, 0.14, 1.05, bi, 2, 8, 6)
+        wx, wy, wz = _wp(bones, 6)
+        club = Mesh("club", (0.32, 0.28, 0.24), 0.02, 0.8)
+        club.box(wx, wy, wz + 0.35, 0.22, 0.22, 1.05, 6, 5, 0.9)
+        return bones, [torso, head, legs, arms, club], JOINTS_HUMAN, human_anims()
 
-def build_wolf() -> list[dict]:
-    fur = (0.18, 0.18, 0.22)
-    body = Mesh("wolf_body", fur, 0.02, 0.85)
-    body.box(0, 0.08, 0.05, 0.42, 0.36, 0.95)
-    body.box(0, 0.16, -0.55, 0.32, 0.30, 0.36)
-    body.box(0, 0.08, -0.78, 0.24, 0.16, 0.24)
-    body.box(-0.08, 0.38, -0.58, 0.08, 0.18, 0.06)
-    body.box(0.08, 0.38, -0.58, 0.08, 0.18, 0.06)
-    body.sphere(-0.08, 0.18, -0.72, 0.04, 5, 6)
-    body.sphere(0.08, 0.18, -0.72, 0.04, 5, 6)
-    tail = Mesh("tail", fur, 0.02, 0.85)
-    tail.box(0, 0.04, 0.28, 0.08, 0.08, 0.55)
-    leg = Mesh("wleg", fur, 0.02, 0.85)
-    leg.box(0, -0.16, 0, 0.10, 0.38, 0.10)
-    return [
-        {"name": "rig", "translation": [0, 0, 0], "children": [1, 4, 5, 6, 7, 8]},
-        {"name": "spine", "translation": [0, 0.42, 0], "mesh": body, "children": [2, 3]},
-        {"name": "head", "translation": [0, 0.12, -0.55]},
-        {"name": "weapon", "translation": [0, 0.1, 0.55], "mesh": tail},
-        {"name": "leg_l", "translation": [-0.12, 0.36, 0.28], "mesh": leg},
-        {"name": "leg_r", "translation": [0.12, 0.36, 0.28], "mesh": leg},
-        {"name": "arm_l", "translation": [-0.12, 0.36, -0.28], "mesh": leg},
-        {"name": "arm_r", "translation": [0.12, 0.36, -0.28], "mesh": leg},
-        {"name": "hips", "translation": [0, 0.36, 0]},
+    # dragon
+    bones = [
+        {"name": "rig", "translation": [0, 0.7, 0], "parent": -1},
+        {"name": "spine", "translation": [0, 0.25, 0], "parent": 0},
+        {"name": "head", "translation": [0, 0.35, -1.2], "parent": 1},
+        {"name": "weapon", "translation": [0, -0.05, 0.9], "parent": 1},
+        {"name": "arm_l", "translation": [-0.4, 0.25, 0.05], "parent": 1},
+        {"name": "arm_r", "translation": [0.4, 0.25, 0.05], "parent": 1},
+        {"name": "hips", "translation": [0, -0.1, 0], "parent": 1},
+        {"name": "leg_l", "translation": [-0.28, -0.4, 0.35], "parent": 1},
+        {"name": "leg_r", "translation": [0.28, -0.4, 0.35], "parent": 1},
     ]
-
-
-def build_spider() -> list[dict]:
-    body_c = (0.16, 0.07, 0.09)
-    abdomen = Mesh("abd", body_c, 0.05, 0.55)
-    abdomen.sphere(0, 0.0, -0.18, 0.38, 8, 10)
-    ceph = Mesh("ceph", body_c, 0.05, 0.55)
-    ceph.sphere(0, 0.04, 0.18, 0.26, 7, 9)
-    ceph.sphere(-0.08, 0.12, 0.32, 0.04, 4, 6)
-    ceph.sphere(0.08, 0.12, 0.32, 0.04, 4, 6)
-    leg = Mesh("sleg", body_c, 0.04, 0.6)
-    leg.box(0, -0.02, 0.18, 0.06, 0.06, 0.55)
-    return [
-        {"name": "rig", "translation": [0, 0.34, 0], "children": [1, 2, 3, 4, 5, 6]},
-        {"name": "spine", "translation": [0, 0, 0], "mesh": abdomen, "children": []},
-        {"name": "head", "translation": [0, 0.02, 0.22], "mesh": ceph},
-        {"name": "leg_l", "translation": [-0.22, 0.02, 0.05], "mesh": leg, "rotation": _q_from_euler(0, 0, 22)},
-        {"name": "leg_r", "translation": [0.22, 0.02, 0.05], "mesh": leg, "rotation": _q_from_euler(0, 0, -22)},
-        {"name": "arm_l", "translation": [-0.22, 0.02, -0.12], "mesh": leg, "rotation": _q_from_euler(0, 20, 22)},
-        {"name": "arm_r", "translation": [0.22, 0.02, -0.12], "mesh": leg, "rotation": _q_from_euler(0, -20, -22)},
-    ]
-
-
-def build_giant() -> list[dict]:
-    rock = (0.46, 0.42, 0.36)
-    torso = Mesh("gtorso", rock, 0.08, 0.7)
-    torso.box(0, 0.2, 0, 1.05, 1.45, 0.62)
-    head = Mesh("ghead", (0.55, 0.48, 0.40), 0.05, 0.7)
-    head.sphere(0, 0.08, 0, 0.40, 8, 10)
-    leg = Mesh("gleg", rock, 0.08, 0.7)
-    leg.box(0, -0.22, 0, 0.34, 0.78, 0.34)
-    arm = Mesh("garm", rock, 0.08, 0.7)
-    arm.box(0, -0.35, 0, 0.28, 1.05, 0.28)
-    club = Mesh("club", (0.32, 0.28, 0.24), 0.02, 0.8)
-    club.box(0, 0.0, 0.35, 0.22, 0.22, 1.05)
-    return [
-        {"name": "rig", "translation": [0, 0, 0], "children": [1, 4, 5, 7, 8]},
-        {"name": "spine", "translation": [0, 1.15, 0], "mesh": torso, "children": [2, 3]},
-        {"name": "head", "translation": [0, 0.95, 0], "mesh": head},
-        {"name": "hips", "translation": [0, -0.4, 0]},
-        {"name": "arm_l", "translation": [-0.72, 1.55, 0], "mesh": arm},
-        {"name": "arm_r", "translation": [0.72, 1.55, 0], "mesh": arm, "children": [6]},
-        {"name": "weapon", "translation": [0.0, -0.7, 0.1], "mesh": club},
-        {"name": "leg_l", "translation": [-0.28, 0.55, 0], "mesh": leg},
-        {"name": "leg_r", "translation": [0.28, 0.55, 0], "mesh": leg},
-    ]
-
-
-def build_dragon() -> list[dict]:
     sc = (0.48, 0.12, 0.08)
+    sx, sy, sz = _wp(bones, 1)
     body = Mesh("dbody", sc, 0.18, 0.45)
-    body.box(0, 0.1, 0, 0.78, 0.58, 1.75)
-    body.box(0, 0.28, -1.02, 0.50, 0.42, 0.58)
-    body.box(0, 0.32, -1.38, 0.55, 0.30, 0.42)
-    body.box(-0.20, 0.62, -1.22, 0.10, 0.32, 0.08)
-    body.box(0.20, 0.62, -1.22, 0.10, 0.32, 0.08)
-    body.sphere(0, 0.22, -1.55, 0.13, 6, 8)
+    body.box(sx, sy + 0.1, sz, 0.78, 0.58, 1.75, 1)
+    hx, hy, hz = _wp(bones, 2)
+    body.box(hx, hy - 0.1, hz + 0.15, 0.50, 0.42, 0.58, 2, 1, 0.7)
+    body.sphere(hx, hy - 0.15, hz - 0.2, 0.13, 2, 1, 0.85, 6, 8)
     wing = Mesh("wing", (0.62, 0.18, 0.08), 0.05, 0.55)
-    wing.box(0.55, 0.0, 0.0, 1.55, 0.08, 0.78)
+    for bi, side in ((4, -1), (5, 1)):
+        x, y, z = _wp(bones, bi)
+        wing.box(x + side * 0.55, y, z, 1.55, 0.08, 0.78, bi, 1, 0.75)
+    tx, ty, tz = _wp(bones, 3)
     tail = Mesh("dtail", sc, 0.15, 0.5)
-    tail.box(0, 0.0, 0.45, 0.18, 0.18, 1.15)
-    leg = Mesh("dleg", sc, 0.15, 0.5)
-    leg.box(0, -0.18, 0, 0.16, 0.5, 0.16)
-    return [
-        {"name": "rig", "translation": [0, 0.7, 0], "children": [1, 4, 5, 7, 8]},
-        {"name": "spine", "translation": [0, 0.25, 0], "mesh": body, "children": [2, 3]},
-        {"name": "head", "translation": [0, 0.35, -1.2]},
-        {"name": "weapon", "translation": [0, -0.05, 0.9], "mesh": tail},
-        {"name": "arm_l", "translation": [-0.4, 0.5, 0.05], "mesh": wing, "rotation": _q_from_euler(0, 0, 16)},
-        {"name": "arm_r", "translation": [0.4, 0.5, 0.05], "mesh": wing, "rotation": _q_from_euler(0, 0, -16)},
-        {"name": "hips", "translation": [0, 0, 0]},
-        {"name": "leg_l", "translation": [-0.28, -0.15, 0.35], "mesh": leg},
-        {"name": "leg_r", "translation": [0.28, -0.15, 0.35], "mesh": leg},
-    ]
+    tail.box(tx, ty, tz + 0.35, 0.18, 0.18, 1.15, 3, 1, 0.7)
+    legs = Mesh("dleg", sc, 0.15, 0.5)
+    for bi in (7, 8):
+        x, y, z = _wp(bones, bi)
+        legs.cyl(x, y - 0.18, z, 0.08, 0.5, bi, 1, 8, 5)
+    return bones, [body, wing, tail, legs], ["spine", "head", "weapon", "arm_l", "arm_r", "hips", "leg_l", "leg_r"], human_anims()
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, kit in KITS.items():
-        nodes = build_character(name, kit)
-        write_glb(OUT / f"{name}.glb", nodes, {"animations": anims_for_human()})
-        print("wrote", name)
-    write_glb(OUT / "rider.glb", build_horse(False, KITS["swordsman"]), {"animations": horse_anims()})
-    write_glb(OUT / "knight.glb", build_horse(True, KITS["swordsman"]), {"animations": horse_anims()})
-    write_glb(OUT / "hero_faris.glb", build_horse(True, KITS["hero_malik"]), {"animations": horse_anims()})
-    write_glb(OUT / "wolf.glb", build_wolf(), {"animations": _quad_anims(4, 5)})
-    write_glb(OUT / "spider.glb", build_spider(), {"animations": _quad_anims(3, 4)})
-    write_glb(OUT / "giant.glb", build_giant(), {"animations": anims_for_human()})
-    write_glb(OUT / "dragon.glb", build_dragon(), {"animations": _quad_anims(7, 8)})
-    print("wrote cavalry + monsters")
+        bones = human_bones()
+        meshes = build_human_meshes(kit, bones)
+        write_skinned_glb(OUT / f"{name}.glb", bones, meshes, human_anims(), JOINTS_HUMAN)
+        print("skinned", name)
+    for fname, heavy, kit in (("rider.glb", False, KITS["swordsman"]), ("knight.glb", True, KITS["swordsman"]), ("hero_faris.glb", True, KITS["hero_malik"])):
+        bones, meshes, joints = horse_meshes(heavy, kit)
+        write_skinned_glb(OUT / fname, bones, meshes, horse_anims(True), joints)
+        print("skinned", fname)
+    for kind in ("wolf", "spider", "giant", "dragon"):
+        bones, meshes, joints, anims = monster_quad(kind)
+        write_skinned_glb(OUT / f"{kind}.glb", bones, meshes, anims, joints)
+        print("skinned", kind)
 
 
 if __name__ == "__main__":

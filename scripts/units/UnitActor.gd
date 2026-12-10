@@ -78,6 +78,9 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	anim = vis.get_node_or_null("anim") as AnimationPlayer
 	if anim == null:
 		anim = vis.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var skel := vis.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel and anim == null:
+		anim = skel.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	hp_bar = MeshFactory.make_hp_bar()
 	hp_bar.position.y = 1.9 if not is_boss else 3.4
 	if is_hero:
