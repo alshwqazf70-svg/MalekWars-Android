@@ -315,6 +315,7 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 	if visual in ["wolf", "spider", "giant", "dragon"]:
 		var mon := ModelLibrary.instance_unit(visual)
 		if mon:
+			mon.set_meta("malek_source", "glb")
 			if visual == "giant":
 				mon.scale = Vector3(1.15, 1.15, 1.15)
 			elif visual == "dragon":
@@ -324,6 +325,7 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 	if visual in ["catapult", "ballista", "ram", "trebuchet"]:
 		var siege := ModelLibrary.instance_unit(visual)
 		if siege:
+			siege.set_meta("malek_source", "glb")
 			siege.scale = Vector3(1.15, 1.15, 1.15)
 			return siege
 		return make_catapult(col)

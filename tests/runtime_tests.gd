@@ -41,6 +41,13 @@ func _run() -> void:
 		if skel:
 			_check(skel.get_bone_count() >= 6, "Bone count: " + visual)
 		visual_node.free()
+	# Every runtime visual must come from its matching authored Malek GLB.
+	# This catches CI-only asset overrides that make the shipped game differ from the gallery.
+	for runtime_visual_id in ModelLibrary.UNIT_FILE.keys():
+		var runtime_visual := MeshFactory.make_unit(str(runtime_visual_id), 0, str(runtime_visual_id).begins_with("hero"))
+		_check(runtime_visual != null and str(runtime_visual.get_meta("malek_source", "")) == "glb", "Runtime uses authored Malek GLB: " + str(runtime_visual_id))
+		if runtime_visual:
+			runtime_visual.free()
 	# Exercise the imported GLB catalog in Godot itself, not only the procedural preview rigs.
 	for visual_id in ModelLibrary.UNIT_FILE.keys():
 		var imported_unit := ModelLibrary.instance_unit(str(visual_id))

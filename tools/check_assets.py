@@ -95,8 +95,10 @@ def main() -> int:
     for name in required:
         validate_model(name, game / f"{name}.glb", preview / f"{name}.glb", name not in {"catapult","ballista","ram","trebuchet"}, True)
     model_library = (ROOT / "scripts/mesh/ModelLibrary.gd").read_text(encoding="utf-8")
-    check('"knight": "res://assets/models/curated/kaykit_knight.glb"' not in model_library,
-          "game keeps the authored mounted knight instead of replacing it with infantry")
+    check("CURATED_UNITS" not in model_library and "kaykit_" not in model_library.lower(),
+          "runtime uses authored Malek GLBs without KayKit troop overrides")
+    for name in ("swordsman", "spearman", "archer", "crossbow", "mage"):
+        check((game / f"{name}.glb").is_file(), f"{name}: authored troop model is available")
     atlas = game / "atlas.png"
     patlas = preview / "atlas.png"
     check(atlas.is_file(), "game atlas exists")

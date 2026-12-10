@@ -9,7 +9,7 @@
 | `scripts/mesh/*.gd` | Procedural fallback kits, Kenney assemblers, gallery | Project owned |
 | `preview/img/*.jpg` | Still frames | Project owned |
 
-The procedural files remain available as a fallback and are still generated for all non-curated unit types.
+The original skinned Malek GLBs are the primary runtime visuals for every troop, hero, monster and siege unit. Procedural character kits remain fallback-only when an authored GLB is unavailable.
 
 ## Third-party CC0 (fetched by the build)
 
@@ -25,14 +25,3 @@ Do not claim packs that are not in this folder.
 ## Preview vendor
 
 `preview/vendor/three/` is three.js r160 (MIT) for the offline HTML GLB gallery. It is not used by the Godot APK.
-
-### KayKit Adventurers Character Pack 1.0 — Knight, Barbarian, Mage, Rogue
-
-- Runtime models: `assets/models/curated/kaykit_{knight,barbarian,mage,rogue}.glb`
-- Author: Kay Lousberg / KayKit
-- Source repository: https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
-- Pinned source revision: `672074b73ba276876a19e8816ecdc5241817ab47`
-- License: Creative Commons Zero (CC0 1.0); commercial use and modification allowed, attribution optional.
-- License text: `assets/models/curated/KAYKIT_LICENSE.txt`
-- Build fetcher: `tools/fetch_curated_assets.sh`
-- The original GLBs are downloaded from the pinned public source during CI; they are not hand-copied into the repository. The coordinated models are used for knight, swordsman/spearman, archer/crossbow and mage troop visuals. Hero visuals and other specialist units retain their existing models pending individual art review.
