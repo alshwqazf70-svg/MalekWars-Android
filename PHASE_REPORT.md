@@ -63,3 +63,12 @@
 - Catapult/trebuchet boulders now apply compact area damage with distance falloff; ballista bolts receive an armor-piercing damage modifier.
 - Expanded runtime regression checks for formations, cavalry target priority, boss ability data, siege asset availability, Workshop gating, and siege research.
 - This is still a single-player campaign/battle implementation. It does not add online multiplayer, persistent alliances, or a full destructible castle-siege simulation. The current stylized art direction and modular buildings still require visual review on a real Android device; automated tests do not prove visual parity with a commercial reference game.
+
+## Siege objectives and archer protection — 2026-12-11
+
+- Added destructible enemy fortifications to battle encounters: gate, two wall sections, and two watchtowers. They use the existing building models and have independent health bars/health pools.
+- Siege units now value fortifications as objectives; battering rams strongly prefer the gate, while ordinary infantry deprioritizes structures while defenders remain alive.
+- Siege damage is specialized by engine: rams deal heavy gate/wall damage, catapults and trebuchets damage fortifications at range, and ballistae have a separate structure-damage bonus.
+- Added bodyguard target selection: infantry evaluates enemies threatening nearby allied archers, mages, and siege crews, and can intercept those threats instead of always chasing the nearest enemy.
+- Added runtime regression checks for archer protection and battering-ram gate targeting.
+- This is a first playable siege-objective layer, not yet a complete castle-breach simulation: walls do not yet open a navigable breach, towers do not independently fire, and there are no ladders, climbing units, or building repair/upgrade state during battle. Those remain planned follow-up work.
