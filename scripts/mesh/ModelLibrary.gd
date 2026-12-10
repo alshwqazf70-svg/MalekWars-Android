@@ -62,6 +62,10 @@ static func instance_unit(visual: String) -> Node3D:
 	if packed == null:
 		return null
 	var n := packed.instantiate() as Node3D
+	if visual == "knight" and model_path == CURATED_KNIGHT:
+		# KayKit's source character is authored taller than Malek Wars' unit scale.
+		# Normalize it to the existing infantry silhouette without touching its rig.
+		n.scale = Vector3.ONE * 0.55
 	_loop_clips(n)
 	var ap := find_anim(n)
 	if ap:
@@ -69,6 +73,8 @@ static func instance_unit(visual: String) -> Node3D:
 			ap.play("idle")
 		elif ap.has_animation("malek/idle"):
 			ap.play("malek/idle")
+		elif ap.has_animation("Idle_A"):
+			ap.play("Idle_A")
 	return n
 
 
