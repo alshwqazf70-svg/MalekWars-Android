@@ -155,6 +155,24 @@ func _spawn_wanderers() -> void:
 		world.add_child(blob)
 		wanderers.append({"n": blob, "t": blob.position, "bob": rng.randf() * TAU, "still": true})
 		i += 1
+	# Show unlocked named heroes beside the Hero Hall, using their actual
+	# authored GLBs. Faris is a mounted cavalry hero; the GLB includes horse + rider.
+	var hero_spots := [Vector3(8.0, 0, 8.4), Vector3(10.2, 0, 8.4), Vector3(12.4, 0, 8.4), Vector3(8.0, 0, 10.8), Vector3(10.2, 0, 10.8), Vector3(12.4, 0, 10.8)]
+	var hero_index := 0
+	for hero_id in GameState.unlocked_hero_ids():
+		var hero_def: Dictionary = Catalog.heroes.get(str(hero_id), {})
+		var hero_visual := str(hero_def.get("visual", "hero_%s" % str(hero_id)))
+		var hero_model := MeshFactory.make_unit(hero_visual, 0, true)
+		var hero_root := Node3D.new()
+		hero_root.name = "KingdomHero_%s" % str(hero_id)
+		hero_root.add_child(hero_model)
+		hero_root.position = hero_spots[hero_index % hero_spots.size()]
+		var hero_label := MeshFactory.make_nameplate(str(hero_def.get("name_ar", hero_id)))
+		hero_label.position = Vector3(0, 2.55 if hero_visual == "hero_faris" else 2.05, 0)
+		hero_root.add_child(hero_label)
+		world.add_child(hero_root)
+		wanderers.append({"n": hero_root, "t": hero_root.position, "bob": rng.randf() * TAU, "still": true})
+		hero_index += 1
 
 
 func _process(delta: float) -> void:
