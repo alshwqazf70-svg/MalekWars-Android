@@ -135,7 +135,7 @@ func _run() -> void:
 		GameState.marches[0]["status"] = "arrived"
 		var gathered := GameState.gather_arrived(gather_id)
 		_check(not gathered.is_empty(), "Arrived resource mission can be gathered")
-		_check(int(GameState.resources.get("gold", 0)) >= gold_before_gather, "Gathering applies its resource reward")
+		_check(int(GameState.resources.get("gold", 0)) == gold_before_gather + 80, "Gathering applies the exact gold reward")
 		_check(GameState.army_count("swordsman") == 12, "Gathering returns dispatched troops")
 
 	GameState.reset_new_game()
