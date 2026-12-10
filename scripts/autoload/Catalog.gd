@@ -200,7 +200,7 @@ func _init_campaign() -> void:
 		{"id": 4, "name_ar": "حصون العدو", "name_en": "Enemy Forts"},
 		{"id": 5, "name_ar": "حرب الممالك", "name_en": "War of Kings"},
 	]
-	_st("c1s1", 1, "أول أمر", "First Command", "meadow", {"swordsman": 6}, {"bandit": 4}, [], {"food": 200, "wood": 120, "gold": 40, "xp": 40}, 45.0)
+	_st("c1s1", 1, "أول أمر", "First Command", "meadow", {"swordsman": 6}, {"bandit": 4}, [], {"food": 200, "wood": 120, "gold": 40, "xp": 40}, 45.0, "malik")
 	_st("c1s2", 1, "راية القلعة", "Raise the Banner", "meadow", {"swordsman": 8}, {"bandit": 7}, [], {"food": 220, "stone": 80, "gold": 50, "xp": 50}, 50.0)
 	_st("c1s3", 1, "أول دم", "First Blood", "meadow", {"swordsman": 6, "archer": 4}, {"bandit": 8, "archer": 2}, [], {"wood": 160, "iron": 40, "gold": 60, "xp": 70}, 55.0, "layla")
 	_st("c1s4", 1, "قافلة الطعام", "Grain Caravan", "meadow", {"swordsman": 8, "archer": 4}, {"bandit": 10, "rider": 2}, [], {"food": 400, "gold": 80, "xp": 80}, 60.0)
