@@ -962,7 +962,10 @@ def horse_anims(rider: bool):
 
 def horse_meshes(heavy: bool, rider_kit):
     bones = horse_bones(rider_kit is not None)
-    hide_c = (0.18, 0.14, 0.11) if heavy else (0.72, 0.62, 0.48)
+    # The atlas already contains a dark horse-coat texture. Keep the vertex/material
+    # tint in the mid range; multiplying it by a near-black factor made heavy
+    # cavalry render almost black in both Godot and the diagnostic previews.
+    hide_c = (0.68, 0.48, 0.32) if heavy else (0.78, 0.64, 0.48)
     body = Mesh("horse", hide_c, 0.02, 0.78, "horse")
     hx, hy, hz = _wp(bones, 1)
     # Barrel: narrow in X, tall in Y — reads as a horse from the front, not a sphere.
@@ -995,13 +998,53 @@ def horse_meshes(heavy: bool, rider_kit):
     body.capsule((hx - 0.04, hy + 1.03, hz + 0.84), (hx - 0.045, hy + 1.16, hz + 0.82), 0.016, 0.01, 6, 3, 1, -1, 1, 1)
     body.capsule((hx + 0.04, hy + 1.03, hz + 0.84), (hx + 0.045, hy + 1.16, hz + 0.82), 0.016, 0.01, 6, 3, 1, -1, 1, 1)
     body.capsule((hx, hy + 0.52, hz - 0.62), (hx, hy + 0.22, hz - 0.98), 0.03, 0.014, 8, 5, 1, -1, 1, 1, 0.7)
+    # Mane, forelock, tail plume, saddle and bridle make the horse read as a
+    # mounted-warhorse silhouette instead of a plain dark barrel with thin legs.
+    mane = Mesh("mane", (0.16, 0.10, 0.07), 0.0, 0.9, "fur")
+    mane.tube_points(
+        [
+            (hx, hy + 0.78, hz + 0.34),
+            (hx, hy + 0.90, hz + 0.52),
+            (hx, hy + 1.00, hz + 0.72),
+            (hx, hy + 1.04, hz + 0.92),
+            (hx, hy + 1.00, hz + 1.08),
+        ],
+        [0.045, 0.052, 0.046, 0.034, 0.012],
+        10, 1, -1, 1, 1,
+    )
+    mane.capsule(
+        (hx, hy + 1.02, hz + 0.88),
+        (hx, hy + 1.12, hz + 1.02),
+        0.045, 0.018, 8, 4, 1,
+    )
+    tail_mesh = Mesh("tail_plume", (0.14, 0.08, 0.05), 0.0, 0.9, "fur")
+    tail_mesh.tube_points(
+        [
+            (hx, hy + 0.48, hz - 0.58),
+            (hx, hy + 0.30, hz - 0.78),
+            (hx, hy + 0.18, hz - 0.98),
+            (hx, hy + 0.12, hz - 1.12),
+        ],
+        [0.035, 0.045, 0.034, 0.008],
+        8, 1, -1, 1, 1,
+    )
+    tack = Mesh("saddle_bridle", (0.30, 0.16, 0.08), 0.02, 0.86, "leather")
+    tack.ellipsoid((hx, hy + 0.72, hz - 0.02), 0.22, 0.065, 0.27, 8, 12, 1)
+    tack.capsule((hx - 0.17, hy + 0.70, hz - 0.08), (hx - 0.17, hy + 0.43, hz + 0.08), 0.025, 0.022, 8, 4, 1)
+    tack.capsule((hx + 0.17, hy + 0.70, hz - 0.08), (hx + 0.17, hy + 0.43, hz + 0.08), 0.025, 0.022, 8, 4, 1)
+    tack.capsule((hx - 0.04, hy + 0.92, hz + 0.92), (hx - 0.04, hy + 0.80, hz + 1.16), 0.018, 0.014, 8, 4, 1)
+    tack.capsule((hx + 0.04, hy + 0.92, hz + 0.92), (hx + 0.04, hy + 0.80, hz + 1.16), 0.018, 0.014, 8, 4, 1)
+    eyes = Mesh("horse_eyes", (0.035, 0.025, 0.018), 0.0, 0.4, "gem")
+    eyes.ellipsoid((hx - 0.055, hy + 1.00, hz + 0.90), 0.018, 0.014, 0.012, 5, 7, 1)
+    eyes.ellipsoid((hx + 0.055, hy + 1.00, hz + 0.90), 0.018, 0.014, 0.012, 5, 7, 1)
+    meshes = [body, mane, tail_mesh, tack, eyes]
     if heavy:
         bard = Mesh("barding", (0.45, 0.46, 0.50), 0.55, 0.4, "steel")
         bpts = [(hx, hy + 0.62, hz + z) for z in (-0.42, -0.12, 0.22, 0.48)]
         bard.tube_ellipse(bpts, [0.18, 0.20, 0.18, 0.14], [0.22, 0.24, 0.22, 0.16], 12, 1, -1, 1, 1)
-        meshes = [body, bard]
-    else:
-        meshes = [body]
+        trim = Mesh("barding_trim", (0.82, 0.58, 0.18), 0.68, 0.34, "gold")
+        trim.torus((hx, hy + 0.62, hz + 0.34), (0, 0, 1), 0.18, 0.014, 14, 6, 1)
+        meshes.extend([bard, trim])
     legs = Mesh("hlegs", hide_c, 0.02, 0.78, "horse")
     for bi in (2, 3, 4, 5):
         x, y, z = _wp(bones, bi)
