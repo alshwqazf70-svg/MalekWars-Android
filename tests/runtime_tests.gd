@@ -35,7 +35,7 @@ func _run() -> void:
 		var ap := ModelLibrary.find_anim(visual_node)
 		_check(ap != null, "Animation player: " + visual)
 		if ap:
-			_check(ap.has_animation("idle") or ap.has_animation("malek/idle"), "Animation idle: " + visual)
+			_check(ModelLibrary.idle_animation_name(ap) != "", "Animation idle: " + visual)
 		var skel := ModelLibrary.find_skel(visual_node)
 		_check(skel != null, "Skinned Skeleton3D: " + visual)
 		if skel:
