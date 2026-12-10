@@ -20,6 +20,9 @@ var attack_timer: float = 0.0
 var state: String = ST_IDLE
 var target: UnitActor
 var rally: Vector3 = Vector3.ZERO
+var formation_slot: Vector3 = Vector3.ZERO
+var has_formation_slot: bool = false
+var boss_phase: int = 1
 var is_hero: bool = false
 var is_boss: bool = false
 var skill: Dictionary = {}
