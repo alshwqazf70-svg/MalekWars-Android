@@ -8,8 +8,6 @@ const TUTORIAL: Array = [
 	{"id": "build_farm", "text_key": "tut_build_farm", "target": "farm", "event": "level_ready", "min_level": 1},
 	{"id": "open_farm", "text_key": "tut_open_farm", "target": "farm", "event": "open_building"},
 	{"id": "build_barracks", "text_key": "tut_build_barracks", "target": "barracks", "event": "level_ready", "min_level": 1},
-	{"id": "open_army", "text_key": "tut_open_army", "tab": "army", "event": "tab"},
-	{"id": "train_swords", "text_key": "tut_train_swords", "event": "train", "unit": "swordsman"},
 	{"id": "open_campaign", "text_key": "tut_open_campaign", "tab": "campaign", "event": "tab"},
 	{"id": "win_first", "text_key": "tut_win_first", "event": "battle_win", "stage": "c1s1"},
 	{"id": "open_heroes", "text_key": "tut_open_heroes", "tab": "heroes", "event": "tab"},
@@ -18,7 +16,7 @@ const TUTORIAL: Array = [
 	{"id": "build_academy", "text_key": "tut_build_academy", "target": "academy", "event": "level_ready", "min_level": 1},
 	{"id": "start_research", "text_key": "tut_start_research", "event": "research"},
 	{"id": "open_world", "text_key": "tut_open_world", "tab": "world", "event": "tab"},
-]
+
 
 const QUESTS: Array = [
 	{"id": "q_farm", "text_key": "quest_farm", "event": "level_ready", "target": "farm", "min_level": 1, "reward": {"food": 80, "wood": 40}},
@@ -73,7 +71,7 @@ static func feature_open(id: String, snap: Dictionary) -> bool:
 		"army":
 			return int(snap.get("barracks", 0)) >= 1
 		"campaign":
-			return int(snap.get("barracks", 0)) >= 1 and (reached(snap, "train_swords") or int(snap.get("army_total", 0)) > 4)
+			return int(snap.get("barracks", 0)) >= 1
 		"heroes":
 			return int(snap.get("c1s1_stars", 0)) >= 1
 		"research":
@@ -95,7 +93,7 @@ static func lock_reason(id: String) -> String:
 		"army":
 			return "tut_need_barracks"
 		"campaign":
-			return "tut_need_train"
+			return "tut_need_barracks"
 		"heroes":
 			return "tut_need_first_win"
 		"research":
