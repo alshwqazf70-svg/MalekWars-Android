@@ -159,6 +159,33 @@ const views = {
   reset: {pos:[3.1, 2.1, 4.2], target:[0,1.05,0]},
 };
 let compare = false;
+let fitDistance = 5;
+let fitTarget = new THREE.Vector3(0,1,0);
+let activeView = 'quarter';
+function fitStage(){
+  stage.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(stage);
+  if(bounds.isEmpty()) return;
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  // Center the imported model on the viewer and place its feet/base on the ground.
+  stage.position.x -= center.x;
+  stage.position.z -= center.z;
+  stage.position.y -= bounds.min.y;
+  stage.updateMatrixWorld(true);
+  const fitted = new THREE.Box3().setFromObject(stage);
+  const fittedSize = fitted.getSize(new THREE.Vector3());
+  fitTarget.set(0, Math.max(0.05, fittedSize.y * 0.5), 0);
+  const maxDim = Math.max(fittedSize.x, fittedSize.y, fittedSize.z, 0.25);
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const hFov = 2 * Math.atan(Math.tan(vFov * 0.5) * camera.aspect);
+  const limitingFov = Math.min(vFov, hFov);
+  fitDistance = Math.max(1.4, (maxDim * 0.5) / Math.tan(limitingFov * 0.5) * 1.55);
+  camera.near = Math.max(0.01, fitDistance / 150);
+  camera.far = Math.max(100, fitDistance * 30);
+  camera.updateProjectionMatrix();
+  applyView(activeView);
+}
 document.getElementById('cmp').onclick = () => { compare = !compare; show(+pick.value); };
 
 function fallbackMan(){
@@ -177,9 +204,19 @@ function fallbackMan(){
   return g;
 }
 function applyView(name){
-  const v = views[name];
-  camera.position.set(...v.pos);
-  controls.target.set(...v.target);
+  activeView = views[name] ? name : 'quarter';
+  const directions = {
+    front: new THREE.Vector3(0,0.12,1),
+    deg45: new THREE.Vector3(1,0.18,1),
+    quarter: new THREE.Vector3(0.62,0.28,0.78),
+    side: new THREE.Vector3(1,0.12,0),
+    back: new THREE.Vector3(0,0.12,-1),
+    reset: new THREE.Vector3(0.62,0.28,0.78)
+  };
+  const direction = (directions[activeView] || directions.quarter).normalize();
+  controls.target.copy(fitTarget);
+  camera.position.copy(fitTarget).addScaledVector(direction, fitDistance);
+  camera.lookAt(fitTarget);
   controls.update();
 }
 document.querySelectorAll('[data-view]').forEach(b=>{
@@ -296,7 +333,10 @@ async function show(i){
     const url=err.url || (item.kind==='unit'?M+item.id+'.glb':item.id);
     setStatus(false,'فشل تحميل النموذج الحقيقي: '+url+'\\nلم يُستبدل بمجسم بديل.');
   }
-  if(token===requestToken) controls.update();
+  if(token===requestToken){
+    fitStage();
+    controls.update();
+  }
 }
 
 function resize(){
