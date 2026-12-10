@@ -130,6 +130,22 @@ static func add_prism(parent: Node3D, pos: Vector3, size: Vector3, color: Color,
 	return mi
 
 
+static func make_siege_gate() -> Node3D:
+	var root := Node3D.new()
+	root.name = "siege_gate"
+	# Timber gate leaf with stone uprights, iron straps and a raised portcullis beam.
+	add_box(root, Vector3(0, 1.35, 0), Vector3(0.28, 2.7, 2.8), Color(0.30, 0.18, 0.09))
+	for z in [-1.05, -0.52, 0.0, 0.52, 1.05]:
+		add_box(root, Vector3(-0.17, 1.35, z), Vector3(0.08, 2.55, 0.045), Color(0.48, 0.30, 0.14))
+	for y in [0.42, 1.35, 2.28]:
+		add_box(root, Vector3(-0.23, y, 0), Vector3(0.08, 0.12, 2.92), STEEL, Vector3.ZERO, 0.35)
+	for z in [-1.58, 1.58]:
+		add_box(root, Vector3(0, 1.45, z), Vector3(0.52, 3.0, 0.42), STONE)
+		add_box(root, Vector3(0, 3.0, z), Vector3(0.72, 0.28, 0.58), GOLD)
+	add_box(root, Vector3(0, 2.95, 0), Vector3(0.38, 0.18, 3.25), WOOD)
+	return root
+
+
 static func make_ground(size: Vector2, color: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var p := PlaneMesh.new()
