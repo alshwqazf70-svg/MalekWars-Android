@@ -66,6 +66,21 @@ static func add_sphere(parent: Node3D, pos: Vector3, radius: float, color: Color
 	return mi
 
 
+static func add_capsule(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color, metallic := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = radius
+	capsule.height = maxf(height, radius * 2.0)
+	capsule.radial_segments = 10 if _quality != "low" else 7
+	capsule.rings = 4 if _quality != "low" else 3
+	mi.mesh = capsule
+	mi.position = pos
+	mi.material_override = mat(color, metallic, 0.78)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
 static func add_cyl(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color, rot := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var c := CylinderMesh.new()
@@ -158,29 +173,31 @@ static func make_humanoid(kind: String, team_color: Color, scale := 1.0, is_hero
 	leg_l.name = "leg_l"
 	leg_l.position = Vector3(-0.13, 0.42, 0)
 	root.add_child(leg_l)
-	add_box(leg_l, Vector3(0, -0.18, 0), Vector3(0.16, 0.38, 0.16), Color(0.14, 0.14, 0.18))
+	add_capsule(leg_l, Vector3(0, -0.18, 0), 0.085, 0.40, Color(0.16, 0.15, 0.16))
 	add_box(leg_l, Vector3(0, -0.38, 0.05), Vector3(0.18, 0.08, 0.28), LEATHER)
 
 	var leg_r := Node3D.new()
 	leg_r.name = "leg_r"
 	leg_r.position = Vector3(0.13, 0.42, 0)
 	root.add_child(leg_r)
-	add_box(leg_r, Vector3(0, -0.18, 0), Vector3(0.16, 0.38, 0.16), Color(0.14, 0.14, 0.18))
+	add_capsule(leg_r, Vector3(0, -0.18, 0), 0.085, 0.40, Color(0.16, 0.15, 0.16))
 	add_box(leg_r, Vector3(0, -0.38, 0.05), Vector3(0.18, 0.08, 0.28), LEATHER)
 
 	var arm_l := Node3D.new()
 	arm_l.name = "arm_l"
 	arm_l.position = Vector3(-0.30, 0.92, 0)
 	root.add_child(arm_l)
-	add_box(arm_l, Vector3(0, -0.16, 0.02), Vector3(0.14, 0.42, 0.14), armor.darkened(0.08), Vector3.ZERO, 0.2)
+	add_capsule(arm_l, Vector3(0, -0.16, 0.02), 0.075, 0.43, armor.darkened(0.08), 0.2)
 	add_sphere(arm_l, Vector3(0, 0.02, 0), 0.10, armor, 0.25)
+	add_box(arm_l, Vector3(0, -0.34, 0.06), Vector3(0.17, 0.10, 0.18), LEATHER, Vector3.ZERO, 0.12)
 
 	var arm_r := Node3D.new()
 	arm_r.name = "arm_r"
 	arm_r.position = Vector3(0.30, 0.92, 0)
 	root.add_child(arm_r)
-	add_box(arm_r, Vector3(0, -0.16, 0.02), Vector3(0.14, 0.42, 0.14), armor.darkened(0.08), Vector3.ZERO, 0.2)
+	add_capsule(arm_r, Vector3(0, -0.16, 0.02), 0.075, 0.43, armor.darkened(0.08), 0.2)
 	add_sphere(arm_r, Vector3(0, 0.02, 0), 0.10, armor, 0.25)
+	add_box(arm_r, Vector3(0, -0.34, 0.06), Vector3(0.17, 0.10, 0.18), LEATHER, Vector3.ZERO, 0.12)
 
 	var weapon := Node3D.new()
 	weapon.name = "weapon"
@@ -213,8 +230,14 @@ static func make_humanoid(kind: String, team_color: Color, scale := 1.0, is_hero
 	head.name = "head"
 	head.position = Vector3(0, 1.12, 0)
 	root.add_child(head)
-	add_sphere(head, Vector3(0, 0, 0), 0.16, skin)
-	add_sphere(head, Vector3(0, 0.08, 0.02), 0.18, metal, 0.55)
+	add_sphere(head, Vector3(0, 0, 0.015), 0.155, skin)
+	# Open-faced helmet: crown, brow and cheek guards keep the face readable.
+	add_cyl(head, Vector3(0, 0.105, 0), 0.17, 0.13, metal, Vector3.ZERO)
+	add_sphere(head, Vector3(0, 0.16, -0.015), 0.145, metal, 0.48)
+	add_box(head, Vector3(0, 0.055, 0.145), Vector3(0.23, 0.055, 0.045), metal, Vector3.ZERO, 0.42)
+	add_box(head, Vector3(-0.135, -0.005, 0.02), Vector3(0.055, 0.15, 0.12), metal, Vector3.ZERO, 0.38)
+	add_box(head, Vector3(0.135, -0.005, 0.02), Vector3(0.055, 0.15, 0.12), metal, Vector3.ZERO, 0.38)
+	add_box(head, Vector3(0, -0.075, 0.16), Vector3(0.08, 0.035, 0.035), LEATHER)
 	if is_hero:
 		add_box(head, Vector3(0, 0.26, 0), Vector3(0.10, 0.20, 0.08), GOLD, Vector3.ZERO, 0.7)
 		add_box(head, Vector3(-0.16, 0.22, 0), Vector3(0.08, 0.14, 0.06), GOLD, Vector3.ZERO, 0.7)
