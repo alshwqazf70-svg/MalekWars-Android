@@ -159,6 +159,13 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 					root.add_child(bal)
 				elif has_kenney("siege-ballista"):
 					add_piece(root, "siege-ballista", Vector3(1.3, 0, -0.9), 40)
+			if tier >= 3:
+				var tre := instance_unit("trebuchet")
+				if tre:
+					tre.position = Vector3(-1.25, 0, -1.15)
+					tre.rotation_degrees.y = -35
+					tre.scale = Vector3(0.68, 0.68, 0.68)
+					root.add_child(tre)
 		"hero_hall":
 			_stack(root, ["tower-square-base-color", "tower-square-mid-color", "tower-square-top-roof-high"], maxi(2, tier))
 			add_piece(root, "tower-square-top-color", Vector3(0, 2.9, 0), 0, 0.9)
