@@ -62,8 +62,8 @@ func _ready() -> void:
 
 func _build_city_frame() -> void:
 	var wall_lv := maxi(1, GameState.building_level("walls"))
-	# Replace the primitive timber palisade with a continuous stone curtain wall.
-	# Kenney castle modules are instanced directly in the playable kingdom.
+	# The outer settlement uses a bright wooden palisade, matching the reference game's
+	# readable early-kingdom silhouette. The inner keep remains stone for visual hierarchy.
 	var step := 2.0 if GameState.quality() != "low" else 3.0
 	var half_x := 17.8
 	var half_z := 15.6
@@ -73,12 +73,12 @@ func _build_city_frame() -> void:
 		var x := -half_x + float(i) * step
 		if absf(x) < 2.3:
 			continue
-		ModelLibrary.add_piece(world, "wall", Vector3(x, 0, half_z), 0, step)
-		ModelLibrary.add_piece(world, "wall", Vector3(x, 0, -half_z), 180, step)
+		ModelLibrary.add_piece(world, "wall-narrow-wood", Vector3(x, 0, half_z), 0, step)
+		ModelLibrary.add_piece(world, "wall-narrow-wood", Vector3(x, 0, -half_z), 180, step)
 	for i in range(x_count + 1):
 		var z := -half_z + float(i) * step
-		ModelLibrary.add_piece(world, "wall", Vector3(half_x, 0, z), 90, step)
-		ModelLibrary.add_piece(world, "wall", Vector3(-half_x, 0, z), -90, step)
+		ModelLibrary.add_piece(world, "wall-narrow-wood", Vector3(half_x, 0, z), 90, step)
+		ModelLibrary.add_piece(world, "wall-narrow-wood", Vector3(-half_x, 0, z), -90, step)
 	for corner in [Vector3(-half_x, 0, -half_z), Vector3(half_x, 0, -half_z), Vector3(-half_x, 0, half_z), Vector3(half_x, 0, half_z)]:
 		var tower := ModelLibrary.instance_kenney("wall-corner-half-tower")
 		if tower:
