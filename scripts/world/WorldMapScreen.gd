@@ -190,20 +190,27 @@ func _open_node(id: String) -> void:
 			var left := int(float(m.get("arrive", 0)) - GameState.now())
 			v.add_child(UIKit.label("%s %d%s" % [Loc.t("eta"), maxi(0, left), Loc.t("seconds")], 15, UIKit.GOLD))
 		elif st == "arrived":
-			var fight := UIKit.gold_button(Loc.t("start_battle"))
-			fight.pressed.connect(_start_arrived.bind(str(m.get("id", ""))))
-			v.add_child(fight)
+			if node.has("reward") and str(node.get("stage", "")) == "":
+				var gath := UIKit.gold_button(Loc.t("gather"))
+				gath.pressed.connect(_gather_arrived.bind(str(m.get("id", ""))))
+				v.add_child(gath)
+			else:
+				var fight := UIKit.gold_button(Loc.t("start_battle"))
+				fight.pressed.connect(_start_arrived.bind(str(m.get("id", ""))))
+				v.add_child(fight)
 		elif st == "in_battle":
 			v.add_child(UIKit.label(Loc.t("wait_arrive"), 14))
 	else:
 		var stage_id := str(node.get("stage", ""))
+		var can_send := (stage_id != "" and Catalog.stages.has(stage_id)) or node.has("reward")
 		if stage_id != "" and Catalog.stages.has(stage_id):
 			if not GameState.is_stage_unlocked(stage_id) and not occ:
 				v.add_child(UIKit.label(Loc.t("locked"), 15))
+		if can_send:
 			var send := UIKit.gold_button(Loc.t("send"))
 			send.pressed.connect(_send_to.bind(id))
 			v.add_child(send)
-		elif node.has("reward") and occ:
+		elif occ:
 			v.add_child(UIKit.label(Loc.t("occupied"), 14))
 	var close := UIKit.gold_button(Loc.t("close"))
 	close.pressed.connect(_close_modal)
@@ -312,6 +319,16 @@ func _spawn_march_vis() -> void:
 	march_vis.position = Vector3.ZERO
 	if world_root:
 		world_root.add_child(march_vis)
+
+
+func _gather_arrived(mid: String) -> void:
+	AudioManager.play_click()
+	var gained := GameState.gather_arrived(mid)
+	if gained.is_empty():
+		_toast(Loc.t("wait_arrive"))
+		return
+	_close_modal()
+	_toast(Loc.t("gathered"))
 
 
 func _start_arrived(mid: String) -> void:

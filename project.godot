@@ -10,7 +10,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="مالك وورز"
 config/description="لعبة استراتيجية خيالية ثلاثية الأبعاد."
-config/version="0.3.1"
+config/version="0.3.2"
 run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility", "Mobile")
 config/icon="res://icon.png"

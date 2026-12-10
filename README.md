@@ -1,45 +1,47 @@
-# Malek Wars
+# مالك وورز (Malek Wars)
 
-Fantasy 3D kingdom strategy for Android. Built with Godot 4.3 (GL Compatibility).
+لعبة استراتيجية خيالية ثلاثية الأبعاد لأندرويد. Godot 4.3 (GL Compatibility).
 
-Identity is original. Systems are inspired by large mobile kingdom-strategy games, without copying protected art, UI, characters, or audio.
+الهوية أصلية. الأنظمة مستوحاة من ألعاب ممالك الجوال دون نسخ فن أو واجهة أو شخصيات أو صوت محمي.
 
-## Playable now (v0.2)
+هذه النسخة **عربية فقط** (RTL، خط Noto عربي مضمّن). لا مفتاح لغة.
 
-- 3D kingdom with upgradable buildings and live resource production
-- Touch camera: drag, pinch zoom, rotate
-- Army training, research, heroes, equipment inventory
-- Real-time battles with melee, ranged projectiles, type advantages, skills, AI
-- 15 campaign stages across 5 chapters, star ratings, wounded/hospital
-- World map nodes that launch marches into battles
-- Save/load with offline production (capped at 8 hours)
-- Arabic / English UI (Noto fonts, OFL)
-- Quality settings: low / medium / high
-- No real-money shop. No multiplayer (reserved, not faked)
+## ما يعمل في الكود (v0.3.2)
 
-## Run
+- مملكة ثلاثية الأبعاد بمبانٍ قابلة للترقية وإنتاج موارد أثناء الغياب (حد 8 ساعات)
+- كاميرا لمس: سحب، قرص للتكبير، تدوير
+- تدريب جيش، أبحاث، أبطال، معدات فريدة
+- معارك فورية: مشاجرة، رمي، أفضلية أنواع، مهارات، ذكاء
+- 15 مرحلة حملة في 5 فصول، نجوم، جرحى/مستشفى (شفاء سلبي + علاج فوري بتكلفة)
+- خريطة عالم: زمن مسير، معركة بعد الوصول، احتلال بعد النصر، جمع موارد الواحة بعد الوصول
+- حفظ بإصدار + نسخة احتياطية
+- جودة منخفضة/متوسطة/عالية
+- لا متجر نقود. لا لعب جماعي (مؤجّل، غير مزيّف)
 
-Godot 4.3. Main scene: `scenes/boot.tscn`.
+لم يُلعب على هاتف في هذا المستودع. نجاح CI ≠ إثبات شكل الخط على الجهاز.
 
-Headless tests:
+## تشغيل
+
+Godot 4.3. المشهد الرئيسي: `scenes/boot.tscn`.
 
 ```
 godot --headless --path . --script res://tests/test_runner.gd
+godot --headless --path . --script res://tests/test_scenes.gd
 ```
 
-## Android APK
+## APK
 
-GitHub Actions workflow `.github/workflows/android.yml` exports:
+GitHub Actions `.github/workflows/android.yml` يصدّر:
 
 - `MalekWars-debug-apk`
-- `MalekWars-release-apk` (CI signing key, not a Play Store key)
+- `MalekWars-release-apk`
 
-Download artifacts from the Actions tab after a successful run. Signing secrets are not stored in this repository.
+إن لم يُضبط `ANDROID_RELEASE_KEYSTORE_BASE64` تُوقَّع نسخة الإطلاق بمفتاح CI مؤقت ولن تُثبَّت فوق نسخة قديمة بمفتاح مختلف. الحزمة: `com.malekwars.android`.
 
-## Project layout
+## مجلدات
 
-`scripts/` systems (combat, AI, economy, heroes, buildings, campaign, world, save, UI)  
-`scenes/` boot, title, kingdom, battle, campaign, world map  
-`assets/fonts/` OFL Noto faces  
-`data/` designer notes mirroring Catalog  
-`tests/` headless checks
+`scripts/` الأنظمة  
+`scenes/` الإقلاع، العنوان، المملكة، المعركة، الحملة، العالم  
+`assets/fonts/` خطوط Noto (OFL)  
+`data/` ملاحظات تطابق الكتالوج  
+`tests/` فحوصات رأسية

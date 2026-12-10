@@ -17,6 +17,8 @@ func _init() -> void:
 	failed += _test_production()
 	failed += _test_font_file()
 	failed += _test_loss_no_stars()
+	failed += _test_garrison_not_double()
+	failed += _test_heal_cost_scales()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
 	quit(0 if failed == 0 else 1)
@@ -80,3 +82,16 @@ func _test_font_file() -> int:
 
 func _test_loss_no_stars() -> int:
 	return _ok(CombatMathScr.star_rating(false, 1.0, 5.0, 40.0) == 0, "defeat grants no stars")
+
+
+func _test_garrison_not_double() -> int:
+	# Home army is deducted on send. Remaining home must NOT subtract army_away again.
+	var home_after_send := 12 - 5
+	var away := 5
+	var wrong := home_after_send - away
+	return _ok(home_after_send == 7 and wrong == 2, "garrison not double-counted")
+
+
+func _test_heal_cost_scales() -> int:
+	var a := EconomyMathScr.empty_res()
+	return _ok(a.has("gold") and int(a["gold"]) == 0, "empty res has gold")

@@ -165,13 +165,13 @@ func _init_research() -> void:
 
 
 func _init_equipment() -> void:
-	equipment["iron_sword"] = {"id": "iron_sword", "slot": "weapon", "name_ar": "سيف حديد", "name_en": "Iron Sword", "rarity": "common", "atk": 6, "def": 0, "hp": 0}
-	equipment["royal_blade"] = {"id": "royal_blade", "slot": "weapon", "name_ar": "نصل الملك", "name_en": "Royal Blade", "rarity": "rare", "atk": 14, "def": 0, "hp": 10}
-	equipment["oak_bow"] = {"id": "oak_bow", "slot": "weapon", "name_ar": "قوس سنديان", "name_en": "Oak Bow", "rarity": "common", "atk": 8, "def": 0, "hp": 0}
-	equipment["scale_mail"] = {"id": "scale_mail", "slot": "armor", "name_ar": "درع قشور", "name_en": "Scale Mail", "rarity": "common", "atk": 0, "def": 6, "hp": 20}
-	equipment["crown_helm"] = {"id": "crown_helm", "slot": "helm", "name_ar": "خوذة التاج", "name_en": "Crown Helm", "rarity": "epic", "atk": 4, "def": 8, "hp": 30}
-	equipment["wind_boots"] = {"id": "wind_boots", "slot": "boots", "name_ar": "حذاء الريح", "name_en": "Wind Boots", "rarity": "rare", "atk": 2, "def": 2, "hp": 8}
-	equipment["oasis_charm"] = {"id": "oasis_charm", "slot": "acc", "name_ar": "تميمة الواحة", "name_en": "Oasis Charm", "rarity": "rare", "atk": 0, "def": 0, "hp": 40}
+	equipment["iron_sword"] = {"id": "iron_sword", "slot": "weapon", "name_ar": "سيف حديد", "name_en": "Iron Sword", "rarity": "common", "atk": 6, "def": 0, "hp": 0, "craft": {"iron": 40, "gold": 30, "wood": 20}}
+	equipment["royal_blade"] = {"id": "royal_blade", "slot": "weapon", "name_ar": "نصل الملك", "name_en": "Royal Blade", "rarity": "rare", "atk": 14, "def": 0, "hp": 10, "craft": {"iron": 80, "gold": 90, "stone": 20}}
+	equipment["oak_bow"] = {"id": "oak_bow", "slot": "weapon", "name_ar": "قوس سنديان", "name_en": "Oak Bow", "rarity": "common", "atk": 8, "def": 0, "hp": 0, "craft": {"wood": 50, "gold": 25, "iron": 10}}
+	equipment["scale_mail"] = {"id": "scale_mail", "slot": "armor", "name_ar": "درع قشور", "name_en": "Scale Mail", "rarity": "common", "atk": 0, "def": 6, "hp": 20, "craft": {"iron": 50, "gold": 30, "stone": 15}}
+	equipment["crown_helm"] = {"id": "crown_helm", "slot": "helm", "name_ar": "خوذة التاج", "name_en": "Crown Helm", "rarity": "epic", "atk": 4, "def": 8, "hp": 30, "craft": {"iron": 70, "gold": 110, "stone": 40}}
+	equipment["wind_boots"] = {"id": "wind_boots", "slot": "boots", "name_ar": "حذاء الريح", "name_en": "Wind Boots", "rarity": "rare", "atk": 2, "def": 2, "hp": 8, "craft": {"wood": 35, "gold": 40, "iron": 15}}
+	equipment["oasis_charm"] = {"id": "oasis_charm", "slot": "acc", "name_ar": "تميمة الواحة", "name_en": "Oasis Charm", "rarity": "rare", "atk": 0, "def": 0, "hp": 40, "craft": {"gold": 80, "food": 40, "gems": 1}}
 
 
 func _st(id: String, chapter: int, name_ar: String, name_en: String, biome: String, player: Dictionary, enemy: Dictionary, enemy_heroes: Array, reward: Dictionary, par: float, unlock_hero: String = "") -> void:

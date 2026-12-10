@@ -289,25 +289,48 @@ func _open_building(id: String) -> void:
 			hh.pressed.connect(_open_heroes)
 			v.add_child(hh)
 		"hospital":
-			v.add_child(UIKit.label("%s: %s" % [Loc.t("wounded"), str(GameState.wounded)], 14))
+			_fill_hospital(v)
 		"workshop":
 			_fill_workshop(v)
 		"farm", "lumber", "quarry", "iron_mine", "gold_mine":
 			var prod := EconomyMath.production_for(id, lv)
-			v.add_child(UIKit.label("+%s /h" % str(prod), 14))
+			v.add_child(UIKit.label("%s: %s" % [Loc.t("prod_hour"), _cost_text(prod)], 14))
+
+
+func _fill_hospital(v: VBoxContainer) -> void:
+	var n := GameState.wounded_total()
+	if n <= 0:
+		v.add_child(UIKit.label(Loc.t("no_wounded"), 15))
+		return
+	for uid in GameState.wounded.keys():
+		v.add_child(UIKit.label("%s  ×%d" % [Loc.unit_name(str(uid)), int(GameState.wounded[uid])], 14))
+	v.add_child(UIKit.label("%s: %s" % [Loc.t("cost"), _cost_text(GameState.heal_cost_now())], 14))
+	var hb := UIKit.gold_button(Loc.t("heal_now"))
+	hb.pressed.connect(_on_heal_now)
+	v.add_child(hb)
 
 
 func _fill_workshop(v: VBoxContainer) -> void:
 	v.add_child(UIKit.label(Loc.t("inventory"), 16, UIKit.GOLD))
+	if GameState.inventory.is_empty():
+		v.add_child(UIKit.label(Loc.t("none"), 14))
 	for it in GameState.inventory:
 		var def: Dictionary = Catalog.equipment.get(str(it.get("def_id", it.get("id", ""))), {})
 		var nm := str(def.get("name_ar", it.get("def_id", "")))
 		var own := str(it.get("equipped_hero", ""))
 		var extra := Loc.hero_name(own) if own != "" else Loc.t("available")
 		v.add_child(UIKit.label("%s  (%s) — %s" % [nm, Loc.rarity_name(str(def.get("rarity", "common"))), extra], 14))
-	var craft := UIKit.gold_button(Loc.t("craft"))
-	craft.pressed.connect(_on_craft)
-	v.add_child(craft)
+	v.add_child(UIKit.label(Loc.t("craft"), 16, UIKit.GOLD))
+	for eid in Catalog.equipment.keys():
+		var ed: Dictionary = Catalog.equipment[eid]
+		var row := UIKit.hbox(8)
+		var lab := UIKit.label("%s  (%s)\n%s" % [str(ed.get("name_ar", eid)), Loc.rarity_name(str(ed.get("rarity", "common"))), _cost_text(ed.get("craft", {}))], 13)
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lab)
+		var b := UIKit.gold_button(Loc.t("craft"), 90)
+		b.pressed.connect(_on_craft.bind(str(eid)))
+		row.add_child(b)
+		v.add_child(row)
 
 
 func _open_army() -> void:
@@ -447,17 +470,21 @@ func _on_research(rid: String) -> void:
 		_toast(Loc.t("not_enough"))
 
 
-func _on_craft() -> void:
+func _on_craft(def_id: String) -> void:
 	AudioManager.play_click()
-	var cost := {"iron": 40, "gold": 30, "wood": 20, "food": 0, "stone": 0, "gems": 0}
-	if EconomyMath.can_afford(GameState.resources, cost):
-		EconomyMath.sub_res(GameState.resources, cost)
-		GameState._add_item("iron_sword", 1)
-		GameState.resources_changed.emit()
-		SaveSystem.save_game()
+	if GameState.craft_item(def_id):
+		_toast(Loc.t("craft_ok"))
 		_open_building("workshop")
 	else:
-		_toast(Loc.t("not_enough"))
+		_toast(Loc.t("not_enough") if GameState.building_level("workshop") > 0 else Loc.t("locked"))
+
+
+func _on_heal_now() -> void:
+	AudioManager.play_click()
+	if GameState.heal_all_now():
+		_open_building("hospital")
+	else:
+		_toast(Loc.t("not_enough") if GameState.wounded_total() > 0 else Loc.t("no_wounded"))
 
 
 func _cycle_quality() -> void:

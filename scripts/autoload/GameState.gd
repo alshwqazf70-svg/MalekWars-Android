@@ -544,7 +544,8 @@ func equip_item(hero_id: String, uid: String, slot: String) -> bool:
 
 
 func available_army(id: String) -> int:
-	return maxi(0, army_count(id) - int(army_away.get(id, 0)))
+	# `army` is already the home garrison (away troops were deducted on march).
+	return army_count(id)
 
 
 func has_active_march() -> bool:
@@ -623,10 +624,10 @@ func _occupy_stage(stage_id: String) -> void:
 
 
 func _return_march_if_any(win: bool, losses: Dictionary) -> void:
-	var keep: Array = []
+	var out: Array = []
 	for m in marches:
 		if str(m.get("status", "")) != "in_battle":
-			keep.append(m)
+			out.append(m)
 			continue
 		var sent: Dictionary = m.get("army", {})
 		for k in sent.keys():
@@ -637,14 +638,88 @@ func _return_march_if_any(win: bool, losses: Dictionary) -> void:
 			army[k] = army_count(str(k)) + back
 		if not win:
 			occupied[str(m.get("node_id", ""))] = false
-		keep.append(m) # drop finished
-	# drop in_battle marches
-	var out: Array = []
-	for m in marches:
-		if str(m.get("status", "")) != "in_battle":
-			out.append(m)
 	marches = out
 	marches_changed.emit()
+
+
+func craft_item(def_id: String) -> bool:
+	if building_level("workshop") <= 0:
+		return false
+	var def: Dictionary = Catalog.equipment.get(def_id, {})
+	if def.is_empty():
+		return false
+	var cost: Dictionary = EconomyMath.clone_res(def.get("craft", {}))
+	if cost.is_empty() or not EconomyMath.can_afford(resources, cost):
+		return false
+	EconomyMath.sub_res(resources, cost)
+	_add_item(def_id, 1)
+	resources_changed.emit()
+	SaveSystem.save_game()
+	return true
+
+
+func wounded_total() -> int:
+	var n := 0
+	for k in wounded.keys():
+		n += int(wounded[k])
+	return n
+
+
+func heal_cost_now() -> Dictionary:
+	var n := wounded_total()
+	var out := EconomyMath.empty_res()
+	out["food"] = n * 6
+	out["gold"] = n * 4
+	return out
+
+
+func heal_all_now() -> bool:
+	if building_level("hospital") <= 0:
+		return false
+	var n := wounded_total()
+	if n <= 0:
+		return false
+	var cost := heal_cost_now()
+	if not EconomyMath.can_afford(resources, cost):
+		return false
+	EconomyMath.sub_res(resources, cost)
+	for id in wounded.keys():
+		army[id] = army_count(str(id)) + int(wounded[id])
+	wounded = {}
+	resources_changed.emit()
+	army_changed.emit()
+	SaveSystem.save_game()
+	return true
+
+
+func world_node(id: String) -> Dictionary:
+	for node in Catalog.world_nodes:
+		if str(node.get("id", "")) == id:
+			return node
+	return {}
+
+
+func gather_arrived(mid: String) -> Dictionary:
+	for m in marches:
+		if str(m.get("id", "")) != mid:
+			continue
+		if str(m.get("status", "")) != "arrived":
+			return {}
+		var node := world_node(str(m.get("node_id", "")))
+		if node.is_empty() or not node.has("reward"):
+			return {}
+		m["status"] = "in_battle"
+		var gained: Dictionary = node.get("reward", {}).duplicate()
+		for k in gained.keys():
+			if resources.has(k):
+				resources[k] = int(resources[k]) + int(gained[k])
+		occupied[str(node["id"])] = true
+		_return_march_if_any(true, {})
+		resources_changed.emit()
+		army_changed.emit()
+		SaveSystem.save_game()
+		return gained
+	return {}
 
 
 func march_by_id(mid: String) -> Dictionary:

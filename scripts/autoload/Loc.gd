@@ -121,6 +121,11 @@ var _t: Dictionary = {
 	"siege": "حصار",
 	"magic": "سحر",
 	"monster": "وحش",
+	"gather": "جمع الموارد",
+	"gathered": "تم الجمع",
+	"heal_now": "علاج فوري",
+	"no_wounded": "لا جرحى",
+	"craft_ok": "تم التصنيع",
 }
 
 
