@@ -421,7 +421,7 @@ func _open_army() -> void:
 	v.add_child(scroll)
 	var list := UIKit.vbox(6)
 	scroll.add_child(list)
-	for id in ["swordsman", "spearman", "shieldguard", "archer", "crossbow", "rider", "knight", "catapult", "mage"]:
+	for id in ["swordsman", "spearman", "shieldguard", "archer", "crossbow", "rider", "knight", "catapult", "ballista", "ram", "trebuchet", "mage"]:
 		var def: Dictionary = Catalog.units[id]
 		var row := UIKit.hbox(8)
 		var role_ar := Loc.t(str(def["role"]))
