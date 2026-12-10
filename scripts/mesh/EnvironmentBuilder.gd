@@ -63,15 +63,15 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			wall.position = Vector3(x, 0, 0)
 			wall.rotation_degrees.y = 90 if x > 0 else -90
 			parent.add_child(wall)
-	var tree_n := 10
+	var tree_n := 14
 	if quality == "low":
-		tree_n = 4
+		tree_n = 6
 	elif quality == "high":
-		tree_n = 18
+		tree_n = 26
 	if biome == "forest":
 		tree_n *= 2
 	if biome == "kingdom":
-		tree_n = 6 if quality == "low" else (16 if quality == "med" else 24)
+		tree_n = 10 if quality == "low" else (24 if quality == "med" else 34)
 	if biome in ["desert", "cave", "fortress"]:
 		tree_n = mini(tree_n, 6)
 	for i in tree_n:
@@ -84,7 +84,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		if biome != "kingdom" and t.position.length() < 7.0:
 			continue
 		parent.add_child(t)
-	var rocks := 6 if quality != "low" else 3
+	var rocks := 10 if quality != "low" else 4
 	for i in rocks:
 		var r := MeshFactory.make_rock(rng)
 		r.position = Vector3(rng.randf_range(-half.x + 4, half.x - 4), 0, rng.randf_range(-half.y + 4, half.y - 4))
@@ -103,6 +103,26 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(tuft)
 	TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08))
+	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
+	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
+	if biome == "kingdom":
+		shrub_count = 10 if quality == "low" else (22 if quality == "med" else 32)
+	for i in shrub_count:
+		var ang := rng.randf() * TAU
+		var rad := rng.randf_range(half.x * 0.48, half.x * 0.88)
+		var shrub := MeshFactory.make_tree("meadow", rng)
+		shrub.scale = Vector3.ONE * rng.randf_range(0.28, 0.52)
+		shrub.position = Vector3(cos(ang) * rad, 0, sin(ang) * rad)
+		if biome == "kingdom" and shrub.position.length() < 18.0:
+			continue
+		parent.add_child(shrub)
+	if biome in ["kingdom", "meadow", "forest"]:
+		for side in [-1.0, 1.0]:
+			for i in range(12):
+				var z := -half.y + 4.0 + float(i) * (half.y * 2.0 - 8.0) / 11.0
+				var curb := MeshFactory.add_box(parent, Vector3(side * 2.22, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
+				curb.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
+
 	if biome in ["meadow", "forest", "kingdom"] and quality != "low":
 		var pond := TerrainFactory.make_water(Vector2(5.5, 3.6), quality)
 		pond.position = Vector3(half.x * 0.42, 0.05, -half.y * 0.28)
@@ -110,8 +130,10 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-48, -32, 0)
 	light.light_color = Color(1.0, 0.95, 0.85)
-	light.light_energy = 1.25 if biome != "cave" else 0.7
+	light.light_energy = 1.18 if biome != "cave" else 0.7
 	light.shadow_enabled = quality != "low"
+	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	light.directional_shadow_max_distance = 72.0
 	parent.add_child(light)
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(0, 10, 4)
@@ -133,7 +155,9 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.15)
-	e.ambient_light_energy = 0.85
+	e.ambient_light_energy = 0.92
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.tonemap_exposure = 1.08
 	e.fog_enabled = biome == "forest" or biome == "cave"
 	if e.fog_enabled:
 		e.fog_light_color = sky_top

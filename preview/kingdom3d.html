@@ -34,13 +34,20 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const canvas=document.getElementById('view'),loading=document.getElementById('loading'),info=document.getElementById('info');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x283b3b);scene.fog=new THREE.Fog(0x283b3b,34,82);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aafc0);scene.fog=new THREE.Fog(0x9aafc0,58,145);
 const camera=new THREE.PerspectiveCamera(43,1,.1,180);camera.position.set(25,24,31);
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.07;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=8;controls.maxDistance=75;controls.target.set(0,0,0);
-scene.add(new THREE.HemisphereLight(0xdbe9ff,0x39412c,.9));
-const sun=new THREE.DirectionalLight(0xffe4b4,2.15);sun.position.set(-18,28,16);sun.castShadow=true;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe7f1ff,0x596044,2.0));
+const sun=new THREE.DirectionalLight(0xffe6c6,2.8);sun.position.set(-22,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-38;sun.shadow.camera.right=38;sun.shadow.camera.top=38;sun.shadow.camera.bottom=-38;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9ebeff,.65);fill.position.set(18,12,-18);scene.add(fill);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x526747,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150,64,64),new THREE.MeshStandardMaterial({map:tiled('grass_ground.jpg',14),color:0xb8c49c,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;ground.receiveShadow=true;scene.add(ground);
+const pathMat=new THREE.MeshStandardMaterial({map:tiled('dirt_path.jpg',5),color:0xb9a17a,roughness:1});
+function pathStrip(x,z,w,d){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),pathMat);p.rotation.x=-Math.PI/2;p.position.set(x,.006,z);p.receiveShadow=true;scene.add(p)}
+pathStrip(0,8,5,38);pathStrip(-10,0,22,3.2);pathStrip(10,0,22,3.2);
+function sceneryTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.2,8),mat(0x65452b));trunk.position.y=1.1;g.add(trunk);for(const [y,r] of [[2.1,1.05],[2.85,.82],[3.45,.55]]){const crown=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),mat(0x537b43));crown.position.y=y;g.add(crown)}scene.add(g)}
+function boulder(x,z,s=1){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,1),new THREE.MeshStandardMaterial({color:0x77776d,roughness:.96}));m.position.set(x,.35*s,z);m.scale.set(1.2*s,.8*s,.9*s);m.castShadow=true;scene.add(m)}
+for(let i=0;i<28;i++){const a=i*2.399,r=25+(i%5)*3;sceneryTree(Math.cos(a)*r,Math.sin(a)*r,.65+(i%4)*.12)}
+for(const p of [[-18,-16],[-23,8],[19,-18],[24,9],[-17,21],[16,22]])boulder(p[0],p[1],.8+(Math.abs(p[0])%3)*.12);
 const grid=new THREE.GridHelper(80,40,0x66744f,0x586a49);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.16;scene.add(grid);
 const root=new THREE.Group();scene.add(root);const loader=new GLTFLoader();const mixers=[];
 const K='models/kenney/',M='models/malek/';

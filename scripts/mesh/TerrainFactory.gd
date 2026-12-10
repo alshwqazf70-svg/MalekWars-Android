@@ -5,11 +5,11 @@ extends RefCounted
 static func make_hills(size: Vector2, quality: String, biome: String, rng: RandomNumberGenerator) -> MeshInstance3D:
 	# Denser terrain sampling removes the broad flat facets visible at gameplay zoom.
 	# Keep mobile cost bounded while giving high quality a much smoother silhouette.
-	var res := 14
+	var res := 18
 	if quality == "med":
-		res = 26
+		res = 34
 	elif quality == "high":
-		res = 38
+		res = 48
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols: Array = []
@@ -35,7 +35,8 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var detail := sin(px * 0.43 + pz * 0.17) * 0.12 + cos(pz * 0.37 - px * 0.11) * 0.08
 			var fine := sin(px * 0.91 + pz * 0.37) * 0.035 + cos(pz * 0.83 - px * 0.41) * 0.028
 			var ridge := pow(absf(sin(px * 0.075 + cos(pz * 0.08) * 1.4)), 3.0) * 0.24
-			var h := broad + detail + fine + ridge
+			var micro := sin(px * 1.73 + pz * 0.63) * 0.018 + cos(pz * 1.51 - px * 0.72) * 0.016
+			var h := broad + detail + fine + ridge + micro
 			var dist := Vector2(px, pz).length()
 			if biome == "kingdom":
 				# Flatten the full buildable town footprint, then blend into hills
@@ -51,6 +52,8 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			h += rng.randf_range(-0.025, 0.025)
 			pts.append(Vector3(px, h, pz))
 			var c := grass
+			var mottling := sin(px * 0.34 + pz * 0.17) * 0.035 + cos(pz * 0.29 - px * 0.21) * 0.025
+			c = Color(clampf(grass.r + mottling, 0.0, 1.0), clampf(grass.g + mottling, 0.0, 1.0), clampf(grass.b + mottling * 0.6, 0.0, 1.0))
 			if absf(px) < 2.4 and biome in ["kingdom", "meadow", "forest"]:
 				c = dirt
 			cols.append(c)
@@ -97,14 +100,14 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 
 
 static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color) -> void:
-	var n := 16
+	var n := 22
 	if quality == "med":
-		n = 36
+		n = 52
 	elif quality == "high":
-		n = 56
+		n = 78
 	if tint.g > 0.5 and tint.r < 0.5:
 		# The kingdom uses a fuller grass carpet; MultiMesh keeps this inexpensive.
-		n = 24 if quality == "low" else (84 if quality == "med" else 128)
+		n = 36 if quality == "low" else (144 if quality == "med" else 220)
 	var blade := PrismMesh.new()
 	blade.size = Vector3(0.12, 0.42, 0.08)
 	var mm := MultiMesh.new()

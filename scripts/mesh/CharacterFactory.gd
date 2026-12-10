@@ -61,6 +61,23 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 		MeshFactory.add_sphere(root, Vector3(-0.32, 0.98, 0), 0.14, metal, 0.4)
 		MeshFactory.add_sphere(root, Vector3(0.32, 0.98, 0), 0.14, metal, 0.4)
 
+	# Layered cuirass trim, rivets, forearm guards and articulated knee cops.
+	MeshFactory.add_box(spine, Vector3(0, 0.285, 0.015), Vector3(0.34, 0.10, 0.33), metal, Vector3.ZERO, 0.48)
+	for y in [-0.02, 0.13]:
+		MeshFactory.add_box(spine, Vector3(0, y, 0.165), Vector3(0.38, 0.035, 0.035), metal, Vector3.ZERO, 0.62)
+	for x in [-0.15, 0.15]:
+		for y in [-0.16, 0.0, 0.16]:
+			MeshFactory.add_sphere(spine, Vector3(x, y, 0.17), 0.018, MeshFactory.GOLD, 0.65)
+	for limb in [arm_l, arm_r]:
+		MeshFactory.add_box(limb, Vector3(0, -0.22, 0.105), Vector3(0.19, 0.16, 0.08), metal, Vector3.ZERO, 0.52)
+		MeshFactory.add_box(limb, Vector3(0, -0.34, 0.09), Vector3(0.20, 0.07, 0.10), MeshFactory.LEATHER)
+	for limb in [leg_l, leg_r]:
+		MeshFactory.add_box(limb, Vector3(0, -0.25, 0.105), Vector3(0.18, 0.13, 0.07), metal, Vector3.ZERO, 0.46)
+		MeshFactory.add_sphere(limb, Vector3(0, -0.24, 0.15), 0.025, MeshFactory.GOLD, 0.62)
+	if is_hero:
+		MeshFactory.add_box(spine, Vector3(0, 0.09, 0.205), Vector3(0.17, 0.22, 0.045), MeshFactory.GOLD, Vector3.ZERO, 0.58)
+		MeshFactory.add_sphere(spine, Vector3(0, 0.09, 0.24), 0.055, cloth.lightened(0.25), 0.24)
+
 	var weapon := Node3D.new()
 	weapon.name = "weapon"
 	arm_r.add_child(weapon)

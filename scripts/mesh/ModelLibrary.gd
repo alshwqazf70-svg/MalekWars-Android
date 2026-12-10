@@ -345,6 +345,16 @@ static func _barracks(root: Node3D, tier: int, dense: bool) -> void:
 		add_piece(root, "siege-ballista", Vector3(0.5, 0, -1.25), 25, 0.62)
 		add_piece(root, "flag-pennant", Vector3(1.35, 2.6, -0.2), 0, 0.8)
 
+	# Timber-frame facade, shield rack and spear stand make this clearly a barracks.
+	for x in [-1.85, -0.8, 0.25, 1.3]:
+		var post := MeshFactory.add_box(root, Vector3(x, 0.78, 1.02), Vector3(0.12, 1.56, 0.12), Color(0.30, 0.19, 0.11))
+		post.material_override = ArtMaterials.wood(Color(0.72, 0.48, 0.25), "high")
+	for y in [0.18, 1.48]:
+		MeshFactory.add_box(root, Vector3(-0.25, y, 1.04), Vector3(3.2, 0.10, 0.14), Color(0.82, 0.70, 0.48))
+	MeshFactory.add_box(root, Vector3(-1.35, 0.72, 1.18), Vector3(0.52, 0.68, 0.10), MeshFactory.STEEL, Vector3.ZERO, 0.48)
+	MeshFactory.add_box(root, Vector3(0.05, 0.72, 1.18), Vector3(0.12, 0.86, 0.12), MeshFactory.WOOD)
+	MeshFactory.add_cone(root, Vector3(0.05, 1.22, 1.18), 0.16, 0.34, MeshFactory.STEEL)
+
 
 static func _farm(root: Node3D, tier: int, dense: bool) -> void:
 	add_piece(root, "wall-narrow-wood", Vector3(-1.2, 0, 1.0), 0)
@@ -361,6 +371,16 @@ static func _farm(root: Node3D, tier: int, dense: bool) -> void:
 		add_piece(root, "tower-square-base", Vector3(0, 0, 0), 0, 0.85)
 		add_piece(root, "flag-pennant", Vector3(0, 2.4, -0.2), 0, 0.8)
 
+	# Four raised crop beds with individual stalks and an irrigation furrow.
+	for row in range(4):
+		var z := -0.72 + float(row) * 0.48
+		MeshFactory.add_box(root, Vector3(1.55, 0.08, z), Vector3(1.35, 0.12, 0.28), Color(0.35, 0.25, 0.13))
+		for col in range(5):
+			var x := 1.02 + float(col) * 0.26
+			var crop := MeshFactory.add_cyl(root, Vector3(x, 0.25, z), 0.035, 0.34, Color(0.25, 0.52, 0.16))
+			crop.rotation_degrees.z = -8.0 if col % 2 == 0 else 8.0
+	MeshFactory.add_box(root, Vector3(1.55, 0.035, 0.0), Vector3(1.55, 0.045, 2.2), Color(0.24, 0.38, 0.20))
+
 
 static func _lumber(root: Node3D, _tier: int, dense: bool) -> void:
 	add_piece(root, "tree-large", Vector3(-0.7, 0, 0.2))
@@ -372,6 +392,15 @@ static func _lumber(root: Node3D, _tier: int, dense: bool) -> void:
 		add_piece(root, "tree-trunk", Vector3(1.2, 0, 0.9))
 		add_piece(root, "tree-large", Vector3(-1.45, 0, 0.9), 25, 0.65)
 		add_piece(root, "rocks-small", Vector3(0.2, 0, -1.15), 0, 0.55)
+
+	# Log stacks, A-frame supports and pulley crane add a recognisable lumber-yard work area.
+	for z in [-0.55, -0.15, 0.25]:
+		MeshFactory.add_cyl(root, Vector3(1.35, 0.20, z), 0.13, 1.65, Color(0.48, 0.30, 0.15), Vector3(0, 0, 90))
+	for x in [-0.85, 0.85]:
+		MeshFactory.add_box(root, Vector3(x, 0.75, -1.0), Vector3(0.12, 1.5, 0.12), Color(0.32, 0.20, 0.11), Vector3(0, 0, -12 if x < 0 else 12))
+	MeshFactory.add_box(root, Vector3(0, 1.48, -1.0), Vector3(1.9, 0.14, 0.14), Color(0.38, 0.24, 0.12))
+	MeshFactory.add_cyl(root, Vector3(0.62, 1.08, -1.0), 0.045, 0.78, Color(0.58, 0.46, 0.30))
+	MeshFactory.add_box(root, Vector3(0.62, 0.66, -1.0), Vector3(0.34, 0.08, 0.34), MeshFactory.STEEL)
 
 
 static func _quarry(root: Node3D, dense: bool) -> void:
