@@ -49,13 +49,13 @@ func reset_new_game() -> void:
 	buildings = {
 		"castle": {"level": 1, "busy_until": 0, "pending_level": 0},
 	}
-	army = {"swordsman": 4}
+	army = {}
 	wounded = {}
 	training = {}
 	heroes_state = {
-		"malik": {"unlocked": false, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1},
+		"malik": {"unlocked": true, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1},
 	}
-	selected_heroes = []
+	selected_heroes = ["malik"]
 	research_lv = {}
 	researching = {}
 	inventory = []
