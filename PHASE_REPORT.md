@@ -72,3 +72,14 @@
 - Added bodyguard target selection: infantry evaluates enemies threatening nearby allied archers, mages, and siege crews, and can intercept those threats instead of always chasing the nearest enemy.
 - Added runtime regression checks for archer protection and battering-ram gate targeting.
 - This is a first playable siege-objective layer, not yet a complete castle-breach simulation: walls do not yet open a navigable breach, towers do not independently fire, and there are no ladders, climbing units, or building repair/upgrade state during battle. Those remain planned follow-up work.
+
+## Active siege defense and traversal — 2026-12-11
+
+- Replaced the oversized castle placeholder at the gate with a dedicated destructible timber-and-iron gate model.
+- Enemy watchtowers now acquire the nearest living attacking unit within range and fire tracking arrow projectiles on a cooldown.
+- Destroying the gate marks the breach as open. Infantry and siege crews hold at the outer gate face until it falls, then align with the central passage before entering.
+- Added two visible assault ladders. Cavalry can approach a ladder, climb over the wall with a raised-body/limb pose, and descend on the inner side while the gate remains intact.
+- Units now receive persistent detour waypoints around nearby defensive towers instead of steering directly through their collision space. Intact wall segments are approached from the outer face rather than crossed.
+- Added runtime coverage for tower projectile firing, obstacle detours, gate queue/breach routing, and ladder climb completion.
+- Remaining navigation limitation: this is a deterministic battle-lane navigation layer, not a general-purpose navmesh/A* solution for arbitrary terrain. Ladders are currently cavalry traversal routes; infantry uses the gate breach. Tower targeting is single-target and does not yet support multiple ammo types or advanced tower abilities.
+- Visual quality still requires a real-device gallery/battle review; headless tests can validate model construction and behavior but cannot certify visual fidelity.
