@@ -160,9 +160,14 @@ func _anim_clip(clip: String) -> String:
 		"run":
 			aliases.append_array(["Running_A", "run"])
 		"attack":
-			aliases.append_array(["Melee_1H_Attack_Chop", "attack"])
+			if visual_kind in ["archer", "crossbow"]:
+				aliases.append_array(["1H_Ranged_Shooting", "2H_Ranged_Shooting", "1H_Ranged_Shoot", "2H_Ranged_Shoot", "attack"])
+			elif visual_kind == "mage":
+				aliases.append_array(["Spellcast_Shoot", "Spellcast_Raise", "Spellcasting", "attack"])
+			else:
+				aliases.append_array(["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Stab", "attack"])
 		"defend":
-			aliases.append_array(["Melee_Block", "defend"])
+			aliases.append_array(["Blocking", "Block", "Block_Attack", "Melee_Block", "defend"])
 		"hurt":
 			aliases.append_array(["Hit_A", "hurt"])
 		"death":
