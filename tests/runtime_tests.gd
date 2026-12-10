@@ -91,6 +91,10 @@ func _run() -> void:
 	_check(GameState.army_count("swordsman") == before + 2, "Completed training adds the selected troop count")
 
 	GameState.reset_new_game()
+	_check(not bool(GameState.heroes_state["malik"].get("unlocked", false)), "Starter hero remains locked before first campaign win")
+	GameState.apply_battle_outcome(true, {}, "c1s1", 3)
+	_check(bool(GameState.heroes_state["malik"].get("unlocked", false)), "First campaign victory unlocks Malik")
+	_check(GameState.selected_heroes.has("malik"), "Newly unlocked hero joins the selected team")
 	var sword_uid := ""
 	var armor_uid := ""
 	for item in GameState.inventory:
