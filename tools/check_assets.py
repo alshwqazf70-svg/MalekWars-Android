@@ -70,7 +70,7 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         check(any("JOINTS_0" in pr.get("attributes", {}) and "WEIGHTS_0" in pr.get("attributes", {}) for pr in primitives), f"{name}: weighted skinned primitive")
         if name in {"knight", "hero_faris", "rider"}:
             skin_joints = doc.get("skins", [{}])[0].get("joints", []) if doc.get("skins") else []
-            node_names = {str(doc.get("nodes", [])[j].get("name", "") for j in skin_joints if j < len(doc.get("nodes", []))}
+            node_names = {str(doc.get("nodes", [])[j].get("name", "")).lower() for j in skin_joints if j < len(doc.get("nodes", []))}
             required_horse_rig = {"horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "weapon", "spine", "head", "arm_l", "arm_r"}
             check(required_horse_rig.issubset(node_names), f"{name}: complete mounted horse + rider skeleton present")
             animation_names = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
