@@ -93,6 +93,7 @@ func to_save() -> Dictionary:
 		"item_seq": item_seq,
 		"settings": settings,
 		"last_tick_unix": last_tick_unix,
+		"prod_frac": prod_frac,
 		"heal_frac": heal_frac,
 		"player_name": player_name,
 		"tutorial_done": tutorial_done,
@@ -122,6 +123,7 @@ func apply_save(data: Dictionary) -> void:
 	settings = _merge_dict(settings, data.get("settings", {}))
 	settings["lang"] = "ar"
 	last_tick_unix = float(data.get("last_tick_unix", Time.get_unix_time_from_system()))
+	prod_frac = _merge_dict(prod_frac, data.get("prod_frac", {}))
 	heal_frac = clampf(float(data.get("heal_frac", 0.0)), 0.0, 0.999999)
 	player_name = str(data.get("player_name", player_name))
 	tutorial_done = bool(data.get("tutorial_done", false))
@@ -578,7 +580,9 @@ func start_march(node_id: String, composition: Dictionary, heroes: Array) -> Str
 	if composition.is_empty():
 		return ""
 	for k in composition.keys():
-		if int(composition[k]) > available_army(str(k)):
+		var unit_id := str(k)
+		var amount := int(composition[k])
+		if amount <= 0 or not Catalog.units.has(unit_id) or amount > available_army(unit_id):
 			return ""
 	for k in composition.keys():
 		var n := int(composition[k])
