@@ -33,7 +33,12 @@ func setup(c: BattleController) -> void:
 	spd_btn.pressed.connect(_cycle_speed)
 	hb.add_child(spd_btn)
 	var back := UIKit.gold_button(Loc.t("back"), 90)
-	back.pressed.connect(App.go_kingdom)
+	back.pressed.connect(func() -> void:
+		if ctrl:
+			ctrl.retreat()
+		else:
+			App.go_kingdom()
+	)
 	hb.add_child(back)
 	top = UIKit.label("", 16)
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL

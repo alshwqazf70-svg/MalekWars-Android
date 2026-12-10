@@ -43,7 +43,7 @@ func set_focus_clamped(p: Vector3) -> void:
 	_apply()
 
 
-func _gui_blocks(screen: Vector2) -> bool:
+func _gui_blocks(_screen: Vector2) -> bool:
 	var vp := get_viewport()
 	if vp == null:
 		return false

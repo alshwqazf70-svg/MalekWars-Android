@@ -44,5 +44,6 @@ func _process(delta: float) -> void:
 			queue_free()
 			return
 		velocity = dir.normalized() * 18.0
-		look_at(to, Vector3.UP)
+		if dir.length() > 0.05 and absf(dir.normalized().dot(Vector3.UP)) < 0.98:
+			look_at(to, Vector3.UP)
 	global_position += velocity * delta

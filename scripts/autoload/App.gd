@@ -20,9 +20,10 @@ func _ready() -> void:
 	overlay.name = "AppOverlay"
 	add_child(overlay)
 	fade = ColorRect.new()
-	fade.color = Color(0, 0, 0, 1)
+	fade.color = Color(0, 0, 0, 0)
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.visible = false
 	overlay.add_child(fade)
 	_apply_quality()
 

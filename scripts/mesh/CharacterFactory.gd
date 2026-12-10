@@ -71,7 +71,7 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 	head.position = Vector3(0, 1.14, 0)
 	root.add_child(head)
 	_face(head, skin, kit)
-	_helm(head, helm, metal, cloth, is_hero, kind)
+	_helm(head, helm, metal, cloth)
 
 	AnimFactory.attach(root)
 	return root
@@ -123,7 +123,7 @@ static func _face(head: Node3D, skin: Color, kit: Dictionary) -> void:
 		MeshFactory.add_sphere(head, Vector3(0, 0.1, -0.04), 0.12, hair)
 
 
-static func _helm(head: Node3D, style: String, metal: Color, cloth: Color, is_hero: bool, kind: String) -> void:
+static func _helm(head: Node3D, style: String, metal: Color, cloth: Color) -> void:
 	match style:
 		"open":
 			MeshFactory.add_cyl(head, Vector3(0, 0.105, 0), 0.17, 0.13, metal)
@@ -148,8 +148,6 @@ static func _helm(head: Node3D, style: String, metal: Color, cloth: Color, is_he
 			MeshFactory.add_box(head, Vector3(0.16, 0.22, 0), Vector3(0.08, 0.14, 0.06), MeshFactory.GOLD, Vector3.ZERO, 0.7)
 		"none":
 			pass
-	if is_hero and style != "crown" and kind == "hero_malik":
-		pass
 
 
 static func _weapon(kind: String, weapon: Node3D, arm_l: Node3D, metal: Color) -> void:

@@ -19,6 +19,7 @@ static func attach(rig: Node3D) -> AnimationPlayer:
 	lib.add_animation("death", _clip_death())
 	lib.add_animation("victory", _clip_victory())
 	ap.add_animation_library("malek", lib)
+	ap.root_node = NodePath("..")
 	rig.add_child(ap)
 	return ap
 

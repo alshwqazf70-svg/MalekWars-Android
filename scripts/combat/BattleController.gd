@@ -335,3 +335,14 @@ func set_speed(s: float) -> void:
 func toggle_pause() -> void:
 	running = not running
 	hud.refresh_pause(running)
+
+
+func retreat() -> void:
+	if ended:
+		App.go_kingdom()
+		return
+	ended = true
+	running = false
+	# Flee: no stars/rewards. March troops return via apply_battle_outcome.
+	GameState.apply_battle_outcome(false, {}, stage_id, 0)
+	App.go_kingdom()

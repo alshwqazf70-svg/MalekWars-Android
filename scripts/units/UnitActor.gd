@@ -59,6 +59,8 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	attack_range = float(stats.get("range", 1.3))
 	visual_kind = str(stats.get("visual", p_id))
 	is_hero = bool(stats.get("is_hero", false))
+	if is_hero and not visual_kind.begins_with("hero_") and Catalog.heroes.has(p_id):
+		visual_kind = str(Catalog.heroes[p_id].get("visual", "hero_%s" % p_id))
 	is_boss = bool(stats.get("is_boss", false))
 	skill = stats.get("skill", {})
 	attack_cd = 0.75 if attack_range < 2.0 else 1.05
