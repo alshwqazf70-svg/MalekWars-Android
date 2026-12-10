@@ -30,7 +30,7 @@ func _ready() -> void:
 			_toast(UnlockManager.reason(id) if UnlockManager else Loc.t("locked"))
 	)
 	add_child(nav)
-	if GameState.total_army() <= 0:
+	if GameState.total_army() <= 0 and GameState.selected_heroes.is_empty():
 		v.add_child(UIKit.label(Loc.t("no_army"), 16, UIKit.GOLD))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -70,7 +70,7 @@ func _start_stage(sid: String, unlocked: bool) -> void:
 	if not unlocked:
 		_toast(Loc.t("locked"))
 		return
-	if GameState.total_army() <= 0:
+	if GameState.total_army() <= 0 and GameState.selected_heroes.is_empty():
 		_toast(Loc.t("no_army"))
 		return
 	App.go_battle({"stage_id": sid})
