@@ -23,7 +23,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			ground_col = Color(0.18, 0.16, 0.2)
 			sky_top = Color(0.12, 0.1, 0.16)
 		"kingdom":
-			ground_col = Color(0.30, 0.52, 0.22)
+			ground_col = Color(0.48, 0.70, 0.25)
+			sky_top = Color(0.48, 0.72, 0.92)
 		_:
 			pass
 	# The terrain mesh carries the hills. Keep the broad ground sheet below it,
