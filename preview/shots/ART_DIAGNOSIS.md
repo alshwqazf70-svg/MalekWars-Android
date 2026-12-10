@@ -1,4 +1,4 @@
-# Malek Wars 3D art diagnosis and rebuild (not final)
+# Malek Wars 3D art diagnosis and rebuild — updated
 
 ## Cause (from files, not guesswork)
 
@@ -18,7 +18,7 @@ Kenney siege (`siege-catapult.glb` etc.) is a CC0 block kit (~6–8 box meshes, 
 
 Lighting was a secondary issue. Axis/scale were not the root cause.
 
-## What changed on this branch (uncommitted)
+## What changed on branch commit d1213f3
 
 - New organic exporter: `tools/malek_geom.py` + `tools/gen_malek_glb.py`.
 - Lofted torso, capsule limbs, head with jaw/nose/eyes/ears, distinct helms/weapons/shields.
@@ -27,8 +27,8 @@ Lighting was a secondary issue. Axis/scale were not the root cause.
 - `preview/gallery3d.html`: same Malek files, filename + texture/skin status, no silent substitute, key/fill/rim lights, front/side/back/¾, touch orbit.
 - Bind pose still uses hips/spine/head/arm_l/arm_r/weapon/leg_l/leg_r and the 8 clips.
 
-## Honesty
+## Follow-up fixes\n\n- The HTML gallery now disposes replaced model geometry/material/texture resources and ignores stale asynchronous loads after a selection change.\n- CI runs `tools/check_assets.py` to validate GLB integrity and exact game/preview parity.\n\n## Honesty
 
-These are **original stylized procedural meshes**, not hand-sculpted or Mixamo/KayKit characters. Silhouettes are now humanoid (helm, shield, sword, horse) instead of cube-kits. They are **not** yet a realistic knight or AAA character. KayKit Adventurers could not be vendored (Git LFS 403). This art pass is **not complete**.
+These are **original stylized procedural meshes**, not hand-sculpted or Mixamo/KayKit characters. Silhouettes are now humanoid (helm, shield, sword, horse) instead of cube-kits. They are **not** yet a realistic knight or AAA character. KayKit Adventurers could not be vendored (Git LFS 403). This art pass remains **not complete**.
 
-CPU previews in this folder are Lambert bind-pose shots of the real GLBs (texture tint approximated by material factors).
+CPU previews in this folder are Lambert bind-pose shots of the real GLBs (texture tint approximated by material factors). The GLB files are now the current game/gallery assets; this diagnosis has been updated to reflect that.
