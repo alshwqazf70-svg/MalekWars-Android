@@ -64,6 +64,9 @@ func _init_units() -> void:
 	_u("giant", "عملاق الحجر", "Stone Giant", "monster", 420, 34, 18, 2.1, 2.0, 0.0, {}, "giant")
 	_u("dragon", "تنين الجمر", "Ember Drake", "monster", 520, 40, 16, 3.0, 6.0, 0.0, {}, "dragon")
 	_u("bandit", "قاطع طريق", "Bandit", "infantry", 100, 15, 8, 3.4, 1.2, 0.0, {}, "bandit")
+	# Boss abilities are data-driven so large monsters use distinct combat patterns.
+	units["giant"]["skill"] = {"id": "stone_slam", "name_ar": "ضربة العملاق", "kind": "aoe", "power": 1.55, "cooldown": 10.0, "radius": 4.2}
+	units["dragon"]["skill"] = {"id": "ember_breath", "name_ar": "نَفَس الجمر", "kind": "aoe", "power": 1.85, "cooldown": 11.0, "radius": 5.0}
 
 
 func _init_heroes() -> void:
