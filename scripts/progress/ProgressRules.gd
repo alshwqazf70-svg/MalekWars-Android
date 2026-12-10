@@ -16,7 +16,7 @@ const TUTORIAL: Array = [
 	{"id": "build_academy", "text_key": "tut_build_academy", "target": "academy", "event": "level_ready", "min_level": 1},
 	{"id": "start_research", "text_key": "tut_start_research", "event": "research"},
 	{"id": "open_world", "text_key": "tut_open_world", "tab": "world", "event": "tab"},
-
+]
 
 const QUESTS: Array = [
 	{"id": "q_farm", "text_key": "quest_farm", "event": "level_ready", "target": "farm", "min_level": 1, "reward": {"food": 80, "wood": 40}},
