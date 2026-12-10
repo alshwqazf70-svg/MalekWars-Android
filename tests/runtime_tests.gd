@@ -1,0 +1,162 @@
+extends Node
+
+var failures := 0
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _check(condition: bool, label: String) -> void:
+	if condition:
+		print("PASS: ", label)
+	else:
+		failures += 1
+		push_error("TEST FAILED: " + label)
+
+
+func _run() -> void:
+	App.setup()
+	GameState.reset_new_game()
+	_check(Fonts.regular != null and Fonts.bold != null and Fonts.title != null, "Arabic fonts load")
+	_check(Loc.lang == "ar" and Loc.is_rtl(), "Arabic-only RTL locale")
+	_check(Loc.t("app_title") == "مالك وورز", "Arabic title string")
+	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0, "New game starts castle-only")
+	_check(GameState.army_count("swordsman") == 4, "New game starter garrison")
+
+	var scenes := [
+		"res://scenes/boot.tscn",
+		"res://scenes/intro.tscn",
+		"res://scenes/name_kingdom.tscn",
+		"res://scenes/title.tscn",
+		"res://scenes/kingdom.tscn",
+		"res://scenes/battle.tscn",
+		"res://scenes/campaign.tscn",
+		"res://scenes/world_map.tscn",
+	]
+	for path in scenes:
+		var packed := load(path) as PackedScene
+		_check(packed != null, "Scene resource loads: " + path)
+		if packed == null or path == "res://scenes/boot.tscn":
+			continue
+		if path == "res://scenes/battle.tscn":
+			App.pending_battle = {"stage_id": "c1s1", "player": {"swordsman": 2}, "enemy": {"bandit": 2}}
+		var instance := packed.instantiate()
+		_check(instance != null, "Scene instantiates: " + path)
+		if instance == null:
+			continue
+		add_child(instance)
+		await get_tree().process_frame
+		instance.queue_free()
+		await get_tree().process_frame
+		if path == "res://scenes/battle.tscn":
+			App.pending_battle = {}
+
+	GameState.reset_new_game()
+	var home_swords := GameState.army_count("swordsman")
+	var blocked := GameState.start_march("village_a", {"swordsman": 1}, [])
+	_check(blocked == "", "Locked chapter target rejects march")
+	_check(GameState.army_count("swordsman") == home_swords, "Rejected march does not deduct troops")
+	_check(GameState.start_march("not_a_real_node", {"swordsman": 1}, []) == "", "Unknown world node rejects march")
+	_check(GameState.start_march("oasis", {"swordsman": -1}, []) == "", "Negative troop count rejects march")
+	var resource_march := GameState.start_march("oasis", {"swordsman": 1}, [])
+	_check(resource_march != "", "Unlocked resource node accepts a valid march")
+	GameState.reset_new_game()
+
+	GameState.buildings["hospital"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	GameState.army["swordsman"] = 0
+	GameState.wounded = {"swordsman": 1}
+	GameState._heal_wounded(1.0)
+	_check(GameState.army_count("swordsman") == 0 and GameState.wounded_total() == 1, "Hospital keeps fractional healing progress")
+	GameState._heal_wounded(6.0)
+	_check(GameState.army_count("swordsman") == 1 and GameState.wounded_total() == 0, "Hospital heals after accumulated time")
+
+	GameState.heal_frac = 0.42
+	GameState.prod_frac["food"] = 0.37
+	var snapshot := GameState.to_save()
+	GameState.heal_frac = 0.0
+	GameState.prod_frac = {}
+	GameState.apply_save(snapshot)
+	_check(absf(GameState.heal_frac - 0.42) < 0.001, "Healing fraction survives save and restore")
+	_check(absf(float(GameState.prod_frac.get("food", 0.0)) - 0.37) < 0.001, "Production fraction survives save and restore")
+	_check(int(snapshot.get("version", 0)) == 2, "Save version is 2")
+
+	GameState.reset_new_game()
+	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	var before := GameState.army_count("swordsman")
+	var training_started := GameState.start_training("swordsman", 2)
+	_check(training_started, "Training starts when affordable")
+	_check(GameState.army_count("swordsman") == before, "Training does not add troops before completion")
+	GameState._resolve_timers(GameState.now() + 3600.0)
+	_check(GameState.army_count("swordsman") == before + 2, "Completed training adds the selected troop count")
+
+	GameState.reset_new_game()
+	var sword_uid := ""
+	var armor_uid := ""
+	for item in GameState.inventory:
+		if str(item.get("def_id", "")) == "iron_sword":
+			sword_uid = str(item.get("uid", ""))
+		elif str(item.get("def_id", "")) == "scale_mail":
+			armor_uid = str(item.get("uid", ""))
+	_check(sword_uid != "" and armor_uid != "", "Starter equipment exists in inventory")
+	_check(GameState.equip_item("malik", sword_uid, "weapon"), "Hero can equip a matching weapon")
+	_check(GameState.equip_item("malik", armor_uid, "armor"), "Hero can equip matching armor")
+	_check(str(GameState.heroes_state["malik"]["gear"].get("weapon", "")) == sword_uid, "Weapon slot stores the equipped item")
+	GameState.heroes_state["layla"] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}}
+	_check(not GameState.equip_item("layla", sword_uid, "weapon"), "Equipped item cannot be duplicated across heroes")
+	_check(not GameState.equip_item("malik", armor_uid, "weapon"), "Equipment cannot be placed in the wrong slot")
+	GameState.unequip_slot("malik", "weapon")
+	_check(str(GameState.find_item(sword_uid).get("equipped_hero", "")) == "", "Unequipping returns the item to inventory")
+
+	GameState.reset_new_game()
+	GameState.unlocked_stage = "c2s1"
+	var army_before_march := GameState.army_count("swordsman")
+	var march_id := GameState.start_march("village_a", {"swordsman": 4}, [])
+	_check(march_id != "", "Unlocked combat target accepts a march")
+	_check(GameState.army_count("swordsman") == army_before_march - 4, "March removes dispatched troops from home army")
+	_check(int(GameState.army_away.get("swordsman", 0)) == 4, "Dispatched troops are tracked as away")
+	if march_id != "":
+		GameState.marches[0]["status"] = "arrived"
+		_check(not GameState.begin_march_battle(march_id).is_empty(), "Arrived march can enter battle")
+		GameState.apply_battle_outcome(true, {"swordsman": 1}, "c2s1", 2)
+		_check(GameState.army_count("swordsman") == army_before_march - 1, "March victory returns survivors exactly once")
+		_check(int(GameState.army_away.get("swordsman", 0)) == 0 and GameState.marches.is_empty(), "March victory clears away army and mission")
+		_check(bool(GameState.occupied.get("village_a", false)), "Successful world battle occupies its target")
+
+	GameState.reset_new_game()
+	GameState.unlocked_stage = "c2s1"
+	var defeat_home := GameState.army_count("swordsman")
+	var defeat_march := GameState.start_march("village_a", {"swordsman": 4}, [])
+	if defeat_march != "":
+		GameState.marches[0]["status"] = "arrived"
+		GameState.begin_march_battle(defeat_march)
+		GameState.apply_battle_outcome(false, {"swordsman": 4}, "c2s1", 0)
+		_check(GameState.army_count("swordsman") == defeat_home - 4, "Defeated march does not return lost troops")
+		_check(int(GameState.army_away.get("swordsman", 0)) == 0 and GameState.marches.is_empty(), "Defeat clears the march and away count")
+		_check(not bool(GameState.occupied.get("village_a", false)), "Defeat does not occupy the target")
+
+	GameState.reset_new_game()
+	var gold_before_gather := int(GameState.resources.get("gold", 0))
+	var gather_home := GameState.army_count("swordsman")
+	var gather_id := GameState.start_march("oasis", {"swordsman": 1}, [])
+	if gather_id != "":
+		GameState.marches[0]["status"] = "arrived"
+		var gathered := GameState.gather_arrived(gather_id)
+		_check(not gathered.is_empty(), "Arrived resource mission can be gathered")
+		_check(int(GameState.resources.get("gold", 0)) == gold_before_gather + 80, "Gathering applies the exact gold reward")
+		_check(GameState.army_count("swordsman") == gather_home, "Gathering returns dispatched troops")
+
+	GameState.reset_new_game()
+	var gold_before := int(GameState.resources.get("gold", 0))
+	GameState.apply_battle_outcome(false, {}, "c1s1", 0)
+	_check(int(GameState.resources.get("gold", 0)) == gold_before and not GameState.campaign_stars.has("c1s1"), "Defeat grants no campaign reward")
+	GameState.apply_battle_outcome(true, {}, "c1s1", 3)
+	_check(GameState.campaign_stars.get("c1s1", 0) == 3, "Victory records campaign stars")
+	_check(GameState.unlocked_stage == "c1s2", "Victory unlocks the next campaign stage")
+	_check(Catalog.next_stage("c1s5") == "c2s1", "Campaign stages follow numeric chapter order")
+
+	if failures == 0:
+		print("RUNTIME_SCENE_TESTS_PASSED")
+	else:
+		push_error("RUNTIME_SCENE_TESTS_FAILED=%d" % failures)
+	get_tree().quit(0 if failures == 0 else 1)

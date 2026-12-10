@@ -202,10 +202,12 @@ func _open_node(id: String) -> void:
 			v.add_child(UIKit.label(Loc.t("wait_arrive"), 14))
 	else:
 		var stage_id := str(node.get("stage", ""))
-		var can_send := (stage_id != "" and Catalog.stages.has(stage_id)) or node.has("reward")
-		if stage_id != "" and Catalog.stages.has(stage_id):
-			if not GameState.is_stage_unlocked(stage_id) and not occ:
-				v.add_child(UIKit.label(Loc.t("locked"), 15))
+		var stage_valid := stage_id != "" and Catalog.stages.has(stage_id)
+		var stage_unlocked := stage_valid and GameState.is_stage_unlocked(stage_id)
+		var can_gather := node.has("reward")
+		var can_send := can_gather or stage_unlocked
+		if stage_valid and not stage_unlocked:
+			v.add_child(UIKit.label(Loc.t("locked"), 15))
 		if can_send:
 			var send := UIKit.gold_button(Loc.t("send"))
 			send.pressed.connect(_send_to.bind(id))
@@ -231,6 +233,15 @@ func _close_modal() -> void:
 
 func _send_to(node_id: String) -> void:
 	AudioManager.play_click()
+	var destination := GameState.world_node(node_id)
+	if destination.is_empty() or node_id == "home":
+		return
+	var target_stage := str(destination.get("stage", ""))
+	if target_stage != "" and (not Catalog.stages.has(target_stage) or not GameState.is_stage_unlocked(target_stage)):
+		_toast(Loc.t("locked"))
+		return
+	if not destination.has("reward") and target_stage == "":
+		return
 	if GameState.has_active_march():
 		_toast(Loc.t("no_march"))
 		return

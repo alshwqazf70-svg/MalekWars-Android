@@ -4,6 +4,18 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: malekwars-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.3
+
 jobs:
   headless-tests:
     name: Headless tests
@@ -13,11 +25,11 @@ jobs:
       - name: Download Godot 4.3
         run: |
           set -euo pipefail
-          curl -L --retry 8 --retry-delay 2 -o godot.zip \
-            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          curl -fL --retry 8 --retry-delay 2 -o godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
           unzip -o godot.zip
           mkdir -p "$HOME/godot"
-          mv Godot_v4.3-stable_linux.x86_64 "$HOME/godot/godot"
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 "$HOME/godot/godot"
           chmod +x "$HOME/godot/godot"
       - name: Import project
         run: |
@@ -32,31 +44,44 @@ jobs:
           cat import1.log
           echo "----- import pass 2 (exit $IMP) -----"
           cat import.log
-          if grep -E "SCRIPT ERROR|Parse Error" import.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import.log; then
             echo "Godot import reported script/parse errors"
-            exit 1
-          fi
-      - name: Load main scene
-        run: |
-          set -euo pipefail
-          set +e
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 4 > boot.log 2>&1
-          BOOT=$?
-          set -e
-          cat boot.log
-          echo "boot exit=$BOOT"
-          if grep -E "SCRIPT ERROR|Parse Error" boot.log; then
-            echo "Godot boot reported script/parse errors"
             exit 1
           fi
       - name: Run unit tests
         run: |
           set -euo pipefail
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd 2>&1 | tee unit-tests.log
+          grep -q "ALL_TESTS_PASSED" unit-tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log; then exit 1; fi
       - name: Run scene tests
         run: |
           set -euo pipefail
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_scenes.gd
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_scenes.gd 2>&1 | tee scene-tests.log
+          grep -q "SCENE_TESTS_PASSED" scene-tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log; then exit 1; fi
+      - name: Install virtual display and software OpenGL
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+      - name: Run runtime integration tests
+        run: |
+          set -euo pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 180 res://tests/runtime_harness.tscn 2>&1 | tee runtime-tests.log
+          grep -q "RUNTIME_SCENE_TESTS_PASSED" runtime-tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource" runtime-tests.log; then
+            exit 1
+          fi
+      - name: Load main scene
+        run: |
+          set -euo pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 12 2>&1 | tee boot.log
+          cat boot.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
+            echo "Godot boot reported script/parse errors"
+            exit 1
+          fi
 
   android-apk:
     name: Android APK (debug + release)
@@ -76,7 +101,7 @@ jobs:
           sudo apt-get install -y unzip wget
           export ANDROID_SDK_ROOT="$HOME/android-sdk"
           mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
-          curl -L --retry 8 -o /tmp/cmdtools.zip \
+          curl -fL --retry 8 -o /tmp/cmdtools.zip \
             https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
           mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools/latest"
@@ -122,20 +147,20 @@ jobs:
       - name: Download Godot + export templates
         run: |
           set -euo pipefail
-          curl -L --retry 8 -o godot.zip \
-            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          curl -fL --retry 8 -o godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
           unzip -o godot.zip
           mkdir -p "$HOME/godot"
-          mv Godot_v4.3-stable_linux.x86_64 "$HOME/godot/godot"
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 "$HOME/godot/godot"
           chmod +x "$HOME/godot/godot"
-          curl -L --retry 8 -o templates.tpz \
-            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl -fL --retry 8 -o templates.tpz \
+            https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           unzip -o templates.tpz -d /tmp/godot_tpz
           if [ -d /tmp/godot_tpz/templates ]; then
-            cp -a /tmp/godot_tpz/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+            cp -a /tmp/godot_tpz/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           else
-            cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+            cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
           fi
       - name: Editor settings + presets
         run: |
@@ -178,7 +203,7 @@ jobs:
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import2.log 2>&1
           set -e
           cat import2.log
-          if grep -E "SCRIPT ERROR|Parse Error" import2.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import2.log; then
             exit 1
           fi
       - name: Export debug APK
@@ -205,3 +230,46 @@ jobs:
           name: MalekWars-release-apk
           path: build/MalekWars-release.apk
           if-no-files-found: error
+
+  web-preview:
+    name: Lightweight HTML preview
+    needs: headless-tests
+    runs-on: ubuntu-22.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate interactive preview files
+        run: |
+          set -euo pipefail
+          test -s preview/index.html
+          test -s index.html
+          grep -q 'MALEK WARS' preview/index.html
+          grep -q 'data-tab="kingdom"' preview/index.html
+          grep -q 'name_kingdom' index.html
+          mkdir -p build/preview
+          cp -a preview/. build/preview/
+          cp index.html build/preview/onboarding.html
+          echo "Preview size:"
+          du -sh build/preview
+          echo "Godot engine and game exports are intentionally excluded."
+      - name: Upload interactive preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Interactive-Preview
+          path: build/preview/
+          if-no-files-found: error
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/preview
+          name: malekwars-pages-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Deploy interactive UI preview
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: malekwars-pages-${{ github.run_id }}-${{ github.run_attempt }}

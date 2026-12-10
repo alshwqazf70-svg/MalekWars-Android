@@ -28,6 +28,7 @@ var tutorial_step: int = 0
 var intro_seen: bool = false
 var kingdom_named: bool = false
 var prod_frac: Dictionary = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
+var heal_frac: float = 0.0
 
 signal resources_changed
 signal buildings_changed
@@ -64,6 +65,8 @@ func reset_new_game() -> void:
 	marches = []
 	army_away = {}
 	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true}
+	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
+	heal_frac = 0.0
 	last_tick_unix = Time.get_unix_time_from_system()
 	tutorial_done = false
 	tutorial_step = 0
@@ -93,6 +96,8 @@ func to_save() -> Dictionary:
 		"item_seq": item_seq,
 		"settings": settings,
 		"last_tick_unix": last_tick_unix,
+		"prod_frac": prod_frac,
+		"heal_frac": heal_frac,
 		"player_name": player_name,
 		"tutorial_done": tutorial_done,
 		"tutorial_step": tutorial_step,
@@ -124,6 +129,8 @@ func apply_save(data: Dictionary) -> void:
 	settings = _merge_dict(settings, data.get("settings", {}))
 	settings["lang"] = "ar"
 	last_tick_unix = float(data.get("last_tick_unix", Time.get_unix_time_from_system()))
+	prod_frac = _merge_dict(prod_frac, data.get("prod_frac", {}))
+	heal_frac = clampf(float(data.get("heal_frac", 0.0)), 0.0, 0.999999)
 	player_name = str(data.get("player_name", player_name))
 	tutorial_done = bool(data.get("tutorial_done", false))
 	tutorial_step = int(data.get("tutorial_step", 0))
@@ -216,21 +223,25 @@ func _heal_wounded(seconds: float) -> void:
 	if hosp <= 0:
 		return
 	var heal_per_sec := 0.15 * float(hosp)
-	var budget := heal_per_sec * seconds
+	var budget := heal_per_sec * maxf(0.0, seconds) + heal_frac
+	var whole_budget := int(floor(budget))
+	heal_frac = budget - float(whole_budget)
 	var changed := false
 	for id in wounded.keys().duplicate():
-		if budget <= 0.0:
+		if whole_budget <= 0:
 			break
 		var n := int(wounded[id])
-		var healed := mini(n, int(floor(budget)))
+		var healed := mini(n, whole_budget)
 		if healed <= 0:
 			continue
 		wounded[id] = n - healed
 		army[id] = int(army.get(id, 0)) + healed
-		budget -= float(healed)
+		whole_budget -= healed
 		changed = true
 		if int(wounded[id]) <= 0:
 			wounded.erase(id)
+	if wounded.is_empty():
+		heal_frac = 0.0
 	if changed:
 		army_changed.emit()
 
@@ -566,12 +577,21 @@ func has_active_march() -> bool:
 
 
 func start_march(node_id: String, composition: Dictionary, heroes: Array) -> String:
+	var destination := world_node(node_id)
+	if destination.is_empty() or node_id == "home":
+		return ""
+	var target_stage := str(destination.get("stage", ""))
+	if target_stage != "":
+		if not Catalog.stages.has(target_stage) or not is_stage_unlocked(target_stage):
+			return ""
 	if has_active_march():
 		return ""
 	if composition.is_empty():
 		return ""
 	for k in composition.keys():
-		if int(composition[k]) > available_army(str(k)):
+		var unit_id := str(k)
+		var amount := int(composition[k])
+		if amount <= 0 or not Catalog.units.has(unit_id) or amount > available_army(unit_id):
 			return ""
 	for k in composition.keys():
 		var n := int(composition[k])
@@ -695,6 +715,7 @@ func heal_all_now() -> bool:
 	for id in wounded.keys():
 		army[id] = army_count(str(id)) + int(wounded[id])
 	wounded = {}
+	heal_frac = 0.0
 	resources_changed.emit()
 	army_changed.emit()
 	SaveSystem.save_game()

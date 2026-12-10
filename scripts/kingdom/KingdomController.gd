@@ -274,7 +274,7 @@ func _open_building(id: String) -> void:
 	var def: Dictionary = Catalog.buildings.get(id, {})
 	var lv := GameState.building_level(id)
 	var v := _open_shell("%s  %s %d" % [Loc.building_name(id), Loc.t("level"), lv])
-		v.add_child(UIKit.label(str(def.get("desc_ar", "")), 15))
+	v.add_child(UIKit.label(str(def.get("desc_ar", "")), 15))
 	if GameState.building_busy(id):
 		var left := int(float(GameState.buildings[id]["busy_until"]) - GameState.now())
 		v.add_child(UIKit.label("%s: %ds" % [Loc.t("in_progress"), maxi(0, left)], 16, UIKit.GOLD))

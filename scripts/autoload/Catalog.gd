@@ -224,10 +224,14 @@ func _init_world() -> void:
 func stage_ids_in_order() -> Array:
 	var ids: Array = []
 	for ch in range(1, 6):
+		var chapter_ids: Array[String] = []
 		for key in stages.keys():
 			if int(stages[key]["chapter"]) == ch:
-				ids.append(key)
-	ids.sort()
+				chapter_ids.append(str(key))
+		chapter_ids.sort_custom(func(a: String, b: String) -> bool:
+			return int(a.get_slice("s", 1)) < int(b.get_slice("s", 1))
+		)
+		ids.append_array(chapter_ids)
 	return ids
 
 
