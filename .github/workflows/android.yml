@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate original Malek Wars 3D assets
         run: python3 tools/gen_malek_glb.py
+      - name: Fetch pinned CC0 knight model
+        run: bash tools/fetch_curated_assets.sh
       - name: Validate GLB art assets
         run: |
           set -euo pipefail
@@ -98,6 +100,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate original Malek Wars 3D assets
         run: python3 tools/gen_malek_glb.py
+      - name: Fetch pinned CC0 knight model
+        run: bash tools/fetch_curated_assets.sh
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
@@ -259,6 +263,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate original Malek Wars 3D assets
         run: python3 tools/gen_malek_glb.py
+      - name: Fetch pinned CC0 knight model
+        run: bash tools/fetch_curated_assets.sh
       - name: Validate interactive preview files
         run: |
           set -euo pipefail
