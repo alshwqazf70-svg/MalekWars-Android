@@ -1,3 +1,585 @@
+class_name BattleController
+extends Node3D
+
+var stage_id: String = ""
+var biome: String = "meadow"
+var player_units: Array = []
+var enemy_units: Array = []
+var brains: Array = []
+var rng := RandomNumberGenerator.new()
+var running := false
+var ended := false
+var time_acc := 0.0
+var speed := 1.0
+var spawn_plan_player: Dictionary = {}
+var spawn_plan_enemy: Dictionary = {}
+var deploy_heroes: Array = []
+var initial_player := 0
+var player_spawned: Dictionary = {}
+var player_dead: Dictionary = {}
+var camera: IsoCamera
+var world_root: Node3D
+var hud: BattleHUD
+var rally := Vector3(-6, 0, 0)
+var rally_flag: Node3D
+var gate_breached: bool = false
+var tower_cooldowns: Dictionary = {}
+var obstacle_waypoints: Dictionary = {}
+
+signal battle_over(result: Dictionary)
+
+
+func configure(cfg: Dictionary) -> void:
+	stage_id = str(cfg.get("stage_id", "c1s1"))
+	var st: Dictionary = Catalog.stage(stage_id)
+	biome = str(cfg.get("biome", st.get("biome", "meadow")))
+	var planned: Dictionary = cfg.get("player", st.get("player", {"swordsman": 6}))
+	spawn_plan_player = {}
+	var from_march: bool = cfg.has("march_id") or cfg.has("player")
+	for k in planned.keys():
+		var want := int(planned[k])
+		if from_march and cfg.has("march_id"):
+			if want > 0:
+				spawn_plan_player[k] = want
+			continue
+		var have := GameState.army_count(str(k))
+		var n := mini(want, have)
+		if n > 0:
+			spawn_plan_player[k] = n
+	if spawn_plan_player.is_empty() and not (from_march and cfg.has("march_id")):
+		var home := GameState.army_count("swordsman")
+		if home > 0:
+			spawn_plan_player = {"swordsman": home}
+	spawn_plan_enemy = cfg.get("enemy", st.get("enemy", {"bandit": 4}))
+	deploy_heroes = cfg.get("heroes", GameState.selected_heroes.duplicate())
+
+
+func _enter_tree() -> void:
+	if App != null and App.pending_battle.size() > 0:
+		configure(App.pending_battle)
+
+
+func _ready() -> void:
+	rng.randomize()
+	MeshFactory.set_quality(GameState.quality())
+	world_root = Node3D.new()
+	add_child(world_root)
+	EnvironmentBuilder.build(world_root, biome, Vector2(22, 16), GameState.quality(), rng)
+	camera = IsoCamera.new()
+	camera.distance = 24.0
+	camera.bounds = Rect2(-16, -12, 32, 24)
+	camera.focus = Vector3(0, 0, 0)
+	add_child(camera)
+	camera.world_tapped.connect(_on_tap)
+	_spawn_side(spawn_plan_player, 0, Vector3(-8, 0, 0), deploy_heroes)
+	var st: Dictionary = Catalog.stage(stage_id)
+	var eh: Array = st.get("enemy_heroes", [])
+	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
+	gate_breached = false
+	tower_cooldowns.clear()
+	_spawn_siege_defenses()
+	initial_player = player_units.size()
+	hud = BattleHUD.new()
+	add_child(hud)
+	hud.setup(self)
+	rally_flag = MeshFactory.make_flag(MeshFactory.PLAYER)
+	rally_flag.position = rally
+	world_root.add_child(rally_flag)
+	running = true
+	AudioManager.ensure()
+
+
+func _spawn_siege_defenses() -> void:
+	# The enemy fortification is a real combat objective. Siege units prefer it;
+	# ordinary troops still engage defenders before attempting the gate.
+	var defenses: Array[Dictionary] = [
+		{"id": "wall_north", "building": "walls", "hp": 620.0, "pos": Vector3(4.8, 0, -4.8)},
+		{"id": "gate", "building": "gate", "hp": 980.0, "pos": Vector3(4.8, 0, 0)},
+		{"id": "wall_south", "building": "walls", "hp": 620.0, "pos": Vector3(4.8, 0, 4.8)},
+		{"id": "watchtower_north", "building": "watchtower", "hp": 460.0, "pos": Vector3(5.4, 0, -8.0)},
+		{"id": "watchtower_south", "building": "watchtower", "hp": 460.0, "pos": Vector3(5.4, 0, 8.0)},
+	]
+		for entry in defenses:
+		var structure := UnitActor.new()
+		structure.position = entry["pos"]
+		structure.setup_structure(str(entry["id"]), float(entry["hp"]), str(entry["building"]))
+		structure.died.connect(_on_died)
+		world_root.add_child(structure)
+		enemy_units.append(structure)
+	# Two assault ladders provide a flank route for cavalry.
+	for lane in [-4.8, 4.8]:
+		MeshFactory.add_box(world_root, Vector3(4.45, 1.42, lane - 0.34), Vector3(0.12, 2.84, 0.12), Color(0.30, 0.19, 0.10), Vector3(-7, 0, 0))
+		MeshFactory.add_box(world_root, Vector3(4.45, 1.42, lane + 0.34), Vector3(0.12, 2.84, 0.12), Color(0.30, 0.19, 0.10), Vector3(-7, 0, 0))
+		for rung in range(1, 8):
+			MeshFactory.add_box(world_root, Vector3(4.43, float(rung) * 0.36, lane), Vector3(0.13, 0.07, 0.68), Color(0.48, 0.31, 0.16))
+
+
+func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) -> void:
+	var i := 0
+	var role_counts: Dictionary = {}
+	var cap := 22 if GameState.quality() != "low" else 14
+	var total := 0
+	for k in plan.keys():
+		total += int(plan[k])
+	var ratio := 1.0
+	if total > cap:
+		ratio = float(cap) / float(total)
+	for k in plan.keys():
+		var n := maxi(1, int(round(float(plan[k]) * ratio))) if int(plan[k]) > 0 else 0
+		if int(plan[k]) > 0 and n < 1:
+			n = 1
+		for j in n:
+			var stats: Dictionary = Catalog.units.get(k, {}).duplicate()
+			if stats.is_empty():
+				continue
+			var role := str(stats.get("role", "infantry"))
+			if team == 0:
+				stats["hp"] = float(stats["hp"]) * GameState.unit_stat_bonus(role, "hp")
+				stats["atk"] = float(stats["atk"]) * GameState.unit_stat_bonus(role, "atk")
+				stats["def"] = float(stats["def"]) * GameState.unit_stat_bonus(role, "def")
+			if str(k) in ["dragon", "giant"]:
+				stats["is_boss"] = true
+			var u := UnitActor.new()
+			var role_index := int(role_counts.get(role, 0))
+			role_counts[role] = role_index + 1
+			var slot := _formation_position(role, team, origin, role_index, str(k))
+			u.position = slot
+			u.formation_slot = slot
+			u.has_formation_slot = true
+			u.setup(k, team, stats, rng)
+			u.rally = slot
+			u.died.connect(_on_died)
+			if team == 0:
+				player_spawned[k] = int(player_spawned.get(k, 0)) + 1
+			world_root.add_child(u)
+			var brain
+			if bool(stats.get("is_boss", false)) or k in ["dragon", "giant"]:
+				u.is_boss = true
+				u.skill_cd = 3.0
+				brain = BossBrain.new(u, _allies(team), _enemies(team), self)
+			else:
+				brain = UnitBrain.new(u, _allies(team), _enemies(team), self)
+			brains.append(brain)
+			if team == 0:
+				player_units.append(u)
+			else:
+				enemy_units.append(u)
+			i += 1
+	var hi := 0
+	for hid in hero_ids:
+		if hid == null or str(hid) == "":
+			continue
+		if team == 0 and not bool(GameState.heroes_state.get(hid, {}).get("unlocked", false)):
+			continue
+		var hero := Hero.new()
+		hero.from_state(str(hid), GameState.heroes_state.get(hid, {"level": 3, "xp": 0, "gear": {}}))
+		if team != 0:
+			hero.level = 3
+		var h: Dictionary = hero.battle_stats()
+		if h.is_empty():
+			continue
+		h["is_hero"] = true
+		h["role"] = _role_from_hero(str(h.get("role", "infantry_lead")))
+		var u := UnitActor.new()
+		var hero_slot := origin + Vector3(-1.0 - float(hi) * 0.8 * (1.0 if team == 0 else -1.0), 0, -3.2 - float(hi % 2) * 1.0)
+		u.position = hero_slot
+		u.formation_slot = hero_slot
+		u.has_formation_slot = true
+		hi += 1
+		u.setup(str(hid), team, h, rng)
+		u.rally = hero_slot
+		u.died.connect(_on_died)
+		world_root.add_child(u)
+		brains.append(UnitBrain.new(u, _allies(team), _enemies(team), self))
+		if team == 0:
+			player_units.append(u)
+		else:
+			enemy_units.append(u)
+
+
+func _formation_position(role: String, team: int, origin: Vector3, index: int, unit_id: String = "") -> Vector3:
+	var direction := 1.0 if team == 0 else -1.0
+	var depth := 1.8
+	var z_shift := 0.0
+	match role:
+		"archer", "magic":
+			depth = -4.0
+		"siege":
+			depth = 2.0 if unit_id == "ram" else -6.2
+		"cavalry":
+			depth = 1.0
+			z_shift = -4.0 if index % 2 == 0 else 4.0
+		_:
+			depth = 1.8
+	var column := (index % 5) - 2
+	var row := int(index / 5)
+	var x := origin.x + direction * depth - direction * float(row) * 0.85
+	var z := origin.z + z_shift + float(column) * 1.15 + float(row) * 0.8
+	return Vector3(x, 0, z)
+
+
+func _role_from_hero(r: String) -> String:
+	if r.begins_with("archer"):
+		return "archer"
+	if r.begins_with("cavalry"):
+		return "cavalry"
+	if r.begins_with("magic") or r == "support":
+		return "magic"
+	return "infantry"
+
+
+func _allies(team: int) -> Array:
+	return player_units if team == 0 else enemy_units
+
+
+func _enemies(team: int) -> Array:
+	return enemy_units if team == 0 else player_units
+
+
+func _process(delta: float) -> void:
+	if not running or ended:
+		return
+	var d := delta * speed
+	time_acc += d
+	_tick_defense_towers(d)
+	for b in brains:
+		if b.unit != null and is_instance_valid(b.unit) and b.unit.alive:
+			b.tick(d)
+	_check_end()
+
+
+func _tick_defense_towers(delta: float) -> void:
+	for tower in enemy_units:
+		if not is_instance_valid(tower) or not tower.alive or not tower.is_structure:
+			continue
+		if not str(tower.def_id).begins_with("watchtower"):
+			continue
+		var tower_key := str(tower.get_instance_id())
+		var cooldown := maxf(0.0, float(tower_cooldowns.get(tower_key, 0.0)) - delta)
+		if cooldown > 0.0:
+			tower_cooldowns[tower_key] = cooldown
+			continue
+		var target_unit: UnitActor = null
+		var best_distance := 15.0
+		for candidate in player_units:
+			if not is_instance_valid(candidate) or not candidate.alive:
+				continue
+			var distance := tower.global_position.distance_to(candidate.global_position)
+			if distance < best_distance:
+				best_distance = distance
+				target_unit = candidate
+		if target_unit == null:
+			tower_cooldowns[tower_key] = 0.0
+			continue
+		var bolt := Projectile.new()
+		bolt.kind = "arrow"
+		bolt.team = 1
+		bolt.damage = 17.0
+		bolt.target = target_unit
+		bolt.global_position = tower.global_position + Vector3(0, 2.8, 0)
+		world_root.add_child(bolt)
+		tower_cooldowns[tower_key] = 2.35
+
+
+func navigate_unit(unit: UnitActor, destination: Vector3, delta: float) -> bool:
+	if unit == null or not is_instance_valid(unit):
+		return false
+	# Finish a climb even if target selection changes mid-animation.
+	if unit.is_climbing:
+		unit.climb_progress = minf(1.0, unit.climb_progress + delta / 1.35)
+		var climb_start := Vector3(3.35, 0, unit.climb_lane)
+		var climb_end := Vector3(6.35, 0, unit.climb_lane)
+		var progress := unit.climb_progress
+		unit.global_position = climb_start.lerp(climb_end, progress)
+		unit.global_position.y = sin(progress * PI) * 2.65
+		unit.look_flat(climb_end)
+		if progress >= 1.0:
+			unit.is_climbing = false
+			unit.climb_progress = 0.0
+			unit.global_position = climb_end
+		return true
+	if unit.team != 0 or unit.global_position.x >= 6.0 or destination.x <= 3.7:
+		return false
+	if not gate_breached and unit.role == "cavalry" and destination.x > 5.2:
+		var lane := -4.8 if int(unit.get_instance_id()) % 2 == 0 else 4.8
+		var ladder_base := Vector3(3.35, 0, lane)
+		if unit.global_position.distance_to(ladder_base) > 0.35:
+			_move_actor_toward(unit, ladder_base, delta)
+		else:
+			unit.is_climbing = true
+			unit.climb_lane = lane
+			unit.climb_progress = 0.0
+		return true
+	if not gate_breached:
+		# Infantry and siege crews queue at the gate until the ram breaks it.
+		_move_actor_toward(unit, Vector3(3.35, 0, 0), delta)
+		return true
+	if destination.x > 3.7 and destination.x < 5.4 and absf(destination.z) > 3.0:
+		# Attack an intact wall segment from its outer face; do not walk through it.
+		_move_actor_toward(unit, Vector3(3.35, 0, destination.z), delta)
+		return true
+	if unit.global_position.x < 5.0 and destination.x > 5.0 and absf(unit.global_position.z) > 0.8:
+		_move_actor_toward(unit, Vector3(unit.global_position.x, 0, 0), delta)
+		return true
+	return false
+
+
+func navigation_destination(unit: UnitActor, destination: Vector3) -> Vector3:
+	if unit == null or not is_instance_valid(unit):
+		return destination
+	var unit_key := str(unit.get_instance_id())
+	if obstacle_waypoints.has(unit_key):
+		var saved: Vector3 = obstacle_waypoints[unit_key]
+		if unit.global_position.distance_to(saved) > 0.55:
+			return saved
+		obstacle_waypoints.erase(unit_key)
+	var start := Vector2(unit.global_position.x, unit.global_position.z)
+	var finish := Vector2(destination.x, destination.z)
+	var segment := finish - start
+	if segment.length_squared() < 0.04:
+		return destination
+	for obstacle in enemy_units:
+		if not is_instance_valid(obstacle) or not obstacle.alive or not obstacle.is_structure:
+			continue
+		if obstacle == unit.target or str(obstacle.def_id) in ["gate", "wall_north", "wall_south"]:
+			continue
+		var center := Vector2(obstacle.global_position.x, obstacle.global_position.z)
+		var along := clampf((center - start).dot(segment) / segment.length_squared(), 0.0, 1.0)
+		var nearest := start + segment * along
+		var clearance := 2.45 if str(obstacle.def_id).begins_with("watchtower") else 1.65
+		if center.distance_to(nearest) >= clearance:
+			continue
+		var side := Vector2(-segment.y, segment.x).normalized()
+		var sign := 1.0 if int(unit.get_instance_id()) % 2 == 0 else -1.0
+		var detour := center + side * (clearance + 0.55) * sign
+		var waypoint := Vector3(detour.x, 0, detour.y)
+		obstacle_waypoints[unit_key] = waypoint
+		return waypoint
+	return destination
 
 
 func _move_actor_toward(unit: UnitActor, point: Vector3, delta: float) -> void:
+	var offset := point - unit.global_position
+	offset.y = 0.0
+	if offset.length() <= 0.08:
+		return
+	unit.look_flat(point)
+	var step := offset.normalized() * unit.move_speed * delta
+	if step.length() > offset.length():
+		step = offset
+	unit.global_position += Vector3(step.x, 0, step.z)
+	unit.global_position.y = 0.0
+
+
+func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
+	if attacker == null or defender == null or not attacker.alive or not defender.alive:
+		return
+	var dmg := CombatMath.roll_damage(attacker.atk * attacker.buff_atk, defender.defense, attacker.role, defender.role, rng)
+	if defender.is_structure:
+		if attacker.def_id == "ram":
+			dmg *= 3.2 if defender.def_id == "gate" else 2.4
+		elif attacker.def_id in ["catapult", "trebuchet"]:
+			dmg *= 1.65
+		elif attacker.def_id == "ballista":
+			dmg *= 1.35
+	if attacker.def_id == "ballista":
+		dmg *= 1.22
+	if attacker.attack_range > 2.2:
+		var p := Projectile.new()
+		p.kind = "magic" if attacker.role == "magic" else ("boulder" if attacker.def_id in ["catapult", "trebuchet"] else "arrow")
+		p.team = attacker.team
+		p.damage = dmg
+		p.target = defender
+		p.global_position = attacker.global_position + Vector3(0, 1.1, 0)
+		world_root.add_child(p)
+	else:
+		defender.take_damage(dmg)
+		AudioManager.play_hit()
+
+
+func cast_skill(caster: UnitActor) -> void:
+	if caster == null or not caster.alive:
+		return
+	var sk: Dictionary = caster.skill
+	if sk.is_empty():
+		sk = Catalog.heroes.get(caster.def_id, {}).get("skill", {})
+	if sk.is_empty():
+		return
+	caster.skill_cd = float(sk.get("cooldown", 12))
+	var kind := str(sk.get("kind", "aoe"))
+	var radius := float(sk.get("radius", 4.0))
+	var slv := 1
+	if GameState:
+		slv = GameState.hero_skill_level(caster.def_id)
+	var pmul := 1.0 + 0.08 * float(maxi(0, slv - 1))
+	match kind:
+		"buff":
+			caster.buff_atk = float(sk.get("atk_mul", 1.25)) * pmul
+			caster.buff_time = float(sk.get("duration", 6))
+			for u in _allies(caster.team):
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+					u.buff_atk = float(sk.get("atk_mul", 1.25)) * pmul
+					u.buff_time = float(sk.get("duration", 6))
+			_burst(caster, Color(0.95, 0.78, 0.22))
+		"heal":
+			for u in _allies(caster.team):
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+					u.heal(u.max_hp * float(sk.get("power", 0.2)) * pmul)
+			_burst(caster, Color(0.28, 0.85, 0.42))
+		"shield":
+			for u in _allies(caster.team):
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+					u.shield = u.max_hp * float(sk.get("power", 0.3)) * pmul
+					u.play_clip("defend")
+			_burst(caster, Color(0.35, 0.62, 1.0))
+		"charge":
+			if caster.target and is_instance_valid(caster.target):
+				caster.global_position = caster.global_position.move_toward(caster.target.global_position, 2.4)
+				caster.target.take_damage(caster.atk * float(sk.get("power", 1.8)) * pmul)
+			_burst(caster, Color(0.95, 0.35, 0.18))
+		_:
+			for u in _enemies(caster.team):
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+					u.take_damage(caster.atk * float(sk.get("power", 1.5)) * pmul)
+			_burst(caster, Color(1.0, 0.55, 0.15))
+	AudioManager.play_skill()
+	hud.flash_skill(caster)
+
+
+func boss_phase_changed(boss: UnitActor, phase: int) -> void:
+	if boss == null or not is_instance_valid(boss):
+		return
+	var radius := 3.8 if phase == 2 else 5.2
+	var color := Color(0.95, 0.42, 0.12) if phase == 2 else Color(0.72, 0.12, 0.08)
+	_burst(boss, color)
+	# A phase transition is a readable shockwave, not an invisible stat change.
+	for victim in _enemies(boss.team):
+		if not is_instance_valid(victim) or not victim.alive:
+			continue
+		var distance: float = victim.global_position.distance_to(boss.global_position)
+		if distance <= radius:
+			var power := 0.16 if phase == 2 else 0.26
+			victim.take_damage(boss.atk * power * (1.0 - distance / (radius * 1.8)))
+	AudioManager.play_skill()
+
+
+func _burst(caster: UnitActor, color: Color) -> void:
+	if caster == null or world_root == null:
+		return
+	MeshFactory.spawn_skill_burst(world_root, caster.global_position, color)
+
+
+func player_cast(hero_id: String) -> void:
+	for u in player_units:
+		if u.def_id == hero_id and u.alive and u.skill_cd <= 0.0:
+			cast_skill(u)
+			return
+
+
+func _on_tap(point: Vector3) -> void:
+	if ended:
+		return
+	rally = Vector3(clampf(point.x, -16, 16), 0, clampf(point.z, -12, 12))
+	if rally_flag and is_instance_valid(rally_flag):
+		rally_flag.position = rally
+	# tap enemy to focus
+	var focus: UnitActor = null
+	var best := 1.6
+	for e in enemy_units:
+		if is_instance_valid(e) and e.alive:
+			var d := Vector2(e.global_position.x, e.global_position.z).distance_to(Vector2(point.x, point.z))
+			if d < best:
+				best = d
+				focus = e
+	for u in player_units:
+		if not is_instance_valid(u) or not u.alive:
+			continue
+		if focus:
+			u.target = focus
+		u.set_rally(rally)
+
+
+func _on_died(u: UnitActor) -> void:
+	if u == null:
+		return
+	if u.is_structure and u.def_id == "gate":
+		gate_breached = true
+		_burst(u, Color(0.95, 0.55, 0.18))
+	if u.team == 0 and not u.is_hero:
+		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + 1
+
+
+func _alive_count(arr: Array) -> int:
+	var n := 0
+	for u in arr:
+		if is_instance_valid(u) and u.alive:
+			n += 1
+	return n
+
+
+func _check_end() -> void:
+	if ended:
+		return
+	var pa := _alive_count(player_units)
+	var ea := _alive_count(enemy_units)
+	if pa > 0 and ea > 0:
+		return
+	ended = true
+	running = false
+	var win := pa > 0
+	var remaining := CombatMath.remaining_ratio(pa, maxi(1, initial_player))
+	var st: Dictionary = Catalog.stage(stage_id)
+	var stars := CombatMath.star_rating(win, remaining, time_acc, float(st.get("par_time", 60)))
+	var losses := actual_losses()
+	var gained := GameState.apply_battle_outcome(win, losses, stage_id, stars)
+	if TutorialDirector:
+		TutorialDirector.notify_battle(win, stage_id)
+	if win:
+		for u in player_units:
+			if is_instance_valid(u) and u.alive:
+				u.play_clip("victory")
+	var result := {
+		"win": win, "stars": stars, "stage_id": stage_id, "rewards": gained,
+		"time": time_acc, "remaining": remaining, "losses": losses,
+	}
+	if win:
+		AudioManager.play_win()
+	else:
+		AudioManager.play_lose()
+	hud.show_result(result)
+	battle_over.emit(result)
+
+
+func actual_losses() -> Dictionary:
+	var losses := {}
+	for k in spawn_plan_player.keys():
+		if k in Catalog.heroes:
+			continue
+		var sent := int(spawn_plan_player[k])
+		var spawned := int(player_spawned.get(k, 0))
+		var dead := int(player_dead.get(k, 0))
+		var lost := CombatMath.scale_losses(sent, spawned, dead)
+		if lost > 0:
+			losses[k] = lost
+	return losses
+
+
+func set_speed(s: float) -> void:
+	speed = s
+	hud.refresh_speed(s)
+
+
+func toggle_pause() -> void:
+	running = not running
+	hud.refresh_pause(running)
+
+
+func retreat() -> void:
+	if ended:
+		App.go_kingdom()
+		return
+	ended = true
+	running = false
+	# Flee: no stars/rewards. Dead troops stay lost; the rest of the march returns.
+	GameState.apply_battle_outcome(false, actual_losses(), stage_id, 0)
+	App.go_kingdom()
