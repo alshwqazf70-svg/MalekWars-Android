@@ -160,7 +160,7 @@ func _run() -> void:
 	tower_target.position = Vector3.ZERO
 	siege_world.add_child(tower_target)
 	var tower_probe := UnitActor.new()
-	tower_probe.position = Vector3(5, 0, 2)
+	tower_probe.position = Vector3(5, 0, 0)
 	tower_probe.setup_structure("watchtower_north", 460.0, "watchtower")
 	siege_world.add_child(tower_probe)
 	siege_probe.player_units = [tower_target]
