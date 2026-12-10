@@ -29,7 +29,7 @@ func _ready() -> void:
 			"fort":
 				vis = MeshFactory.make_building("walls", 4)
 			"monster", "boss":
-				vis = MeshFactory.make_monster("dragon" if kind == "boss" else "wolf")
+				vis = MeshFactory.make_unit("dragon" if kind == "boss" else "wolf", 1, false)
 			"resource":
 				vis = MeshFactory.make_building("gold_mine", 2)
 			_:
@@ -72,6 +72,7 @@ func _ready() -> void:
 
 func _hud() -> void:
 	hud = CanvasLayer.new()
+	hud.layer = 20
 	add_child(hud)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -81,9 +82,19 @@ func _hud() -> void:
 	var bar := ResourceBar.new()
 	root.add_child(bar)
 	var back := UIKit.gold_button(Loc.t("back"), 110)
-	back.position = Vector2(16, 70)
-	back.pressed.connect(_go_kingdom)
+	back.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	back.offset_left = 12
+	back.offset_top = 70
+	back.offset_right = 122
+	back.offset_bottom = 126
+	UIKit.bind_tap(back, _go_kingdom)
 	root.add_child(back)
+	var nav := NavBar.new()
+	nav.tab_selected.connect(func(id: String) -> void:
+		if not App.navigate(id):
+			_toast(UnlockManager.reason(id) if UnlockManager else Loc.t("locked"))
+	)
+	root.add_child(nav)
 	var title := UIKit.title(Loc.t("world"))
 	title.position = Vector2(140, 72)
 	root.add_child(title)
@@ -98,6 +109,7 @@ func _hud() -> void:
 
 
 func _go_kingdom() -> void:
+	AudioManager.play_click()
 	App.go_kingdom()
 
 

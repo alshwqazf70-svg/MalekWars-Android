@@ -75,7 +75,7 @@ func _build_hud() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(top)
 	var back := UIKit.gold_button(Loc.t("back"), 100)
-	back.pressed.connect(func() -> void:
+	UIKit.bind_tap(back, func() -> void:
 		AudioManager.play_click()
 		App.go_title()
 	)

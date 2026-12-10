@@ -52,6 +52,7 @@ func _load_real() -> void:
 		"res://scenes/battle.tscn",
 		"res://scenes/campaign.tscn",
 		"res://scenes/world_map.tscn",
+		"res://scenes/gallery.tscn",
 		"res://assets/fonts/NotoSansArabic-Regular.ttf",
 		"res://assets/fonts/NotoSansArabic-Bold.ttf",
 	]

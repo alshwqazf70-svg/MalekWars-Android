@@ -4,6 +4,7 @@ var fade: ColorRect
 var overlay: CanvasLayer
 var pending_battle: Dictionary = {}
 var last_result: Dictionary = {}
+var pending_tab: String = ""
 
 const TITLE := "res://scenes/title.tscn"
 const KINGDOM := "res://scenes/kingdom.tscn"
@@ -62,6 +63,25 @@ func go_title() -> void:
 
 func go_gallery() -> void:
 	_change(GALLERY)
+
+
+func navigate(id: String) -> bool:
+	if id != "kingdom" and UnlockManager and not UnlockManager.is_open(id):
+		return false
+	match id:
+		"world":
+			go_world()
+		"campaign":
+			go_campaign()
+		"kingdom":
+			pending_tab = ""
+			go_kingdom()
+		"army", "heroes", "research":
+			pending_tab = id
+			go_kingdom()
+		_:
+			return false
+	return true
 
 
 func go_kingdom() -> void:

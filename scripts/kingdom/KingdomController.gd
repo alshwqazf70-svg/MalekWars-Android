@@ -49,6 +49,10 @@ func _ready() -> void:
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
 	_build_hud()
+	if App.pending_tab != "":
+		var tab := App.pending_tab
+		App.pending_tab = ""
+		_on_tab(tab)
 	GameState.buildings_changed.connect(_rebuild_buildings)
 	GameState.army_changed.connect(_spawn_wanderers)
 	if App.last_result.size() > 0:
@@ -190,7 +194,11 @@ func _build_hud() -> void:
 	rot.offset_top = 118
 	rot.offset_right = -12
 	rot.offset_bottom = 166
-	rot.pressed.connect(func(): camera.rotate_by(25))
+	rot.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		if camera:
+			camera.rotate_by(25)
+	)
 	root.add_child(rot)
 	var quests_b := UIKit.gold_button("!", 52)
 	quests_b.set_anchors_preset(Control.PRESET_TOP_RIGHT)

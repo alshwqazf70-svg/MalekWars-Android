@@ -214,6 +214,9 @@ func show_result(result: Dictionary) -> void:
 		var retry := UIKit.gold_button(Loc.t("retry"))
 		retry.pressed.connect(func():
 			AudioManager.play_click()
-			App.go_battle(App.pending_battle)
+			if App.pending_battle.is_empty():
+				App.go_campaign()
+			else:
+				App.go_battle(App.pending_battle)
 		)
 		v.add_child(retry)

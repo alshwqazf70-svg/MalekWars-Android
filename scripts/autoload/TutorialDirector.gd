@@ -89,6 +89,7 @@ func notify_battle(win: bool, stage_id: String) -> void:
 
 
 func skip() -> void:
+	AudioManager.play_click()
 	GameState.tutorial_done = true
 	GameState.tutorial_step = ProgressRules.step_count()
 	if GameState.building_level("farm") <= 0:

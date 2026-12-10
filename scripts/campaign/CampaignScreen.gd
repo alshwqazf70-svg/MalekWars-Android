@@ -13,14 +13,23 @@ func _ready() -> void:
 	v.offset_left = 18
 	v.offset_right = -18
 	v.offset_top = 18
-	v.offset_bottom = -18
+	v.offset_bottom = -90
 	add_child(v)
 	var head := UIKit.hbox()
 	var back := UIKit.gold_button(Loc.t("back"), 110)
-	back.pressed.connect(func(): App.go_kingdom())
+	UIKit.bind_tap(back, func() -> void:
+		AudioManager.play_click()
+		App.go_kingdom()
+	)
 	head.add_child(back)
 	head.add_child(UIKit.title(Loc.t("campaign")))
 	v.add_child(head)
+	var nav := NavBar.new()
+	nav.tab_selected.connect(func(id: String) -> void:
+		if not App.navigate(id):
+			_toast(UnlockManager.reason(id) if UnlockManager else Loc.t("locked"))
+	)
+	add_child(nav)
 	if GameState.total_army() <= 0:
 		v.add_child(UIKit.label(Loc.t("no_army"), 16, UIKit.GOLD))
 	var scroll := ScrollContainer.new()
@@ -57,9 +66,22 @@ func _stage_row(sid: String, st: Dictionary) -> PanelContainer:
 
 
 func _start_stage(sid: String, unlocked: bool) -> void:
-	if not unlocked:
-		return
 	AudioManager.play_click()
+	if not unlocked:
+		_toast(Loc.t("locked"))
+		return
 	if GameState.total_army() <= 0:
+		_toast(Loc.t("no_army"))
 		return
 	App.go_battle({"stage_id": sid})
+
+
+func _toast(msg: String) -> void:
+	var l := UIKit.label(msg, 16, UIKit.GOLD)
+	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.offset_top = 80
+	add_child(l)
+	var tw := create_tween()
+	tw.tween_interval(1.5)
+	tw.tween_property(l, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(l.queue_free)
