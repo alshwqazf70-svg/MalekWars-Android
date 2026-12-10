@@ -148,6 +148,55 @@ func _run() -> void:
 	enemy_probe.position = Vector3(3, 0, 0)
 	var ram_brain := UnitBrain.new(ram_probe, [], [enemy_probe, gate_probe], self)
 	_check(ram_brain._select_target() == gate_probe, "Battering ram prioritizes the enemy gate")
+	var siege_probe := BattleController.new()
+	var siege_world := Node3D.new()
+	add_child(siege_world)
+	siege_probe.world_root = siege_world
+	var tower_target := UnitActor.new()
+	tower_target.team = 0
+	tower_target.position = Vector3.ZERO
+	siege_world.add_child(tower_target)
+	var tower_probe := UnitActor.new()
+	tower_probe.position = Vector3(5, 0, 2)
+	tower_probe.setup_structure("watchtower_north", 460.0, "watchtower")
+	siege_world.add_child(tower_probe)
+	siege_probe.player_units = [tower_target]
+	siege_probe.enemy_units = [tower_probe]
+	siege_probe._tick_defense_towers(0.1)
+	var tower_fired := false
+	for child in siege_world.get_children():
+		if child is Projectile:
+			tower_fired = true
+	_check(tower_fired, "Enemy watchtower fires a tracking projectile at an approaching unit")
+	var gate_runner := UnitActor.new()
+	gate_runner.team = 0
+	gate_runner.role = "infantry"
+	gate_runner.move_speed = 3.0
+	gate_runner.position = Vector3(3.35, 0, 0)
+	siege_world.add_child(gate_runner)
+	siege_probe.gate_breached = false
+	_check(siege_probe.navigate_unit(gate_runner, Vector3(8, 0, 0), 0.5) and gate_runner.global_position.x <= 3.36, "Infantry waits at intact gate instead of clipping through wall")
+	siege_probe.gate_breached = true
+	gate_runner.position = Vector3(3.35, 0, 2)
+	_check(siege_probe.navigate_unit(gate_runner, Vector3(8, 0, 2), 0.5) and absf(gate_runner.global_position.z) < 2.0, "After gate breach infantry aligns with the opened passage")
+	var climbing_cavalry := UnitActor.new()
+	climbing_cavalry.team = 0
+	climbing_cavalry.role = "cavalry"
+	climbing_cavalry.move_speed = 4.0
+	climbing_cavalry.position = Vector3.ZERO
+	siege_world.add_child(climbing_cavalry)
+	siege_probe.gate_breached = false
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, -4.8), 1.0)
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, -4.8), 0.1)
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, -4.8), 0.5)
+	_check(climbing_cavalry.is_climbing and climbing_cavalry.global_position.y > 0.5, "Cavalry visibly climbs the assault ladder over the wall")
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, -4.8), 1.0)
+	_check(not climbing_cavalry.is_climbing and climbing_cavalry.global_position.x >= 6.3, "Climbing cavalry reaches the inner side of the wall")
+	gate_runner.free()
+	climbing_cavalry.free()
+	tower_target.free()
+	tower_probe.free()
+	siege_world.free()
 	var pursuing_infantry := UnitActor.new()
 	var distant_enemy := UnitActor.new()
 	add_child(pursuing_infantry)
