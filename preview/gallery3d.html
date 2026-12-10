@@ -242,6 +242,8 @@ function disposeObject(root){
 }
 function clearStage(){
   mixers.length = 0;
+  stage.position.set(0,0,0);
+  stage.rotation.set(0,0,0);
   while(stage.children.length){
     const child = stage.children[0];
     stage.remove(child);
@@ -343,6 +345,7 @@ function resize(){
   const w=innerWidth,h=innerHeight;
   renderer.setSize(w,h,false);
   camera.aspect=w/h; camera.updateProjectionMatrix();
+  if(stage.children.length) fitStage();
 }
 addEventListener('resize', resize);
 resize();
