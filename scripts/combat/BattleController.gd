@@ -1,0 +1,319 @@
+class_name BattleController
+extends Node3D
+
+var stage_id: String = ""
+var biome: String = "meadow"
+var player_units: Array = []
+var enemy_units: Array = []
+var brains: Array = []
+var rng := RandomNumberGenerator.new()
+var running := false
+var ended := false
+var time_acc := 0.0
+var speed := 1.0
+var spawn_plan_player: Dictionary = {}
+var spawn_plan_enemy: Dictionary = {}
+var initial_player := 0
+var camera: IsoCamera
+var world_root: Node3D
+var hud: BattleHUD
+var rally := Vector3(-6, 0, 0)
+
+signal battle_over(result: Dictionary)
+
+
+func configure(cfg: Dictionary) -> void:
+	stage_id = str(cfg.get("stage_id", "c1s1"))
+	var st: Dictionary = Catalog.stage(stage_id)
+	biome = str(cfg.get("biome", st.get("biome", "meadow")))
+	var planned: Dictionary = cfg.get("player", st.get("player", {"swordsman": 6}))
+	spawn_plan_player = {}
+	for k in planned.keys():
+		var want := int(planned[k])
+		var have := GameState.army_count(k)
+		var n := mini(want, have) if have > 0 else 0
+		# Always allow the opening tutorial to field a small squad even if depleted.
+		if n <= 0 and have <= 0 and k == "swordsman":
+			n = mini(want, 6)
+		if n > 0:
+			spawn_plan_player[k] = n
+	if spawn_plan_player.is_empty():
+		spawn_plan_player = {"swordsman": mini(6, maxi(1, GameState.army_count("swordsman")))}
+		if int(spawn_plan_player["swordsman"]) <= 0:
+			spawn_plan_player["swordsman"] = 4
+	spawn_plan_enemy = cfg.get("enemy", st.get("enemy", {"bandit": 4}))
+
+
+func _enter_tree() -> void:
+	if App != null and App.pending_battle.size() > 0:
+		configure(App.pending_battle)
+
+
+func _ready() -> void:
+	rng.randomize()
+	MeshFactory.set_quality(GameState.quality())
+	world_root = Node3D.new()
+	add_child(world_root)
+	EnvironmentBuilder.build(world_root, biome, Vector2(22, 16), GameState.quality(), rng)
+	camera = IsoCamera.new()
+	camera.distance = 24.0
+	camera.bounds = Rect2(-16, -12, 32, 24)
+	camera.focus = Vector3(0, 0, 0)
+	add_child(camera)
+	camera.world_tapped.connect(_on_tap)
+	_spawn_side(spawn_plan_player, 0, Vector3(-8, 0, 0), GameState.selected_heroes)
+	var st: Dictionary = Catalog.stage(stage_id)
+	var eh: Array = st.get("enemy_heroes", [])
+	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
+	initial_player = player_units.size()
+	hud = BattleHUD.new()
+	add_child(hud)
+	hud.setup(self)
+	running = true
+	AudioManager.ensure()
+
+
+func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) -> void:
+	var i := 0
+	var cap := 22 if GameState.quality() != "low" else 14
+	var total := 0
+	for k in plan.keys():
+		total += int(plan[k])
+	var ratio := 1.0
+	if total > cap:
+		ratio = float(cap) / float(total)
+	for k in plan.keys():
+		var n := maxi(1, int(round(float(plan[k]) * ratio))) if int(plan[k]) > 0 else 0
+		if int(plan[k]) > 0 and n < 1:
+			n = 1
+		for j in n:
+			var stats: Dictionary = Catalog.units.get(k, {}).duplicate()
+			if stats.is_empty():
+				continue
+			if team == 0:
+				var role := str(stats.get("role", "infantry"))
+				stats["hp"] = float(stats["hp"]) * GameState.unit_stat_bonus(role, "hp")
+				stats["atk"] = float(stats["atk"]) * GameState.unit_stat_bonus(role, "atk")
+				stats["def"] = float(stats["def"]) * GameState.unit_stat_bonus(role, "def")
+			var u := UnitActor.new()
+			var col := 3
+			var x := (i % col) * 1.15 - 1.15
+			var z := float(int(i / col)) * 1.15
+			u.position = origin + Vector3(x, 0, z - 2.0)
+			u.setup(k, team, stats, rng)
+			u.rally = origin
+			u.died.connect(_on_died)
+			world_root.add_child(u)
+			var brain
+			if bool(stats.get("is_boss", false)) or k in ["dragon", "giant"]:
+				u.is_boss = true
+				brain = BossBrain.new(u, _allies(team), _enemies(team), self)
+			else:
+				brain = UnitBrain.new(u, _allies(team), _enemies(team), self)
+			brains.append(brain)
+			if team == 0:
+				player_units.append(u)
+			else:
+				enemy_units.append(u)
+			i += 1
+	for hid in hero_ids:
+		if hid == null or str(hid) == "":
+			continue
+		if team == 0 and not bool(GameState.heroes_state.get(hid, {}).get("unlocked", false)):
+			continue
+		var h: Dictionary = Catalog.heroes.get(hid, {}).duplicate()
+		if h.is_empty():
+			continue
+		h["is_hero"] = true
+		h["role"] = _role_from_hero(str(h.get("role", "infantry_lead")))
+		var lv := GameState.hero_level(str(hid)) if team == 0 else 3
+		h["hp"] = float(h["hp"]) * (1.0 + 0.08 * (lv - 1))
+		h["atk"] = float(h["atk"]) * (1.0 + 0.07 * (lv - 1))
+		var u := UnitActor.new()
+		u.position = origin + Vector3(0, 0, -3.2)
+		u.setup(str(hid), team, h, rng)
+		u.rally = origin
+		u.died.connect(_on_died)
+		world_root.add_child(u)
+		brains.append(UnitBrain.new(u, _allies(team), _enemies(team), self))
+		if team == 0:
+			player_units.append(u)
+		else:
+			enemy_units.append(u)
+
+
+func _role_from_hero(r: String) -> String:
+	if r.begins_with("archer"):
+		return "archer"
+	if r.begins_with("cavalry"):
+		return "cavalry"
+	if r.begins_with("magic") or r == "support":
+		return "magic"
+	return "infantry"
+
+
+func _allies(team: int) -> Array:
+	return player_units if team == 0 else enemy_units
+
+
+func _enemies(team: int) -> Array:
+	return enemy_units if team == 0 else player_units
+
+
+func _process(delta: float) -> void:
+	if not running or ended:
+		return
+	var d := delta * speed
+	time_acc += d
+	for b in brains:
+		if b.unit != null and is_instance_valid(b.unit) and b.unit.alive:
+			b.tick(d)
+	_check_end()
+
+
+func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
+	if attacker == null or defender == null or not attacker.alive or not defender.alive:
+		return
+	var dmg := CombatMath.roll_damage(attacker.atk * attacker.buff_atk, defender.defense, attacker.role, defender.role, rng)
+	if attacker.attack_range > 2.2:
+		var p := Projectile.new()
+		p.kind = "magic" if attacker.role == "magic" else ("boulder" if attacker.role == "siege" else "arrow")
+		p.team = attacker.team
+		p.damage = dmg
+		p.target = defender
+		p.global_position = attacker.global_position + Vector3(0, 1.1, 0)
+		world_root.add_child(p)
+	else:
+		defender.take_damage(dmg)
+		AudioManager.play_hit()
+
+
+func cast_skill(caster: UnitActor) -> void:
+	if caster == null or not caster.alive:
+		return
+	var sk: Dictionary = caster.skill
+	if sk.is_empty():
+		sk = Catalog.heroes.get(caster.def_id, {}).get("skill", {})
+	if sk.is_empty():
+		return
+	caster.skill_cd = float(sk.get("cooldown", 12))
+	var kind := str(sk.get("kind", "aoe"))
+	var radius := float(sk.get("radius", 4.0))
+	match kind:
+		"buff":
+			caster.buff_atk = float(sk.get("atk_mul", 1.25))
+			caster.buff_time = float(sk.get("duration", 6))
+			for u in _allies(caster.team):
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+					u.buff_atk = float(sk.get("atk_mul", 1.25))
+					u.buff_time = float(sk.get("duration", 6))
+		"heal":
+			for u in _allies(caster.team):
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+					u.heal(u.max_hp * float(sk.get("power", 0.2)))
+		"shield":
+			for u in _allies(caster.team):
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+					u.shield = u.max_hp * float(sk.get("power", 0.3))
+		"charge":
+			if caster.target and is_instance_valid(caster.target):
+				caster.global_position = caster.global_position.move_toward(caster.target.global_position, 2.4)
+				caster.target.take_damage(caster.atk * float(sk.get("power", 1.8)))
+		_:
+			for u in _enemies(caster.team):
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+					u.take_damage(caster.atk * float(sk.get("power", 1.5)))
+	hud.flash_skill(caster)
+
+
+func player_cast(hero_id: String) -> void:
+	for u in player_units:
+		if u.def_id == hero_id and u.alive and u.skill_cd <= 0.0:
+			cast_skill(u)
+			return
+
+
+func _on_tap(point: Vector3) -> void:
+	if ended:
+		return
+	rally = Vector3(clampf(point.x, -16, 16), 0, clampf(point.z, -12, 12))
+	# tap enemy to focus
+	var focus: UnitActor = null
+	var best := 1.6
+	for e in enemy_units:
+		if is_instance_valid(e) and e.alive:
+			var d := Vector2(e.global_position.x, e.global_position.z).distance_to(Vector2(point.x, point.z))
+			if d < best:
+				best = d
+				focus = e
+	for u in player_units:
+		if not is_instance_valid(u) or not u.alive:
+			continue
+		if focus:
+			u.target = focus
+		u.set_rally(rally)
+
+
+func _on_died(_u: UnitActor) -> void:
+	pass
+
+
+func _alive_count(arr: Array) -> int:
+	var n := 0
+	for u in arr:
+		if is_instance_valid(u) and u.alive:
+			n += 1
+	return n
+
+
+func _check_end() -> void:
+	if ended:
+		return
+	var pa := _alive_count(player_units)
+	var ea := _alive_count(enemy_units)
+	if pa > 0 and ea > 0:
+		return
+	ended = true
+	running = false
+	var win := pa > 0
+	var remaining := CombatMath.remaining_ratio(pa, maxi(1, initial_player))
+	var st: Dictionary = Catalog.stage(stage_id)
+	var stars := CombatMath.star_rating(win, remaining, time_acc, float(st.get("par_time", 60)))
+	var losses := _estimate_losses(remaining)
+	var gained := GameState.apply_battle_outcome(win, losses, stage_id, stars)
+	var result := {
+		"win": win, "stars": stars, "stage_id": stage_id, "rewards": gained,
+		"time": time_acc, "remaining": remaining,
+	}
+	if win:
+		AudioManager.play_win()
+	else:
+		AudioManager.play_lose()
+	hud.show_result(result)
+	battle_over.emit(result)
+
+
+func _estimate_losses(remaining: float) -> Dictionary:
+	var losses := {}
+	var st: Dictionary = Catalog.stage(stage_id)
+	var plan: Dictionary = spawn_plan_player
+	var loss_ratio := clampf(1.0 - remaining, 0.0, 0.9)
+	for k in plan.keys():
+		if k in Catalog.heroes:
+			continue
+		var have := GameState.army_count(k)
+		var sent := int(plan[k])
+		var lost := int(round(float(mini(have, sent)) * loss_ratio))
+		if lost > 0:
+			losses[k] = lost
+	return losses
+
+
+func set_speed(s: float) -> void:
+	speed = s
+	hud.refresh_speed(s)
+
+
+func toggle_pause() -> void:
+	running = not running
+	hud.refresh_pause(running)

@@ -1,0 +1,82 @@
+extends Node
+
+var fade: ColorRect
+var overlay: CanvasLayer
+var pending_battle: Dictionary = {}
+var last_result: Dictionary = {}
+
+const TITLE := "res://scenes/title.tscn"
+const KINGDOM := "res://scenes/kingdom.tscn"
+const BATTLE := "res://scenes/battle.tscn"
+const WORLD := "res://scenes/world_map.tscn"
+const CAMPAIGN := "res://scenes/campaign.tscn"
+
+
+func _ready() -> void:
+	overlay = CanvasLayer.new()
+	overlay.layer = 80
+	overlay.name = "AppOverlay"
+	add_child(overlay)
+	fade = ColorRect.new()
+	fade.color = Color(0, 0, 0, 1)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(fade)
+	_apply_quality()
+
+
+func setup() -> void:
+	_apply_quality()
+	AudioManager.ensure()
+
+
+func _apply_quality() -> void:
+	var q := GameState.quality() if is_instance_valid(GameState) else "med"
+	match q:
+		"low":
+			Engine.max_fps = 30
+		"high":
+			Engine.max_fps = 60
+		_:
+			Engine.max_fps = 45
+
+
+func go_title() -> void:
+	_change(TITLE)
+
+
+func go_kingdom() -> void:
+	_change(KINGDOM)
+
+
+func go_world() -> void:
+	_change(WORLD)
+
+
+func go_campaign() -> void:
+	_change(CAMPAIGN)
+
+
+func go_battle(cfg: Dictionary) -> void:
+	pending_battle = cfg
+	_change(BATTLE)
+
+
+func go_results_then_kingdom(result: Dictionary) -> void:
+	last_result = result
+	_change(KINGDOM)
+
+
+func _change(path: String) -> void:
+	await _fade_to(1.0)
+	get_tree().change_scene_to_file(path)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Loc.apply_tree(get_tree().current_scene)
+	await _fade_to(0.0)
+
+
+func _fade_to(a: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", a, 0.22)
+	await tw.finished

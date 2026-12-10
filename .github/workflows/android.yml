@@ -1,0 +1,208 @@
+name: Build Android APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  headless-tests:
+    name: Headless tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download Godot 4.3
+        run: |
+          set -e
+          curl -L --retry 5 -o godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -o godot.zip
+          mkdir -p "$HOME/godot"
+          mv Godot_v4.3-stable_linux.x86_64 "$HOME/godot/godot"
+          chmod +x "$HOME/godot/godot"
+      - name: Import project
+        run: |
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import || true
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 1 || true
+      - name: Run tests
+        run: |
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd
+
+  android-debug:
+    name: Android debug APK
+    needs: headless-tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Debug keystore
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -noprompt \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+      - name: Download Godot + export templates
+        run: |
+          set -e
+          curl -L --retry 5 -o godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -o godot.zip
+          mkdir -p "$HOME/godot"
+          mv Godot_v4.3-stable_linux.x86_64 "$HOME/godot/godot"
+          chmod +x "$HOME/godot/godot"
+          curl -L --retry 5 -o templates.tpz \
+            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -o templates.tpz -d /tmp/godot_tpz
+          if [ -d /tmp/godot_tpz/templates ]; then
+            cp -a /tmp/godot_tpz/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          else
+            cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          fi
+          ls "$HOME/.local/share/godot/export_templates/4.3.stable" | head
+      - name: Editor settings for Android
+        run: |
+          python3 - << 'PY'
+          import os
+          from pathlib import Path
+          java = os.environ.get("JAVA_HOME", "")
+          sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT", "")
+          home = Path.home()
+          cfg = home / ".config" / "godot"
+          cfg.mkdir(parents=True, exist_ok=True)
+          key = home / ".android" / "debug.keystore"
+          text = f"""[gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "{java}"
+          export/android/android_sdk_path = "{sdk}"
+          export/android/debug_keystore = "{key}"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          """
+          (cfg / "editor_settings-4.tres").write_text(text)
+          print("JAVA_HOME", java)
+          print("ANDROID_HOME", sdk)
+          PY
+          python3 - << 'PY'
+          from pathlib import Path
+          import os
+          p = Path("export_presets.cfg")
+          t = p.read_text()
+          key = str(Path.home() / ".android" / "debug.keystore")
+          t = t.replace('keystore/debug=""', f'keystore/debug="{key}"')
+          p.write_text(t)
+          PY
+      - name: Import
+        run: |
+          mkdir -p build
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import || true
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --quit-after 2 || true
+      - name: Export debug APK
+        run: |
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "build/MalekWars-debug.apk"
+          ls -lh build || true
+          test -f build/MalekWars-debug.apk
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-debug-apk
+          path: build/MalekWars-debug.apk
+          if-no-files-found: error
+
+  android-release:
+    name: Android release APK
+    needs: headless-tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: CI keystores (not Play Store production keys)
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -noprompt \
+            -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+          keytool -genkeypair -noprompt \
+            -alias malekwars \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -keystore "$HOME/.android/ci-release.keystore" \
+            -storepass android -keypass android \
+            -dname "CN=MalekWars CI,O=MalekWars,C=US"
+      - name: Download Godot + templates
+        run: |
+          set -e
+          curl -L --retry 5 -o godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -o godot.zip
+          mkdir -p "$HOME/godot"
+          mv Godot_v4.3-stable_linux.x86_64 "$HOME/godot/godot"
+          chmod +x "$HOME/godot/godot"
+          curl -L --retry 5 -o templates.tpz \
+            https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -o templates.tpz -d /tmp/godot_tpz
+          if [ -d /tmp/godot_tpz/templates ]; then
+            cp -a /tmp/godot_tpz/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          else
+            cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          fi
+      - name: Editor settings
+        run: |
+          python3 - << 'PY'
+          import os
+          from pathlib import Path
+          java = os.environ.get("JAVA_HOME", "")
+          sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT", "")
+          cfg = Path.home() / ".config" / "godot"
+          cfg.mkdir(parents=True, exist_ok=True)
+          rel = Path.home() / ".android" / "ci-release.keystore"
+          dbg = Path.home() / ".android" / "debug.keystore"
+          (cfg / "editor_settings-4.tres").write_text(f"""[gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "{java}"
+          export/android/android_sdk_path = "{sdk}"
+          export/android/debug_keystore = "{dbg}"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          """)
+          p = Path("export_presets.cfg")
+          t = p.read_text()
+          t = t.replace('keystore/debug=""', f'keystore/debug="{dbg}"')
+          t = t.replace('keystore/release=""', f'keystore/release="{rel}"', 1)
+          t = t.replace('keystore/release_user=""', 'keystore/release_user="malekwars"', 1)
+          t = t.replace('keystore/release_password=""', 'keystore/release_password="android"', 1)
+          p.write_text(t)
+          PY
+      - name: Import and export release APK
+        run: |
+          mkdir -p build
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import || true
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Release" "build/MalekWars-release.apk"
+          test -f build/MalekWars-release.apk
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-release-apk
+          path: build/MalekWars-release.apk
+          if-no-files-found: error

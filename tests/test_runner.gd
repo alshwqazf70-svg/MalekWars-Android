@@ -1,0 +1,72 @@
+extends SceneTree
+
+## Headless tests: `godot --headless --script res://tests/test_runner.gd`
+## This file does not rely on autoloads.
+
+const CombatMathScr = preload("res://scripts/combat/CombatMath.gd")
+const EconomyMathScr = preload("res://scripts/economy/EconomyMath.gd")
+
+
+func _init() -> void:
+	var failed := 0
+	failed += _test_type_chart()
+	failed += _test_damage_positive()
+	failed += _test_stars()
+	failed += _test_economy_scale()
+	failed += _test_storage_grows()
+	failed += _test_production()
+	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
+	print(msg)
+	quit(0 if failed == 0 else 1)
+
+
+func _ok(cond: bool, name: String) -> int:
+	if cond:
+		print("PASS ", name)
+		return 0
+	print("FAIL ", name)
+	return 1
+
+
+func _test_type_chart() -> int:
+	var f := 0
+	f += _ok(CombatMathScr.type_mul("infantry", "cavalry") > 1.0, "infantry beats cavalry")
+	f += _ok(CombatMathScr.type_mul("cavalry", "archer") > 1.0, "cavalry beats archer")
+	f += _ok(CombatMathScr.type_mul("archer", "infantry") > 1.0, "archer beats infantry")
+	f += _ok(CombatMathScr.type_mul("infantry", "archer") < 1.0, "infantry loses to archer")
+	return f
+
+
+func _test_damage_positive() -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var d := CombatMathScr.roll_damage(20.0, 10.0, "infantry", "cavalry", rng)
+	return _ok(d >= 1.0, "damage >= 1")
+
+
+func _test_stars() -> int:
+	var f := 0
+	f += _ok(CombatMathScr.star_rating(false, 0.9, 10, 40) == 0, "loss is 0 stars")
+	f += _ok(CombatMathScr.star_rating(true, 0.9, 20, 40) == 3, "clean win is 3 stars")
+	f += _ok(CombatMathScr.star_rating(true, 0.55, 80, 40) == 2, "half army is 2 stars")
+	return f
+
+
+func _test_economy_scale() -> int:
+	var a := EconomyMathScr.scale_cost({"gold": 10, "food": 0, "wood": 0, "stone": 0, "iron": 0, "gems": 0}, 3, 1.5)
+	return _ok(int(a["gold"]) > 10, "upgrade cost grows")
+
+
+func _test_storage_grows() -> int:
+	var a := EconomyMathScr.storage_cap(1, 0)
+	var b := EconomyMathScr.storage_cap(5, 3)
+	return _ok(int(b["food"]) > int(a["food"]), "storage grows with castle")
+
+
+func _test_production() -> int:
+	var p := EconomyMathScr.production_for("farm", 3)
+	var z := EconomyMathScr.production_for("farm", 0)
+	var f := 0
+	f += _ok(int(p["food"]) > 0, "farm produces food")
+	f += _ok(int(z["food"]) == 0, "level 0 produces nothing")
+	return f

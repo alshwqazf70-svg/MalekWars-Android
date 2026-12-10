@@ -1,0 +1,147 @@
+class_name BattleHUD
+extends CanvasLayer
+
+var ctrl: BattleController
+var top: Label
+var pause_btn: Button
+var spd_btn: Button
+var skill_row: HBoxContainer
+var result_root: Control
+
+
+func setup(c: BattleController) -> void:
+	ctrl = c
+	layer = 20
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.apply(root)
+	add_child(root)
+	var bar := PanelContainer.new()
+	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar.offset_left = 12
+	bar.offset_right = -12
+	bar.offset_top = 10
+	bar.offset_bottom = 78
+	root.add_child(bar)
+	var hb := UIKit.hbox(10)
+	bar.add_child(hb)
+	pause_btn = UIKit.gold_button("II", 56)
+	pause_btn.pressed.connect(func(): ctrl.toggle_pause())
+	hb.add_child(pause_btn)
+	spd_btn = UIKit.gold_button("x1", 64)
+	spd_btn.pressed.connect(_cycle_speed)
+	hb.add_child(spd_btn)
+	var back := UIKit.gold_button(Loc.t("back"), 90)
+	back.pressed.connect(func(): App.go_campaign())
+	hb.add_child(back)
+	top = UIKit.label("", 16)
+	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(top)
+	skill_row = UIKit.hbox(8)
+	skill_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	skill_row.offset_left = 16
+	skill_row.offset_right = -16
+	skill_row.offset_top = -140
+	skill_row.offset_bottom = -70
+	skill_row.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(skill_row)
+	for hid in GameState.selected_heroes:
+		if not bool(GameState.heroes_state.get(hid, {}).get("unlocked", false)):
+			continue
+		var h: Dictionary = Catalog.heroes.get(hid, {})
+		var sk: Dictionary = h.get("skill", {})
+		var b := UIKit.gold_button(str(sk.get("name_%s" % Loc.lang, hid)), 150)
+		var captured := str(hid)
+		b.pressed.connect(func():
+			AudioManager.play_click()
+			ctrl.player_cast(captured)
+		)
+		skill_row.add_child(b)
+	var help := UIKit.label(Loc.t("tap_move"), 14, UIKit.GOLD)
+	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	help.offset_top = -58
+	help.offset_bottom = -28
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(help)
+	result_root = Control.new()
+	result_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	result_root.visible = false
+	root.add_child(result_root)
+	_refresh_top()
+
+
+func _process(_d: float) -> void:
+	if ctrl and not ctrl.ended:
+		_refresh_top()
+
+
+func _refresh_top() -> void:
+	if top == null or ctrl == null:
+		return
+	var st: Dictionary = Catalog.stage(ctrl.stage_id)
+	var nm := str(st.get("name_%s" % Loc.lang, ctrl.stage_id))
+	top.text = "%s   %s %d  —  %s %d" % [nm, Loc.t("play") if false else "●", ctrl._alive_count(ctrl.player_units), "◆", ctrl._alive_count(ctrl.enemy_units)]
+
+
+func _cycle_speed() -> void:
+	AudioManager.play_click()
+	if ctrl.speed < 1.5:
+		ctrl.set_speed(2.0)
+	elif ctrl.speed < 2.5:
+		ctrl.set_speed(3.0)
+	else:
+		ctrl.set_speed(1.0)
+
+
+func refresh_speed(s: float) -> void:
+	spd_btn.text = "x%d" % int(s)
+
+
+func refresh_pause(running: bool) -> void:
+	pause_btn.text = "II" if running else ">"
+
+
+func flash_skill(_caster: UnitActor) -> void:
+	AudioManager.play_click()
+
+
+func show_result(result: Dictionary) -> void:
+	result_root.visible = true
+	result_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := UIKit.dimmer()
+	result_root.add_child(dim)
+	var panel := UIKit.panel()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -240
+	panel.offset_right = 240
+	panel.offset_top = -220
+	panel.offset_bottom = 220
+	result_root.add_child(panel)
+	var v := UIKit.vbox(10)
+	panel.add_child(v)
+	var win: bool = bool(result.get("win", false))
+	v.add_child(UIKit.title(Loc.t("victory") if win else Loc.t("defeat")))
+	var stars := int(result.get("stars", 0))
+	var star_s := ""
+	for i in 3:
+		star_s += "★" if i < stars else "☆"
+	v.add_child(UIKit.label(star_s, 28, UIKit.GOLD))
+	var rw: Dictionary = result.get("rewards", {})
+	var lines := Loc.t("rewards") + "\n"
+	for k in rw.keys():
+		lines += "%s: %s\n" % [k, str(rw[k])]
+	v.add_child(UIKit.label(lines, 16))
+	var go := UIKit.gold_button(Loc.t("continue"))
+	go.pressed.connect(func():
+		AudioManager.play_click()
+		App.go_kingdom()
+	)
+	v.add_child(go)
+	if not win:
+		var retry := UIKit.gold_button(Loc.t("retry"))
+		retry.pressed.connect(func():
+			AudioManager.play_click()
+			App.go_battle(App.pending_battle)
+		)
+		v.add_child(retry)
