@@ -28,7 +28,7 @@ func _run() -> void:
 	_check(FileAccess.file_exists("res://assets/models/malek/hero_malik.glb"), "Malek hero GLB")
 	_check(ModelLibrary.has_kenney("gate") and ModelLibrary.has_unit("swordsman"), "ModelLibrary sees GLBs")
 	_check(ModelLibrary.has_unit("wolf") and ModelLibrary.has_unit("dragon"), "Monster GLBs present")
-	# Visual regression smoke tests: ensure the upgraded procedural rigs and building catalog instantiate.
+	# Visual regression smoke tests: ensure authored skinned GLBs and the building catalog instantiate.
 	for visual in ["swordsman", "spearman", "archer", "shield", "mage", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "crossbow"]:
 		var visual_node := MeshFactory.make_unit(visual, 0, visual.begins_with("hero"))
 		_check(visual_node != null and visual_node.get_child_count() > 0, "Visual rig builds: " + visual)
