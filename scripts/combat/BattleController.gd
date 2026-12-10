@@ -72,6 +72,7 @@ func _ready() -> void:
 	var st: Dictionary = Catalog.stage(stage_id)
 	var eh: Array = st.get("enemy_heroes", [])
 	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
+	_spawn_siege_defenses()
 	initial_player = player_units.size()
 	hud = BattleHUD.new()
 	add_child(hud)
@@ -81,6 +82,25 @@ func _ready() -> void:
 	world_root.add_child(rally_flag)
 	running = true
 	AudioManager.ensure()
+
+
+func _spawn_siege_defenses() -> void:
+	# The enemy fortification is a real combat objective. Siege units prefer it;
+	# ordinary troops still engage defenders before attempting the gate.
+	var defenses: Array[Dictionary] = [
+		{"id": "wall_north", "building": "walls", "hp": 620.0, "pos": Vector3(4.8, 0, -4.8)},
+		{"id": "gate", "building": "castle", "hp": 980.0, "pos": Vector3(4.8, 0, 0)},
+		{"id": "wall_south", "building": "walls", "hp": 620.0, "pos": Vector3(4.8, 0, 4.8)},
+		{"id": "watchtower_north", "building": "watchtower", "hp": 460.0, "pos": Vector3(5.4, 0, -8.0)},
+		{"id": "watchtower_south", "building": "watchtower", "hp": 460.0, "pos": Vector3(5.4, 0, 8.0)},
+	]
+	for entry in defenses:
+		var structure := UnitActor.new()
+		structure.position = entry["pos"]
+		structure.setup_structure(str(entry["id"]), float(entry["hp"]), str(entry["building"]))
+		structure.died.connect(_on_died)
+		world_root.add_child(structure)
+		enemy_units.append(structure)
 
 
 func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) -> void:
@@ -220,6 +240,13 @@ func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
 	if attacker == null or defender == null or not attacker.alive or not defender.alive:
 		return
 	var dmg := CombatMath.roll_damage(attacker.atk * attacker.buff_atk, defender.defense, attacker.role, defender.role, rng)
+	if defender.is_structure:
+		if attacker.def_id == "ram":
+			dmg *= 3.2 if defender.def_id == "gate" else 2.4
+		elif attacker.def_id in ["catapult", "trebuchet"]:
+			dmg *= 1.65
+		elif attacker.def_id == "ballista":
+			dmg *= 1.35
 	if attacker.def_id == "ballista":
 		dmg *= 1.22
 	if attacker.attack_range > 2.2:
