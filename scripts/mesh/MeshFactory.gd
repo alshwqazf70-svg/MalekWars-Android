@@ -368,10 +368,21 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 		return root
 	elif biome == "forest":
 		leaf = Color(0.08, 0.26, 0.10)
-	add_sphere(root, Vector3(0, trunk_h + 0.38, 0), 0.75 + rng.randf() * 0.35, leaf)
+	# Layered crown silhouette: multiple offset canopies, branch forks and leaf clusters.
+	var crown := 0.72 + rng.randf() * 0.28
+	add_cyl(root, Vector3(0, trunk_h * 0.55, 0), 0.15, trunk_h * 0.90, WOOD.darkened(0.16))
+	for side in [-1.0, 1.0]:
+		var branch := add_cyl(root, Vector3(side * 0.28, trunk_h * 0.78, 0), 0.055, trunk_h * 0.48, WOOD.darkened(0.12), Vector3(0, 0, side * 28.0))
+		branch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_sphere(root, Vector3(0, trunk_h + 0.35, 0), crown, leaf)
+	add_sphere(root, Vector3(0.42, trunk_h + 0.18, 0.08), crown * 0.66, leaf.lightened(0.07))
+	add_sphere(root, Vector3(-0.38, trunk_h + 0.20, -0.12), crown * 0.62, leaf.darkened(0.08))
 	if _quality != "low":
-		add_sphere(root, Vector3(0.28, trunk_h + 0.12, 0.12), 0.48, leaf.lightened(0.06))
-		add_sphere(root, Vector3(-0.22, trunk_h + 0.18, -0.1), 0.40, leaf.darkened(0.05))
+		add_sphere(root, Vector3(0.08, trunk_h + 0.70, -0.10), crown * 0.52, leaf.lightened(0.12))
+		add_sphere(root, Vector3(-0.12, trunk_h + 0.10, 0.38), crown * 0.50, leaf.darkened(0.12))
+		for i in range(5):
+			var a := float(i) * TAU / 5.0
+			add_sphere(root, Vector3(cos(a) * 0.52, trunk_h + 0.32 + sin(a * 2.0) * 0.14, sin(a) * 0.46), 0.13, leaf.lightened(0.10))
 	return root
 
 
@@ -396,9 +407,13 @@ static func make_rock(rng: RandomNumberGenerator) -> Node3D:
 			return n
 	var root := Node3D.new()
 	var s := 0.45 + rng.randf() * 0.75
-	add_box(root, Vector3(0, s * 0.32, 0), Vector3(s, s * 0.65, s * 0.82), STONE, Vector3(0, rng.randf() * 50.0, 10))
-	if rng.randf() > 0.5:
-		add_box(root, Vector3(s * 0.25, s * 0.18, s * 0.1), Vector3(s * 0.5, s * 0.4, s * 0.4), STONE.darkened(0.08), Vector3(0, 20, 6))
+	var main := add_sphere(root, Vector3(0, s * 0.34, 0), s * 0.58, STONE.darkened(rng.randf_range(0.02, 0.16)))
+	main.scale = Vector3(1.25, 0.72 + rng.randf() * 0.45, 0.92)
+	main.rotation_degrees = Vector3(rng.randf_range(-12, 12), rng.randf_range(0, 360), rng.randf_range(-8, 8))
+	for i in range(2 + (1 if _quality == "high" else 0)):
+		var shard := add_sphere(root, Vector3(rng.randf_range(-0.48, 0.48) * s, rng.randf_range(0.12, 0.34) * s, rng.randf_range(-0.42, 0.42) * s), s * rng.randf_range(0.20, 0.34), STONE.lightened(rng.randf_range(0.02, 0.12)))
+		shard.scale = Vector3(1.2, 0.7, 0.9)
+		shard.rotation_degrees = Vector3(rng.randf_range(-18, 18), rng.randf_range(0, 360), rng.randf_range(-15, 15))
 	return root
 
 
@@ -600,9 +615,21 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 	add_box(root, Vector3(0, 1.35, 2.18), Vector3(0.55, 1.05, 0.08), GOLD, Vector3.ZERO, 0.4)
 	add_cyl(root, Vector3(-0.85, 1.1, 2.05), 0.12, 2.1, stone_d)
 	add_cyl(root, Vector3(0.85, 1.1, 2.05), 0.12, 2.1, stone_d)
-	# windows
+	# Windows with deep stone reveals, sills and warm inner light.
 	for x in [-0.7, 0.7]:
 		add_box(root, Vector3(x, 1.85, 1.92), Vector3(0.28, 0.42, 0.08), Color(0.12, 0.22, 0.32))
+		add_box(root, Vector3(x, 1.62, 1.94), Vector3(0.42, 0.08, 0.14), cream)
+		add_box(root, Vector3(x, 2.08, 1.94), Vector3(0.42, 0.08, 0.14), cream)
+		add_box(root, Vector3(x - 0.19, 1.85, 1.94), Vector3(0.07, 0.52, 0.14), cream)
+		add_box(root, Vector3(x + 0.19, 1.85, 1.94), Vector3(0.07, 0.52, 0.14), cream)
+		var glow := add_box(root, Vector3(x, 1.85, 1.975), Vector3(0.16, 0.27, 0.025), Color(0.86, 0.62, 0.25), Vector3.ZERO, 0.05)
+		glow.material_override = mat(Color(0.95, 0.66, 0.24), 0.05, 0.3, Color(0.9, 0.42, 0.12))
+	# Stone quoins, timber roof ribs and layered cornices make the keep read as masonry.
+	for y in [0.28, 0.42, 1.95, 2.15]:
+		add_box(root, Vector3(0, y, 1.94), Vector3(3.95, 0.055, 0.08), cream)
+	for x in [-1.82, 1.82]:
+		for y in [0.55, 1.15, 1.75, 2.25]:
+			add_box(root, Vector3(x, y, 1.96), Vector3(0.13, 0.38, 0.10), cream)
 	# battlements
 	for i in 7:
 		add_box(root, Vector3(-1.8 + float(i) * 0.6, 2.35, 1.95), Vector3(0.28, 0.42, 0.22), cream)

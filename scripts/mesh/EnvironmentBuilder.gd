@@ -103,6 +103,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(tuft)
 	TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08))
+	_add_biome_ground_cover(parent, biome, half, quality, rng, ground_col)
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
 	if biome == "kingdom":
@@ -164,3 +165,55 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		e.fog_density = 0.008
 	env.environment = e
 	parent.add_child(env)
+
+
+
+static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, ground_col: Color) -> void:
+	var clumps := 18 if quality == "low" else (42 if quality == "med" else 68)
+	if biome == "kingdom":
+		clumps = 12 if quality == "low" else (30 if quality == "med" else 48)
+	for i in clumps:
+		var center := Vector3(rng.randf_range(-half.x + 3.0, half.x - 3.0), 0, rng.randf_range(-half.y + 3.0, half.y - 3.0))
+		if biome == "kingdom" and center.length() < 19.0:
+			continue
+		if biome != "kingdom" and center.length() < 6.5:
+			continue
+		var cluster := Node3D.new()
+		cluster.position = center
+		cluster.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		var leaf := Color(0.18, 0.42, 0.16)
+		var flower := Color(0.88, 0.72, 0.28)
+		if biome == "forest":
+			leaf = Color(0.08, 0.29, 0.12)
+			flower = Color(0.78, 0.78, 0.42)
+		elif biome == "desert":
+			leaf = Color(0.30, 0.42, 0.16)
+			flower = Color(0.82, 0.56, 0.24)
+		elif biome == "snow":
+			leaf = Color(0.58, 0.68, 0.72)
+			flower = Color(0.92, 0.94, 0.96)
+		elif biome == "cave":
+			leaf = Color(0.20, 0.32, 0.24)
+			flower = Color(0.42, 0.55, 0.70)
+		for j in range(3):
+			var offset := Vector3(rng.randf_range(-0.42, 0.42), 0, rng.randf_range(-0.42, 0.42))
+			var blade := MeshFactory.add_box(cluster, offset + Vector3(0, 0.16, 0), Vector3(0.055, rng.randf_range(0.18, 0.34), 0.045), leaf.lightened(rng.randf_range(0.0, 0.12)), Vector3(rng.randf_range(-12, 12), 0, rng.randf_range(-18, 18)))
+			blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if j == 0 and biome not in ["desert", "cave"]:
+				var bloom := MeshFactory.add_sphere(cluster, offset + Vector3(0, 0.30, 0), 0.045, flower)
+				bloom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(cluster)
+	# Larger rock groupings have varied silhouettes rather than isolated identical props.
+	var rock_groups := 5 if quality == "low" else (12 if quality == "med" else 18)
+	for i in rock_groups:
+		var center := Vector3(rng.randf_range(-half.x + 4.0, half.x - 4.0), 0, rng.randf_range(-half.y + 4.0, half.y - 4.0))
+		if biome == "kingdom" and center.length() < 19.0:
+			continue
+		var group := Node3D.new()
+		group.position = center
+		for j in range(2 + (1 if quality == "high" else 0)):
+			var rock := MeshFactory.make_rock(rng)
+			rock.position = Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.65, 0.65))
+			rock.scale *= rng.randf_range(0.45, 0.82)
+			group.add_child(rock)
+		parent.add_child(group)

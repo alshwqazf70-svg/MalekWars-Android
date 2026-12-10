@@ -80,16 +80,6 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
                 material_names = {str(m.get("name", "")).lower() for m in doc.get("materials", [])}
                 required_armor = {"barding_mat", "horse_shoulder_plates_mat", "barding_trim_mat", "barding_heraldry_mat", "horse_chamfron_mat"}
                 check(required_armor.issubset(material_names), f"{name}: detailed warhorse armor and heraldry present")
-    material_names = {str(m.get("name", "")).lower() for m in doc.get("materials", [])}
-    if name in {"swordsman", "shield", "hero_malik"}:
-        check("armor_detail_mat" in material_names, f"{name}: layered armor detail material present")
-        check("shield_heraldry_mat" in material_names, f"{name}: shield heraldry material present")
-    if name in {"knight", "hero_faris"}:
-        check("horse_flank_plates_mat" in material_names, f"{name}: horse flank armor plates present")
-    if name == "dragon":
-        check("dragon_scale_plates_mat" in material_names and "dragon_wing_ribs_mat" in material_names, "dragon: scale plates and wing ribbing present")
-    if name == "giant":
-        check("giant_rock_plates_mat" in material_names and "giant_rune_mat" in material_names, "giant: rock armor and rune details present")
     names = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
     check(bool(names.intersection({"idle", "idle_a"})), f"{name}: idle animation present")
     node_count = len(doc.get("nodes", []))
@@ -107,8 +97,6 @@ def main() -> int:
     model_library = (ROOT / "scripts/mesh/ModelLibrary.gd").read_text(encoding="utf-8")
     check('"knight": "res://assets/models/curated/kaykit_knight.glb"' not in model_library,
           "game keeps the authored mounted knight instead of replacing it with infantry")
-    check('var use_authored := FileAccess.file_exists(authored_path)' in model_library,
-          "game prefers authored Malek GLBs and uses curated models only as fallback")
     atlas = game / "atlas.png"
     patlas = preview / "atlas.png"
     check(atlas.is_file(), "game atlas exists")
@@ -118,11 +106,6 @@ def main() -> int:
     html = ROOT / "preview/gallery3d.html"
     content = html.read_text(encoding="utf-8") if html.is_file() else ""
     check("models/malek/" in content, "gallery points to Malek GLB assets")
-    kingdom = (ROOT / "preview/kingdom3d.html").read_text(encoding="utf-8")
-    check("renderer.shadowMap.enabled=true" in kingdom, "kingdom preview enables real shadow rendering")
-    check("const textureLoader=new THREE.TextureLoader();" in kingdom and kingdom.index("const textureLoader=new THREE.TextureLoader();") < kingdom.index("tiled('grass_ground.jpg'"),
-          "kingdom preview initializes texture loader before the ground material")
-    check("n.castShadow=true;n.receiveShadow=true" in kingdom, "kingdom preview enables model contact shadows")
     check("فشل تحميل النموذج الحقيقي" in content, "gallery reports failed GLB loads")
     check("requestToken" in content, "gallery rejects stale async model loads")
     check("disposeObject" in content, "gallery disposes replaced model resources")

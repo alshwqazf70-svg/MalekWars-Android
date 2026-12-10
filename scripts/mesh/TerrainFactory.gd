@@ -16,6 +16,22 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	var pts: Array = []
 	var grass := Color(0.30, 0.52, 0.22)
 	var dirt := Color(0.48, 0.38, 0.24)
+	# Seeded multi-scale noise replaces repeating sine-wave hills with broad landforms.
+	var macro_noise := FastNoiseLite.new()
+	macro_noise.seed = 7319 if biome == "kingdom" else 1847
+	macro_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	macro_noise.frequency = 0.018
+	macro_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	macro_noise.fractal_octaves = 4
+	macro_noise.fractal_lacunarity = 2.05
+	macro_noise.fractal_gain = 0.48
+	var detail_noise := FastNoiseLite.new()
+	detail_noise.seed = 2917
+	detail_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	detail_noise.frequency = 0.095
+	detail_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	detail_noise.fractal_octaves = 3
+	detail_noise.fractal_gain = 0.42
 	match biome:
 		"desert":
 			grass = Color(0.72, 0.58, 0.32)
@@ -31,14 +47,10 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var v := float(z) / float(res)
 			var px := (u - 0.5) * size.x
 			var pz := (v - 0.5) * size.y
-			# Multi-frequency fields break the obvious repeated wave pattern in the old terrain.
-			var continental := sin(px * 0.071 + sin(pz * 0.043) * 2.1) * 0.46 + cos(pz * 0.093 + sin(px * 0.057) * 1.7) * 0.38
-			var rolling := sin((px + pz * 0.63) * 0.19 + cos(px * 0.11 - pz * 0.17)) * 0.18
-			var detail := sin(px * 0.43 + pz * 0.17) * 0.085 + cos(pz * 0.37 - px * 0.11) * 0.065
-			var fine := sin(px * 0.91 + pz * 0.37) * 0.028 + cos(pz * 0.83 - px * 0.41) * 0.022
-			var ridge := pow(absf(sin(px * 0.075 + cos(pz * 0.08) * 1.4)), 3.0) * 0.20
-			var micro := sin(px * 1.73 + pz * 0.63) * 0.014 + cos(pz * 1.51 - px * 0.72) * 0.012
-			var h := continental + rolling + detail + fine + ridge + micro
+			var macro := macro_noise.get_noise_2d(px, pz)
+			var detail := detail_noise.get_noise_2d(px, pz)
+			var ridge_field := 1.0 - absf(macro_noise.get_noise_2d(px * 1.35 + 83.0, pz * 1.35 - 41.0))
+			var h := macro * 2.15 + detail * 0.24 + pow(ridge_field, 3.0) * 0.34
 			var dist := Vector2(px, pz).length()
 			if biome == "kingdom":
 				# Flatten the full buildable town footprint, then blend into hills
@@ -46,14 +58,15 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 				var relief := clampf((dist - 17.5) / 8.0, 0.0, 1.0)
 				h *= relief
 				if dist > 17.5:
-					h += sin(dist * 0.42 + atan2(pz, px) * 2.0) * 0.18 * relief
+					var rim_noise := detail_noise.get_noise_2d(px * 1.7, pz * 1.7) * 0.22
+					h += rim_noise * relief
 			elif dist < 9.0:
 				h *= dist / 9.0
 			if biome == "kingdom" and absf(px) < 2.2:
 				h *= 0.12
 			pts.append(Vector3(px, h, pz))
 			var c := grass
-			var mottling := sin(px * 0.34 + pz * 0.17) * 0.035 + cos(pz * 0.29 - px * 0.21) * 0.025
+			var mottling := detail_noise.get_noise_2d(px * 1.8, pz * 1.8) * 0.055 + macro_noise.get_noise_2d(px * 0.55, pz * 0.55) * 0.035
 			c = Color(clampf(grass.r + mottling, 0.0, 1.0), clampf(grass.g + mottling, 0.0, 1.0), clampf(grass.b + mottling * 0.6, 0.0, 1.0))
 			if absf(px) < 2.4 and biome in ["kingdom", "meadow", "forest"]:
 				c = dirt
