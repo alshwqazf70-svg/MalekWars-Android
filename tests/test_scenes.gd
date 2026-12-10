@@ -85,6 +85,60 @@ func _run() -> void:
 	_check(GameState.army_count("swordsman") == before + 2, "Completed training adds the selected troop count")
 
 	GameState.reset_new_game()
+	var sword_uid := ""
+	var armor_uid := ""
+	for item in GameState.inventory:
+		if str(item.get("def_id", "")) == "iron_sword":
+			sword_uid = str(item.get("uid", ""))
+		elif str(item.get("def_id", "")) == "scale_mail":
+			armor_uid = str(item.get("uid", ""))
+	_check(sword_uid != "" and armor_uid != "", "Starter equipment exists in inventory")
+	_check(GameState.equip_item("malik", sword_uid, "weapon"), "Hero can equip a matching weapon")
+	_check(GameState.equip_item("malik", armor_uid, "armor"), "Hero can equip matching armor")
+	_check(str(GameState.heroes_state["malik"]["gear"].get("weapon", "")) == sword_uid, "Weapon slot stores the equipped item")
+	GameState.heroes_state["layla"] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}}
+	_check(not GameState.equip_item("layla", sword_uid, "weapon"), "Equipped item cannot be duplicated across heroes")
+	_check(not GameState.equip_item("malik", armor_uid, "weapon"), "Equipment cannot be placed in the wrong slot")
+	GameState.unequip_slot("malik", "weapon")
+	_check(str(GameState.find_item(sword_uid).get("equipped_hero", "")) == "", "Unequipping returns the item to inventory")
+
+	GameState.reset_new_game()
+	GameState.unlocked_stage = "c2s1"
+	var army_before_march := GameState.army_count("swordsman")
+	var march_id := GameState.start_march("village_a", {"swordsman": 4}, [])
+	_check(march_id != "", "Unlocked combat target accepts a march")
+	_check(GameState.army_count("swordsman") == army_before_march - 4, "March removes dispatched troops from home army")
+	_check(int(GameState.army_away.get("swordsman", 0)) == 4, "Dispatched troops are tracked as away")
+	if march_id != "":
+		GameState.marches[0]["status"] = "arrived"
+		_check(not GameState.begin_march_battle(march_id).is_empty(), "Arrived march can enter battle")
+		GameState.apply_battle_outcome(true, {"swordsman": 1}, "c2s1", 2)
+		_check(GameState.army_count("swordsman") == army_before_march - 1, "March victory returns survivors exactly once")
+		_check(int(GameState.army_away.get("swordsman", 0)) == 0 and GameState.marches.is_empty(), "March victory clears away army and mission")
+		_check(bool(GameState.occupied.get("village_a", false)), "Successful world battle occupies its target")
+
+	GameState.reset_new_game()
+	GameState.unlocked_stage = "c2s1"
+	var defeat_march := GameState.start_march("village_a", {"swordsman": 4}, [])
+	if defeat_march != "":
+		GameState.marches[0]["status"] = "arrived"
+		GameState.begin_march_battle(defeat_march)
+		GameState.apply_battle_outcome(false, {"swordsman": 4}, "c2s1", 0)
+		_check(GameState.army_count("swordsman") == 8, "Defeated march does not return lost troops")
+		_check(int(GameState.army_away.get("swordsman", 0)) == 0 and GameState.marches.is_empty(), "Defeat clears the march and away count")
+		_check(not bool(GameState.occupied.get("village_a", false)), "Defeat does not occupy the target")
+
+	GameState.reset_new_game()
+	var gold_before_gather := int(GameState.resources.get("gold", 0))
+	var gather_id := GameState.start_march("oasis", {"swordsman": 1}, [])
+	if gather_id != "":
+		GameState.marches[0]["status"] = "arrived"
+		var gathered := GameState.gather_arrived(gather_id)
+		_check(not gathered.is_empty(), "Arrived resource mission can be gathered")
+		_check(int(GameState.resources.get("gold", 0)) >= gold_before_gather, "Gathering applies its resource reward")
+		_check(GameState.army_count("swordsman") == 12, "Gathering returns dispatched troops")
+
+	GameState.reset_new_game()
 	var gold_before := int(GameState.resources.get("gold", 0))
 	GameState.apply_battle_outcome(false, {}, "c1s1", 0)
 	_check(int(GameState.resources.get("gold", 0)) == gold_before and not GameState.campaign_stars.has("c1s1"), "Defeat grants no campaign reward")
