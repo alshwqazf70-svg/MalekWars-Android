@@ -35,7 +35,8 @@ func _ready() -> void:
 	MeshFactory.set_quality(GameState.quality())
 	world = Node3D.new()
 	add_child(world)
-	EnvironmentBuilder.build(world, "kingdom", Vector2(28, 24), GameState.quality(), rng)
+	EnvironmentBuilder.build(world, "kingdom", Vector2(32, 28), GameState.quality(), rng)
+	_build_city_frame()
 	_place_buildings()
 	_spawn_wanderers()
 	camera = IsoCamera.new()
@@ -47,9 +48,44 @@ func _ready() -> void:
 	camera.world_tapped.connect(_on_tap)
 	_build_hud()
 	GameState.buildings_changed.connect(_rebuild_buildings)
+	GameState.army_changed.connect(_spawn_wanderers)
 	if App.last_result.size() > 0:
 		_toast("%s  ★%d" % [Loc.t("victory") if bool(App.last_result.get("win", false)) else Loc.t("defeat"), int(App.last_result.get("stars", 0))])
 		App.last_result = {}
+
+
+func _build_city_frame() -> void:
+	var wall_lv := maxi(1, GameState.building_level("walls"))
+	var h := 1.8 + 0.12 * float(wall_lv)
+	var half := 16.5
+	var segs := [
+		[Vector3(0, 0, half), 0.0],
+		[Vector3(0, 0, -half), 180.0],
+		[Vector3(half, 0, 0), 90.0],
+		[Vector3(-half, 0, 0), -90.0],
+	]
+	for s in segs:
+		var w := MeshFactory.make_wall_segment(h, 33.0)
+		w.position = s[0]
+		w.rotation_degrees.y = s[1]
+		world.add_child(w)
+	var flag_l := MeshFactory.make_flag(MeshFactory.TEAL)
+	flag_l.position = Vector3(-3.5, 0, half)
+	world.add_child(flag_l)
+	var flag_r := MeshFactory.make_flag(MeshFactory.GOLD)
+	flag_r.position = Vector3(3.5, 0, half)
+	world.add_child(flag_r)
+	# paths from plaza to buildings
+	for id in SLOTS.keys():
+		if id == "castle":
+			continue
+		var dest: Vector3 = SLOTS[id]
+		var mid := dest * 0.5
+		var road := MeshFactory.make_road(dest.length() + 0.5, 1.15)
+		road.position = Vector3(mid.x, 0.025, mid.z)
+		var yaw := atan2(dest.x, dest.z)
+		road.rotation.y = yaw
+		world.add_child(road)
 
 
 func _place_buildings() -> void:
@@ -61,13 +97,12 @@ func _spawn_building(id: String) -> void:
 	if visuals.has(id) and is_instance_valid(visuals[id]):
 		visuals[id].queue_free()
 	var lv := GameState.building_level(id)
-	var vis := MeshFactory.make_building(id, lv)
+	var busy := GameState.building_busy(id)
+	var vis := BuildingNode.new()
+	vis.configure(id, lv, busy)
 	vis.position = SLOTS[id]
-	vis.set_meta("building_id", id)
 	world.add_child(vis)
 	visuals[id] = vis
-	if lv <= 0:
-		vis.scale = vis.scale * 0.75
 
 
 func _rebuild_buildings() -> void:
@@ -76,14 +111,30 @@ func _rebuild_buildings() -> void:
 
 
 func _spawn_wanderers() -> void:
-	var n := mini(14, maxi(3, GameState.total_army() / 8))
+	for w in wanderers:
+		if w.has("n") and is_instance_valid(w["n"]):
+			w["n"].queue_free()
+	wanderers.clear()
+	var kinds: Array = []
+	for uid in GameState.army.keys():
+		var c := GameState.army_count(uid)
+		var vis := str(Catalog.units.get(uid, {}).get("visual", uid))
+		var reps := mini(4, maxi(0, int(round(float(c) / 8.0))))
+		for _i in reps:
+			kinds.append(vis)
+	if kinds.is_empty():
+		kinds = ["swordsman", "archer", "spearman"]
+	var n := kinds.size()
 	if GameState.quality() == "low":
 		n = mini(n, 6)
+	else:
+		n = mini(n, 16)
 	for i in n:
-		var u := MeshFactory.make_unit("swordsman" if i % 2 == 0 else "archer", 0, false)
-		u.position = Vector3(rng.randf_range(-6, 6), 0, rng.randf_range(-4, 4))
+		var vis_id: String = str(kinds[i % kinds.size()])
+		var u := MeshFactory.make_unit(vis_id, 0, false)
+		u.position = Vector3(rng.randf_range(-7, 7), 0, rng.randf_range(-5, 5))
 		world.add_child(u)
-		wanderers.append({"n": u, "t": Vector3(rng.randf_range(-8, 8), 0, rng.randf_range(-6, 6))})
+		wanderers.append({"n": u, "t": Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7)), "bob": rng.randf() * TAU})
 
 
 func _process(delta: float) -> void:
@@ -92,9 +143,16 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(n):
 			continue
 		var dest: Vector3 = w["t"]
-		n.position = n.position.move_toward(dest, 1.4 * delta)
+		n.position = n.position.move_toward(dest, 1.55 * delta)
+		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
+		var leg_l: Node = n.find_child("leg_l", true, false)
+		var leg_r: Node = n.find_child("leg_r", true, false)
+		if leg_l is Node3D:
+			(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * 28.0
+		if leg_r is Node3D:
+			(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * 28.0
 		if n.position.distance_to(dest) < 0.2:
-			w["t"] = Vector3(rng.randf_range(-8, 8), 0, rng.randf_range(-6, 6))
+			w["t"] = Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7))
 		elif n.position.distance_to(dest) > 0.15:
 			var p := Vector3(dest.x, n.position.y, dest.z)
 			if n.position.distance_to(p) > 0.1:

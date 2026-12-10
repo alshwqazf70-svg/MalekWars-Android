@@ -30,9 +30,16 @@ var shield: float = 0.0
 var visual_kind: String = "swordsman"
 var hp_bar: MeshInstance3D
 var bob: float = 0.0
-var facing: Vector3 = Vector3.FORWARD
 var rng: RandomNumberGenerator
 var alive: bool = true
+var base_scale := Vector3.ONE
+var rig: Node3D
+var leg_l: Node3D
+var leg_r: Node3D
+var arm_l: Node3D
+var arm_r: Node3D
+var weapon: Node3D
+var attack_pulse: float = 0.0
 
 signal died(unit: UnitActor)
 signal struck(unit: UnitActor, amount: float)
@@ -57,13 +64,34 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	if is_hero:
 		attack_cd *= 0.9
 	var vis := MeshFactory.make_unit(visual_kind, team, is_hero)
+	vis.name = "visual"
 	add_child(vis)
+	rig = vis
+	leg_l = vis.find_child("leg_l", true, false)
+	leg_r = vis.find_child("leg_r", true, false)
+	arm_l = vis.find_child("arm_l", true, false)
+	arm_r = vis.find_child("arm_r", true, false)
+	weapon = vis.find_child("weapon", true, false)
 	hp_bar = MeshFactory.make_hp_bar()
-	hp_bar.position.y = 1.85 if not is_boss else 3.2
+	hp_bar.position.y = 1.9 if not is_boss else 3.4
+	if is_hero:
+		hp_bar.position.y = 2.15
 	if is_boss:
-		scale = Vector3(1.35, 1.35, 1.35)
+		scale = Vector3(1.4, 1.4, 1.4)
+	base_scale = scale
 	add_child(hp_bar)
 	bob = rng.randf() * TAU
+	# team ring
+	var ring := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.42
+	cyl.bottom_radius = 0.42
+	cyl.height = 0.04
+	ring.mesh = cyl
+	ring.position.y = 0.02
+	var rc := MeshFactory.PLAYER if team == 0 else MeshFactory.ENEMY
+	ring.material_override = MeshFactory.mat(Color(rc.r, rc.g, rc.b, 0.55), 0.0, 0.4)
+	add_child(ring)
 
 
 func _process(delta: float) -> void:
@@ -71,15 +99,34 @@ func _process(delta: float) -> void:
 		return
 	attack_timer = maxf(0.0, attack_timer - delta)
 	skill_cd = maxf(0.0, skill_cd - delta)
+	attack_pulse = maxf(0.0, attack_pulse - delta * 3.0)
 	if buff_time > 0.0:
 		buff_time -= delta
 		if buff_time <= 0.0:
 			buff_atk = 1.0
-	bob += delta * (8.0 if state == ST_MOVE else 3.0)
-	if state == ST_MOVE:
-		var vis := get_child(0)
-		if vis is Node3D:
-			(vis as Node3D).position.y = absf(sin(bob)) * 0.06
+	var moving := state == ST_MOVE
+	bob += delta * (9.5 if moving else 2.2)
+	_anim_limbs(moving)
+
+
+func _anim_limbs(moving: bool) -> void:
+	var swing := 30.0 if moving else 4.0
+	var s := sin(bob)
+	if leg_l:
+		leg_l.rotation_degrees.x = s * swing
+	if leg_r:
+		leg_r.rotation_degrees.x = -s * swing
+	if arm_l:
+		arm_l.rotation_degrees.x = -s * (swing * 0.7)
+	if arm_r:
+		var atk_x := -attack_pulse * 70.0
+		arm_r.rotation_degrees.x = s * (swing * 0.55) + atk_x
+	if weapon:
+		weapon.rotation_degrees.x = -attack_pulse * 50.0
+	if rig and moving:
+		rig.position.y = absf(s) * 0.045
+	elif rig:
+		rig.position.y = 0.0
 
 
 func set_rally(p: Vector3) -> void:
@@ -105,6 +152,9 @@ func take_damage(amount: float) -> void:
 	hp -= amount
 	_refresh_bar()
 	struck.emit(self, amount)
+	var tw := create_tween()
+	tw.tween_property(self, "scale", base_scale * 1.08, 0.05)
+	tw.tween_property(self, "scale", base_scale, 0.08)
 	if hp <= 0.0:
 		_die()
 
@@ -128,12 +178,12 @@ func _die() -> void:
 	alive = false
 	state = ST_DEAD
 	hp = 0
-	rotation_degrees.z = 80
+	rotation_degrees.z = 82
 	if hp_bar:
 		hp_bar.visible = false
 	died.emit(self)
 	var tw := create_tween()
-	tw.tween_interval(1.1)
+	tw.tween_interval(1.05)
 	tw.tween_property(self, "scale", Vector3(0.01, 0.01, 0.01), 0.35)
 	tw.tween_callback(queue_free)
 
@@ -144,4 +194,5 @@ func can_attack() -> bool:
 
 func begin_attack() -> void:
 	attack_timer = attack_cd
+	attack_pulse = 1.0
 	state = ST_ATTACK

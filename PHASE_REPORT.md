@@ -51,6 +51,13 @@ This sandbox cannot download Godot editor binaries (GitHub release assets are bl
 - Android export depends on GitHub Actions succeeding; APK link appears after the first green run.
 - No production Play Store keystore is in the repo (by design).
 
+## 0.2.1 visual/systems pass
+
+- Buildings: unique silhouettes, 3 visual tiers by level, plots for unbuilt slots, scaffolding while busy, city wall ring, roads, plaza, torches
+- Units: rigged legs/arms/weapons, walk cycle, attack swing, team rings, hero colors, mixed kingdom patrols matching army
+- Heroes: gear now applies to battle stats
+- CI: Android SDK installed via official command-line tools (previous marketplace action failed)
+
 ## Next
 
 1. Confirm CI APK installs on a phone

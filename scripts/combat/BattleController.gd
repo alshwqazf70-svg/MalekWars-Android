@@ -18,6 +18,7 @@ var camera: IsoCamera
 var world_root: Node3D
 var hud: BattleHUD
 var rally := Vector3(-6, 0, 0)
+var rally_flag: Node3D
 
 signal battle_over(result: Dictionary)
 
@@ -69,6 +70,9 @@ func _ready() -> void:
 	hud = BattleHUD.new()
 	add_child(hud)
 	hud.setup(self)
+	rally_flag = MeshFactory.make_flag(MeshFactory.PLAYER)
+	rally_flag.position = rally
+	world_root.add_child(rally_flag)
 	running = true
 	AudioManager.ensure()
 
@@ -116,21 +120,24 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			else:
 				enemy_units.append(u)
 			i += 1
+	var hi := 0
 	for hid in hero_ids:
 		if hid == null or str(hid) == "":
 			continue
 		if team == 0 and not bool(GameState.heroes_state.get(hid, {}).get("unlocked", false)):
 			continue
-		var h: Dictionary = Catalog.heroes.get(hid, {}).duplicate()
+		var hero := Hero.new()
+		hero.from_state(str(hid), GameState.heroes_state.get(hid, {"level": 3, "xp": 0, "gear": {}}))
+		if team != 0:
+			hero.level = 3
+		var h: Dictionary = hero.battle_stats()
 		if h.is_empty():
 			continue
 		h["is_hero"] = true
 		h["role"] = _role_from_hero(str(h.get("role", "infantry_lead")))
-		var lv := GameState.hero_level(str(hid)) if team == 0 else 3
-		h["hp"] = float(h["hp"]) * (1.0 + 0.08 * (lv - 1))
-		h["atk"] = float(h["atk"]) * (1.0 + 0.07 * (lv - 1))
 		var u := UnitActor.new()
-		u.position = origin + Vector3(0, 0, -3.2)
+		u.position = origin + Vector3(float(hi) * 1.3 - 1.3, 0, -3.2)
+		hi += 1
 		u.setup(str(hid), team, h, rng)
 		u.rally = origin
 		u.died.connect(_on_died)
@@ -237,6 +244,8 @@ func _on_tap(point: Vector3) -> void:
 	if ended:
 		return
 	rally = Vector3(clampf(point.x, -16, 16), 0, clampf(point.z, -12, 12))
+	if rally_flag and is_instance_valid(rally_flag):
+		rally_flag.position = rally
 	# tap enemy to focus
 	var focus: UnitActor = null
 	var best := 1.6

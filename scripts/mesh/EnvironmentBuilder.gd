@@ -28,6 +28,13 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			pass
 	var ground := MeshFactory.make_ground(half * 2.0, ground_col)
 	parent.add_child(ground)
+	if biome == "kingdom":
+		var plaza := MeshFactory.make_ground(Vector2(10, 10), Color(0.42, 0.38, 0.32))
+		plaza.position = Vector3(0, 0.018, 0)
+		parent.add_child(plaza)
+		var inner := MeshFactory.make_ground(Vector2(4.5, 4.5), Color(0.50, 0.44, 0.32))
+		inner.position = Vector3(0, 0.03, 0)
+		parent.add_child(inner)
 	# river / road
 	if biome in ["meadow", "kingdom", "forest"]:
 		var road := MeshFactory.make_ground(Vector2(4.2, half.y * 2.0), Color(0.42, 0.34, 0.22))
