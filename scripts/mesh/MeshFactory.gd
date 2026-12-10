@@ -298,20 +298,26 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 				mon.scale = Vector3(1.25, 1.25, 1.25)
 			return mon
 		return make_monster(visual)
-	if visual == "catapult":
-		var siege := ModelLibrary.instance_kenney("siege-catapult")
+	if visual in ["catapult", "ballista", "ram", "trebuchet"]:
+		var siege := ModelLibrary.instance_unit(visual)
 		if siege:
-			siege.scale = Vector3(1.6, 1.6, 1.6)
+			siege.scale = Vector3(1.15, 1.15, 1.15)
 			return siege
 		return make_catapult(col)
 	var glb := ModelLibrary.instance_unit(visual)
 	if glb:
+		glb.set_meta("malek_source", "glb")
 		if is_hero and visual != "hero_faris":
 			glb.scale = Vector3(1.12, 1.12, 1.12)
 		return glb
+	var fb: Node3D
 	if visual in ["knight", "rider", "hero_faris"]:
-		return make_cavalry(visual, col, is_hero)
-	return make_humanoid(visual, col, 1.18 if is_hero else 1.0, is_hero)
+		fb = make_cavalry(visual, col, is_hero)
+	else:
+		fb = make_humanoid(visual, col, 1.18 if is_hero else 1.0, is_hero)
+	fb.set_meta("malek_source", "fallback")
+	fb.name = "FALLBACK_" + visual
+	return fb
 
 
 static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:

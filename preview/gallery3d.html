@@ -5,11 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>مالك وورز — معرض ثلاثي الأبعاد</title>
 <style>
-html,body{margin:0;height:100%;background:#101316;color:#f4ead4;font-family:Tahoma,Arial,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:#1a2228;color:#f4ead4;font-family:Tahoma,Arial,sans-serif;overflow:hidden}
 #c{position:fixed;inset:0}
-.bar{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;gap:6px;align-items:center;padding:8px;background:linear-gradient(#252d2d,#151b1dcc);border-bottom:1px solid #4d432e}
+.bar{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;background:linear-gradient(#2a3338,#151b1de6);border-bottom:1px solid #4d432e}
 .brand{color:#f4d58a;font-weight:bold;margin-inline-end:auto}
 select,button{background:#2a1c08;color:#f4ead4;border:1px solid #d9ae55;border-radius:8px;padding:8px 10px;font-size:14px}
+.views{position:fixed;bottom:52px;left:0;right:0;z-index:2;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 8px}
+.status{position:fixed;top:58px;left:8px;right:8px;z-index:2;font-size:12px;color:#d8d2c2;background:#11181ccc;border:1px solid #3d4a50;border-radius:8px;padding:6px 10px;line-height:1.45}
+.status.err{color:#ffd0d0;border-color:#a33;background:#3a1515cc}
 .note{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:#a9aaa3;z-index:2}
 </style>
 </head>
@@ -19,8 +22,18 @@ select,button{background:#2a1c08;color:#f4ead4;border:1px solid #d9ae55;border-r
   <div class="brand">⚔ MALEK WARS — 3D</div>
   <a href="index.html"><button type="button">الواجهات</button></a>
   <select id="pick"></select>
+  <button type="button" id="cmp">مقارنة احتياطي</button>
 </div>
-<p class="note">اسحب للتدوير — إصبعان للتقريب. ملفات GLB من المشروع — بدون اعتماد على CDN.</p>
+<div id="status" class="status">جاري التحميل…</div>
+<div class="views">
+  <button type="button" data-view="front">أمام</button>
+  <button type="button" data-view="deg45">45°</button>
+  <button type="button" data-view="quarter">¾</button>
+  <button type="button" data-view="side">جانب</button>
+  <button type="button" data-view="back">خلف</button>
+  <button type="button" data-view="reset">إعادة</button>
+</div>
+<p class="note">اسحب للتدوير — إصبعان للتقريب. المكعبات تظهر فقط كمقارنة احتياطي معلَّمة.</p>
 <script type="importmap">
 {"imports":{
   "three": "./vendor/three/three.module.js",
@@ -33,41 +46,55 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const canvas = document.getElementById('c');
+const statusEl = document.getElementById('status');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x101316);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
-camera.position.set(8, 7, 12);
+scene.background = new THREE.Color(0x243038);
+scene.fog = new THREE.Fog(0x243038, 18, 42);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.08, 80);
+camera.position.set(3.2, 2.2, 4.4);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-controls.target.set(0, 1.2, 0);
-scene.add(new THREE.HemisphereLight(0xc8d8ff, 0x334422, 0.9));
-const sun = new THREE.DirectionalLight(0xfff2d0, 1.15);
-sun.position.set(8, 14, 6);
-scene.add(sun);
-const ground = new THREE.Mesh(new THREE.CircleGeometry(18, 32), new THREE.MeshStandardMaterial({color:0x2a4a32}));
+controls.enablePan = false;
+controls.minDistance = 1.6;
+controls.maxDistance = 28;
+controls.target.set(0, 1.05, 0);
+scene.add(new THREE.HemisphereLight(0xd7e4ff, 0x3a2a18, 0.55));
+const key = new THREE.DirectionalLight(0xfff1d6, 1.35);
+key.position.set(4.5, 8, 6);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x9eb7ff, 0.55);
+fill.position.set(-6, 3, 2);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xc4ddff, 0.7);
+rim.position.set(-2, 4, -6);
+scene.add(rim);
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(14, 48),
+  new THREE.MeshStandardMaterial({color:0x3a4a42, roughness:0.9, metalness:0.05})
+);
 ground.rotation.x = -Math.PI/2;
 scene.add(ground);
 const loader = new GLTFLoader();
 const stage = new THREE.Group();
 scene.add(stage);
+const mixers = [];
+const clock = new THREE.Clock();
 
 const K = 'models/kenney/';
 const M = 'models/malek/';
 const catalog = [
-  {id:'castle', title:'القلعة', kind:'castle'},
-  {id:'barracks', title:'الثكنات', kind:'building', parts:[['tower-square-base',[-0.8,0,0]],['tower-square-mid-door',[-0.8,1.02,0]],['tower-square-roof',[-0.8,1.95,0]],['wall',[0.7,0,0.6]],['flag',[-0.8,2.7,0.1]]]},
-  {id:'farm', title:'المزرعة', kind:'building', parts:[['wall-narrow-wood',[-1.2,0,1]],['wall-narrow-wood',[1.2,0,1]],['tree-small',[0.9,0,0.2]]]},
-  {id:'workshop', title:'الورشة', kind:'building', parts:[['tower-square-mid-door',[-0.7,0,0]],['siege-catapult',[1.1,0,0.4]]]},
-  {id:'academy', title:'الأكاديمية', kind:'building', parts:[['tower-hexagon-base',[0,0,0]],['tower-hexagon-mid',[0,1.05,0]],['tower-hexagon-roof',[0,2.0,0]],['flag-wide',[0,2.8,0]]]},
-  {id:'hospital', title:'المستشفى', kind:'building', parts:[['tower-square-base',[0,0,0]],['tower-square-mid-windows',[0,1.02,0]],['tower-square-roof',[0,1.95,0]]]},
-  {id:'watchtower', title:'برج الحراسة', kind:'building', parts:[['tower-hexagon-base',[0,0,0]],['tower-hexagon-mid',[0,1.05,0]],['tower-hexagon-top',[0,2.0,0]],['flag',[0,3.1,0]]]},
+  {id:'knight', title:'فارس ثقيل', kind:'unit'},
   {id:'swordsman', title:'سياف', kind:'unit'},
   {id:'spearman', title:'رمّاح', kind:'unit'},
   {id:'shield', title:'حارس الدرع', kind:'unit'},
   {id:'archer', title:'رامق', kind:'unit'},
-  {id:'knight', title:'فارس ثقيل', kind:'unit'},
+  {id:'crossbow', title:'نشّاب', kind:'unit'},
+  {id:'rider', title:'فارس خفيف', kind:'unit'},
   {id:'mage', title:'ساحر', kind:'unit'},
   {id:'hero_malik', title:'الملك الناصر', kind:'unit'},
   {id:'hero_layla', title:'ليلى السهم', kind:'unit'},
@@ -75,18 +102,29 @@ const catalog = [
   {id:'hero_zahra', title:'زهرة الواحة', kind:'unit'},
   {id:'hero_wardun', title:'وردان السور', kind:'unit'},
   {id:'hero_rami', title:'رامي النار', kind:'unit'},
+  {id:'catapult', title:'منجنيق', kind:'unit'},
+  {id:'ballista', title:'باليستا', kind:'unit'},
+  {id:'ram', title:'كبش الحصار', kind:'unit'},
+  {id:'trebuchet', title:'منجنيق ثقيل', kind:'unit'},
   {id:'wolf', title:'ذئب ظلال', kind:'unit'},
   {id:'spider', title:'عنكبوت ويب', kind:'unit'},
   {id:'giant', title:'عملاق الحجر', kind:'unit'},
   {id:'dragon', title:'تنين الجمر', kind:'unit'},
+  {id:'castle', title:'القلعة', kind:'castle'},
+  {id:'workshop', title:'الورشة', kind:'building', parts:[['tower-square-mid-door',[-0.7,0,0]],['catapult',[1.1,0,0.4],'malek']]},
 ];
 
 const pick = document.getElementById('pick');
 catalog.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.title;pick.appendChild(o);});
 pick.onchange = () => show(+pick.value);
 
+function setStatus(ok, text){
+  statusEl.className = 'status' + (ok ? '' : ' err');
+  statusEl.textContent = text;
+}
+
 function loadGLB(url){
-  return new Promise((res,rej)=>loader.load(url, g=>res(g.scene), undefined, rej));
+  return new Promise((res,rej)=>loader.load(url, g=>res(g), undefined, err=>rej(Object.assign(new Error('load failed '+url), {url, cause:err}))));
 }
 function add(obj, x,y,z, ry=0){
   obj.position.set(x,y,z);
@@ -94,48 +132,145 @@ function add(obj, x,y,z, ry=0){
   stage.add(obj);
 }
 
+function inspect(root, url){
+  let meshes=0, verts=0, tex=0, skinned=0;
+  const maps = new Set();
+  root.traverse(o=>{
+    if(o.isMesh){
+      meshes++;
+      const g=o.geometry;
+      verts += (g && g.attributes.position) ? g.attributes.position.count : 0;
+      if(o.isSkinnedMesh) skinned++;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m=>{
+        if(m && m.map){ tex++; maps.add(m.map.uuid); }
+      });
+    }
+  });
+  return {url, meshes, verts, tex, skinned, mapCount: maps.size};
+}
+
+const views = {
+  front: {pos:[0, 1.6, 4.2], target:[0,1.05,0]},
+  deg45: {pos:[3.0, 1.8, 3.0], target:[0,1.05,0]},
+  quarter: {pos:[3.1, 2.1, 4.2], target:[0,1.05,0]},
+  side: {pos:[4.4, 1.6, 0.2], target:[0,1.05,0]},
+  back: {pos:[0, 1.7, -4.4], target:[0,1.05,0]},
+  reset: {pos:[3.1, 2.1, 4.2], target:[0,1.05,0]},
+};
+let compare = false;
+document.getElementById('cmp').onclick = () => { compare = !compare; show(+pick.value); };
+
+function fallbackMan(){
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({color:0xaa3344, roughness:0.8});
+  const addb = (w,h,d,x,y,z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+    m.position.set(x,y,z); g.add(m);
+  };
+  addb(0.42,0.5,0.26, 0,1.0,0);
+  addb(0.26,0.26,0.26, 0,1.38,0);
+  addb(0.12,0.45,0.12, -0.28,0.95,0);
+  addb(0.12,0.45,0.12, 0.28,0.95,0);
+  addb(0.14,0.5,0.14, -0.12,0.42,0);
+  addb(0.14,0.5,0.14, 0.12,0.42,0);
+  return g;
+}
+function applyView(name){
+  const v = views[name];
+  camera.position.set(...v.pos);
+  controls.target.set(...v.target);
+  controls.update();
+}
+document.querySelectorAll('[data-view]').forEach(b=>{
+  b.onclick = ()=>applyView(b.dataset.view);
+});
+
+function clearStage(){
+  mixers.length = 0;
+  while(stage.children.length){
+    const ch = stage.children[0];
+    ch.traverse(o=>{
+      if(o.geometry) o.geometry.dispose?.();
+    });
+    stage.remove(ch);
+  }
+}
+
 async function show(i){
-  while(stage.children.length) stage.remove(stage.children[0]);
+  clearStage();
+  stage.scale.setScalar(1);
   const item = catalog[i];
+  const loaded = [];
   try {
     if(item.kind==='unit'){
-      add(await loadGLB(M+item.id+'.glb'), 0,0,0);
-      controls.target.set(0,1.1,0);
-      camera.position.set(3.5,2.4,5);
+      const url = M+item.id+'.glb';
+      const gltf = await loadGLB(url);
+      add(gltf.scene, 0,0,0);
+      loaded.push(inspect(gltf.scene, url));
+      if(gltf.animations && gltf.animations.length){
+        const mix = new THREE.AnimationMixer(gltf.scene);
+        const clip = gltf.animations.find(a=>a.name==='idle') || gltf.animations[0];
+        mix.clipAction(clip).play();
+        mixers.push(mix);
+      }
+      if(compare){
+        const fb = fallbackMan();
+        fb.position.set(-1.7, 0, 0);
+        stage.add(fb);
+        gltf.scene.position.x = 1.5;
+      }
+      const siege = ['catapult','ballista','ram','trebuchet'].includes(item.id);
+      controls.target.set(0, siege ? 0.7 : 1.05, 0);
+      camera.position.set(siege ? 4.2 : 3.1, siege ? 2.4 : 2.1, siege ? 5.2 : 4.2);
     } else if(item.kind==='castle'){
       const half=3.5;
       for(let n=0;n<7;n++){
         const t=-3+n;
         if(n===3){
-          add(await loadGLB(K+'wall-doorway.glb'), 0,0,half);
-          add(await loadGLB(K+'gate.glb'), 0,0.05,half+0.12);
-        } else add(await loadGLB(K+'wall.glb'), t,0,half);
-        add(await loadGLB(K+'wall.glb'), t,0,-half, 180);
-        add(await loadGLB(K+'wall.glb'), half,0,t, 90);
-        add(await loadGLB(K+'wall.glb'), -half,0,t, -90);
+          const a=await loadGLB(K+'wall-doorway.glb'); add(a.scene, 0,0,half); loaded.push(inspect(a.scene, K+'wall-doorway.glb'));
+          const b=await loadGLB(K+'gate.glb'); add(b.scene, 0,0.05,half+0.12); loaded.push(inspect(b.scene, K+'gate.glb'));
+        } else {
+          const w=await loadGLB(K+'wall.glb'); add(w.scene, t,0,half); loaded.push(inspect(w.scene, K+'wall.glb'));
+        }
+        add((await loadGLB(K+'wall.glb')).scene, t,0,-half, 180);
+        add((await loadGLB(K+'wall.glb')).scene, half,0,t, 90);
+        add((await loadGLB(K+'wall.glb')).scene, -half,0,t, -90);
       }
       for (const c of [[half,half],[-half,half],[half,-half],[-half,-half]]){
-        add(await loadGLB(K+'tower-hexagon-base.glb'), c[0],0,c[1]);
-        add(await loadGLB(K+'tower-hexagon-mid.glb'), c[0],1.05,c[1]);
-        add(await loadGLB(K+'tower-hexagon-roof.glb'), c[0],2.0,c[1]);
-        add(await loadGLB(K+'flag-banner-long.glb'), c[0],3.1,c[1]);
+        add((await loadGLB(K+'tower-hexagon-base.glb')).scene, c[0],0,c[1]);
+        add((await loadGLB(K+'tower-hexagon-mid.glb')).scene, c[0],1.05,c[1]);
+        add((await loadGLB(K+'tower-hexagon-roof.glb')).scene, c[0],2.0,c[1]);
       }
-      add(await loadGLB(K+'tower-square-base.glb'), 0,0,-0.4);
-      add(await loadGLB(K+'tower-square-mid.glb'), 0,1.02,-0.4);
-      add(await loadGLB(K+'tower-square-top-roof-high.glb'), 0,1.95,-0.4);
-      add(await loadGLB(K+'flag-wide.glb'), 0,3.2,-0.4);
-      stage.scale.setScalar(1.2);
+      add((await loadGLB(K+'tower-square-base.glb')).scene, 0,0,-0.4);
+      add((await loadGLB(K+'tower-square-mid.glb')).scene, 0,1.02,-0.4);
+      add((await loadGLB(K+'tower-square-top-roof-high.glb')).scene, 0,1.95,-0.4);
+      stage.scale.setScalar(1.15);
       controls.target.set(0,1.6,0);
       camera.position.set(12,10,14);
     } else {
-      for(const [id,p] of item.parts){
-        add(await loadGLB(K+id+'.glb'), p[0], p[1], p[2]);
+      for(const part of item.parts){
+        const [id,p,src] = part;
+        const url = src==='malek' ? M+id+'.glb' : K+id+'.glb';
+        const g = await loadGLB(url);
+        add(g.scene, p[0], p[1], p[2]);
+        loaded.push(inspect(g.scene, url));
       }
-      controls.target.set(0,1.2,0);
+      controls.target.set(0,1.0,0);
       camera.position.set(6,4,8);
     }
+    const files = loaded.map(s=>s.url).join(' | ');
+    const verts = loaded.reduce((a,s)=>a+s.verts,0);
+    const tex = loaded.reduce((a,s)=>a+s.mapCount,0);
+    const sk = loaded.reduce((a,s)=>a+s.skinned,0);
+    const missingTex = loaded.some(s=>s.meshes>0 && s.mapCount===0);
+    setStatus(!missingTex || item.kind==='castle',
+      'ملف: '+files+'\nرؤوس: '+verts+' — خامات محملة: '+(tex? 'نعم ('+tex+')':'لا')+' — جلد: '+(sk?'نعم':'لا')
+      +(missingTex && item.kind!=='castle' ? '\nتحذير: لا توجد خريطة لون على الشبكة.' : ''));
   } catch(err){
     console.error(err);
+    const url = err.url || (item.kind==='unit' ? M+item.id+'.glb' : item.id);
+    setStatus(false, 'فشل تحميل النموذج الحقيقي: '+url+'\nلم يُستبدل بمجسم بديل.');
   }
   controls.update();
 }
@@ -147,7 +282,13 @@ function resize(){
 }
 addEventListener('resize', resize);
 resize();
-function frame(){ controls.update(); renderer.render(scene,camera); requestAnimationFrame(frame); }
+function frame(){
+  const dt = clock.getDelta();
+  mixers.forEach(m=>m.update(dt));
+  controls.update();
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
 frame();
 show(0);
 </script>

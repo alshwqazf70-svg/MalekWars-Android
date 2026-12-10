@@ -32,9 +32,14 @@ func _build_world() -> void:
 	add_child(light)
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-4, 5, 6)
-	fill.light_energy = 0.45
+	fill.light_energy = 0.7
 	fill.omni_range = 28
 	add_child(fill)
+	var rim := DirectionalLight3D.new()
+	rim.rotation_degrees = Vector3(-20, -140, 0)
+	rim.light_energy = 0.55
+	rim.light_color = Color(0.75, 0.85, 1.0)
+	add_child(rim)
 	var ground := MeshFactory.make_ground(Vector2(40, 40), Color(0.22, 0.32, 0.20))
 	world.add_child(ground)
 	stage = Node3D.new()
@@ -108,10 +113,11 @@ func _build_hud() -> void:
 	_view_btn(views, Loc.t("view_side"), 1.57, 0.45)
 	_view_btn(views, Loc.t("view_back"), 3.14, 0.45)
 	_view_btn(views, Loc.t("view_top"), 0.6, 1.2)
+	_view_btn(views, "¾", 0.70, 0.42)
 
 
 func _view_btn(parent: Control, text: String, y: float, p: float) -> void:
-	var b := UIKit.gold_button(text, 110)
+	var b := UIKit.gold_button(text, 62)
 	b.pressed.connect(func() -> void:
 		yaw = y
 		pitch = p
@@ -152,6 +158,9 @@ func _fill_entries() -> void:
 		{"id": "giant", "title": Loc.unit_name("giant"), "kind": "unit"},
 		{"id": "dragon", "title": Loc.unit_name("dragon"), "kind": "unit"},
 		{"id": "catapult", "title": Loc.unit_name("catapult"), "kind": "unit"},
+		{"id": "ballista", "title": "باليستا", "kind": "unit"},
+		{"id": "ram", "title": "كبش الحصار", "kind": "unit"},
+		{"id": "trebuchet", "title": "منجنيق ثقيل", "kind": "unit"},
 	]
 
 
@@ -162,7 +171,10 @@ func _show(i: int) -> void:
 	for c in stage.get_children():
 		c.queue_free()
 	var e: Dictionary = entries[index]
-	label.text = "%s  (%d/%d)" % [e["title"], index + 1, entries.size()]
+	var file_hint := ""
+	if e["kind"] == "unit":
+		file_hint = "  ·  malek/%s.glb" % str(e["id"])
+	label.text = "%s  (%d/%d)%s" % [e["title"], index + 1, entries.size(), file_hint]
 	AudioManager.play_click()
 	if e["kind"] == "building":
 		var b := MeshFactory.make_building(str(e["id"]), int(e.get("level", 3)))
@@ -173,7 +185,9 @@ func _show(i: int) -> void:
 		var vis := str(e["id"])
 		var n := MeshFactory.make_unit(vis, 0, vis.begins_with("hero"))
 		stage.add_child(n)
-		if compare and vis not in ["catapult", "wolf", "spider", "giant", "dragon"]:
+		if n.has_meta("malek_source") and str(n.get_meta("malek_source")) == "fallback":
+			label.text += "  — احتياطي إجرائي"
+		if compare and vis not in ["catapult", "ballista", "ram", "trebuchet", "wolf", "spider", "giant", "dragon"]:
 			var old := MeshFactory.make_humanoid(vis, MeshFactory.PLAYER, 1.0, vis.begins_with("hero"))
 			old.position = Vector3(-1.6, 0, 0)
 			stage.add_child(old)

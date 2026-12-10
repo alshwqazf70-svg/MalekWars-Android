@@ -1,0 +1,34 @@
+# Malek Wars 3D art diagnosis and rebuild (not final)
+
+## Cause (from files, not guesswork)
+
+Phone gallery showed a cube torso, sphere head, and board-like siege because **the GLBs themselves were that geometry**.
+
+Evidence from the previous `tools/gen_malek_glb.py` bind pose:
+
+- Body parts called `box()`, `cyl()`, `sphere()`, `cone()` only.
+- Head = sphere + three boxes (eyes/nose).
+- Torso/hips = boxes. Arms/legs = cylinders. Weapons = boxes.
+- `images: []` `textures: []` — vertex color via `baseColorFactor` only.
+- ~7–11 primitives, ~2.4k–4k verts.
+
+Gallery did **not** swap in substitutes. `preview/gallery3d.html` loaded `models/malek/<id>.glb`, the same files as `ModelLibrary.instance_unit`. Failed loads were swallowed (`console.error`) with an empty stage — no cube fallback.
+
+Kenney siege (`siege-catapult.glb` etc.) is a CC0 block kit (~6–8 box meshes, shared `colormap.png`). Workshop/unit catapult used those Kenney files.
+
+Lighting was a secondary issue. Axis/scale were not the root cause.
+
+## What changed on this branch (uncommitted)
+
+- New organic exporter: `tools/malek_geom.py` + `tools/gen_malek_glb.py`.
+- Lofted torso, capsule limbs, head with jaw/nose/eyes/ears, distinct helms/weapons/shields.
+- Embedded 512 atlas (`atlas.png`) on every Malek GLB (`baseColorTexture`).
+- Original siege: `catapult.glb`, `ballista.glb`, `ram.glb`, `trebuchet.glb` (beams, spoked wheels, ropes) used by game + gallery.
+- `preview/gallery3d.html`: same Malek files, filename + texture/skin status, no silent substitute, key/fill/rim lights, front/side/back/¾, touch orbit.
+- Bind pose still uses hips/spine/head/arm_l/arm_r/weapon/leg_l/leg_r and the 8 clips.
+
+## Honesty
+
+These are **original stylized procedural meshes**, not hand-sculpted or Mixamo/KayKit characters. Silhouettes are now humanoid (helm, shield, sword, horse) instead of cube-kits. They are **not** yet a realistic knight or AAA character. KayKit Adventurers could not be vendored (Git LFS 403). This art pass is **not complete**.
+
+CPU previews in this folder are Lambert bind-pose shots of the real GLBs (texture tint approximated by material factors).

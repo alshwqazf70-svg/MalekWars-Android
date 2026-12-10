@@ -154,6 +154,8 @@ func _test_art_assets() -> int:
 		"res://assets/models/malek/knight.glb",
 		"res://assets/models/malek/wolf.glb",
 		"res://assets/models/malek/dragon.glb",
+		"res://assets/models/malek/catapult.glb",
+		"res://assets/models/malek/atlas.png",
 		"res://preview/vendor/three/three.module.js",
 		"res://preview/gallery3d.html",
 		"res://scenes/gallery.tscn",

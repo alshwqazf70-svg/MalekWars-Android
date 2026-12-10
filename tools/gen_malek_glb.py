@@ -1,330 +1,31 @@
 #!/usr/bin/env python3
-"""Original Malek Wars skinned GLB exporter (glTF 2.0 linear-blend skinning)."""
+"""Original Malek Wars organic skinned GLBs (anatomical lofts + atlas, not box kits)."""
 from __future__ import annotations
 
-import json
 import math
-import struct
+import shutil
+import sys
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[1] / "assets" / "models" / "malek"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from malek_geom import (  # noqa: E402
+    Mesh,
+    basis_from,
+    build_atlas,
+    q_from_euler,
+    vadd,
+    vmul,
+    world_pos,
+    write_skinned_glb,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "assets" / "models" / "malek"
+PREV = ROOT / "preview" / "models" / "malek"
+ATLAS_PATH = OUT / "atlas.png"
 
 
-def _q_from_euler(x_deg: float, y_deg: float, z_deg: float) -> list[float]:
-    x, y, z = map(math.radians, (x_deg, y_deg, z_deg))
-    cx, sx = math.cos(x * 0.5), math.sin(x * 0.5)
-    cy, sy = math.cos(y * 0.5), math.sin(y * 0.5)
-    cz, sz = math.cos(z * 0.5), math.sin(z * 0.5)
-    return [
-        sx * cy * cz + cx * sy * sz,
-        cx * sy * cz - sx * cy * sz,
-        cx * cy * sz + sx * sy * cz,
-        cx * cy * cz - sx * sy * sz,
-    ]
-
-
-def _pack_f32(vals):
-    return struct.pack("<" + "f" * len(vals), *vals)
-
-
-def _pack_u16(vals):
-    return struct.pack("<" + "H" * len(vals), *vals)
-
-
-class Mesh:
-    def __init__(self, name: str, color: tuple[float, float, float], metal=0.08, rough=0.62):
-        self.name = name
-        self.color = color
-        self.metal = metal
-        self.rough = rough
-        self.pos: list[float] = []
-        self.norm: list[float] = []
-        self.uv: list[float] = []
-        self.idx: list[int] = []
-        self.joints: list[int] = []
-        self.weights: list[float] = []
-
-    def _jw(self, bone: int, parent: int, blend: float):
-        b = max(0.0, min(1.0, blend))
-        if parent < 0 or b >= 0.999:
-            return (bone, 0, 0, 0), (1.0, 0.0, 0.0, 0.0)
-        return (bone, parent, 0, 0), (b, 1.0 - b, 0.0, 0.0)
-
-    def _v(self, p, n, u, bone, parent, blend):
-        i = len(self.pos) // 3
-        self.pos.extend(p)
-        self.norm.extend(n)
-        self.uv.extend(u)
-        j, w = self._jw(bone, parent, blend)
-        self.joints.extend(j)
-        self.weights.extend(w)
-        return i
-
-    def add_tri(self, a, b, c, n, bone, parent=-1, blend=1.0):
-        ia = self._v(a, n, (0, 0), bone, parent, blend)
-        ib = self._v(b, n, (1, 0), bone, parent, blend)
-        ic = self._v(c, n, (0.5, 1), bone, parent, blend)
-        self.idx.extend((ia, ib, ic))
-
-    def add_quad(self, a, b, c, d, n, bone, parent=-1, blend=1.0):
-        ia = self._v(a, n, (0, 0), bone, parent, blend)
-        ib = self._v(b, n, (1, 0), bone, parent, blend)
-        ic = self._v(c, n, (1, 1), bone, parent, blend)
-        id_ = self._v(d, n, (0, 1), bone, parent, blend)
-        self.idx.extend((ia, ib, ic, ia, ic, id_))
-
-    def box(self, cx, cy, cz, sx, sy, sz, bone, parent=-1, blend=1.0):
-        hx, hy, hz = sx * 0.5, sy * 0.5, sz * 0.5
-        p = [
-            (cx - hx, cy - hy, cz - hz),
-            (cx + hx, cy - hy, cz - hz),
-            (cx + hx, cy + hy, cz - hz),
-            (cx - hx, cy + hy, cz - hz),
-            (cx - hx, cy - hy, cz + hz),
-            (cx + hx, cy - hy, cz + hz),
-            (cx + hx, cy + hy, cz + hz),
-            (cx - hx, cy + hy, cz + hz),
-        ]
-        faces = [
-            (0, 1, 2, 3, (0, 0, -1)),
-            (5, 4, 7, 6, (0, 0, 1)),
-            (4, 0, 3, 7, (-1, 0, 0)),
-            (1, 5, 6, 2, (1, 0, 0)),
-            (4, 5, 1, 0, (0, -1, 0)),
-            (3, 2, 6, 7, (0, 1, 0)),
-        ]
-        for a, b, c, d, n in faces:
-            self.add_quad(p[a], p[b], p[c], p[d], n, bone, parent, blend)
-
-    def cyl(self, cx, cy, cz, r, h, bone, parent=-1, seg=10, rings=5, axis="y"):
-        """Cylinder along Y (or X). Weight blends from parent at the start toward bone."""
-        for ri in range(rings):
-            t0 = ri / rings
-            t1 = (ri + 1) / rings
-            b0 = 0.15 + 0.85 * t0
-            b1 = 0.15 + 0.85 * t1
-            y0 = cy - h * 0.5 + h * t0
-            y1 = cy - h * 0.5 + h * t1
-            for i in range(seg):
-                a0 = i / seg * math.tau
-                a1 = (i + 1) / seg * math.tau
-                c0, s0 = math.cos(a0), math.sin(a0)
-                c1, s1 = math.cos(a1), math.sin(a1)
-                n = ((c0 + c1) * 0.5, 0.0, (s0 + s1) * 0.5)
-                if axis == "y":
-                    p0 = (cx + r * c0, y0, cz + r * s0)
-                    p1 = (cx + r * c1, y0, cz + r * s1)
-                    p2 = (cx + r * c1, y1, cz + r * s1)
-                    p3 = (cx + r * c0, y1, cz + r * s0)
-                else:
-                    p0 = (cx + (y0 - cy), cy + r * c0, cz + r * s0)
-                    p1 = (cx + (y0 - cy), cy + r * c1, cz + r * s1)
-                    p2 = (cx + (y1 - cy), cy + r * c1, cz + r * s1)
-                    p3 = (cx + (y1 - cy), cy + r * c0, cz + r * s0)
-                    n = (0.0, (c0 + c1) * 0.5, (s0 + s1) * 0.5)
-                ia = self._v(p0, n, (0, t0), bone, parent, b0)
-                ib = self._v(p1, n, (1, t0), bone, parent, b0)
-                ic = self._v(p2, n, (1, t1), bone, parent, b1)
-                id_ = self._v(p3, n, (0, t1), bone, parent, b1)
-                self.idx.extend((ia, ib, ic, ia, ic, id_))
-
-    def sphere(self, cx, cy, cz, r, bone, parent=-1, blend=1.0, lat=8, lon=10):
-        for i in range(lat):
-            v0 = i / lat * math.pi
-            v1 = (i + 1) / lat * math.pi
-            for j in range(lon):
-                u0 = j / lon * math.tau
-                u1 = (j + 1) / lon * math.tau
-
-                def sp(v, u):
-                    x = r * math.sin(v) * math.cos(u)
-                    y = r * math.cos(v)
-                    z = r * math.sin(v) * math.sin(u)
-                    return (cx + x, cy + y, cz + z), (x / r, y / r, z / r)
-
-                a, na = sp(v0, u0)
-                b, nb = sp(v1, u0)
-                c, nc = sp(v1, u1)
-                d, nd = sp(v0, u1)
-                self.add_tri(a, b, c, na, bone, parent, blend)
-                self.add_tri(a, c, d, nd, bone, parent, blend)
-
-    def cone(self, cx, cy, cz, r, h, bone, parent=-1, seg=10):
-        tip = (cx, cy + h * 0.5, cz)
-        for i in range(seg):
-            a0 = i / seg * math.tau
-            a1 = (i + 1) / seg * math.tau
-            p0 = (cx + r * math.cos(a0), cy - h * 0.5, cz + r * math.sin(a0))
-            p1 = (cx + r * math.cos(a1), cy - h * 0.5, cz + r * math.sin(a1))
-            n = (math.cos((a0 + a1) * 0.5), 0.45, math.sin((a0 + a1) * 0.5))
-            self.add_tri(tip, p0, p1, n, bone, parent, 1.0)
-
-
-def write_skinned_glb(path: Path, bones: list[dict], meshes: list[Mesh], animations: list[dict], joint_names: list[str]):
-    """bones[0] is rig root. Bone dict: name, translation, parent (index or -1), children filled later."""
-    name_to_idx = {b["name"]: i for i, b in enumerate(bones)}
-    joint_nodes = [name_to_idx[n] for n in joint_names]
-    joint_lookup = {node: ji for ji, node in enumerate(joint_nodes)}
-
-    # remap mesh joint ids from bone-node index to skin joint index
-    for m in meshes:
-        rem = []
-        for k in range(0, len(m.joints), 4):
-            quad = m.joints[k : k + 4]
-            rem.extend(joint_lookup.get(j, 0) for j in quad)
-        m.joints = rem
-
-    parents = {i: b.get("parent", -1) for i, b in enumerate(bones)}
-
-    def world_pos(idx: int) -> tuple[float, float, float]:
-        x = y = z = 0.0
-        chain = []
-        i = idx
-        guard = 0
-        while i >= 0 and guard < 32:
-            chain.append(i)
-            i = parents.get(i, -1)
-            guard += 1
-        for i in reversed(chain):
-            t = bones[i].get("translation", [0.0, 0.0, 0.0])
-            x += t[0]
-            y += t[1]
-            z += t[2]
-        return x, y, z
-
-    bin_blob = bytearray()
-    views = []
-    accessors = []
-
-    def add_accessor(data: bytes, ctype, count, typ, mv=None, stride=None):
-        pad = (4 - (len(bin_blob) % 4)) % 4
-        bin_blob.extend(b"\x00" * pad)
-        offset = len(bin_blob)
-        bin_blob.extend(data)
-        view = {"buffer": 0, "byteOffset": offset, "byteLength": len(data)}
-        if stride:
-            view["byteStride"] = stride
-        views.append(view)
-        acc = {"bufferView": len(views) - 1, "componentType": ctype, "count": count, "type": typ}
-        if mv:
-            acc["min"], acc["max"] = mv
-        accessors.append(acc)
-        return len(accessors) - 1
-
-    materials = []
-    primitives = []
-    for m in meshes:
-        if not m.idx:
-            continue
-        px, py, pz = m.pos[0::3], m.pos[1::3], m.pos[2::3]
-        ai = add_accessor(
-            _pack_f32(m.pos),
-            5126,
-            len(m.pos) // 3,
-            "VEC3",
-            ([min(px), min(py), min(pz)], [max(px), max(py), max(pz)]),
-        )
-        an = add_accessor(_pack_f32(m.norm), 5126, len(m.norm) // 3, "VEC3")
-        au = add_accessor(_pack_f32(m.uv), 5126, len(m.uv) // 2, "VEC2")
-        aj = add_accessor(_pack_u16(m.joints), 5123, len(m.joints) // 4, "VEC4")
-        aw = add_accessor(_pack_f32(m.weights), 5126, len(m.weights) // 4, "VEC4")
-        ad = add_accessor(_pack_u16(m.idx), 5123, len(m.idx), "SCALAR")
-        mi = len(materials)
-        materials.append(
-            {
-                "name": m.name + "_mat",
-                "pbrMetallicRoughness": {
-                    "baseColorFactor": [m.color[0], m.color[1], m.color[2], 1.0],
-                    "metallicFactor": m.metal,
-                    "roughnessFactor": m.rough,
-                },
-            }
-        )
-        primitives.append(
-            {
-                "attributes": {
-                    "POSITION": ai,
-                    "NORMAL": an,
-                    "TEXCOORD_0": au,
-                    "JOINTS_0": aj,
-                    "WEIGHTS_0": aw,
-                },
-                "indices": ad,
-                "material": mi,
-            }
-        )
-
-    ibm = []
-    for jn in joint_nodes:
-        wx, wy, wz = world_pos(jn)
-        ibm.extend([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -wx, -wy, -wz, 1])
-    ibm_acc = add_accessor(_pack_f32(ibm), 5126, len(joint_nodes), "MAT4")
-
-    gl_nodes = []
-    for i, b in enumerate(bones):
-        n = {"name": b["name"]}
-        if "translation" in b:
-            n["translation"] = list(b["translation"])
-        kids = [j for j, p in parents.items() if p == i]
-        if kids:
-            n["children"] = kids
-        gl_nodes.append(n)
-
-    mesh_node = len(gl_nodes)
-    gl_nodes.append({"name": "Body", "mesh": 0, "skin": 0})
-    gl_nodes[0].setdefault("children", []).append(mesh_node)
-
-    anims = []
-    for anim in animations:
-        chans, samps = [], []
-        for ch in anim["channels"]:
-            times = ch["times"]
-            values = ch["values"]
-            at = add_accessor(_pack_f32(times), 5126, len(times), "SCALAR", ([min(times)], [max(times)]))
-            typ = "VEC4" if ch["path"] == "rotation" else "VEC3"
-            av = add_accessor(_pack_f32(values), 5126, len(times), typ)
-            samps.append({"input": at, "output": av, "interpolation": "LINEAR"})
-            chans.append({"sampler": len(samps) - 1, "target": {"node": ch["node"], "path": ch["path"]}})
-        anims.append({"name": anim["name"], "channels": chans, "samplers": samps})
-
-    gjson = {
-        "asset": {"version": "2.0", "generator": "MalekWars skinned GLB"},
-        "scene": 0,
-        "scenes": [{"nodes": [0], "name": "Scene"}],
-        "nodes": gl_nodes,
-        "meshes": [{"name": "skinned", "primitives": primitives}],
-        "materials": materials,
-        "skins": [{"name": "rigSkin", "joints": joint_nodes, "inverseBindMatrices": ibm_acc, "skeleton": 0}],
-        "accessors": accessors,
-        "bufferViews": views,
-        "buffers": [{"byteLength": 0}],
-    }
-    if anims:
-        gjson["animations"] = anims
-
-    # byteLength filled after JSON is known? Buffer length is bin size; JSON references it.
-    raw_tmp = json.dumps(gjson, separators=(",", ":")).encode("utf-8")
-    # bin length already final
-    gjson["buffers"][0]["byteLength"] = len(bin_blob) + (4 - (len(bin_blob) % 4)) % 4
-    raw = json.dumps(gjson, separators=(",", ":")).encode("utf-8")
-    json_pad = (4 - (len(raw) % 4)) % 4
-    raw += b" " * json_pad
-    bin_pad = (4 - (len(bin_blob) % 4)) % 4
-    bin_blob.extend(b"\x00" * bin_pad)
-    total = 12 + 8 + len(raw) + 8 + len(bin_blob)
-    out = bytearray()
-    out.extend(struct.pack("<4sII", b"glTF", 2, total))
-    out.extend(struct.pack("<I4s", len(raw), b"JSON"))
-    out.extend(raw)
-    out.extend(struct.pack("<I4s", len(bin_blob), b"BIN\x00"))
-    out.extend(bin_blob)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(out)
-    return path
-
-
-def human_bones() -> list[dict]:
-    # indices: 0 rig, 1 hips, 2 spine, 3 head, 4 arm_l, 5 arm_r, 6 weapon, 7 leg_l, 8 leg_r
+def human_bones():
     return [
         {"name": "rig", "translation": [0, 0, 0], "parent": -1},
         {"name": "hips", "translation": [0, 0.42, 0], "parent": 0},
@@ -339,146 +40,23 @@ def human_bones() -> list[dict]:
 
 
 JOINTS_HUMAN = ["hips", "spine", "head", "arm_l", "arm_r", "weapon", "leg_l", "leg_r"]
+H, S, HD, AL, AR, WP, LL, LR = 1, 2, 3, 4, 5, 6, 7, 8
+SEG = 16
 
 
 def _wp(bones, idx):
-    x = y = z = 0.0
-    chain = []
-    i = idx
-    while i >= 0:
-        chain.append(i)
-        i = bones[i].get("parent", -1)
-    for i in reversed(chain):
-        t = bones[i].get("translation", [0, 0, 0])
-        x += t[0]
-        y += t[1]
-        z += t[2]
-    return x, y, z
+    return world_pos(bones, idx)
 
 
-def build_human_meshes(kit: dict, bones: list[dict]) -> list[Mesh]:
-    H, S, HD, AL, AR, WP, LL, LR = 1, 2, 3, 4, 5, 6, 7, 8
-    hx, hy, hz = _wp(bones, H)
-    sx, sy, sz = _wp(bones, S)
-    hdx, hdy, hdz = _wp(bones, HD)
-    alx, aly, alz = _wp(bones, AL)
-    arx, ary, arz = _wp(bones, AR)
-    wpx, wpy, wpz = _wp(bones, WP)
-    llx, lly, llz = _wp(bones, LL)
-    lrx, lry, lrz = _wp(bones, LR)
-
-    armor, cloth, metal, skin, pants = kit["armor"], kit["cloth"], kit["metal"], kit["skin"], kit["pants"]
-    out: list[Mesh] = []
-
-    hips_m = Mesh("hips", pants, 0.02, 0.8)
-    hips_m.box(hx, hy + 0.02, hz, 0.34, 0.16, 0.22, H, S, 0.7)
-    out.append(hips_m)
-
-    spine_m = Mesh("spine", armor, 0.28 if kit.get("plate") else 0.1, 0.45)
-    spine_m.box(sx, sy + 0.16, sz, 0.42, 0.42, 0.26, S, H, 0.9)
-    if kit.get("belt"):
-        spine_m.box(sx, sy - 0.02, sz, 0.44, 0.08, 0.28, S, H, 0.55)
-    if kit.get("cape"):
-        cape = Mesh("cape", kit.get("cape_c", cloth), 0.0, 0.85)
-        cape.box(sx, sy + 0.02, sz - 0.20, 0.40, 0.72, 0.06, S, H, 0.85)
-        out.append(cape)
-    if kit.get("robe"):
-        spine_m.box(sx, sy - 0.12, sz + 0.02, 0.48, 0.55, 0.32, S, H, 0.75)
-    if kit.get("pauldrons"):
-        spine_m.sphere(sx - 0.24, sy + 0.22, sz, 0.12, S, AL, 0.7, 6, 8)
-        spine_m.sphere(sx + 0.24, sy + 0.22, sz, 0.12, S, AR, 0.7, 6, 8)
-    out.append(spine_m)
-
-    head_m = Mesh("head", skin, 0.0, 0.7)
-    head_m.sphere(hdx, hdy + 0.08, hdz, 0.13, HD, S, 0.92, 8, 12)
-    head_m.box(hdx - 0.045, hdy + 0.10, hdz + 0.11, 0.035, 0.025, 0.025, HD)
-    head_m.box(hdx + 0.045, hdy + 0.10, hdz + 0.11, 0.035, 0.025, 0.025, HD)
-    head_m.box(hdx, hdy + 0.055, hdz + 0.125, 0.035, 0.03, 0.04, HD)
-    helm = kit.get("helm", "open")
-    helm_m = Mesh("helm", metal, 0.55, 0.32)
-    if helm == "open":
-        helm_m.cyl(hdx, hdy + 0.16, hdz, 0.145, 0.09, HD, S, 8, 3)
-        helm_m.box(hdx, hdy + 0.20, hdz, 0.16, 0.04, 0.16, HD)
-    elif helm == "kettle":
-        helm_m.cyl(hdx, hdy + 0.16, hdz, 0.16, 0.10, HD, S, 8, 3)
-        helm_m.cyl(hdx, hdy + 0.12, hdz, 0.22, 0.04, HD, S, 8, 2)
-    elif helm == "pointed":
-        helm_m.cyl(hdx, hdy + 0.14, hdz, 0.14, 0.10, HD, S, 8, 3)
-        helm_m.cone(hdx, hdy + 0.28, hdz, 0.12, 0.22, HD)
-    elif helm == "crown":
-        helm_m.cyl(hdx, hdy + 0.18, hdz, 0.15, 0.07, HD, S, 8, 2)
-        for a in range(5):
-            ang = a / 5 * math.tau
-            helm_m.box(hdx + 0.14 * math.cos(ang), hdy + 0.26, hdz + 0.14 * math.sin(ang), 0.05, 0.12, 0.05, HD)
-    elif helm == "hood":
-        hood = Mesh("hood", cloth, 0.02, 0.8)
-        hood.box(hdx, hdy + 0.16, hdz - 0.02, 0.28, 0.18, 0.28, HD, S, 0.85)
-        hood.box(hdx, hdy + 0.08, hdz - 0.14, 0.22, 0.28, 0.08, HD, S, 0.8)
-        out.append(hood)
-    out.append(head_m)
-    if helm_m.idx:
-        out.append(helm_m)
-
-    arm = Mesh("arms", armor, 0.18, 0.5)
-    arm.cyl(alx, aly - 0.16, alz, 0.07, 0.42, AL, S, 10, 6)
-    arm.sphere(alx, aly + 0.02, alz, 0.09, AL, S, 0.55, 6, 8)
-    arm.box(alx, aly - 0.34, alz + 0.02, 0.12, 0.10, 0.12, AL)
-    arm.cyl(arx, ary - 0.16, arz, 0.07, 0.42, AR, S, 10, 6)
-    arm.sphere(arx, ary + 0.02, arz, 0.09, AR, S, 0.55, 6, 8)
-    arm.box(arx, ary - 0.34, arz + 0.02, 0.12, 0.10, 0.12, AR)
-    if kit.get("shield"):
-        if kit["shield"] == "tower":
-            arm.box(alx + 0.02, aly - 0.12, alz + 0.12, 0.08, 0.72, 0.42, AL)
-        else:
-            arm.cyl(alx + 0.02, aly - 0.12, alz + 0.10, 0.22, 0.06, AL, -1, 12, 2)
-    out.append(arm)
-
-    wpn = Mesh("weapon", metal, 0.7, 0.28)
-    wk = kit.get("weapon", "sword")
-    if wk == "sword":
-        wpn.box(wpx, wpy - 0.02, wpz + 0.22, 0.05, 0.05, 0.72, WP, AR, 0.95)
-        wpn.box(wpx, wpy - 0.02, wpz + 0.02, 0.16, 0.04, 0.06, WP)
-    elif wk == "spear":
-        wpn.box(wpx, wpy - 0.02, wpz + 0.45, 0.05, 0.05, 1.15, WP, AR, 0.95)
-        wpn.cone(wpx, wpy - 0.02, wpz + 1.05, 0.05, 0.18, WP)
-    elif wk == "bow":
-        wpn.cyl(wpx, wpy, wpz + 0.12, 0.025, 0.85, WP, AR, 8, 4)
-        wpn.box(wpx + 0.12, wpy, wpz + 0.12, 0.02, 0.55, 0.02, WP)
-    elif wk == "crossbow":
-        wpn.box(wpx, wpy, wpz + 0.18, 0.08, 0.08, 0.55, WP, AR, 0.95)
-        wpn.box(wpx, wpy, wpz + 0.22, 0.55, 0.06, 0.08, WP)
-    elif wk == "staff":
-        wpn.cyl(wpx, wpy - 0.02, wpz + 0.28, 0.03, 1.05, WP, AR, 8, 5)
-        wpn.sphere(wpx, wpy - 0.02, wpz + 0.82, 0.09, WP, AR, 0.9, 6, 8)
-    elif wk == "dagger":
-        wpn.box(wpx, wpy - 0.02, wpz + 0.12, 0.04, 0.04, 0.32, WP, AR, 0.9)
-    elif wk == "lance":
-        wpn.box(wpx, wpy - 0.02, wpz + 0.45, 0.05, 0.05, 1.4, WP, AR, 0.95)
-    out.append(wpn)
-
-    legs = Mesh("legs", pants, 0.04, 0.75)
-    legs.cyl(llx, lly - 0.20, llz, 0.08, 0.46, LL, H, 10, 6)
-    legs.box(llx, lly - 0.42, llz + 0.06, 0.16, 0.08, 0.26, LL)
-    legs.cyl(lrx, lry - 0.20, lrz, 0.08, 0.46, LR, H, 10, 6)
-    legs.box(lrx, lry - 0.42, lrz + 0.06, 0.16, 0.08, 0.26, LR)
-    if kit.get("greaves"):
-        g = Mesh("greaves", metal, 0.5, 0.35)
-        g.cyl(llx, lly - 0.22, llz, 0.10, 0.22, LL, H, 8, 3)
-        g.cyl(lrx, lry - 0.22, lrz, 0.10, 0.22, LR, H, 8, 3)
-        out.append(g)
-    out.append(legs)
-    return [m for m in out if m.idx]
+def rot_ch(node, keys):
+    times = [k[0] for k in keys]
+    values = []
+    for k in keys:
+        values.extend(q_from_euler(*k[1]))
+    return {"node": node, "path": "rotation", "times": times, "values": values}
 
 
-def human_anims() -> list[dict]:
-    # node indices match human_bones
-    def rot_ch(node, keys):
-        times = [k[0] for k in keys]
-        values = []
-        for k in keys:
-            values.extend(_q_from_euler(*k[1]))
-        return {"node": node, "path": "rotation", "times": times, "values": values}
-
+def human_anims():
     return [
         {
             "name": "idle",
@@ -547,23 +125,789 @@ def human_anims() -> list[dict]:
     ]
 
 
+def add_torso(mesh: Mesh, sx, sy, sz, kit, bone=S, parent=H):
+    slim = kit.get("slim", False)
+    heavy = kit.get("heavy", False)
+    wx = 0.16 if slim else (0.21 if heavy else 0.185)
+    rings = []
+    profile = [
+        (-0.18, wx * 1.08, wx * 0.80, 0.00, 0.50, 0.00),
+        (-0.10, wx * 1.02, wx * 0.76, 0.01, 0.58, 0.12),
+        (0.00, wx * 0.84, wx * 0.64, 0.02, 0.70, 0.28),
+        (0.10, wx * 0.90, wx * 0.70, 0.05, 0.82, 0.42),
+        (0.20, wx * 1.08, wx * 0.82, 0.07, 0.90, 0.58),
+        (0.28, wx * 1.22, wx * 0.78, 0.05, 0.96, 0.72),
+        (0.34, wx * 1.16, wx * 0.62, 0.02, 0.98, 0.84),
+        (0.40, wx * 0.42, wx * 0.38, 0.01, 1.00, 0.94),
+        (0.48, wx * 0.28, wx * 0.26, 0.00, 1.00, 1.00),
+    ]
+    for yoff, rx, rz, zoff, blend, v in profile:
+        rings.append((sx, sy + yoff, sz + zoff, rx, rz, blend, v))
+    mesh.loft_rings(rings, SEG, bone, parent, cap_start=True, cap_end=True)
+
+
+def add_head(skin: Mesh, hdx, hdy, hdz, kit):
+    slim = kit.get("slim", False)
+    rx, ry, rz = (0.09, 0.11, 0.10) if slim else (0.105, 0.125, 0.112)
+    cx, cy, cz = hdx, hdy + 0.10, hdz
+    # skull loft: chin to crown, jaw wider, cranium round
+    rings = [
+        (cx, cy - ry * 0.85, cz + 0.01, rx * 0.42, rz * 0.38, 0.92, 0.0),  # chin
+        (cx, cy - ry * 0.55, cz + 0.02, rx * 0.72, rz * 0.62, 0.94, 0.15),  # jaw
+        (cx, cy - ry * 0.22, cz + 0.03, rx * 0.90, rz * 0.82, 0.96, 0.35),  # mouth
+        (cx, cy + ry * 0.05, cz + 0.02, rx * 0.98, rz * 0.92, 0.98, 0.5),  # nose
+        (cx, cy + ry * 0.35, cz + 0.00, rx * 1.00, rz * 0.95, 1.0, 0.7),  # brow
+        (cx, cy + ry * 0.70, cz - 0.01, rx * 0.88, rz * 0.85, 1.0, 0.88),
+        (cx, cy + ry * 0.98, cz - 0.01, rx * 0.35, rz * 0.34, 1.0, 1.0),
+    ]
+    skin.loft_rings(rings, 16, HD, S, True, True)
+    # nose — larger so it reads on a phone
+    nz = cz + rz * 0.78
+    skin.loft_rings(
+        [
+            (cx, cy - 0.015, nz, 0.016, 0.016, 1, 0.2),
+            (cx, cy + 0.02, nz + 0.038, 0.022, 0.024, 1, 0.5),
+            (cx, cy + 0.055, nz + 0.022, 0.014, 0.015, 1, 0.8),
+            (cx, cy + 0.08, nz + 0.004, 0.007, 0.007, 1, 1.0),
+        ],
+        10,
+        HD,
+        S,
+        True,
+        True,
+    )
+    eye = Mesh("eyes", (0.93, 0.93, 0.95), 0.0, 0.35, "white")
+    iris = Mesh("iris", kit.get("eye", (0.22, 0.18, 0.12)), 0.05, 0.4, "gem")
+    for side in (-1, 1):
+        ex, ey, ez = cx + side * rx * 0.42, cy + ry * 0.20, cz + rz * 0.70
+        eye.ellipsoid((ex, ey, ez), 0.022, 0.018, 0.016, 6, 8, HD, S, 1.0)
+        iris.ellipsoid((ex, ey, ez + 0.012), 0.011, 0.011, 0.007, 5, 6, HD, S, 1.0)
+        skin.capsule((ex - 0.022, ey + 0.022, ez + 0.004), (ex + 0.022, ey + 0.020, ez + 0.004), 0.007, 0.006, 6, 3, HD, S, 1, 1)
+    # ears
+    for side in (-1, 1):
+        skin.ellipsoid((cx + side * (rx + 0.01), cy + 0.02, cz), 0.018, 0.032, 0.012, 6, 8, HD, S, 1.0)
+    # lips
+    skin.capsule((cx - 0.018, cy - ry * 0.28, cz + rz * 0.55), (cx + 0.018, cy - ry * 0.28, cz + rz * 0.55), 0.007, 0.007, 6, 3, HD, S, 1, 1)
+    if kit.get("beard"):
+        beard = Mesh("beard", (0.18, 0.12, 0.08), 0.0, 0.85, "fur")
+        beard.loft_rings(
+            [
+                (cx, cy - ry * 0.4, cz + 0.02, rx * 0.7, rz * 0.55, 1, 0.2),
+                (cx, cy - ry * 0.75, cz + 0.04, rx * 0.5, rz * 0.4, 1, 0.6),
+                (cx, cy - ry * 1.05, cz + 0.02, rx * 0.22, rz * 0.18, 1, 1.0),
+            ],
+            12,
+            HD,
+            S,
+            True,
+            True,
+        )
+        return [eye, iris, beard]
+    return [eye, iris]
+
+
+def add_hair(hdx, hdy, hdz, kit):
+    meshes = []
+    style = kit.get("hair", "short")
+    col = kit.get("hair_c", (0.12, 0.09, 0.07))
+    hair = Mesh("hair", col, 0.0, 0.78, "fur")
+    cx, cy, cz = hdx, hdy + 0.12, hdz
+    if style == "none":
+        return meshes
+    if style == "short":
+        hair.ellipsoid((cx, cy + 0.04, cz - 0.01), 0.11, 0.08, 0.11, 8, 12, HD, S, 1.0)
+    elif style == "sides":
+        hair.ellipsoid((cx, cy + 0.06, cz - 0.04), 0.11, 0.06, 0.10, 8, 12, HD, S, 1.0)
+        hair.capsule((cx - 0.10, cy + 0.02, cz), (cx - 0.10, cy - 0.08, cz - 0.02), 0.03, 0.02, 8, 4, HD, S, 1, 1)
+        hair.capsule((cx + 0.10, cy + 0.02, cz), (cx + 0.10, cy - 0.08, cz - 0.02), 0.03, 0.02, 8, 4, HD, S, 1, 1)
+    elif style == "ponytail":
+        hair.ellipsoid((cx, cy + 0.05, cz - 0.01), 0.11, 0.07, 0.11, 8, 12, HD, S, 1.0)
+        hair.capsule((cx, cy + 0.02, cz - 0.10), (cx, cy - 0.18, cz - 0.22), 0.035, 0.02, 8, 6, HD, S, 1, 1)
+    elif style == "long":
+        hair.loft_rings(
+            [
+                (cx, cy + 0.08, cz - 0.02, 0.11, 0.11, 1, 0.1),
+                (cx, cy - 0.02, cz - 0.08, 0.10, 0.12, 1, 0.5),
+                (cx, cy - 0.22, cz - 0.10, 0.08, 0.09, 1, 1.0),
+            ],
+            12,
+            HD,
+            S,
+            True,
+            True,
+        )
+    elif style == "veil":
+        hair.loft_rings(
+            [
+                (cx, cy + 0.10, cz, 0.12, 0.12, 1, 0.0),
+                (cx, cy + 0.02, cz - 0.02, 0.13, 0.13, 1, 0.4),
+                (cx, cy - 0.16, cz - 0.08, 0.11, 0.10, 1, 1.0),
+            ],
+            14,
+            HD,
+            S,
+            False,
+            True,
+        )
+    meshes.append(hair)
+    return meshes
+
+
+def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
+    helm = kit.get("helm", "nasal")
+    out = []
+    cx, cy, cz = hdx, hdy + 0.10, hdz
+    if helm in ("none",):
+        return out
+    if helm == "hood":
+        m = Mesh("hood", cloth_c, 0.0, 0.82, kit.get("cloth_tile", "cloth"))
+        m.ellipsoid((cx, cy + 0.12, cz - 0.03), 0.12, 0.07, 0.12, 8, 12, HD, S, 0.95)
+        m.tube_points(
+            [
+                (cx, cy + 0.10, cz - 0.08),
+                (cx, cy - 0.02, cz - 0.14),
+                (cx, cy - 0.18, cz - 0.16),
+                (cx, cy - 0.32, cz - 0.12),
+            ],
+            [0.11, 0.12, 0.10, 0.08],
+            12,
+            HD,
+            S,
+            0.95,
+            0.85,
+        )
+        out.append(m)
+        return out
+    if helm == "scarf":
+        m = Mesh("hood", cloth_c, 0.0, 0.8, "cloth")
+        m.torus((cx, cy + 0.02, cz + 0.02), (1, 0, 0), 0.08, 0.028, 12, 8, HD, S, 1)
+        m.tube_points(
+            [
+                (cx, cy + 0.04, cz - 0.08),
+                (cx, cy - 0.10, cz - 0.10),
+                (cx, cy - 0.20, cz - 0.06),
+            ],
+            [0.09, 0.08, 0.06],
+            10,
+            HD,
+            S,
+            1,
+            1,
+        )
+        out.append(m)
+        return out
+    metal = Mesh("helm", metal_c, 0.72, 0.28, "steel" if helm != "crown" else "gold")
+    if helm == "nasal":
+        metal.loft_rings(
+            [
+                (cx, cy + 0.06, cz - 0.01, 0.122, 0.122, 1, 0.15),
+                (cx, cy + 0.13, cz - 0.01, 0.128, 0.126, 1, 0.45),
+                (cx, cy + 0.20, cz - 0.02, 0.10, 0.10, 1, 0.8),
+                (cx, cy + 0.24, cz - 0.02, 0.035, 0.035, 1, 1.0),
+            ],
+            16,
+            HD,
+            S,
+            False,
+            True,
+        )
+        metal.capsule((cx, cy + 0.07, cz + 0.10), (cx, cy - 0.02, cz + 0.125), 0.01, 0.008, 8, 4, HD, S, 1, 1)
+    elif helm == "kettle":
+        metal.loft_rings(
+            [
+                (cx, cy + 0.00, cz, 0.20, 0.20, 1, 0.15),
+                (cx, cy + 0.03, cz, 0.13, 0.13, 1, 0.4),
+                (cx, cy + 0.12, cz, 0.12, 0.12, 1, 0.75),
+                (cx, cy + 0.18, cz, 0.06, 0.06, 1, 1.0),
+            ],
+            16,
+            HD,
+            S,
+            False,
+            True,
+        )
+    elif helm == "spangen":
+        metal.loft_rings(
+            [
+                (cx, cy + 0.00, cz, 0.12, 0.12, 1, 0.1),
+                (cx, cy + 0.10, cz, 0.11, 0.11, 1, 0.5),
+                (cx, cy + 0.22, cz, 0.05, 0.05, 1, 0.85),
+                (cx, cy + 0.32, cz, 0.012, 0.012, 1, 1.0),
+            ],
+            14,
+            HD,
+            S,
+            False,
+            True,
+        )
+        metal.capsule((cx, cy + 0.02, cz + 0.11), (cx, cy - 0.05, cz + 0.12), 0.012, 0.01, 8, 4, HD, S, 1, 1)
+    elif helm == "great":
+        metal.loft_rings(
+            [
+                (cx, cy - 0.08, cz + 0.02, 0.118, 0.125, 1, 0.08),
+                (cx, cy + 0.00, cz + 0.03, 0.125, 0.132, 1, 0.28),
+                (cx, cy + 0.10, cz + 0.03, 0.128, 0.135, 1, 0.55),
+                (cx, cy + 0.20, cz + 0.01, 0.118, 0.122, 1, 0.82),
+                (cx, cy + 0.28, cz, 0.06, 0.06, 1, 1.0),
+            ],
+            16,
+            HD,
+            S,
+            True,
+            True,
+        )
+        visor = Mesh("visor", metal_c, 0.7, 0.3, "steel")
+        visor.ellipsoid((cx, cy + 0.06, cz + 0.14), 0.10, 0.09, 0.025, 6, 10, HD, S, 1)
+        out.append(visor)
+        slit = Mesh("visor", (0.05, 0.05, 0.06), 0.35, 0.4, "iron")
+        slit.capsule((cx - 0.055, cy + 0.08, cz + 0.16), (cx + 0.055, cy + 0.08, cz + 0.16), 0.008, 0.008, 6, 3, HD, S, 1, 1)
+        slit.capsule((cx - 0.04, cy + 0.02, cz + 0.16), (cx + 0.04, cy + 0.02, cz + 0.16), 0.006, 0.006, 6, 3, HD, S, 1, 1)
+        out.append(slit)
+    elif helm == "crown":
+        metal.tile = "gold"
+        metal.torus((cx, cy + 0.16, cz), (0, 1, 0), 0.12, 0.018, 16, 8, HD, S, 1)
+        for i in range(6):
+            a = i / 6 * math.tau
+            px, pz = cx + 0.12 * math.cos(a), cz + 0.12 * math.sin(a)
+            metal.capsule((px, cy + 0.16, pz), (px, cy + 0.28, pz), 0.014, 0.008, 8, 4, HD, S, 1, 1)
+    elif helm == "turban":
+        cloth = Mesh("hood", cloth_c, 0.0, 0.8, "white")
+        cloth.torus((cx, cy + 0.10, cz), (0, 1, 0), 0.11, 0.04, 14, 8, HD, S, 1)
+        cloth.ellipsoid((cx, cy + 0.16, cz), 0.10, 0.06, 0.10, 8, 12, HD, S, 1)
+        out.append(cloth)
+        return out
+    if metal.idx:
+        out.append(metal)
+    return out
+
+
+def add_arms(armor: Mesh, al, ar, kit, bone_l=AL, bone_r=AR, parent=S):
+    slim = kit.get("slim", False)
+    r = 0.048 if slim else 0.058
+    for (ax, ay, az), bone in ((al, bone_l), (ar, bone_r)):
+        shoulder = (ax, ay + 0.02, az)
+        elbow = (ax, ay - 0.16, az + 0.02)
+        wrist = (ax, ay - 0.34, az + 0.04)
+        armor.ellipsoid(shoulder, r * 1.55, r * 1.25, r * 1.4, 8, 12, bone, parent, 0.55)
+        armor.capsule(shoulder, elbow, r * 1.2, r * 0.95, 12, 7, bone, parent, 0.55, 0.95, 0.62)
+        armor.capsule(elbow, wrist, r * 0.92, r * 0.68, 12, 7, bone, parent, 0.95, 1.0, 0.58)
+        # hand / glove
+        armor.ellipsoid(wrist, r * 0.85, r * 0.55, r * 1.1, 6, 8, bone, -1, 1.0)
+        # thumb + fingers (stylized, not boxes)
+        side = -1 if bone == bone_l else 1
+        palm = (wrist[0], wrist[1] - 0.02, wrist[2] + 0.03)
+        armor.capsule(palm, (palm[0] + side * 0.03, palm[1] - 0.01, palm[2] + 0.04), 0.012, 0.01, 6, 3, bone, -1, 1, 1)
+        for k in range(4):
+            fx = palm[0] + (k - 1.5) * 0.016
+            armor.capsule((fx, palm[1], palm[2] + 0.02), (fx, palm[1] - 0.045, palm[2] + 0.05), 0.009, 0.007, 6, 3, bone, -1, 1, 1)
+        if kit.get("pauldrons"):
+            armor.hemisphere((ax, ay + 0.04, az), r * 1.7, (0, 1, 0), 6, 10, bone, parent, 0.6)
+
+
+def add_legs(pants: Mesh, metal: Mesh | None, ll, lr, kit):
+    slim = kit.get("slim", False)
+    r = 0.055 if slim else 0.07
+    for (x, y, z), bone in ((ll, LL), (lr, LR)):
+        hip = (x, y + 0.02, z)
+        knee = (x, y - 0.20, z + 0.02)
+        ankle = (x, y - 0.38, z)
+        pants.capsule(hip, knee, r * 1.28, r * 0.95, 12, 7, bone, H, 0.4, 0.9, 0.72)
+        pants.capsule(knee, ankle, r * 0.92, r * 0.68, 12, 7, bone, H, 0.9, 1.0, 0.7)
+        boot_m = metal if kit.get("greaves") and metal is not None else pants
+        boot_m.ellipsoid((x, y - 0.42, z + 0.05), 0.052, 0.038, 0.11, 7, 10, bone, H, 1.0)
+        if kit.get("greaves") and metal is not None:
+            metal.capsule((x, y - 0.20, z), (x, y - 0.36, z), r * 1.08, r * 0.82, 12, 5, bone, H, 0.9, 1, 0.75)
+
+
+def add_cape(sx, sy, sz, kit, cloth_c):
+    cape = Mesh("cape", kit.get("cape_c", cloth_c), 0.0, 0.86, kit.get("cape_tile", "cloth"))
+    rings = []
+    for i in range(8):
+        t = i / 7
+        y = sy + 0.30 - t * 0.92
+        z = sz - 0.16 - t * 0.18
+        rx = 0.16 + t * 0.10
+        rz = 0.012 + t * 0.018
+        rings.append((sx, y, z, rx, rz, 0.92 - t * 0.25, t))
+    cape.loft_rings(rings, 10, S, H, True, True)
+    return cape
+
+
+def add_shield(al, kit, metal_c, cloth_c):
+    st = kit.get("shield")
+    if not st:
+        return None
+    ax, ay, az = al
+    c = (ax - 0.02, ay - 0.10, az + 0.12)
+    if st == "round":
+        sh = Mesh("shield", cloth_c, 0.15, 0.5, "cloth")
+        sh.ellipsoid(c, 0.22, 0.22, 0.04, 10, 14, AL, S, 1.0)
+        rim = Mesh("rim", metal_c, 0.7, 0.3, "steel")
+        rim.torus(c, (0, 0, 1), 0.21, 0.018, 16, 6, AL, S, 1)
+        boss = Mesh("boss", metal_c, 0.75, 0.28, "steel")
+        boss.ellipsoid((c[0], c[1], c[2] + 0.04), 0.05, 0.05, 0.03, 6, 8, AL, S, 1)
+        sh.idx and None
+        return [sh, rim, boss]
+    if st == "heater":
+        sh = Mesh("shield", cloth_c, 0.12, 0.48, "cloth")
+        rings = []
+        for i, (yoff, rx) in enumerate([(-0.28, 0.04), (-0.18, 0.14), (-0.02, 0.18), (0.14, 0.17), (0.22, 0.10)]):
+            rings.append((c[0], c[1] + yoff, c[2], rx, 0.035, 1.0, i / 4))
+        sh.loft_rings(rings, 12, AL, S, True, True)
+        rim = Mesh("rim", metal_c, 0.7, 0.3, "steel")
+        rim.loft_rings([(r[0], r[1], r[2] + 0.01, r[3] + 0.012, r[4] + 0.01, 1, r[6]) for r in rings], 12, AL, S, False, False)
+        return [sh, rim]
+    # tower
+    sh = Mesh("shield", cloth_c, 0.1, 0.5, "cloth")
+    rings = []
+    for i in range(6):
+        t = i / 5
+        yoff = -0.38 + t * 0.76
+        rx = 0.16 + 0.02 * math.sin(t * math.pi)
+        rings.append((c[0], c[1] + yoff, c[2], rx, 0.04, 1.0, t))
+    sh.loft_rings(rings, 12, AL, S, True, True)
+    rim = Mesh("rim", metal_c, 0.65, 0.32, "steel")
+    rim.loft_rings([(r[0], r[1], r[2] + 0.012, r[3] + 0.01, 0.05, 1, r[6]) for r in rings], 12, AL, S, False, False)
+    return [sh, rim]
+
+
+def add_weapon(wp, kit, metal_c):
+    wx, wy, wz = wp
+    wk = kit.get("weapon", "sword")
+    metal = Mesh("weapon", metal_c, 0.82, 0.26, "steel")
+    wood = Mesh("haft", (0.45, 0.28, 0.14), 0.02, 0.78, "wood")
+    leather = Mesh("grip", (0.35, 0.22, 0.12), 0.05, 0.7, "leather")
+    extra = []
+    if wk in ("sword", "scimitar"):
+        leather.capsule((wx, wy, wz), (wx, wy, wz + 0.11), 0.02, 0.018, 8, 4, WP, AR, 1, 1)
+        metal.capsule((wx - 0.09, wy, wz + 0.11), (wx + 0.09, wy, wz + 0.11), 0.016, 0.016, 8, 3, WP, AR, 1, 1)
+        metal.ellipsoid((wx, wy, wz - 0.03), 0.024, 0.024, 0.024, 6, 8, WP, AR, 1)
+        if wk == "scimitar":
+            pts, rads = [], []
+            for i in range(10):
+                t = i / 9
+                pts.append((wx + t * t * 0.14, wy, wz + 0.12 + t * 0.70))
+                rads.append(0.02 * (1 - t * 0.88))
+            metal.tube_points(pts, rads, 8, WP, AR, 1, 1)
+        else:
+            metal.capsule((wx, wy, wz + 0.12), (wx, wy, wz + 0.82), 0.028, 0.006, 8, 8, WP, AR, 1, 1)
+        extra = [metal, leather]
+    elif wk == "spear":
+        wood.capsule((wx, wy, wz - 0.15), (wx, wy, wz + 0.95), 0.016, 0.014, 8, 8, WP, AR, 1, 1)
+        metal.loft_rings(
+            [
+                (wx, wy, wz + 0.95, 0.012, 0.012, 1, 0.2),
+                (wx, wy, wz + 1.05, 0.028, 0.018, 1, 0.5),
+                (wx, wy, wz + 1.18, 0.006, 0.006, 1, 1.0),
+            ],
+            8,
+            WP,
+            AR,
+            True,
+            True,
+        )
+        extra = [wood, metal]
+    elif wk == "lance":
+        wood.capsule((wx, wy, wz - 0.2), (wx, wy, wz + 1.15), 0.02, 0.012, 8, 8, WP, AR, 1, 1)
+        metal.capsule((wx, wy, wz + 1.15), (wx, wy, wz + 1.35), 0.018, 0.006, 8, 4, WP, AR, 1, 1)
+        extra = [wood, metal]
+    elif wk == "bow":
+        pts = []
+        rads = []
+        for i in range(12):
+            t = i / 11
+            y = wy + (t - 0.5) * 0.95
+            z = wz + 0.12 + 0.16 * (1 - (2 * t - 1) ** 2)
+            pts.append((wx, y, z))
+            rads.append(0.014)
+        wood.tube_points(pts, rads, 8, WP, AR, 1, 1)
+        extra = [wood]
+    elif wk == "crossbow":
+        wood.capsule((wx, wy, wz), (wx, wy, wz + 0.55), 0.028, 0.022, 8, 6, WP, AR, 1, 1)
+        wood.capsule((wx - 0.22, wy, wz + 0.22), (wx + 0.22, wy, wz + 0.22), 0.016, 0.016, 8, 4, WP, AR, 1, 1)
+        metal.capsule((wx, wy, wz + 0.50), (wx, wy, wz + 0.62), 0.02, 0.01, 6, 3, WP, AR, 1, 1)
+        extra = [wood, metal]
+    elif wk == "staff":
+        wood.capsule((wx, wy, wz - 0.25), (wx, wy, wz + 0.85), 0.018, 0.016, 8, 8, WP, AR, 1, 1)
+        gem = Mesh("gem", kit.get("gem_c", (0.3, 0.7, 0.9)), 0.2, 0.22, "gem")
+        gem.ellipsoid((wx, wy, wz + 0.92), 0.055, 0.055, 0.055, 8, 10, WP, AR, 1)
+        extra = [wood, gem]
+    elif wk == "dagger":
+        leather.capsule((wx, wy, wz), (wx, wy, wz + 0.08), 0.014, 0.012, 8, 3, WP, AR, 1, 1)
+        metal.capsule((wx, wy, wz + 0.08), (wx, wy, wz + 0.32), 0.016, 0.006, 8, 5, WP, AR, 1, 1)
+        extra = [metal, leather]
+    elif wk == "mace":
+        wood.capsule((wx, wy, wz - 0.05), (wx, wy, wz + 0.42), 0.02, 0.018, 8, 6, WP, AR, 1, 1)
+        metal.ellipsoid((wx, wy, wz + 0.52), 0.07, 0.07, 0.07, 8, 10, WP, AR, 1)
+        extra = [wood, metal]
+    else:
+        extra = [metal]
+    return extra
+
+
+def add_quiver(sx, sy, sz, kit):
+    q = Mesh("quiver", (0.35, 0.22, 0.12), 0.05, 0.7, "leather")
+    q.capsule((sx + 0.16, sy - 0.02, sz - 0.08), (sx + 0.16, sy - 0.28, sz - 0.10), 0.045, 0.04, 10, 5, S, H, 0.9, 1)
+    fletch = Mesh("fletch", kit.get("cloth", (0.2, 0.4, 0.3)), 0.0, 0.7, "cloth")
+    for i in range(5):
+        fletch.capsule(
+            (sx + 0.14 + i * 0.01, sy + 0.02, sz - 0.08),
+            (sx + 0.14 + i * 0.01, sy + 0.12, sz - 0.08),
+            0.006,
+            0.006,
+            5,
+            2,
+            S,
+            H,
+            1,
+            1,
+        )
+    return [q, fletch]
+
+
+def build_human_meshes(kit, bones):
+    hx, hy, hz = _wp(bones, H)
+    sx, sy, sz = _wp(bones, S)
+    hdx, hdy, hdz = _wp(bones, HD)
+    al = _wp(bones, AL)
+    ar = _wp(bones, AR)
+    wp = _wp(bones, WP)
+    ll = _wp(bones, LL)
+    lr = _wp(bones, LR)
+    armor_c, cloth_c, metal_c, skin_c, pants_c = kit["armor"], kit["cloth"], kit["metal"], kit["skin"], kit["pants"]
+    out: list[Mesh] = []
+
+    pelvis = Mesh("hips", pants_c, 0.04, 0.72, "leather")
+    pelvis.loft_rings(
+        [
+            (hx, hy - 0.06, hz, 0.16, 0.12, 0.7, 0.2),
+            (hx, hy + 0.04, hz, 0.17, 0.13, 0.75, 0.6),
+            (hx, hy + 0.10, hz, 0.15, 0.11, 0.8, 1.0),
+        ],
+        SEG,
+        H,
+        S,
+        True,
+        True,
+    )
+    out.append(pelvis)
+
+    if kit.get("armor_kind") == "robe":
+        robe = Mesh("spine", cloth_c, 0.02, 0.82, kit.get("cloth_tile", "cloth3"))
+        add_torso(robe, sx, sy - 0.06, sz, {**kit, "heavy": True}, S, H)
+        robe.loft_rings(
+            [
+                (sx, sy - 0.08, sz, 0.20, 0.16, 0.7, 0.2),
+                (sx, sy - 0.28, sz + 0.02, 0.24, 0.18, 0.55, 0.7),
+                (sx, hy - 0.08, sz + 0.02, 0.22, 0.16, 0.4, 1.0),
+            ],
+            SEG,
+            S,
+            H,
+            False,
+            True,
+        )
+        out.append(robe)
+    elif kit.get("armor_kind") == "leather":
+        body = Mesh("spine", armor_c, 0.08, 0.62, "leather")
+        add_torso(body, sx, sy, sz, kit, S, H)
+        out.append(body)
+    else:
+        body = Mesh("spine", armor_c, 0.55 if kit.get("plate") else 0.22, 0.38 if kit.get("plate") else 0.5, "steel" if kit.get("plate") else "mail")
+        add_torso(body, sx, sy, sz, kit, S, H)
+        out.append(body)
+        if kit.get("plate"):
+            plate = Mesh("plate", metal_c, 0.78, 0.28, "steel" if not kit.get("royal") else "gold")
+            plate.loft_rings(
+                [
+                    (sx, sy - 0.04, sz + 0.04, 0.18, 0.13, 0.8, 0.15),
+                    (sx, sy + 0.08, sz + 0.08, 0.205, 0.155, 0.88, 0.4),
+                    (sx, sy + 0.18, sz + 0.09, 0.21, 0.16, 0.92, 0.6),
+                    (sx, sy + 0.28, sz + 0.06, 0.19, 0.13, 0.96, 0.82),
+                    (sx, sy + 0.34, sz + 0.02, 0.10, 0.08, 1.0, 1.0),
+                ],
+                SEG,
+                S,
+                H,
+                False,
+                True,
+            )
+            out.append(plate)
+            keel = Mesh("keel", metal_c, 0.8, 0.26, "gold" if kit.get("royal") else "steel")
+            keel.capsule((sx, sy + 0.02, sz + 0.16), (sx, sy + 0.26, sz + 0.17), 0.018, 0.014, 8, 4, S, H, 0.9, 1)
+            out.append(keel)
+        if kit.get("royal"):
+            em = Mesh("emblem", (0.92, 0.78, 0.22), 0.8, 0.26, "gold")
+            em.ellipsoid((sx, sy + 0.16, sz + 0.18), 0.05, 0.055, 0.018, 6, 10, S, H, 0.92)
+            em.torus((sx, sy + 0.16, sz + 0.20), (0, 0, 1), 0.032, 0.007, 12, 6, S, H, 0.92)
+            out.append(em)
+
+    if kit.get("belt"):
+        belt = Mesh("belt", (0.28, 0.18, 0.10), 0.08, 0.65, "leather")
+        belt.torus((sx, sy - 0.02, sz), (0, 1, 0), 0.18, 0.022, 14, 6, S, H, 0.7)
+        buckle = Mesh("buckle", metal_c, 0.7, 0.3, "gold" if kit.get("royal") else "steel")
+        buckle.ellipsoid((sx, sy - 0.02, sz + 0.18), 0.03, 0.025, 0.02, 5, 8, S, H, 0.7)
+        out += [belt, buckle]
+
+    if kit.get("tabard"):
+        tab = Mesh("tabard", cloth_c, 0.02, 0.8, kit.get("cloth_tile", "cloth"))
+        tab.loft_rings(
+            [
+                (sx, sy + 0.24, sz + 0.02, 0.19, 0.14, 0.9, 0.1),
+                (sx, sy + 0.06, sz + 0.03, 0.18, 0.13, 0.82, 0.45),
+                (sx, hy + 0.02, sz + 0.02, 0.16, 0.12, 0.65, 1.0),
+            ],
+            12,
+            S,
+            H,
+            False,
+            True,
+        )
+        out.append(tab)
+
+    if kit.get("cape"):
+        out.append(add_cape(sx, sy, sz, kit, cloth_c))
+
+    skin = Mesh("head", skin_c, 0.0, 0.62, "skin")
+    extra_head = add_head(skin, hdx, hdy, hdz, kit)
+    out.append(skin)
+    out.extend(extra_head)
+    out.extend(add_hair(hdx, hdy, hdz, kit))
+    out.extend(add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c))
+
+    arms = Mesh("arms", armor_c if kit.get("armor_kind") != "robe" else cloth_c, 0.25 if kit.get("plate") else 0.08, 0.5, "leather" if kit.get("armor_kind") == "leather" else "steel")
+    if kit.get("armor_kind") == "robe":
+        arms.tile = kit.get("cloth_tile", "cloth3")
+        arms.metal = 0.02
+        arms.rough = 0.8
+    add_arms(arms, al, ar, kit)
+    out.append(arms)
+
+    sh = add_shield(al, kit, metal_c, cloth_c)
+    if sh:
+        out.extend(sh)
+
+    out.extend(add_weapon(wp, kit, metal_c))
+    if kit.get("quiver"):
+        out.extend(add_quiver(sx, sy, sz, kit))
+
+    pants = Mesh("legs", pants_c, 0.05, 0.72, "leather")
+    greaves = Mesh("greaves", metal_c, 0.7, 0.32, "steel") if kit.get("greaves") else None
+    add_legs(pants, greaves, ll, lr, kit)
+    out.append(pants)
+    if greaves and greaves.idx:
+        out.append(greaves)
+    return [m for m in out if m.idx]
+
+
 KITS = {
-    "swordsman": dict(armor=(0.42, 0.44, 0.48), cloth=(0.15, 0.42, 0.40), metal=(0.72, 0.74, 0.78), skin=(0.82, 0.62, 0.48), pants=(0.16, 0.15, 0.16), helm="open", weapon="sword", plate=True, greaves=True, pauldrons=True, belt=True),
-    "spearman": dict(armor=(0.40, 0.36, 0.30), cloth=(0.45, 0.22, 0.16), metal=(0.70, 0.68, 0.62), skin=(0.80, 0.60, 0.46), pants=(0.22, 0.18, 0.14), helm="pointed", weapon="spear", greaves=True),
-    "shield": dict(armor=(0.50, 0.50, 0.54), cloth=(0.18, 0.28, 0.40), metal=(0.78, 0.78, 0.82), skin=(0.81, 0.61, 0.47), pants=(0.18, 0.18, 0.20), helm="kettle", weapon="sword", shield="tower", plate=True, pauldrons=True, greaves=True),
-    "archer": dict(armor=(0.32, 0.38, 0.28), cloth=(0.20, 0.45, 0.28), metal=(0.55, 0.50, 0.42), skin=(0.83, 0.63, 0.48), pants=(0.22, 0.20, 0.14), helm="hood", weapon="bow"),
-    "crossbow": dict(armor=(0.36, 0.32, 0.28), cloth=(0.28, 0.22, 0.18), metal=(0.60, 0.58, 0.52), skin=(0.80, 0.60, 0.45), pants=(0.18, 0.16, 0.14), helm="kettle", weapon="crossbow", plate=True),
-    "mage": dict(armor=(0.22, 0.18, 0.40), cloth=(0.28, 0.18, 0.55), metal=(0.85, 0.70, 0.28), skin=(0.84, 0.66, 0.52), pants=(0.16, 0.12, 0.28), helm="hood", weapon="staff", robe=True, cape=True, cape_c=(0.18, 0.12, 0.40)),
-    "bandit": dict(armor=(0.28, 0.22, 0.18), cloth=(0.40, 0.18, 0.14), metal=(0.50, 0.48, 0.44), skin=(0.78, 0.58, 0.44), pants=(0.16, 0.14, 0.12), helm="hood", weapon="dagger"),
-    "hero_malik": dict(armor=(0.72, 0.62, 0.28), cloth=(0.12, 0.38, 0.36), metal=(0.92, 0.78, 0.28), skin=(0.82, 0.62, 0.48), pants=(0.12, 0.12, 0.14), helm="crown", weapon="sword", plate=True, pauldrons=True, greaves=True, cape=True, cape_c=(0.10, 0.28, 0.26), belt=True),
-    "hero_layla": dict(armor=(0.28, 0.42, 0.32), cloth=(0.12, 0.48, 0.36), metal=(0.70, 0.72, 0.68), skin=(0.84, 0.64, 0.50), pants=(0.16, 0.22, 0.16), helm="hood", weapon="bow", cape=True, cape_c=(0.10, 0.32, 0.24)),
-    "hero_zahra": dict(armor=(0.78, 0.72, 0.58), cloth=(0.20, 0.55, 0.48), metal=(0.90, 0.78, 0.32), skin=(0.86, 0.68, 0.52), pants=(0.55, 0.48, 0.32), helm="none", weapon="staff", robe=True, cape=True, cape_c=(0.85, 0.82, 0.70)),
-    "hero_wardun": dict(armor=(0.38, 0.40, 0.46), cloth=(0.22, 0.22, 0.28), metal=(0.80, 0.82, 0.86), skin=(0.80, 0.60, 0.46), pants=(0.14, 0.14, 0.16), helm="kettle", weapon="sword", shield="tower", plate=True, pauldrons=True, greaves=True),
-    "hero_rami": dict(armor=(0.42, 0.16, 0.10), cloth=(0.55, 0.18, 0.10), metal=(0.90, 0.55, 0.18), skin=(0.80, 0.58, 0.44), pants=(0.16, 0.10, 0.08), helm="hood", weapon="staff", robe=True, cape=True, cape_c=(0.45, 0.10, 0.08)),
+    "swordsman": dict(
+        armor=(0.62, 0.64, 0.68),
+        cloth=(0.12, 0.42, 0.40),
+        metal=(0.78, 0.80, 0.84),
+        skin=(0.82, 0.62, 0.48),
+        pants=(0.22, 0.18, 0.14),
+        helm="nasal",
+        weapon="sword",
+        shield="heater",
+        plate=True,
+        greaves=True,
+        pauldrons=True,
+        belt=True,
+        tabard=True,
+        hair="short",
+        armor_kind="plate",
+        cloth_tile="cloth",
+    ),
+    "spearman": dict(
+        armor=(0.48, 0.42, 0.34),
+        cloth=(0.55, 0.18, 0.14),
+        metal=(0.70, 0.68, 0.60),
+        skin=(0.80, 0.60, 0.46),
+        pants=(0.28, 0.20, 0.14),
+        helm="spangen",
+        weapon="spear",
+        shield="round",
+        greaves=True,
+        belt=True,
+        hair="short",
+        armor_kind="mail",
+        cloth_tile="cloth2",
+    ),
+    "shield": dict(
+        armor=(0.55, 0.56, 0.60),
+        cloth=(0.16, 0.28, 0.48),
+        metal=(0.82, 0.82, 0.86),
+        skin=(0.81, 0.61, 0.47),
+        pants=(0.18, 0.18, 0.20),
+        helm="great",
+        weapon="mace",
+        shield="tower",
+        plate=True,
+        pauldrons=True,
+        greaves=True,
+        belt=True,
+        heavy=True,
+        hair="none",
+        armor_kind="plate",
+        cloth_tile="cloth",
+    ),
+    "archer": dict(
+        armor=(0.36, 0.32, 0.22),
+        cloth=(0.18, 0.46, 0.28),
+        metal=(0.55, 0.50, 0.42),
+        skin=(0.83, 0.63, 0.48),
+        pants=(0.22, 0.20, 0.14),
+        helm="hood",
+        weapon="bow",
+        quiver=True,
+        hair="short",
+        armor_kind="leather",
+        cloth_tile="cloth",
+        slim=True,
+    ),
+    "crossbow": dict(
+        armor=(0.40, 0.34, 0.28),
+        cloth=(0.32, 0.22, 0.16),
+        metal=(0.62, 0.60, 0.54),
+        skin=(0.80, 0.60, 0.45),
+        pants=(0.18, 0.16, 0.14),
+        helm="kettle",
+        weapon="crossbow",
+        plate=True,
+        belt=True,
+        hair="short",
+        armor_kind="plate",
+        cloth_tile="leather",
+    ),
+    "mage": dict(
+        armor=(0.28, 0.20, 0.48),
+        cloth=(0.32, 0.18, 0.58),
+        metal=(0.85, 0.70, 0.28),
+        skin=(0.84, 0.66, 0.52),
+        pants=(0.16, 0.12, 0.28),
+        helm="hood",
+        weapon="staff",
+        robe=True,
+        cape=True,
+        cape_c=(0.18, 0.12, 0.42),
+        hair="long",
+        armor_kind="robe",
+        cloth_tile="cloth3",
+        cape_tile="cloth3",
+        gem_c=(0.45, 0.3, 0.9),
+    ),
+    "bandit": dict(
+        armor=(0.32, 0.24, 0.18),
+        cloth=(0.42, 0.16, 0.12),
+        metal=(0.50, 0.48, 0.44),
+        skin=(0.78, 0.58, 0.44),
+        pants=(0.16, 0.14, 0.12),
+        helm="scarf",
+        weapon="dagger",
+        hair="short",
+        armor_kind="leather",
+        cloth_tile="cloth2",
+        slim=True,
+    ),
+    "hero_malik": dict(
+        armor=(0.78, 0.66, 0.28),
+        cloth=(0.10, 0.36, 0.34),
+        metal=(0.92, 0.78, 0.28),
+        skin=(0.82, 0.62, 0.48),
+        pants=(0.12, 0.12, 0.14),
+        helm="crown",
+        weapon="sword",
+        shield="heater",
+        plate=True,
+        pauldrons=True,
+        greaves=True,
+        cape=True,
+        cape_c=(0.08, 0.28, 0.26),
+        belt=True,
+        beard=True,
+        hair="sides",
+        royal=True,
+        armor_kind="plate",
+        cloth_tile="cloth",
+        cape_tile="cloth",
+    ),
+    "hero_layla": dict(
+        armor=(0.30, 0.42, 0.32),
+        cloth=(0.10, 0.48, 0.36),
+        metal=(0.72, 0.74, 0.70),
+        skin=(0.84, 0.64, 0.50),
+        pants=(0.16, 0.22, 0.16),
+        helm="none",
+        weapon="bow",
+        quiver=True,
+        cape=True,
+        cape_c=(0.08, 0.30, 0.22),
+        hair="ponytail",
+        hair_c=(0.12, 0.07, 0.04),
+        slim=True,
+        armor_kind="leather",
+        cloth_tile="cloth",
+        cape_tile="cloth",
+    ),
+    "hero_zahra": dict(
+        armor=(0.82, 0.76, 0.62),
+        cloth=(0.85, 0.84, 0.78),
+        metal=(0.90, 0.78, 0.32),
+        skin=(0.86, 0.68, 0.52),
+        pants=(0.55, 0.48, 0.32),
+        helm="veil",
+        weapon="staff",
+        robe=True,
+        cape=True,
+        cape_c=(0.90, 0.88, 0.78),
+        hair="veil",
+        hair_c=(0.92, 0.90, 0.82),
+        slim=True,
+        armor_kind="robe",
+        cloth_tile="white",
+        cape_tile="white",
+        gem_c=(0.3, 0.75, 0.7),
+    ),
+    "hero_wardun": dict(
+        armor=(0.40, 0.42, 0.48),
+        cloth=(0.22, 0.22, 0.28),
+        metal=(0.82, 0.84, 0.88),
+        skin=(0.80, 0.60, 0.46),
+        pants=(0.14, 0.14, 0.16),
+        helm="kettle",
+        weapon="sword",
+        shield="tower",
+        plate=True,
+        pauldrons=True,
+        greaves=True,
+        heavy=True,
+        hair="short",
+        beard=True,
+        armor_kind="plate",
+        cloth_tile="cloth",
+    ),
+    "hero_rami": dict(
+        armor=(0.42, 0.14, 0.08),
+        cloth=(0.58, 0.16, 0.08),
+        metal=(0.90, 0.50, 0.16),
+        skin=(0.80, 0.58, 0.44),
+        pants=(0.16, 0.10, 0.08),
+        helm="hood",
+        weapon="staff",
+        robe=True,
+        cape=True,
+        cape_c=(0.42, 0.08, 0.06),
+        hair="short",
+        armor_kind="robe",
+        cloth_tile="cloth2",
+        cape_tile="cloth2",
+        gem_c=(0.95, 0.45, 0.1),
+    ),
 }
 
 
-def horse_bones(rider: bool) -> list[dict]:
+def horse_bones(rider: bool):
     bones = [
         {"name": "rig", "translation": [0, 0, 0], "parent": -1},
         {"name": "horse", "translation": [0, 0.0, 0], "parent": 0},
@@ -575,7 +919,6 @@ def horse_bones(rider: bool) -> list[dict]:
         {"name": "leg_r", "translation": [0.14, 0.42, 0.32], "parent": 1},
     ]
     if rider:
-        # rider skeleton parented to horse
         bones += [
             {"name": "hips", "translation": [0, 0.78, -0.02], "parent": 1},
             {"name": "spine", "translation": [0, 0.25, 0], "parent": 8},
@@ -587,55 +930,7 @@ def horse_bones(rider: bool) -> list[dict]:
     return bones
 
 
-def horse_meshes(heavy: bool, rider_kit: dict | None) -> tuple[list[dict], list[Mesh], list[str]]:
-    bones = horse_bones(rider_kit is not None)
-    hide = (0.16, 0.12, 0.10) if heavy else (0.82, 0.78, 0.68)
-    hx, hy, hz = _wp(bones, 1)
-    body = Mesh("horse", hide, 0.02, 0.8)
-    body.box(hx, hy + 0.58, hz + 0.05, 0.46, 0.40, 1.15, 1)
-    body.box(hx, hy + 0.78, hz - 0.55, 0.30, 0.30, 0.38, 1)
-    body.box(hx, hy + 0.88, hz - 0.78, 0.24, 0.20, 0.24, 1)
-    body.box(hx, hy + 0.72, hz + 0.58, 0.08, 0.08, 0.42, 1)
-    if heavy:
-        body.box(hx, hy + 0.64, hz + 0.05, 0.55, 0.12, 0.78, 1)
-    meshes = [body]
-    legs = Mesh("hlegs", hide, 0.02, 0.8)
-    for bi in (2, 3, 4, 5):
-        x, y, z = _wp(bones, bi)
-        legs.cyl(x, y - 0.18, z, 0.055, 0.44, bi, 1, 8, 5)
-    meshes.append(legs)
-    joints = ["horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "leg_l", "leg_r"]
-    if rider_kit is not None:
-        # scale rider geometry ~0.7 around rider hips
-        rb = human_bones()
-        # remap human bones onto horse bone indices 8-13 with scaled offsets already in horse_bones
-        hb = human_bones()
-        hm = build_human_meshes(rider_kit, hb)
-        seat = _wp(bones, 8)
-        for m in hm:
-            for i in range(0, len(m.pos), 3):
-                m.pos[i] = seat[0] + m.pos[i] * 0.70
-                m.pos[i + 1] = seat[1] + (m.pos[i + 1] - 0.42) * 0.70
-                m.pos[i + 2] = seat[2] + m.pos[i + 2] * 0.70
-            # remap joints: human node idx -> horse node idx (hips 1->8, spine 2->9, ...)
-            remap_node = {1: 8, 2: 9, 3: 10, 4: 11, 5: 12, 6: 13, 7: 8, 8: 8}
-            nj = []
-            for k in range(len(m.joints)):
-                nj.append(remap_node.get(m.joints[k], 8))
-            m.joints = nj
-            meshes.append(m)
-        joints += ["hips", "spine", "head", "arm_l", "arm_r", "weapon"]
-    return bones, meshes, joints
-
-
-def horse_anims(rider: bool) -> list[dict]:
-    def rot_ch(node, keys):
-        times = [k[0] for k in keys]
-        values = []
-        for k in keys:
-            values.extend(_q_from_euler(*k[1]))
-        return {"node": node, "path": "rotation", "times": times, "values": values}
-
+def horse_anims(rider: bool):
     idle = {"name": "idle", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.8, (2, 0, 0)), (1.6, (0, 0, 0))])]}
     walk = {
         "name": "walk",
@@ -665,7 +960,75 @@ def horse_anims(rider: bool) -> list[dict]:
     return [idle, walk, run, attack, rest, hurt, death, victory]
 
 
-def monster_quad(kind: str) -> tuple[list[dict], list[Mesh], list[str], list[dict]]:
+def horse_meshes(heavy: bool, rider_kit):
+    bones = horse_bones(rider_kit is not None)
+    hide_c = (0.18, 0.14, 0.11) if heavy else (0.72, 0.62, 0.48)
+    body = Mesh("horse", hide_c, 0.02, 0.78, "horse")
+    hx, hy, hz = _wp(bones, 1)
+    # Barrel: narrow in X, tall in Y — reads as a horse from the front, not a sphere.
+    pts = []
+    rxs, rys = [], []
+    for zoff, rx, ry, yoff in [
+        (-0.70, 0.08, 0.12, 0.50),
+        (-0.48, 0.12, 0.20, 0.54),
+        (-0.22, 0.16, 0.26, 0.58),
+        (0.06, 0.15, 0.25, 0.57),
+        (0.32, 0.13, 0.22, 0.54),
+        (0.52, 0.10, 0.16, 0.50),
+        (0.68, 0.07, 0.10, 0.46),
+    ]:
+        pts.append((hx, hy + yoff, hz + zoff))
+        rxs.append(rx)
+        rys.append(ry)
+    body.tube_ellipse(pts, rxs, rys, 16, 1, -1, 1, 1)
+    npts, nrx, nry = [], [], []
+    for i in range(8):
+        t = i / 7
+        npts.append((hx, hy + 0.58 + t * 0.36, hz + 0.48 + t * 0.38 - t * t * 0.04))
+        nrx.append(0.07 - t * 0.02)
+        nry.append(0.10 - t * 0.03)
+    body.tube_ellipse(npts, nrx, nry, 12, 1, -1, 1, 1)
+    body.ellipsoid((hx, hy + 0.98, hz + 0.92), 0.07, 0.08, 0.16, 8, 14, 1)
+    body.capsule((hx, hy + 0.94, hz + 1.04), (hx, hy + 0.88, hz + 1.18), 0.04, 0.022, 8, 4, 1, -1, 1, 1, 0.7)
+    body.ellipsoid((hx - 0.035, hy + 1.01, hz + 0.84), 0.016, 0.014, 0.014, 5, 8, 1)
+    body.ellipsoid((hx + 0.035, hy + 1.01, hz + 0.84), 0.016, 0.014, 0.014, 5, 8, 1)
+    body.capsule((hx - 0.04, hy + 1.03, hz + 0.84), (hx - 0.045, hy + 1.16, hz + 0.82), 0.016, 0.01, 6, 3, 1, -1, 1, 1)
+    body.capsule((hx + 0.04, hy + 1.03, hz + 0.84), (hx + 0.045, hy + 1.16, hz + 0.82), 0.016, 0.01, 6, 3, 1, -1, 1, 1)
+    body.capsule((hx, hy + 0.52, hz - 0.62), (hx, hy + 0.22, hz - 0.98), 0.03, 0.014, 8, 5, 1, -1, 1, 1, 0.7)
+    if heavy:
+        bard = Mesh("barding", (0.45, 0.46, 0.50), 0.55, 0.4, "steel")
+        bpts = [(hx, hy + 0.62, hz + z) for z in (-0.42, -0.12, 0.22, 0.48)]
+        bard.tube_ellipse(bpts, [0.18, 0.20, 0.18, 0.14], [0.22, 0.24, 0.22, 0.16], 12, 1, -1, 1, 1)
+        meshes = [body, bard]
+    else:
+        meshes = [body]
+    legs = Mesh("hlegs", hide_c, 0.02, 0.78, "horse")
+    for bi in (2, 3, 4, 5):
+        x, y, z = _wp(bones, bi)
+        knee = (x, y - 0.18, z + 0.02)
+        hoof = (x, y - 0.40, z)
+        legs.capsule((x, y, z), knee, 0.055, 0.042, 10, 5, bi, 1, 0.4, 0.85, 0.7)
+        legs.capsule(knee, hoof, 0.038, 0.028, 10, 5, bi, 1, 0.85, 1.0, 0.65)
+        legs.ellipsoid((x, y - 0.42, z + 0.04), 0.038, 0.022, 0.055, 5, 8, bi, 1, 1)
+    meshes.append(legs)
+    joints = ["horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "leg_l", "leg_r"]
+    if rider_kit is not None:
+        hb = human_bones()
+        hm = build_human_meshes(rider_kit, hb)
+        seat = _wp(bones, 8)
+        remap_node = {1: 8, 2: 9, 3: 10, 4: 11, 5: 12, 6: 13, 7: 8, 8: 8}
+        for m in hm:
+            for i in range(0, len(m.pos), 3):
+                m.pos[i] = seat[0] + m.pos[i] * 0.70
+                m.pos[i + 1] = seat[1] + (m.pos[i + 1] - 0.42) * 0.70
+                m.pos[i + 2] = seat[2] + m.pos[i + 2] * 0.70
+            m.joints = [remap_node.get(j, 8) for j in m.joints]
+            meshes.append(m)
+        joints += ["hips", "spine", "head", "arm_l", "arm_r", "weapon"]
+    return bones, meshes, joints
+
+
+def monster_quad(kind: str):
     if kind == "wolf":
         bones = [
             {"name": "rig", "translation": [0, 0, 0], "parent": -1},
@@ -678,25 +1041,23 @@ def monster_quad(kind: str) -> tuple[list[dict], list[Mesh], list[str], list[dic
             {"name": "arm_r", "translation": [0.12, -0.06, -0.28], "parent": 1},
             {"name": "hips", "translation": [0, -0.06, 0], "parent": 1},
         ]
-        fur = (0.18, 0.18, 0.22)
+        fur = Mesh("wolf", (0.22, 0.22, 0.26), 0.02, 0.85, "fur")
         sx, sy, sz = _wp(bones, 1)
-        body = Mesh("wolf", fur, 0.02, 0.85)
-        body.box(sx, sy + 0.08, sz + 0.05, 0.42, 0.36, 0.95, 1)
-        body.sphere(sx - 0.08, sy + 0.18, sz - 0.72, 0.04, 2, 1, 0.8, 5, 6)
-        body.sphere(sx + 0.08, sy + 0.18, sz - 0.72, 0.04, 2, 1, 0.8, 5, 6)
+        pts = [(sx, sy + 0.08, sz + z) for z in (-0.42, -0.1, 0.25, 0.42)]
+        fur.tube_points(pts, [0.14, 0.20, 0.18, 0.12], 12, 1, -1, 1, 1)
         hx, hy, hz = _wp(bones, 2)
-        body.box(hx, hy, hz - 0.05, 0.32, 0.28, 0.34, 2, 1, 0.75)
+        fur.ellipsoid((hx, hy, hz), 0.12, 0.11, 0.16, 8, 12, 2, 1, 0.8)
+        fur.capsule((hx, hy - 0.02, hz - 0.12), (hx, hy - 0.04, hz - 0.32), 0.06, 0.04, 8, 5, 2, 1, 0.9, 1)
+        fur.capsule((hx - 0.06, hy + 0.10, hz + 0.02), (hx - 0.06, hy + 0.20, hz + 0.02), 0.025, 0.014, 6, 3, 2, 1, 1, 1)
+        fur.capsule((hx + 0.06, hy + 0.10, hz + 0.02), (hx + 0.06, hy + 0.20, hz + 0.02), 0.025, 0.014, 6, 3, 2, 1, 1, 1)
         tx, ty, tz = _wp(bones, 3)
-        tail = Mesh("tail", fur, 0.02, 0.85)
-        tail.box(tx, ty, tz + 0.2, 0.08, 0.08, 0.5, 3, 1, 0.7)
-        legs = Mesh("wleg", fur, 0.02, 0.85)
+        tail = Mesh("tail", (0.22, 0.22, 0.26), 0.02, 0.85, "fur")
+        tail.capsule((tx, ty, tz), (tx, ty + 0.08, tz + 0.42), 0.04, 0.02, 8, 5, 3, 1, 0.7, 1)
+        legs = Mesh("wleg", (0.2, 0.2, 0.24), 0.02, 0.85, "fur")
         for bi in (4, 5, 6, 7):
             x, y, z = _wp(bones, bi)
-            legs.cyl(x, y - 0.16, z, 0.05, 0.38, bi, 1, 8, 5)
-        meshes = [body, tail, legs]
-        joints = ["spine", "head", "weapon", "leg_l", "leg_r", "arm_l", "arm_r", "hips"]
-        anims = human_anims()
-        return bones, meshes, joints, anims
+            legs.capsule((x, y, z), (x, y - 0.32, z), 0.04, 0.028, 8, 5, bi, 1, 0.4, 1)
+        return bones, [fur, tail, legs], ["spine", "head", "weapon", "leg_l", "leg_r", "arm_l", "arm_r", "hips"], human_anims()
 
     if kind == "spider":
         bones = [
@@ -710,42 +1071,48 @@ def monster_quad(kind: str) -> tuple[list[dict], list[Mesh], list[str], list[dic
             {"name": "hips", "translation": [0, 0, -0.1], "parent": 1},
             {"name": "weapon", "translation": [0, 0, 0.3], "parent": 2},
         ]
-        c = (0.16, 0.07, 0.09)
+        c = (0.18, 0.07, 0.08)
+        abd = Mesh("abd", c, 0.08, 0.45, "scale")
         sx, sy, sz = _wp(bones, 1)
-        abd = Mesh("abd", c, 0.05, 0.55)
-        abd.sphere(sx, sy, sz - 0.18, 0.38, 1, -1, 1.0, 8, 10)
+        abd.ellipsoid((sx, sy, sz - 0.16), 0.32, 0.24, 0.36, 10, 12, 1)
         hx, hy, hz = _wp(bones, 2)
-        ceph = Mesh("ceph", c, 0.05, 0.55)
-        ceph.sphere(hx, hy, hz, 0.26, 2, 1, 0.8, 7, 9)
-        legs = Mesh("sleg", c, 0.04, 0.6)
-        for bi in (3, 4, 5, 6):
+        ceph = Mesh("ceph", c, 0.08, 0.45, "scale")
+        ceph.ellipsoid((hx, hy, hz), 0.18, 0.14, 0.20, 8, 10, 2, 1, 0.8)
+        legs = Mesh("sleg", c, 0.06, 0.5, "scale")
+        for bi, (ox, oz) in ((3, (-1, 0.4)), (4, (1, 0.4)), (5, (-1, -0.3)), (6, (1, -0.3))):
             x, y, z = _wp(bones, bi)
-            legs.box(x, y, z + 0.18, 0.06, 0.06, 0.55, bi, 1, 0.85)
+            mid = (x + ox * 0.25, y + 0.12, z + oz * 0.15)
+            end = (x + ox * 0.55, y - 0.22, z + oz * 0.35)
+            legs.capsule((x, y, z), mid, 0.04, 0.03, 6, 4, bi, 1, 0.7, 1)
+            legs.capsule(mid, end, 0.03, 0.02, 6, 4, bi, 1, 1, 1)
         return bones, [abd, ceph, legs], ["spine", "head", "leg_l", "leg_r", "arm_l", "arm_r", "hips", "weapon"], human_anims()
 
     if kind == "giant":
         bones = human_bones()
-        rock = (0.46, 0.42, 0.36)
+        rock = (0.50, 0.44, 0.36)
+        torso = Mesh("gtorso", rock, 0.08, 0.7, "scale")
         sx, sy, sz = _wp(bones, 2)
-        torso = Mesh("gtorso", rock, 0.08, 0.7)
-        torso.box(sx, sy + 0.2, sz, 1.05, 1.45, 0.62, 2, 1, 0.85)
+        add_torso(torso, sx, sy, sz, {"heavy": True}, 2, 1)
+        for i in range(0, len(torso.pos), 3):
+            torso.pos[i] *= 2.15
+            torso.pos[i + 1] = sy + (torso.pos[i + 1] - sy) * 2.0
+            torso.pos[i + 2] *= 2.0
         hx, hy, hz = _wp(bones, 3)
-        head = Mesh("ghead", (0.55, 0.48, 0.40), 0.05, 0.7)
-        head.sphere(hx, hy + 0.08, hz, 0.40, 3, 2, 0.85, 8, 10)
-        legs = Mesh("gleg", rock, 0.08, 0.7)
+        head = Mesh("ghead", (0.62, 0.50, 0.40), 0.05, 0.65, "skin")
+        head.ellipsoid((hx, hy + 0.15, hz), 0.28, 0.32, 0.26, 10, 12, 3, 2, 0.85)
+        legs = Mesh("gleg", rock, 0.08, 0.7, "scale")
         for bi in (7, 8):
             x, y, z = _wp(bones, bi)
-            legs.cyl(x, y - 0.22, z, 0.16, 0.78, bi, 1, 8, 5)
-        arms = Mesh("garm", rock, 0.08, 0.7)
+            legs.capsule((x * 1.6, y, z), (x * 1.6, y - 0.55, z), 0.14, 0.10, 10, 6, bi, 1, 0.4, 1)
+        arms = Mesh("garm", rock, 0.08, 0.7, "scale")
         for bi in (4, 5):
             x, y, z = _wp(bones, bi)
-            arms.cyl(x, y - 0.35, z, 0.14, 1.05, bi, 2, 8, 6)
+            arms.capsule((x * 1.4, y, z), (x * 1.4, y - 0.7, z), 0.12, 0.09, 10, 6, bi, 2, 0.5, 1)
         wx, wy, wz = _wp(bones, 6)
-        club = Mesh("club", (0.32, 0.28, 0.24), 0.02, 0.8)
-        club.box(wx, wy, wz + 0.35, 0.22, 0.22, 1.05, 6, 5, 0.9)
+        club = Mesh("club", (0.32, 0.24, 0.16), 0.05, 0.75, "wood")
+        club.capsule((wx, wy, wz), (wx, wy, wz + 0.9), 0.08, 0.16, 10, 6, 6, 5, 0.9, 1)
         return bones, [torso, head, legs, arms, club], JOINTS_HUMAN, human_anims()
 
-    # dragon
     bones = [
         {"name": "rig", "translation": [0, 0.7, 0], "parent": -1},
         {"name": "spine", "translation": [0, 0.25, 0], "parent": 0},
@@ -757,42 +1124,215 @@ def monster_quad(kind: str) -> tuple[list[dict], list[Mesh], list[str], list[dic
         {"name": "leg_l", "translation": [-0.28, -0.4, 0.35], "parent": 1},
         {"name": "leg_r", "translation": [0.28, -0.4, 0.35], "parent": 1},
     ]
-    sc = (0.48, 0.12, 0.08)
+    sc = (0.55, 0.12, 0.08)
+    body = Mesh("dbody", sc, 0.22, 0.42, "scale")
     sx, sy, sz = _wp(bones, 1)
-    body = Mesh("dbody", sc, 0.18, 0.45)
-    body.box(sx, sy + 0.1, sz, 0.78, 0.58, 1.75, 1)
+    pts = [(sx, sy, sz + z) for z in (-0.7, -0.2, 0.3, 0.7)]
+    body.tube_points(pts, [0.22, 0.32, 0.28, 0.16], 14, 1, -1, 1, 1)
     hx, hy, hz = _wp(bones, 2)
-    body.box(hx, hy - 0.1, hz + 0.15, 0.50, 0.42, 0.58, 2, 1, 0.7)
-    body.sphere(hx, hy - 0.15, hz - 0.2, 0.13, 2, 1, 0.85, 6, 8)
-    wing = Mesh("wing", (0.62, 0.18, 0.08), 0.05, 0.55)
+    neck = [(sx, sy + 0.1, sz - 0.7), (hx, hy, hz + 0.2), (hx, hy - 0.05, hz)]
+    body.tube_points(neck, [0.14, 0.12, 0.16], 10, 2, 1, 0.7, 1)
+    body.ellipsoid((hx, hy, hz - 0.08), 0.16, 0.14, 0.22, 8, 12, 2, 1, 0.75)
+    body.capsule((hx, hy - 0.02, hz - 0.22), (hx, hy - 0.04, hz - 0.42), 0.08, 0.04, 8, 4, 2, 1, 0.9, 1)
+    body.capsule((hx - 0.06, hy + 0.12, hz - 0.05), (hx - 0.08, hy + 0.28, hz - 0.08), 0.03, 0.012, 6, 3, 2, 1, 1, 1)
+    body.capsule((hx + 0.06, hy + 0.12, hz - 0.05), (hx + 0.08, hy + 0.28, hz - 0.08), 0.03, 0.012, 6, 3, 2, 1, 1, 1)
+    wing = Mesh("wing", (0.62, 0.16, 0.08), 0.05, 0.55, "scale")
     for bi, side in ((4, -1), (5, 1)):
         x, y, z = _wp(bones, bi)
-        wing.box(x + side * 0.55, y, z, 1.55, 0.08, 0.78, bi, 1, 0.75)
+        wing.capsule((x, y, z), (x + side * 1.1, y + 0.15, z - 0.1), 0.05, 0.02, 8, 5, bi, 1, 0.6, 1)
+        # membrane as flattened loft
+        wing.loft_rings(
+            [
+                (x, y, z, 0.02, 0.08, 0.7, 0.1),
+                (x + side * 0.55, y, z - 0.05, 0.02, 0.32, 0.85, 0.5),
+                (x + side * 1.05, y + 0.1, z - 0.12, 0.01, 0.22, 1.0, 1.0),
+            ],
+            8,
+            bi,
+            1,
+            True,
+            True,
+        )
     tx, ty, tz = _wp(bones, 3)
-    tail = Mesh("dtail", sc, 0.15, 0.5)
-    tail.box(tx, ty, tz + 0.35, 0.18, 0.18, 1.15, 3, 1, 0.7)
-    legs = Mesh("dleg", sc, 0.15, 0.5)
+    tail = Mesh("dtail", sc, 0.18, 0.48, "scale")
+    tail.capsule((tx, ty, tz), (tx, ty - 0.05, tz + 1.05), 0.10, 0.03, 10, 6, 3, 1, 0.7, 1)
+    legs = Mesh("dleg", sc, 0.15, 0.5, "scale")
     for bi in (7, 8):
         x, y, z = _wp(bones, bi)
-        legs.cyl(x, y - 0.18, z, 0.08, 0.5, bi, 1, 8, 5)
+        legs.capsule((x, y, z), (x, y - 0.42, z), 0.07, 0.045, 8, 5, bi, 1, 0.4, 1)
     return bones, [body, wing, tail, legs], ["spine", "head", "weapon", "arm_l", "arm_r", "hips", "leg_l", "leg_r"], human_anims()
+
+
+def beam(mesh: Mesh, a, b, r, bone=1):
+    mesh.capsule(a, b, r, r, 8, 4, bone, -1, 1, 1)
+
+
+def wheel(mesh_wood: Mesh, mesh_iron: Mesh, c, axis, radius, bone=1):
+    mesh_iron.torus(c, axis, radius, 0.03, 16, 8, bone)
+    mesh_wood.ellipsoid(c, 0.05, 0.05, 0.05, 6, 8, bone)
+    _ax, b1, b2 = basis_from(axis)
+    for i in range(8):
+        a = i / 8 * math.tau
+        end = vadd(c, vadd(vmul(b1, math.cos(a) * radius), vmul(b2, math.sin(a) * radius)))
+        beam(mesh_wood, c, end, 0.018, bone)
+
+
+def siege_catapult():
+    bones = [{"name": "rig", "translation": [0, 0, 0], "parent": -1}, {"name": "base", "translation": [0, 0, 0], "parent": 0}]
+    wood = Mesh("wood", (0.55, 0.36, 0.18), 0.02, 0.68, "wood")
+    iron = Mesh("iron", (0.48, 0.50, 0.54), 0.78, 0.32, "steel")
+    rope = Mesh("rope", (0.62, 0.52, 0.34), 0.0, 0.8, "leather")
+    B = 1
+    # chassis rails (square timber)
+    wood.beam_rect((-0.48, 0.20, -0.62), (-0.48, 0.20, 0.62), 0.09, 0.11, B)
+    wood.beam_rect((0.48, 0.20, -0.62), (0.48, 0.20, 0.62), 0.09, 0.11, B)
+    wood.beam_rect((-0.48, 0.20, -0.62), (0.48, 0.20, -0.62), 0.08, 0.10, B)
+    wood.beam_rect((-0.48, 0.20, 0.62), (0.48, 0.20, 0.62), 0.08, 0.10, B)
+    wood.beam_rect((-0.48, 0.20, 0.12), (0.48, 0.20, 0.12), 0.07, 0.09, B)
+    # A-frames
+    wood.beam_rect((-0.48, 0.20, 0.18), (-0.48, 0.92, -0.08), 0.08, 0.08, B)
+    wood.beam_rect((-0.48, 0.20, -0.28), (-0.48, 0.92, -0.08), 0.08, 0.08, B)
+    wood.beam_rect((0.48, 0.20, 0.18), (0.48, 0.92, -0.08), 0.08, 0.08, B)
+    wood.beam_rect((0.48, 0.20, -0.28), (0.48, 0.92, -0.08), 0.08, 0.08, B)
+    wood.beam_rect((-0.52, 0.92, -0.08), (0.52, 0.92, -0.08), 0.10, 0.10, B)
+    # throwing arm + spoon
+    wood.beam_rect((0, 0.92, -0.08), (0, 1.28, 0.62), 0.09, 0.09, B)
+    wood.loft_rings(
+        [
+            (0, 1.22, 0.58, 0.05, 0.04, 1, 0.2),
+            (0, 1.30, 0.72, 0.12, 0.08, 1, 0.6),
+            (0, 1.34, 0.82, 0.08, 0.05, 1, 1.0),
+        ],
+        12,
+        B,
+        -1,
+        True,
+        True,
+    )
+    # winch + crank
+    wood.capsule((-0.40, 0.38, 0.38), (0.40, 0.38, 0.38), 0.045, 0.045, 12, 4, B)
+    iron.torus((0.42, 0.38, 0.38), (1, 0, 0), 0.07, 0.012, 12, 6, B)
+    wood.beam_rect((0.42, 0.38, 0.38), (0.42, 0.55, 0.52), 0.03, 0.03, B)
+    rope.capsule((0, 0.38, 0.38), (0, 0.92, 0.22), 0.014, 0.014, 8, 5, B)
+    rope.capsule((0, 0.92, 0.22), (0, 1.22, 0.62), 0.014, 0.014, 8, 5, B)
+    # metal bands
+    for pos in [(-0.48, 0.20, -0.62), (0.48, 0.20, 0.62), (0, 0.92, -0.08)]:
+        iron.torus(pos, (0, 1, 0), 0.07, 0.012, 10, 6, B)
+    iron.torus((0, 0.92, -0.08), (1, 0, 0), 0.08, 0.016, 12, 6, B)
+    # stone
+    iron.ellipsoid((0, 1.28, 0.74), 0.07, 0.07, 0.07, 7, 8, B)
+    for x in (-0.62, 0.62):
+        for z in (-0.52, 0.52):
+            wheel(wood, iron, (x, 0.24, z), (1, 0, 0), 0.24)
+            iron.capsule((x - 0.08, 0.24, z), (x + 0.08, 0.24, z), 0.03, 0.03, 8, 3, B)
+    return bones, [wood, iron, rope], ["base"]
+
+
+def siege_ballista():
+    bones = [{"name": "rig", "translation": [0, 0, 0], "parent": -1}, {"name": "base", "translation": [0, 0, 0], "parent": 0}]
+    wood = Mesh("wood", (0.48, 0.32, 0.16), 0.02, 0.72, "wood")
+    iron = Mesh("iron", (0.5, 0.5, 0.54), 0.7, 0.32, "steel")
+    rope = Mesh("rope", (0.6, 0.52, 0.36), 0.0, 0.8, "leather")
+    beam(wood, (0, 0.28, -0.5), (0, 0.28, 0.7), 0.05)
+    beam(wood, (-0.55, 0.42, 0.15), (0.55, 0.42, 0.15), 0.04)
+    wood.capsule((-0.55, 0.42, 0.15), (-0.85, 0.55, -0.15), 0.035, 0.025, 8, 5, 1)
+    wood.capsule((0.55, 0.42, 0.15), (0.85, 0.55, -0.15), 0.035, 0.025, 8, 5, 1)
+    rope.capsule((-0.55, 0.42, 0.15), (-0.2, 0.42, 0.45), 0.012, 0.012, 6, 4, 1)
+    rope.capsule((0.55, 0.42, 0.15), (0.2, 0.42, 0.45), 0.012, 0.012, 6, 4, 1)
+    iron.capsule((0, 0.32, 0.55), (0, 0.32, 1.05), 0.02, 0.012, 8, 5, 1)
+    for x in (-0.4, 0.4):
+        for z in (-0.35, 0.45):
+            wheel(wood, iron, (x, 0.18, z), (1, 0, 0), 0.18)
+    return bones, [wood, iron, rope], ["base"]
+
+
+def siege_ram():
+    bones = [{"name": "rig", "translation": [0, 0, 0], "parent": -1}, {"name": "base", "translation": [0, 0, 0], "parent": 0}]
+    wood = Mesh("wood", (0.5, 0.33, 0.17), 0.02, 0.74, "wood")
+    iron = Mesh("iron", (0.42, 0.43, 0.46), 0.72, 0.34, "steel")
+    # shed frame
+    for x in (-0.45, 0.45):
+        beam(wood, (x, 0.15, -0.7), (x, 0.15, 0.7), 0.04)
+        beam(wood, (x, 0.15, -0.7), (x, 0.85, -0.15), 0.04)
+        beam(wood, (x, 0.15, 0.7), (x, 0.85, 0.15), 0.04)
+    beam(wood, (-0.45, 0.85, -0.15), (0.45, 0.85, -0.15), 0.04)
+    beam(wood, (-0.45, 0.85, 0.15), (0.45, 0.85, 0.15), 0.04)
+    # roof planks as thin capsules
+    for i in range(6):
+        z = -0.55 + i * 0.22
+        beam(wood, (-0.5, 0.72 + abs(z) * 0.15, z), (0.5, 0.72 + abs(z) * 0.15, z), 0.03)
+    # log
+    wood.capsule((0, 0.42, -0.85), (0, 0.42, 0.95), 0.09, 0.09, 12, 8, 1)
+    iron.ellipsoid((0, 0.42, 1.05), 0.12, 0.12, 0.10, 8, 10, 1)
+    iron.torus((0, 0.42, 0.7), (0, 0, 1), 0.10, 0.02, 12, 6, 1)
+    for x in (-0.55, 0.55):
+        for z in (-0.55, 0.55):
+            wheel(wood, iron, (x, 0.2, z), (1, 0, 0), 0.2)
+    return bones, [wood, iron], ["base"]
+
+
+def siege_trebuchet():
+    bones = [{"name": "rig", "translation": [0, 0, 0], "parent": -1}, {"name": "base", "translation": [0, 0, 0], "parent": 0}]
+    wood = Mesh("wood", (0.46, 0.30, 0.15), 0.02, 0.74, "wood")
+    iron = Mesh("iron", (0.48, 0.48, 0.52), 0.7, 0.35, "steel")
+    rope = Mesh("rope", (0.6, 0.5, 0.35), 0.0, 0.82, "leather")
+    beam(wood, (-0.5, 0.12, -0.4), (-0.5, 1.35, 0.0), 0.05)
+    beam(wood, (0.5, 0.12, -0.4), (0.5, 1.35, 0.0), 0.05)
+    beam(wood, (-0.5, 0.12, 0.5), (-0.5, 1.35, 0.0), 0.05)
+    beam(wood, (0.5, 0.12, 0.5), (0.5, 1.35, 0.0), 0.05)
+    beam(wood, (-0.5, 1.35, 0.0), (0.5, 1.35, 0.0), 0.055)
+    beam(wood, (0, 1.35, 0.0), (0, 1.55, -0.85), 0.045)
+    beam(wood, (0, 1.35, 0.0), (0, 0.55, 0.95), 0.05)
+    wood.ellipsoid((0, 0.42, 1.05), 0.16, 0.16, 0.16, 8, 10, 1)
+    rope.capsule((0, 1.55, -0.85), (0, 0.7, -1.05), 0.012, 0.012, 6, 5, 1)
+    wood.ellipsoid((0, 0.55, -1.12), 0.08, 0.05, 0.10, 6, 8, 1)
+    for x in (-0.6, 0.6):
+        for z in (-0.45, 0.45):
+            wheel(wood, iron, (x, 0.2, z), (1, 0, 0), 0.2)
+    return bones, [wood, iron, rope], ["base"]
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    atlas = build_atlas(512)
+    ATLAS_PATH.write_bytes(atlas)
+    print("atlas", ATLAS_PATH, len(atlas))
     for name, kit in KITS.items():
         bones = human_bones()
         meshes = build_human_meshes(kit, bones)
-        write_skinned_glb(OUT / f"{name}.glb", bones, meshes, human_anims(), JOINTS_HUMAN)
-        print("skinned", name)
-    for fname, heavy, kit in (("rider.glb", False, KITS["swordsman"]), ("knight.glb", True, KITS["swordsman"]), ("hero_faris.glb", True, KITS["hero_malik"])):
+        write_skinned_glb(OUT / f"{name}.glb", bones, meshes, human_anims(), JOINTS_HUMAN, atlas)
+        print("skinned", name, "prims", len(meshes), "verts", sum(len(m.pos) // 3 for m in meshes))
+    rider_kit = dict(KITS["swordsman"], helm="nasal", shield="round", weapon="spear", tabard=False)
+    knight_kit = dict(KITS["swordsman"], helm="great", weapon="lance", shield="heater", tabard=True)
+    faris_kit = dict(KITS["hero_malik"], helm="turban", weapon="scimitar", shield=None, cape=True, beard=False, hair="short")
+    for fname, heavy, kit in (("rider.glb", False, rider_kit), ("knight.glb", True, knight_kit), ("hero_faris.glb", True, faris_kit)):
         bones, meshes, joints = horse_meshes(heavy, kit)
-        write_skinned_glb(OUT / fname, bones, meshes, horse_anims(True), joints)
-        print("skinned", fname)
+        write_skinned_glb(OUT / fname, bones, meshes, horse_anims(True), joints, atlas)
+        print("skinned", fname, "verts", sum(len(m.pos) // 3 for m in meshes))
     for kind in ("wolf", "spider", "giant", "dragon"):
         bones, meshes, joints, anims = monster_quad(kind)
-        write_skinned_glb(OUT / f"{kind}.glb", bones, meshes, anims, joints)
-        print("skinned", kind)
+        write_skinned_glb(OUT / f"{kind}.glb", bones, meshes, anims, joints, atlas)
+        print("skinned", kind, "verts", sum(len(m.pos) // 3 for m in meshes))
+    siege_idle = [
+        {
+            "name": "idle",
+            "channels": [rot_ch(1, [(0, (0, 0, 0)), (1.2, (1.5, 0, 0)), (2.4, (0, 0, 0))])],
+        }
+    ]
+    for name, builder in (
+        ("catapult", siege_catapult),
+        ("ballista", siege_ballista),
+        ("ram", siege_ram),
+        ("trebuchet", siege_trebuchet),
+    ):
+        bones, meshes, joints = builder()
+        write_skinned_glb(OUT / f"{name}.glb", bones, meshes, siege_idle, joints, atlas)
+        print("siege", name, "verts", sum(len(m.pos) // 3 for m in meshes))
+    PREV.mkdir(parents=True, exist_ok=True)
+    for p in OUT.glob("*.glb"):
+        shutil.copy2(p, PREV / p.name)
+    shutil.copy2(ATLAS_PATH, PREV / "atlas.png")
+    print("copied to", PREV)
 
 
 if __name__ == "__main__":

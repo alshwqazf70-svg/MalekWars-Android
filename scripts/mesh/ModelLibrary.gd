@@ -24,6 +24,10 @@ const UNIT_FILE := {
 	"spider": "spider",
 	"giant": "giant",
 	"dragon": "dragon",
+	"catapult": "catapult",
+	"ballista": "ballista",
+	"ram": "ram",
+	"trebuchet": "trebuchet",
 }
 
 static var _cache: Dictionary = {}
@@ -115,9 +119,23 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 			add_piece(root, "flag-pennant", Vector3(0.15, 2.4, 0.2))
 		"workshop":
 			add_piece(root, "tower-square-mid-door", Vector3(-0.7, 0, 0))
-			add_piece(root, "siege-catapult", Vector3(1.1, 0, 0.4), -25)
+			var cat := instance_unit("catapult")
+			if cat:
+				cat.position = Vector3(1.1, 0, 0.4)
+				cat.rotation_degrees.y = -25
+				cat.scale = Vector3(0.85, 0.85, 0.85)
+				root.add_child(cat)
+			elif has_kenney("siege-catapult"):
+				add_piece(root, "siege-catapult", Vector3(1.1, 0, 0.4), -25)
 			if tier >= 2:
-				add_piece(root, "siege-ballista", Vector3(1.3, 0, -0.9), 40)
+				var bal := instance_unit("ballista")
+				if bal:
+					bal.position = Vector3(1.3, 0, -0.9)
+					bal.rotation_degrees.y = 40
+					bal.scale = Vector3(0.8, 0.8, 0.8)
+					root.add_child(bal)
+				elif has_kenney("siege-ballista"):
+					add_piece(root, "siege-ballista", Vector3(1.3, 0, -0.9), 40)
 		"hero_hall":
 			_stack(root, ["tower-square-base-color", "tower-square-mid-color", "tower-square-top-roof-high"], maxi(2, tier))
 			add_piece(root, "flag-banner-long", Vector3(-0.4, 3.2, 0.2), 0, 1.3)
