@@ -41,6 +41,41 @@ func _run() -> void:
 		if skel:
 			_check(skel.get_bone_count() >= 6, "Bone count: " + visual)
 		visual_node.free()
+	# Exercise the imported GLB catalog in Godot itself, not only the procedural preview rigs.
+	for visual_id in ModelLibrary.UNIT_FILE.keys():
+		var imported_unit := ModelLibrary.instance_unit(str(visual_id))
+		var imported_meshes := 0
+		if imported_unit:
+			for child in [imported_unit]:
+				var stack: Array[Node] = [child]
+				while not stack.is_empty():
+					var current: Node = stack.pop_back()
+					if current is MeshInstance3D and (current as MeshInstance3D).mesh != null:
+						imported_meshes += 1
+					for nested in current.get_children():
+						stack.append(nested)
+		_check(imported_unit != null and imported_meshes > 0, "Imported GLB renders in Godot: " + str(visual_id))
+		if imported_unit:
+			var imported_anim := ModelLibrary.find_anim(imported_unit)
+			_check(imported_anim != null and (imported_anim.has_animation("idle") or imported_anim.has_animation("malek/idle")), "Imported GLB idle animation: " + str(visual_id))
+			imported_unit.free()
+	# Building regression matrix: every level tier and both density modes must produce visible geometry.
+	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
+		for building_level in [1, 4, 7]:
+			for quality_mode in ["low", "high"]:
+				var model := ModelLibrary.building(building_id, building_level, quality_mode)
+				var visible_meshes := 0
+				if model:
+					var stack: Array[Node] = [model]
+					while not stack.is_empty():
+						var current: Node = stack.pop_back()
+						if current is MeshInstance3D and (current as MeshInstance3D).mesh != null:
+							visible_meshes += 1
+						for nested in current.get_children():
+							stack.append(nested)
+				_check(model != null and visible_meshes > 0, "Building geometry: %s L%d %s" % [building_id, building_level, quality_mode])
+			if model:
+				model.free()
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
