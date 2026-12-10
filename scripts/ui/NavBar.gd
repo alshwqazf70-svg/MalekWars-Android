@@ -19,7 +19,8 @@ func _ready() -> void:
 
 func _rebuild() -> void:
 	for c in get_children():
-		c.queue_free()
+		remove_child(c)
+		c.free()
 	var hb := UIKit.hbox(6)
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(hb)

@@ -117,4 +117,9 @@ func _test_unlock_gates() -> int:
 	var done := {"tutorial_done": true, "tutorial_step": 9, "castle": 2, "barracks": 1, "academy": 1}
 	f += _ok(ProgressRulesScr.feature_open("world", done), "world opens after tutorial+castle2")
 	f += _ok(ProgressRulesScr.feature_open("army", {"tutorial_done": false, "barracks": 1, "castle": 1, "tutorial_step": 0}), "army opens with barracks")
+	var done_early := {"tutorial_done": true, "tutorial_step": 9, "castle": 1, "barracks": 0, "academy": 0}
+	f += _ok(not ProgressRulesScr.feature_open("army", done_early), "tutorial skip does not open army without barracks")
+	f += _ok(not ProgressRulesScr.feature_open("heroes", done_early), "tutorial done does not open heroes before castle 2")
+	f += _ok(not ProgressRulesScr.feature_open("world", done_early), "tutorial done does not open world before castle 2")
+	f += _ok(ProgressRulesScr.feature_open("campaign", done_early), "campaign opens after tutorial")
 	return f

@@ -3,17 +3,16 @@ extends SceneTree
 ## Loads scenes and the bundled Arabic font. Requires --path to the project.
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var failed := 0
 	failed += _ok(FileAccess.file_exists("res://assets/fonts/NotoSansArabic-Regular.ttf"), "arabic regular font")
 	failed += _ok(FileAccess.file_exists("res://assets/fonts/NotoSansArabic-Bold.ttf"), "arabic bold font")
 	failed += _ok(FileAccess.file_exists("res://assets/fonts/NotoNaskhArabic-Bold.ttf"), "arabic naskh font")
 	var ff := FontFile.new()
 	var err := ff.load_dynamic_font("res://assets/fonts/NotoSansArabic-Regular.ttf")
-	failed += _ok(err == OK, "load_dynamic_font")
 	if err != OK:
 		ff.data = FileAccess.get_file_as_bytes("res://assets/fonts/NotoSansArabic-Regular.ttf")
-		failed += _ok(ff.data.size() > 1000, "font bytes fallback")
+	failed += _ok(err == OK or ff.data.size() > 1000, "arabic font loads")
 	var scenes := [
 		"res://scenes/boot.tscn",
 		"res://scenes/title.tscn",

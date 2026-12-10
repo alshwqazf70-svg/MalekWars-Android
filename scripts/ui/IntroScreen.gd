@@ -18,8 +18,8 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	cam.fov = 40
 	cam.position = Vector3(11, 13, 15)
-	cam.look_at(Vector3(0, 1.4, 0), Vector3.UP)
 	add_child(cam)
+	cam.look_at(Vector3(0, 1.4, 0), Vector3.UP)
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var root := Control.new()

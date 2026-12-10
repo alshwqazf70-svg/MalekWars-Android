@@ -38,15 +38,13 @@ func configure(cfg: Dictionary) -> void:
 				spawn_plan_player[k] = want
 			continue
 		var have := GameState.army_count(str(k))
-		var n := mini(want, have) if have > 0 else 0
-		if n <= 0 and have <= 0 and str(k) == "swordsman":
-			n = mini(want, 6)
+		var n := mini(want, have)
 		if n > 0:
 			spawn_plan_player[k] = n
-	if spawn_plan_player.is_empty():
-		spawn_plan_player = {"swordsman": mini(6, maxi(1, GameState.army_count("swordsman")))}
-		if int(spawn_plan_player["swordsman"]) <= 0:
-			spawn_plan_player["swordsman"] = 4
+	if spawn_plan_player.is_empty() and not (from_march and cfg.has("march_id")):
+		var home := GameState.army_count("swordsman")
+		if home > 0:
+			spawn_plan_player = {"swordsman": home}
 	spawn_plan_enemy = cfg.get("enemy", st.get("enemy", {"bandit": 4}))
 	deploy_heroes = cfg.get("heroes", GameState.selected_heroes.duplicate())
 

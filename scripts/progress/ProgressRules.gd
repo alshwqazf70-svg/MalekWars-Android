@@ -27,22 +27,22 @@ static func clamp_step(i: int) -> int:
 
 
 static func feature_open(id: String, snap: Dictionary) -> bool:
-	if bool(snap.get("tutorial_done", false)):
-		return true
+	var done := bool(snap.get("tutorial_done", false))
 	var step := int(snap.get("tutorial_step", 0))
+	var tutorial_ok := done or step >= 4
 	match id:
 		"kingdom", "settings", "build":
 			return true
 		"army":
 			return int(snap.get("barracks", 0)) >= 1
 		"campaign":
-			return step >= 4
+			return tutorial_ok
 		"heroes":
 			return int(snap.get("castle", 1)) >= 2
 		"research":
 			return int(snap.get("academy", 0)) >= 1
 		"world":
-			return int(snap.get("castle", 1)) >= 2 and step >= 4
+			return tutorial_ok and int(snap.get("castle", 1)) >= 2
 		"workshop":
 			return int(snap.get("workshop", 0)) >= 1
 		"hospital":

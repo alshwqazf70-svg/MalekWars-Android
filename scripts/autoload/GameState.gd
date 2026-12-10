@@ -135,7 +135,18 @@ func apply_save(data: Dictionary) -> void:
 	tutorial_done = bool(data.get("tutorial_done", false))
 	tutorial_step = int(data.get("tutorial_step", 0))
 	intro_seen = bool(data.get("intro_seen", false))
-	kingdom_named = bool(data.get("kingdom_named", player_name != "" and player_name != "المالك"))
+	kingdom_named = bool(data.get("kingdom_named", false))
+	var ver := int(data.get("version", 1))
+	if ver < 2:
+		# Old saves already had a kingdom; do not force intro/tutorial again.
+		intro_seen = true
+		kingdom_named = true
+		tutorial_done = true
+		tutorial_step = ProgressRules.step_count()
+		if player_name.strip_edges() == "":
+			player_name = "المالك"
+	elif not kingdom_named:
+		kingdom_named = player_name != "" and player_name != "المالك"
 	Loc.lang = "ar"
 	_normalize_inventory()
 
