@@ -176,11 +176,30 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 
 
 static func _stack(root: Node3D, parts: Array, tier: int) -> void:
+	if parts.is_empty():
+		return
+	# Always include the roof/top cap. The previous tier slicing omitted it
+	# entirely at level 1, leaving most early buildings as unfinished flat towers.
 	var y := 0.0
-	var n := mini(parts.size(), 1 + tier)
-	for i in n:
-		add_piece(root, str(parts[i]), Vector3(0, y, 0))
-		y += 1.05 if i == 0 else 0.95
+	add_piece(root, str(parts[0]), Vector3(0, y, 0))
+	y += 1.05
+	if parts.size() == 2:
+		add_piece(root, str(parts[1]), Vector3(0, y, 0))
+		return
+	if parts.size() == 3:
+		if tier >= 2:
+			add_piece(root, str(parts[1]), Vector3(0, y, 0))
+			y += 0.95
+		add_piece(root, str(parts[2]), Vector3(0, y, 0))
+		return
+	# Four-piece towers gain an extra floor as their tier rises, but retain
+	# the top cornice and roof at every level.
+	if tier >= 2 and parts.size() >= 4:
+		add_piece(root, str(parts[1]), Vector3(0, y, 0))
+		y += 0.95
+	add_piece(root, str(parts[parts.size() - 2]), Vector3(0, y, 0))
+	y += 0.9
+	add_piece(root, str(parts[parts.size() - 1]), Vector3(0, y, 0))
 
 
 static func _castle(root: Node3D, tier: int, dense: bool) -> void:
