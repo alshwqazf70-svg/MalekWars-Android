@@ -247,6 +247,91 @@ func _process(delta: float) -> void:
 	_check_end()
 
 
+func _tick_defense_towers(delta: float) -> void:
+	for tower in enemy_units:
+		if not is_instance_valid(tower) or not tower.alive or not tower.is_structure:
+			continue
+		if not str(tower.def_id).begins_with("watchtower"):
+			continue
+		var tower_key := str(tower.get_instance_id())
+		var cooldown := maxf(0.0, float(tower_cooldowns.get(tower_key, 0.0)) - delta)
+		if cooldown > 0.0:
+			tower_cooldowns[tower_key] = cooldown
+			continue
+		var target_unit: UnitActor = null
+		var best_distance := 15.0
+		for candidate in player_units:
+			if not is_instance_valid(candidate) or not candidate.alive:
+				continue
+			var distance := tower.global_position.distance_to(candidate.global_position)
+			if distance < best_distance:
+				best_distance = distance
+				target_unit = candidate
+		if target_unit == null:
+			tower_cooldowns[tower_key] = 0.0
+			continue
+		var bolt := Projectile.new()
+		bolt.kind = "arrow"
+		bolt.team = 1
+		bolt.damage = 17.0
+		bolt.target = target_unit
+		bolt.global_position = tower.global_position + Vector3(0, 2.8, 0)
+		world_root.add_child(bolt)
+		tower_cooldowns[tower_key] = 2.35
+
+
+func navigate_unit(unit: UnitActor, destination: Vector3, delta: float) -> bool:
+	if unit == null or not is_instance_valid(unit):
+		return false
+	# Finish a climb even if target selection changes mid-animation.
+	if unit.is_climbing:
+		unit.climb_progress = minf(1.0, unit.climb_progress + delta / 1.35)
+		var climb_start := Vector3(3.35, 0, unit.climb_lane)
+		var climb_end := Vector3(6.35, 0, unit.climb_lane)
+		var progress := unit.climb_progress
+		unit.global_position = climb_start.lerp(climb_end, progress)
+		unit.global_position.y = sin(progress * PI) * 2.65
+		unit.look_flat(climb_end)
+		if progress >= 1.0:
+			unit.is_climbing = false
+			unit.climb_progress = 0.0
+			unit.global_position = climb_end
+		return true
+	if unit.team != 0 or unit.global_position.x >= 6.0 or destination.x <= 3.7:
+		return false
+	if not gate_breached and unit.role == "cavalry" and destination.x > 5.2:
+		var lane := -4.8 if int(unit.get_instance_id()) % 2 == 0 else 4.8
+		var ladder_base := Vector3(3.35, 0, lane)
+		if unit.global_position.distance_to(ladder_base) > 0.35:
+			_move_actor_toward(unit, ladder_base, delta)
+		else:
+			unit.is_climbing = true
+			unit.climb_lane = lane
+			unit.climb_progress = 0.0
+		return true
+	if not gate_breached:
+		# Infantry and siege crews queue at the gate until the ram breaks it.
+		_move_actor_toward(unit, Vector3(3.35, 0, 0), delta)
+		return true
+	if unit.global_position.x < 5.0 and destination.x > 5.0 and absf(unit.global_position.z) > 0.8:
+		_move_actor_toward(unit, Vector3(unit.global_position.x, 0, 0), delta)
+		return true
+	return false
+
+
+func _move_actor_toward(unit: UnitActor, point: Vector3, delta: float) -> void:
+	var offset := point - unit.global_position
+	offset.y = 0.0
+	if offset.length() <= 0.08:
+		return
+	unit.look_flat(point)
+	var step := offset.normalized() * unit.move_speed * delta
+	if step.length() > offset.length():
+		step = offset
+	unit.global_position += Vector3(step.x, 0, step.z)
+	unit.global_position.y = 0.0
+
+
 func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
 	if attacker == null or defender == null or not attacker.alive or not defender.alive:
 		return
