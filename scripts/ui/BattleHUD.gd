@@ -7,6 +7,8 @@ var pause_btn: Button
 var spd_btn: Button
 var skill_row: HBoxContainer
 var result_root: Control
+var skill_btns: Dictionary = {}
+var flash_label: Label
 
 
 func setup(c: BattleController) -> void:
@@ -58,9 +60,11 @@ func setup(c: BattleController) -> void:
 			continue
 		var h: Dictionary = Catalog.heroes.get(hid, {})
 		var sk: Dictionary = h.get("skill", {})
-		var b := UIKit.gold_button(str(sk.get("name_ar", hid)), 150)
+		var nm := str(sk.get("name_ar", hid))
+		var b := UIKit.gold_button(nm, 150)
 		b.pressed.connect(_cast.bind(hid))
 		skill_row.add_child(b)
+		skill_btns[hid] = {"btn": b, "name": nm}
 	var help := UIKit.label(Loc.t("tap_move"), 14, UIKit.GOLD)
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	help.offset_top = -58
@@ -71,12 +75,23 @@ func setup(c: BattleController) -> void:
 	result_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	result_root.visible = false
 	root.add_child(result_root)
+	flash_label = UIKit.title("")
+	flash_label.set_anchors_preset(Control.PRESET_CENTER)
+	flash_label.offset_left = -200
+	flash_label.offset_right = 200
+	flash_label.offset_top = -40
+	flash_label.offset_bottom = 40
+	flash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	flash_label.modulate.a = 0.0
+	flash_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(flash_label)
 	_refresh_top()
 
 
 func _process(_d: float) -> void:
 	if ctrl and not ctrl.ended:
 		_refresh_top()
+		_refresh_skills()
 
 
 func _refresh_top() -> void:
@@ -110,8 +125,50 @@ func refresh_pause(running: bool) -> void:
 	pause_btn.text = "II" if running else ">"
 
 
-func flash_skill(_caster: UnitActor) -> void:
-	AudioManager.play_click()
+func _refresh_skills() -> void:
+	if ctrl == null:
+		return
+	for hid in skill_btns.keys():
+		var info: Dictionary = skill_btns[hid]
+		var b: Button = info.get("btn")
+		if b == null:
+			continue
+		var nm := str(info.get("name", hid))
+		var u: UnitActor = null
+		for unit in ctrl.player_units:
+			if is_instance_valid(unit) and unit.def_id == str(hid):
+				u = unit
+				break
+		if u == null or not u.alive:
+			b.disabled = true
+			b.text = nm
+			continue
+		if u.skill_cd > 0.05:
+			b.disabled = true
+			b.text = "%s  %.0f" % [nm, u.skill_cd]
+		else:
+			b.disabled = false
+			b.text = nm
+
+
+func flash_skill(caster: UnitActor) -> void:
+	if caster == null:
+		return
+	var sk: Dictionary = caster.skill
+	if sk.is_empty():
+		sk = Catalog.heroes.get(caster.def_id, {}).get("skill", {})
+	var nm := str(sk.get("name_ar", Loc.t("tap_skill")))
+	if flash_label:
+		flash_label.text = nm
+		flash_label.modulate.a = 1.0
+		var tw := create_tween()
+		tw.tween_property(flash_label, "modulate:a", 0.0, 0.85)
+	var info: Dictionary = skill_btns.get(caster.def_id, {})
+	var b: Button = info.get("btn")
+	if b:
+		var twb := create_tween()
+		twb.tween_property(b, "scale", Vector2(1.12, 1.12), 0.08)
+		twb.tween_property(b, "scale", Vector2.ONE, 0.16)
 
 
 func show_result(result: Dictionary) -> void:
@@ -139,6 +196,13 @@ func show_result(result: Dictionary) -> void:
 	var lines := Loc.t("rewards") + "\n"
 	for k in rw.keys():
 		lines += "%s: %s\n" % [Loc.t(str(k)) if str(k) != "hero" else Loc.hero_name(str(rw[k])), str(rw[k]) if str(k) != "hero" else Loc.t("heroes")]
+	var losses: Dictionary = result.get("losses", {})
+	lines += Loc.t("losses") + "\n"
+	if losses.is_empty():
+		lines += Loc.t("no_losses") + "\n"
+	else:
+		for k in losses.keys():
+			lines += "%s: %s\n" % [Loc.unit_name(str(k)), str(losses[k])]
 	v.add_child(UIKit.label(lines, 16))
 	var go := UIKit.gold_button(Loc.t("continue"))
 	go.pressed.connect(func():

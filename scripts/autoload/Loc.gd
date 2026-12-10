@@ -56,6 +56,8 @@ var _t: Dictionary = {
 	"tap_skill": "المهارات",
 	"stars": "نجوم",
 	"rewards": "المكافآت",
+	"losses": "خسائر",
+	"no_losses": "لا خسائر",
 	"wounded": "جرحى",
 	"idle": "جاهز",
 	"chapter": "فصل",

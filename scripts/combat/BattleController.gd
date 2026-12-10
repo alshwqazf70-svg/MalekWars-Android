@@ -15,6 +15,8 @@ var spawn_plan_player: Dictionary = {}
 var spawn_plan_enemy: Dictionary = {}
 var deploy_heroes: Array = []
 var initial_player := 0
+var player_spawned: Dictionary = {}
+var player_dead: Dictionary = {}
 var camera: IsoCamera
 var world_root: Node3D
 var hud: BattleHUD
@@ -111,6 +113,8 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			u.setup(k, team, stats, rng)
 			u.rally = origin
 			u.died.connect(_on_died)
+			if team == 0:
+				player_spawned[k] = int(player_spawned.get(k, 0)) + 1
 			world_root.add_child(u)
 			var brain
 			if bool(stats.get("is_boss", false)) or k in ["dragon", "giant"]:
@@ -222,23 +226,36 @@ func cast_skill(caster: UnitActor) -> void:
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
 					u.buff_atk = float(sk.get("atk_mul", 1.25)) * pmul
 					u.buff_time = float(sk.get("duration", 6))
+			_burst(caster, Color(0.95, 0.78, 0.22))
 		"heal":
 			for u in _allies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
 					u.heal(u.max_hp * float(sk.get("power", 0.2)) * pmul)
+			_burst(caster, Color(0.28, 0.85, 0.42))
 		"shield":
 			for u in _allies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
 					u.shield = u.max_hp * float(sk.get("power", 0.3)) * pmul
+					u.play_clip("defend")
+			_burst(caster, Color(0.35, 0.62, 1.0))
 		"charge":
 			if caster.target and is_instance_valid(caster.target):
 				caster.global_position = caster.global_position.move_toward(caster.target.global_position, 2.4)
 				caster.target.take_damage(caster.atk * float(sk.get("power", 1.8)) * pmul)
+			_burst(caster, Color(0.95, 0.35, 0.18))
 		_:
 			for u in _enemies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
 					u.take_damage(caster.atk * float(sk.get("power", 1.5)) * pmul)
+			_burst(caster, Color(1.0, 0.55, 0.15))
+	AudioManager.play_skill()
 	hud.flash_skill(caster)
+
+
+func _burst(caster: UnitActor, color: Color) -> void:
+	if caster == null or world_root == null:
+		return
+	MeshFactory.spawn_skill_burst(world_root, caster.global_position, color)
 
 
 func player_cast(hero_id: String) -> void:
@@ -271,8 +288,11 @@ func _on_tap(point: Vector3) -> void:
 		u.set_rally(rally)
 
 
-func _on_died(_u: UnitActor) -> void:
-	pass
+func _on_died(u: UnitActor) -> void:
+	if u == null:
+		return
+	if u.team == 0 and not u.is_hero:
+		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + 1
 
 
 func _alive_count(arr: Array) -> int:
@@ -296,13 +316,17 @@ func _check_end() -> void:
 	var remaining := CombatMath.remaining_ratio(pa, maxi(1, initial_player))
 	var st: Dictionary = Catalog.stage(stage_id)
 	var stars := CombatMath.star_rating(win, remaining, time_acc, float(st.get("par_time", 60)))
-	var losses := _estimate_losses(remaining)
+	var losses := actual_losses()
 	var gained := GameState.apply_battle_outcome(win, losses, stage_id, stars)
 	if TutorialDirector:
 		TutorialDirector.notify_battle(win, stage_id)
+	if win:
+		for u in player_units:
+			if is_instance_valid(u) and u.alive:
+				u.play_clip("victory")
 	var result := {
 		"win": win, "stars": stars, "stage_id": stage_id, "rewards": gained,
-		"time": time_acc, "remaining": remaining,
+		"time": time_acc, "remaining": remaining, "losses": losses,
 	}
 	if win:
 		AudioManager.play_win()
@@ -312,16 +336,15 @@ func _check_end() -> void:
 	battle_over.emit(result)
 
 
-func _estimate_losses(remaining: float) -> Dictionary:
+func actual_losses() -> Dictionary:
 	var losses := {}
-	var st: Dictionary = Catalog.stage(stage_id)
-	var plan: Dictionary = spawn_plan_player
-	var loss_ratio := clampf(1.0 - remaining, 0.0, 0.9)
-	for k in plan.keys():
+	for k in spawn_plan_player.keys():
 		if k in Catalog.heroes:
 			continue
-		var sent := int(plan[k])
-		var lost := int(round(float(sent) * loss_ratio))
+		var sent := int(spawn_plan_player[k])
+		var spawned := int(player_spawned.get(k, 0))
+		var dead := int(player_dead.get(k, 0))
+		var lost := CombatMath.scale_losses(sent, spawned, dead)
 		if lost > 0:
 			losses[k] = lost
 	return losses
@@ -343,6 +366,6 @@ func retreat() -> void:
 		return
 	ended = true
 	running = false
-	# Flee: no stars/rewards. March troops return via apply_battle_outcome.
-	GameState.apply_battle_outcome(false, {}, stage_id, 0)
+	# Flee: no stars/rewards. Dead troops stay lost; the rest of the march returns.
+	GameState.apply_battle_outcome(false, actual_losses(), stage_id, 0)
 	App.go_kingdom()

@@ -1,11 +1,13 @@
 extends Node
 
 var sfx: AudioStreamPlayer
+var sfx2: AudioStreamPlayer
 var music: AudioStreamPlayer
 var click_stream: AudioStreamWAV
 var hit_stream: AudioStreamWAV
 var win_stream: AudioStreamWAV
 var lose_stream: AudioStreamWAV
+var skill_stream: AudioStreamWAV
 var _ready_ok := false
 
 
@@ -15,6 +17,9 @@ func ensure() -> void:
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
 	add_child(sfx)
+	sfx2 = AudioStreamPlayer.new()
+	sfx2.bus = "Master"
+	add_child(sfx2)
 	music = AudioStreamPlayer.new()
 	music.bus = "Master"
 	music.volume_db = -18
@@ -23,6 +28,7 @@ func ensure() -> void:
 	hit_stream = _tone(180, 90)
 	win_stream = _tone(523, 220)
 	lose_stream = _tone(110, 280)
+	skill_stream = _tone(698, 160)
 	music.stream = _drone()
 	_ready_ok = true
 	apply_music()
@@ -85,6 +91,14 @@ func play_lose() -> void:
 		return
 	sfx.stream = lose_stream
 	sfx.play()
+
+
+func play_skill() -> void:
+	if not bool(GameState.settings.get("sfx", true)):
+		return
+	ensure()
+	sfx2.stream = skill_stream
+	sfx2.play()
 
 
 func _tone(freq: float, ms: int) -> AudioStreamWAV:

@@ -231,3 +231,11 @@ func begin_attack() -> void:
 	attack_timer = attack_cd
 	attack_pulse = 1.0
 	state = ST_ATTACK
+
+
+func play_clip(clip: String) -> void:
+	if anim == null:
+		return
+	var resolved := _anim_clip(clip)
+	if resolved != "":
+		anim.play(resolved)

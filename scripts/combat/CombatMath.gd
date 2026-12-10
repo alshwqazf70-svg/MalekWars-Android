@@ -33,6 +33,16 @@ static func remaining_ratio(alive: int, total: int) -> float:
 	return float(alive) / float(total)
 
 
+## Map battlefield deaths onto the army that was actually sent.
+## Spawn cap may show fewer actors than troops in the march.
+static func scale_losses(sent: int, spawned: int, dead: int) -> int:
+	if sent <= 0 or spawned <= 0:
+		return 0
+	var fallen := clampi(dead, 0, spawned)
+	var lost := int(round(float(fallen) / float(spawned) * float(sent)))
+	return clampi(lost, 0, sent)
+
+
 static func star_rating(win: bool, remaining: float, duration: float, par_time: float) -> int:
 	if not win:
 		return 0

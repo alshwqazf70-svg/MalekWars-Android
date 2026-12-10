@@ -21,6 +21,8 @@ func _run() -> void:
 	_check(Fonts.regular != null and Fonts.bold != null and Fonts.title != null, "Arabic fonts load")
 	_check(Loc.lang == "ar" and Loc.is_rtl(), "Arabic-only RTL locale")
 	_check(Loc.t("app_title") == "مالك وورز", "Arabic title string")
+	_check(Loc.t("losses") == "خسائر" and Loc.t("no_losses") == "لا خسائر", "Battle loss strings")
+	_check(CombatMath.scale_losses(20, 10, 5) == 10, "Losses scale from spawned deaths")
 	# Visual regression smoke tests: ensure the upgraded procedural rigs and building catalog instantiate.
 	for visual in ["swordsman", "spearman", "archer", "shield", "mage", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "crossbow"]:
 		var visual_node := MeshFactory.make_unit(visual, 0, visual.begins_with("hero"))
@@ -29,7 +31,8 @@ func _run() -> void:
 		_check(ap != null, "Animation player: " + visual)
 		if ap:
 			_check(ap.has_animation("idle") or ap.has_animation("malek/idle"), "Animation idle: " + visual)
-		_check(visual_node.find_child("skel", true, false) != null, "Skeleton: " + visual)
+		_check(visual_node.find_child("skel", true, false) == null, "No dummy skeleton: " + visual)
+		_check(visual_node.find_child("arm_l", true, false) != null, "Limb nodes: " + visual)
 		visual_node.free()
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)

@@ -539,6 +539,47 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 		add_box(root, Vector3(0, 3.15, 0), Vector3(1.5, 1.0, 1.5), GOLD.darkened(0.25), Vector3.ZERO, 0.35)
 
 
+static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color) -> void:
+	if parent == null:
+		return
+	var mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.55
+	cyl.bottom_radius = 0.55
+	cyl.height = 0.07
+	mi.mesh = cyl
+	mi.position = pos + Vector3(0, 0.06, 0)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(color.r, color.g, color.b, 0.62)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.emission_enabled = true
+	m.emission = color
+	m.emission_energy_multiplier = 2.2
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = m
+	parent.add_child(mi)
+	var glow := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.28
+	sph.height = 0.56
+	glow.mesh = sph
+	glow.position = pos + Vector3(0, 1.0, 0)
+	glow.material_override = m
+	parent.add_child(glow)
+	var tw := parent.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3(7.5, 1.0, 7.5), 0.42)
+	tw.tween_property(glow, "scale", Vector3(2.4, 2.4, 2.4), 0.42)
+	tw.tween_property(m, "albedo_color", Color(color.r, color.g, color.b, 0.0), 0.42)
+	tw.set_parallel(false)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(mi):
+			mi.queue_free()
+		if is_instance_valid(glow):
+			glow.queue_free()
+	)
+
+
 static func make_hp_bar() -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var b := BoxMesh.new()

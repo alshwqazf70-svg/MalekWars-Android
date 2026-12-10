@@ -24,6 +24,7 @@ func _init() -> void:
 	failed += _test_unlock_gates()
 	failed += _test_art_assets()
 	failed += _test_anim_clip_names()
+	failed += _test_scale_losses()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
 	quit(0 if failed == 0 else 1)
@@ -154,4 +155,15 @@ func _test_anim_clip_names() -> int:
 	var f := 0
 	for clip in ["idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"]:
 		f += _ok(src.find("\"%s\"" % clip) >= 0, "clip name %s" % clip)
+	f += _ok(src.find("Skeleton3D") < 0, "no unused Skeleton3D")
+	return f
+
+
+func _test_scale_losses() -> int:
+	var f := 0
+	f += _ok(CombatMathScr.scale_losses(20, 10, 5) == 10, "half dead scales to sent")
+	f += _ok(CombatMathScr.scale_losses(8, 8, 8) == 8, "wipe equals sent")
+	f += _ok(CombatMathScr.scale_losses(8, 8, 0) == 0, "no deaths")
+	f += _ok(CombatMathScr.scale_losses(5, 0, 0) == 0, "none spawned")
+	f += _ok(CombatMathScr.scale_losses(3, 3, 10) == 3, "cannot exceed sent")
 	return f

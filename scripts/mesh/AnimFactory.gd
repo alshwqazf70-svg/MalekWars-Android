@@ -5,8 +5,6 @@ const CLIPS := ["idle", "walk", "run", "attack", "defend", "hurt", "death", "vic
 
 
 static func attach(rig: Node3D) -> AnimationPlayer:
-	var skel := _skeleton(rig)
-	rig.add_child(skel)
 	var ap := AnimationPlayer.new()
 	ap.name = "anim"
 	var lib := AnimationLibrary.new()
@@ -22,30 +20,6 @@ static func attach(rig: Node3D) -> AnimationPlayer:
 	ap.root_node = NodePath("..")
 	rig.add_child(ap)
 	return ap
-
-
-static func _skeleton(rig: Node3D) -> Skeleton3D:
-	var sk := Skeleton3D.new()
-	sk.name = "skel"
-	_bone(sk, "root", -1, Vector3.ZERO)
-	_bone(sk, "hips", 0, Vector3(0, 0.42, 0))
-	_bone(sk, "spine", 1, Vector3(0, 0.38, 0))
-	_bone(sk, "head", 2, Vector3(0, 0.32, 0))
-	_bone(sk, "arm_l", 2, Vector3(-0.30, 0.22, 0))
-	_bone(sk, "arm_r", 2, Vector3(0.30, 0.22, 0))
-	_bone(sk, "leg_l", 1, Vector3(-0.13, 0.0, 0))
-	_bone(sk, "leg_r", 1, Vector3(0.13, 0.0, 0))
-	_bone(sk, "weapon", 5, Vector3(0.0, -0.25, 0.18))
-	sk.set_meta("rig_name", rig.name)
-	return sk
-
-
-static func _bone(sk: Skeleton3D, n: String, parent: int, origin: Vector3) -> void:
-	var i := sk.get_bone_count()
-	sk.add_bone(n)
-	if parent >= 0:
-		sk.set_bone_parent(i, parent)
-	sk.set_bone_rest(i, Transform3D(Basis(), origin))
 
 
 static func _rot_track(anim: Animation, node: String, keys: Array) -> void:
