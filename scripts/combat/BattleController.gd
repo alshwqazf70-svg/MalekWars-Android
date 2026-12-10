@@ -106,6 +106,8 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 				stats["hp"] = float(stats["hp"]) * GameState.unit_stat_bonus(role, "hp")
 				stats["atk"] = float(stats["atk"]) * GameState.unit_stat_bonus(role, "atk")
 				stats["def"] = float(stats["def"]) * GameState.unit_stat_bonus(role, "def")
+			if str(k) in ["dragon", "giant"]:
+				stats["is_boss"] = true
 			var u := UnitActor.new()
 			var role_index := int(role_counts.get(role, 0))
 			role_counts[role] = role_index + 1
@@ -122,6 +124,7 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			var brain
 			if bool(stats.get("is_boss", false)) or k in ["dragon", "giant"]:
 				u.is_boss = true
+				u.skill_cd = 3.0
 				brain = BossBrain.new(u, _allies(team), _enemies(team), self)
 			else:
 				brain = UnitBrain.new(u, _allies(team), _enemies(team), self)
