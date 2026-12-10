@@ -89,6 +89,8 @@ func _move_to(dest: Vector3, delta: float) -> void:
 	if controller != null and controller.has_method("navigate_unit"):
 		if bool(controller.call("navigate_unit", unit, p, delta)):
 			return
+	if controller != null and controller.has_method("navigation_destination"):
+		p = controller.call("navigation_destination", unit, p)
 	var here := Vector3(unit.global_position.x, 0, unit.global_position.z)
 	var d := p - here
 	if d.length() < 0.12:
