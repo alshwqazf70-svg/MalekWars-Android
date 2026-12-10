@@ -87,6 +87,19 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var r := MeshFactory.make_rock(rng)
 		r.position = Vector3(rng.randf_range(-half.x + 4, half.x - 4), 0, rng.randf_range(-half.y + 4, half.y - 4))
 		parent.add_child(r)
+	# Small, low-poly grass clumps break up the flat color fields without heavy textures.
+	var grass_n := 18 if quality == "low" else (48 if quality == "high" else 32)
+	for i in grass_n:
+		var gx := rng.randf_range(-half.x + 3.0, half.x - 3.0)
+		var gz := rng.randf_range(-half.y + 3.0, half.y - 3.0)
+		if Vector2(gx, gz).length() < 7.5:
+			continue
+		if biome in ["meadow", "forest"] and absf(gx) < 3.0:
+			continue
+		var tuft := MeshFactory.make_grass_tuft(ground_col.darkened(0.12))
+		tuft.position = Vector3(gx, 0.02, gz)
+		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		parent.add_child(tuft)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-48, -32, 0)
 	light.light_color = Color(1.0, 0.95, 0.85)
