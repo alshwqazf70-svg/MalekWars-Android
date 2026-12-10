@@ -88,4 +88,6 @@ func notify_battle(win: bool, stage_id: String) -> void:
 
 
 func notify_research() -> void:
-	pass
+	_roll_daily_if_needed()
+	_try_claim(ProgressRules.QUESTS, "id", GameState.quest_claimed, "research", {})
+	_try_claim(ProgressRules.DAILY, "id", GameState.daily_claimed, "research", {})
