@@ -164,6 +164,8 @@ func _init_research() -> void:
 		["inf_hp", "صحة المشاة", "Infantry Health", "combat"],
 		["arch_atk", "قوة الرماة", "Archer Attack", "combat"],
 		["cav_atk", "قوة الفرسان", "Cavalry Attack", "combat"],
+		["siege_atk", "قوة آلات الحصار", "Siege Attack", "combat"],
+		["siege_hp", "متانة آلات الحصار", "Siege Durability", "combat"],
 		["def_all", "الدروع", "Army Defense", "combat"],
 		["hp_all", "صلابة الجيش", "Army Health", "combat"],
 		["train_spd", "سرعة التدريب", "Training Speed", "army"],
