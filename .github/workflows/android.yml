@@ -91,6 +91,22 @@ jobs:
             echo "Godot boot reported script/parse errors"
             exit 1
           fi
+      - name: Capture in-game siege screenshots
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_siege_preview.gd 2>&1 | tee siege-preview.log
+          grep -q "SIEGE_VISUAL_PREVIEWS_CAPTURED" siege-preview.log
+          test -s build/siege-battle-preview.png
+          test -s build/siege-breach-preview.png
+      - name: Upload in-game siege screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Siege-Visual-Preview
+          path: |
+            build/siege-battle-preview.png
+            build/siege-breach-preview.png
+          if-no-files-found: error
 
   android-apk:
     name: Android APK (debug + release)
@@ -265,10 +281,18 @@ jobs:
         run: python3 tools/gen_malek_glb.py
       - name: Fetch pinned CC0 knight model
         run: bash tools/fetch_curated_assets.sh
+      - name: Download in-game siege screenshots
+        uses: actions/download-artifact@v4
+        with:
+          name: MalekWars-Siege-Visual-Preview
+          path: preview/visual
       - name: Validate interactive preview files
         run: |
           set -euo pipefail
           test -s preview/index.html
+          test -s preview/visual/siege-battle-preview.png
+          test -s preview/visual/siege-breach-preview.png
+          test -s preview/siege-preview.html
           test -s index.html
           grep -q 'MALEK WARS' preview/index.html
           grep -q 'data-tab="kingdom"' preview/index.html
