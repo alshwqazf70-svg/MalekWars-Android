@@ -167,7 +167,7 @@ func _process(delta: float) -> void:
 		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
 		var ap := ModelLibrary.find_anim(n)
 		if ap:
-			var idle := "idle" if ap.has_animation("idle") else ("malek/idle" if ap.has_animation("malek/idle") else "")
+			var idle := ModelLibrary.idle_animation_name(ap)
 			if idle != "" and ap.current_animation != idle:
 				ap.play(idle)
 		else:
