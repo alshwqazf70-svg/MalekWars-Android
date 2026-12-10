@@ -18,30 +18,74 @@ func tick(delta: float) -> void:
 	if unit == null or not unit.alive:
 		return
 	if unit.target == null or not is_instance_valid(unit.target) or not unit.target.alive:
-		unit.target = _nearest(enemies)
+		unit.target = _select_target()
 	if unit.target == null:
-		unit.state = UnitActor.ST_MOVE if unit.global_position.distance_to(unit.rally) > 0.6 else UnitActor.ST_IDLE
-		_move_to(unit.rally, delta)
+		var home := unit.formation_slot if unit.has_formation_slot else unit.rally
+		unit.state = UnitActor.ST_MOVE if unit.global_position.distance_to(home) > 0.6 else UnitActor.ST_IDLE
+		_move_to(home, delta)
 		return
-	var dist := unit.global_position.distance_to(unit.target.global_position)
+
+	var target_pos := unit.target.global_position
+	var to_target := target_pos - unit.global_position
+	to_target.y = 0.0
+	var dist := to_target.length()
+	var ranged := unit.role in ["archer", "magic", "siege"]
 	var engage := unit.attack_range
-	# Player units honor rally if far from it and not already in melee
-	if unit.team == 0 and unit.rally != Vector3.ZERO:
-		var rd := unit.global_position.distance_to(unit.rally)
-		if rd > 6.0 and dist > engage * 1.2:
+
+	# Ranged troops keep a firing lane instead of charging into melee.
+	if ranged:
+		var ideal := maxf(2.2, engage * (0.76 if unit.role != "siege" else 0.86))
+		var minimum := maxf(1.8, ideal * 0.58)
+		if dist > engage * 0.94:
 			unit.state = UnitActor.ST_MOVE
-			_move_to(unit.rally, delta)
+			_move_to(_ranged_position(target_pos, ideal), delta)
 			return
-	if dist > engage:
-		unit.state = UnitActor.ST_MOVE
-		_move_to(unit.target.global_position, delta)
+		if dist < minimum:
+			unit.state = UnitActor.ST_MOVE
+			var away := -to_target.normalized() if dist > 0.05 else Vector3(-1, 0, 0)
+			var retreat := unit.global_position + away * (minimum - dist + 1.2)
+			if unit.has_formation_slot:
+				retreat = unit.formation_slot + away * 1.2
+			_move_to(retreat, delta)
+			return
 	else:
-		unit.look_flat(unit.target.global_position)
-		if unit.can_attack():
-			unit.begin_attack()
-			controller.call("resolve_attack", unit, unit.target)
-		else:
-			unit.state = UnitActor.ST_ATTACK
+		if unit.team == 0 and unit.rally != Vector3.ZERO:
+			var rd := unit.global_position.distance_to(unit.rally)
+			if rd > 6.0 and dist > engage * 1.2:
+				unit.state = UnitActor.ST_MOVE
+				_move_to(unit.rally, delta)
+				return
+		if dist > engage:
+			unit.state = UnitActor.ST_MOVE
+			_move_to(_melee_position(target_pos), delta)
+			return
+
+	unit.look_flat(target_pos)
+	if unit.can_attack():
+		unit.begin_attack()
+		controller.call("resolve_attack", unit, unit.target)
+	else:
+		unit.state = UnitActor.ST_ATTACK
+
+
+func _ranged_position(target_pos: Vector3, distance: float) -> Vector3:
+	var away := unit.global_position - target_pos
+	away.y = 0.0
+	if away.length() < 0.05:
+		away = Vector3(-1 if unit.team == 0 else 1, 0, 0)
+	var dest := target_pos + away.normalized() * distance
+	if unit.has_formation_slot:
+		dest.z = lerpf(dest.z, unit.formation_slot.z, 0.24)
+	return Vector3(dest.x, 0, dest.z)
+
+
+func _melee_position(target_pos: Vector3) -> Vector3:
+	var dest := target_pos
+	# Cavalry seek the exposed flank instead of colliding with the infantry line.
+	if unit.role == "cavalry":
+		var side := -1.0 if int(unit.get_instance_id()) % 2 == 0 else 1.0
+		dest.z += side * 1.65
+	return Vector3(dest.x, 0, dest.z)
 
 
 func _move_to(dest: Vector3, delta: float) -> void:
@@ -58,14 +102,24 @@ func _move_to(dest: Vector3, delta: float) -> void:
 	unit.global_position.y = 0
 
 
-func _nearest(pool: Array) -> UnitActor:
+func _select_target() -> UnitActor:
 	var best: UnitActor = null
-	var best_d := 1e9
-	for u in pool:
-		if u == null or not is_instance_valid(u) or not u.alive:
+	var best_score := INF
+	for candidate in enemies:
+		if candidate == null or not is_instance_valid(candidate) or not candidate.alive:
 			continue
-		var d := unit.global_position.distance_squared_to(u.global_position)
-		if d < best_d:
-			best_d = d
-			best = u
+		var distance_sq := unit.global_position.distance_squared_to(candidate.global_position)
+		var priority := 1.0
+		if unit.role == "cavalry" and candidate.role in ["archer", "siege", "magic"]:
+			priority = 1.75
+		elif unit.role == "archer" and candidate.role in ["siege", "magic", "archer"]:
+			priority = 1.45
+		elif unit.role == "siege" and (candidate.is_boss or candidate.is_hero):
+			priority = 1.55
+		elif unit.role == "infantry" and candidate.role in ["cavalry", "monster"]:
+			priority = 1.18
+		var score := distance_sq / priority
+		if score < best_score:
+			best_score = score
+			best = candidate
 	return best
