@@ -77,9 +77,9 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
             required_clips = {"idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"}
             check(required_clips.issubset(animation_names), f"{name}: mounted gait and combat animation set present")
             if name in {"knight", "hero_faris"}:
-                mesh_names = {str(m.get("name", "")).lower() for m in doc.get("meshes", [])}
-                required_armor = {"barding", "horse_shoulder_plates", "barding_trim", "barding_heraldry", "horse_chamfron"}
-                check(required_armor.issubset(mesh_names), f"{name}: detailed warhorse armor and heraldry present")
+                material_names = {str(m.get("name", "")).lower() for m in doc.get("materials", [])}
+                required_armor = {"barding_mat", "horse_shoulder_plates_mat", "barding_trim_mat", "barding_heraldry_mat", "horse_chamfron_mat"}
+                check(required_armor.issubset(material_names), f"{name}: detailed warhorse armor and heraldry present")
     names = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
     check(bool(names.intersection({"idle", "idle_a"})), f"{name}: idle animation present")
     node_count = len(doc.get("nodes", []))
