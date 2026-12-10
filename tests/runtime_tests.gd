@@ -115,6 +115,25 @@ func _run() -> void:
 	archer_target.position = Vector3(3.5, 0, 0)
 	var tactical_brain := UnitBrain.new(cavalry_probe, [], [infantry_target, archer_target], self)
 	_check(tactical_brain._select_target() == archer_target, "Cavalry prioritizes exposed ranged targets")
+	var pursuing_infantry := UnitActor.new()
+	var distant_enemy := UnitActor.new()
+	add_child(pursuing_infantry)
+	add_child(distant_enemy)
+	pursuing_infantry.team = 0
+	pursuing_infantry.role = "infantry"
+	pursuing_infantry.move_speed = 3.0
+	pursuing_infantry.attack_range = 1.3
+	pursuing_infantry.position = Vector3(-8, 0, 0)
+	pursuing_infantry.rally = Vector3(-8, 0, 0)
+	distant_enemy.team = 1
+	distant_enemy.position = Vector3(8, 0, 0)
+	pursuing_infantry.target = distant_enemy
+	var pursuit_brain := UnitBrain.new(pursuing_infantry, [pursuing_infantry], [distant_enemy], self)
+	for _step in 8:
+		pursuit_brain.tick(0.5)
+	_check(pursuing_infantry.global_position.x > 0.0, "Infantry can pursue distant enemies beyond its formation anchor")
+	pursuing_infantry.free()
+	distant_enemy.free()
 	cavalry_probe.free()
 	infantry_target.free()
 	archer_target.free()
