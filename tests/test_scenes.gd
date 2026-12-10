@@ -30,6 +30,16 @@ func _initialize() -> void:
 		var faris_skeleton := ModelLibrary.find_skel(faris_model)
 		failed += _ok(faris_skeleton != null and faris_skeleton.find_bone("horse") >= 0, "hero Faris has a horse skeleton")
 		faris_model.free()
+	# Load gameplay scripts directly: PackedScene loading alone can hide dependency parse failures.
+	for script_path in [
+		"res://scripts/combat/BattleController.gd",
+		"res://scripts/combat/Projectile.gd",
+		"res://scripts/ai/UnitBrain.gd",
+		"res://scripts/ai/BossBrain.gd",
+		"res://scripts/units/UnitActor.gd",
+	]:
+		var script_resource := load(script_path)
+		failed += _ok(script_resource != null, "script compiles: %s" % script_path)
 	var scenes := [
 		"res://scenes/boot.tscn",
 		"res://scenes/title.tscn",
