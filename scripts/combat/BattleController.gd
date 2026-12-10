@@ -276,8 +276,8 @@ func _tick_defense_towers(delta: float) -> void:
 		bolt.team = 1
 		bolt.damage = 17.0
 		bolt.target = target_unit
-		bolt.global_position = tower.global_position + Vector3(0, 2.8, 0)
 		world_root.add_child(bolt)
+		bolt.global_position = tower.global_position + Vector3(0, 2.8, 0)
 		tower_cooldowns[tower_key] = 2.35
 
 
@@ -333,7 +333,7 @@ func navigation_destination(unit: UnitActor, destination: Vector3) -> Vector3:
 		if unit.global_position.distance_to(saved) > 0.55:
 			return saved
 		obstacle_waypoints.erase(unit_key)
-	var start := Vector2(unit.global_position.x, unit.global_position.z)
+	var start := Vector2(unit.position.x, unit.position.z)
 	var finish := Vector2(destination.x, destination.z)
 	var segment := finish - start
 	if segment.length_squared() < 0.04:
@@ -343,7 +343,7 @@ func navigation_destination(unit: UnitActor, destination: Vector3) -> Vector3:
 			continue
 		if obstacle == unit.target or str(obstacle.def_id) in ["gate", "wall_north", "wall_south"]:
 			continue
-		var center := Vector2(obstacle.global_position.x, obstacle.global_position.z)
+		var center := Vector2(obstacle.position.x, obstacle.position.z)
 		var along := clampf((center - start).dot(segment) / segment.length_squared(), 0.0, 1.0)
 		var nearest := start + segment * along
 		var clearance := 2.45 if str(obstacle.def_id).begins_with("watchtower") else 1.65
@@ -390,8 +390,8 @@ func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
 		p.team = attacker.team
 		p.damage = dmg
 		p.target = defender
-		p.global_position = attacker.global_position + Vector3(0, 1.1, 0)
 		world_root.add_child(p)
+		p.global_position = attacker.global_position + Vector3(0, 1.1, 0)
 	else:
 		defender.take_damage(dmg)
 		AudioManager.play_hit()
