@@ -301,7 +301,8 @@ jobs:
           grep -q "M='models/malek/'" preview/kingdom3d.html
           grep -q "unit('hero_malik'" preview/kingdom3d.html
           grep -q 'name_kingdom' index.html
-          mkdir -p build/preview
+          mkdir -p preview/materials build/preview
+          cp assets/materials/*.jpg preview/materials/
           cp -a preview/. build/preview/
           cp index.html build/preview/onboarding.html
           echo "Preview size:"
