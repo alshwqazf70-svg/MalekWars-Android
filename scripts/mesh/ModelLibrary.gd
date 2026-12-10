@@ -3,6 +3,7 @@ extends RefCounted
 
 const KENNEY := "res://assets/models/kenney/%s.glb"
 const MALEK := "res://assets/models/malek/%s.glb"
+const CURATED_KNIGHT := "res://assets/models/curated/kaykit_knight.glb"
 
 const UNIT_FILE := {
 	"swordsman": "swordsman",
@@ -38,6 +39,8 @@ static func has_kenney(id: String) -> bool:
 
 
 static func has_unit(visual: String) -> bool:
+	if visual == "knight" and FileAccess.file_exists(CURATED_KNIGHT):
+		return true
 	var key := str(UNIT_FILE.get(visual, visual))
 	return FileAccess.file_exists(MALEK % key)
 
@@ -54,7 +57,8 @@ static func instance_unit(visual: String) -> Node3D:
 	var key := str(UNIT_FILE.get(visual, ""))
 	if key == "":
 		return null
-	var packed := _packed(MALEK % key)
+	var model_path := CURATED_KNIGHT if visual == "knight" and FileAccess.file_exists(CURATED_KNIGHT) else MALEK % key
+	var packed := _packed(model_path)
 	if packed == null:
 		return null
 	var n := packed.instantiate() as Node3D
