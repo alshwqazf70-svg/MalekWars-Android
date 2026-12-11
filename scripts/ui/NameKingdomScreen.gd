@@ -4,19 +4,29 @@ var edit: LineEdit
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	UIKit.apply(self)
+	# Use a viewport-anchored CanvasLayer like the title screen. This keeps
+	# the first-run form correctly positioned regardless of scene-root sizing.
+	var layer := CanvasLayer.new()
+	layer.layer = 1
+	add_child(layer)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	UIKit.apply(root)
+	layer.add_child(root)
+
 	var bg := ColorRect.new()
 	bg.color = Color(0.05, 0.11, 0.12, 1)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(bg)
+
 	var v := UIKit.vbox(12)
 	v.set_anchors_preset(Control.PRESET_CENTER)
 	v.offset_left = -260
 	v.offset_right = 260
 	v.offset_top = -200
 	v.offset_bottom = 220
-	add_child(v)
+	root.add_child(v)
 	v.add_child(UIKit.title(Loc.t("name_kingdom")))
 	v.add_child(UIKit.label(Loc.t("name_kingdom_hint"), 15))
 	edit = LineEdit.new()
