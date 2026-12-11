@@ -176,26 +176,33 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     slim = kit.get("slim", False)
     rx, ry, rz = (0.09, 0.11, 0.10) if slim else (0.105, 0.125, 0.112)
     cx, cy, cz = hdx, hdy + 0.10, hdz
-    # skull loft: chin to crown, jaw wider, cranium round
+    # Skull loft with a neck join, jaw, cheeks, orbital brow and round cranium.
     rings = [
-        (cx, cy - ry * 0.85, cz + 0.01, rx * 0.42, rz * 0.38, 0.92, 0.0),  # chin
-        (cx, cy - ry * 0.55, cz + 0.02, rx * 0.72, rz * 0.62, 0.94, 0.15),  # jaw
-        (cx, cy - ry * 0.22, cz + 0.03, rx * 0.90, rz * 0.82, 0.96, 0.35),  # mouth
-        (cx, cy + ry * 0.05, cz + 0.02, rx * 0.98, rz * 0.92, 0.98, 0.5),  # nose
-        # Integrated brow ridge: slightly wider and pushed forward, not a separate capsule.
-        (cx, cy + ry * 0.32, cz + 0.018, rx * 1.04, rz * 0.90, 1.0, 0.66),
-        (cx, cy + ry * 0.42, cz + 0.006, rx * 1.02, rz * 0.96, 1.0, 0.74),
-        (cx, cy + ry * 0.70, cz - 0.01, rx * 0.88, rz * 0.85, 1.0, 0.88),
-        (cx, cy + ry * 0.98, cz - 0.01, rx * 0.35, rz * 0.34, 1.0, 1.0),
+        (cx, cy - ry * 1.02, cz + 0.000, rx * 0.32, rz * 0.30, 0.55, 0.00),
+        (cx, cy - ry * 0.86, cz + 0.012, rx * 0.44, rz * 0.40, 0.88, 0.08),
+        (cx, cy - ry * 0.62, cz + 0.026, rx * 0.76, rz * 0.62, 0.93, 0.18),
+        (cx, cy - ry * 0.40, cz + 0.038, rx * 0.90, rz * 0.70, 0.95, 0.30),
+        (cx, cy - ry * 0.18, cz + 0.042, rx * 0.96, rz * 0.80, 0.96, 0.40),
+        (cx, cy + ry * 0.02, cz + 0.036, rx * 1.00, rz * 0.88, 0.98, 0.50),
+        (cx, cy + ry * 0.18, cz + 0.024, rx * 1.04, rz * 0.90, 0.99, 0.58),
+        (cx, cy + ry * 0.32, cz + 0.014, rx * 1.07, rz * 0.88, 1.00, 0.66),
+        (cx, cy + ry * 0.46, cz + 0.002, rx * 1.03, rz * 0.94, 1.00, 0.74),
+        (cx, cy + ry * 0.68, cz - 0.012, rx * 0.90, rz * 0.86, 1.00, 0.86),
+        (cx, cy + ry * 0.90, cz - 0.016, rx * 0.52, rz * 0.50, 1.00, 0.96),
+        (cx, cy + ry * 1.04, cz - 0.010, rx * 0.26, rz * 0.24, 1.00, 1.00),
     ]
     skin.loft_rings(rings, 16, HD, S, True, True)
-    nz = cz + rz * 0.82
+    # Cheeks sit in front of the skull loft so the face reads in three-quarter view.
+    for side in (-1, 1):
+        skin.ellipsoid((cx + side * rx * 0.62, cy - ry * 0.06, cz + rz * 0.42), 0.028, 0.034, 0.022, 5, 8, HD, S, 1.0)
+    nz = cz + rz * 0.84
     skin.loft_rings(
         [
-            (cx, cy - 0.018, nz, 0.018, 0.016, 1, 0.2),
-            (cx, cy + 0.018, nz + 0.046, 0.026, 0.028, 1, 0.5),
-            (cx, cy + 0.058, nz + 0.026, 0.016, 0.016, 1, 0.8),
-            (cx, cy + 0.086, nz + 0.004, 0.008, 0.008, 1, 1.0),
+            (cx, cy - 0.006, nz, 0.014, 0.012, 1, 0.15),
+            (cx, cy + 0.016, nz + 0.038, 0.022, 0.024, 1, 0.40),
+            (cx, cy + 0.042, nz + 0.052, 0.018, 0.020, 1, 0.62),
+            (cx, cy + 0.068, nz + 0.028, 0.012, 0.012, 1, 0.84),
+            (cx, cy + 0.090, nz + 0.004, 0.007, 0.007, 1, 1.00),
         ],
         10,
         HD,
@@ -203,28 +210,42 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         True,
         True,
     )
+    for side in (-1, 1):
+        skin.ellipsoid((cx + side * 0.011, cy + 0.012, nz + 0.036), 0.007, 0.005, 0.006, 4, 6, HD, S, 1.0)
+    # Ears with a shallow inner bowl.
+    for side in (-1, 1):
+        skin.ellipsoid((cx + side * (rx + 0.012), cy + 0.018, cz - 0.004), 0.016, 0.034, 0.012, 6, 8, HD, S, 1.0)
+        skin.ellipsoid((cx + side * (rx + 0.004), cy + 0.016, cz + 0.004), 0.008, 0.018, 0.006, 4, 6, HD, S, 1.0)
+    # Lips: fuller lower lip, thinner upper lip.
+    skin.capsule((cx - 0.016, cy - ry * 0.26, cz + rz * 0.58), (cx + 0.016, cy - ry * 0.26, cz + rz * 0.58), 0.005, 0.005, 6, 3, HD, S, 1, 1)
+    skin.capsule((cx - 0.018, cy - ry * 0.32, cz + rz * 0.56), (cx + 0.018, cy - ry * 0.32, cz + rz * 0.56), 0.007, 0.007, 6, 3, HD, S, 1, 1)
+
     eye = Mesh("eyes", (0.93, 0.93, 0.95), 0.0, 0.35, "white")
     iris = Mesh("iris", kit.get("eye", (0.22, 0.18, 0.12)), 0.05, 0.4, "gem")
-    outline = Mesh("eye_line", (0.07, 0.05, 0.04), 0.0, 0.55, "iron")
+    pupil = Mesh("pupil", (0.05, 0.04, 0.04), 0.0, 0.45, "iron")
+    lids = Mesh("lids", tuple(max(0.0, c - 0.08) for c in kit.get("skin", (0.82, 0.62, 0.48))), 0.0, 0.62, "skin")
     catch = Mesh("catchlight", (1.0, 1.0, 1.0), 0.0, 0.2, "white")
+    brow_c = kit.get("hair_c", (0.12, 0.09, 0.07))
+    brow = Mesh("brow", brow_c, 0.0, 0.82, "fur")
     for side in (-1, 1):
-        ex, ey, ez = cx + side * rx * 0.42, cy + ry * 0.18, cz + rz * 0.72
-        eye.ellipsoid((ex, ey, ez), 0.028, 0.022, 0.018, 6, 8, HD, S, 1.0)
-        outline.torus((ex, ey, ez + 0.004), (0, 0, 1), 0.027, 0.004, 10, 6, HD, S, 1.0)
-        iris.ellipsoid((ex, ey, ez + 0.014), 0.013, 0.013, 0.008, 5, 6, HD, S, 1.0)
-        catch.beam_rect((ex - 0.006, ey + 0.008, ez + 0.022), (ex + 0.006, ey + 0.008, ez + 0.022), 0.007, 0.004, HD, S, 1.0)
-    # ears
-    for side in (-1, 1):
-        skin.ellipsoid((cx + side * (rx + 0.01), cy + 0.02, cz), 0.018, 0.032, 0.012, 6, 8, HD, S, 1.0)
-    # lips
-    skin.capsule((cx - 0.018, cy - ry * 0.28, cz + rz * 0.55), (cx + 0.018, cy - ry * 0.28, cz + rz * 0.55), 0.007, 0.007, 6, 3, HD, S, 1, 1)
+        ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 0.74
+        eye.ellipsoid((ex, ey, ez), 0.026, 0.020, 0.018, 7, 9, HD, S, 1.0)
+        iris.ellipsoid((ex, ey, ez + 0.012), 0.012, 0.012, 0.007, 5, 7, HD, S, 1.0)
+        pupil.ellipsoid((ex, ey, ez + 0.017), 0.0055, 0.0055, 0.0035, 4, 6, HD, S, 1.0)
+        catch.beam_rect((ex - 0.005, ey + 0.007, ez + 0.021), (ex + 0.004, ey + 0.007, ez + 0.021), 0.006, 0.003, HD, S, 1.0)
+        lids.beam_rect((ex - 0.028, ey + 0.016, ez + 0.006), (ex + 0.028, ey + 0.018, ez + 0.010), 0.010, 0.006, HD, S, 1.0)
+        lids.beam_rect((ex - 0.026, ey - 0.014, ez + 0.004), (ex + 0.026, ey - 0.012, ez + 0.008), 0.008, 0.005, HD, S, 1.0)
+        inner = (cx + side * rx * 0.16, cy + ry * 0.38, cz + rz * 0.80)
+        outer = (cx + side * rx * 0.64, cy + ry * 0.42, cz + rz * 0.58)
+        brow.beam_rect(inner, outer, 0.014, 0.009, HD, S, 1.0)
+    extra = [eye, iris, pupil, lids, catch, brow]
     if kit.get("beard"):
-        beard = Mesh("beard", (0.18, 0.12, 0.08), 0.0, 0.85, "fur")
+        beard = Mesh("beard", brow_c, 0.0, 0.85, "fur")
         beard.loft_rings(
             [
-                (cx, cy - ry * 0.4, cz + 0.02, rx * 0.7, rz * 0.55, 1, 0.2),
-                (cx, cy - ry * 0.75, cz + 0.04, rx * 0.5, rz * 0.4, 1, 0.6),
-                (cx, cy - ry * 1.05, cz + 0.02, rx * 0.22, rz * 0.18, 1, 1.0),
+                (cx, cy - ry * 0.38, cz + 0.03, rx * 0.72, rz * 0.52, 1, 0.15),
+                (cx, cy - ry * 0.70, cz + 0.05, rx * 0.52, rz * 0.38, 1, 0.55),
+                (cx, cy - ry * 1.02, cz + 0.02, rx * 0.20, rz * 0.16, 1, 1.0),
             ],
             12,
             HD,
@@ -232,8 +253,9 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
             True,
             True,
         )
-        return [eye, iris, outline, catch, beard]
-    return [eye, iris, outline, catch]
+        beard.capsule((cx - 0.022, cy - ry * 0.22, cz + rz * 0.52), (cx + 0.022, cy - ry * 0.22, cz + rz * 0.52), 0.008, 0.008, 6, 3, HD, S, 1, 1)
+        extra.append(beard)
+    return extra
 
 
 def add_hair(hdx, hdy, hdz, kit):
@@ -327,6 +349,23 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
         out.append(m)
         return out
     metal = Mesh("helm", metal_c, 0.72, 0.28, "steel" if helm != "crown" else "gold")
+    if helm == "veil":
+        m = Mesh("hood", cloth_c, 0.0, 0.82, kit.get("cloth_tile", "white"))
+        m.loft_rings(
+            [
+                (cx, cy + 0.08, cz + 0.02, 0.11, 0.10, 1, 0.0),
+                (cx, cy - 0.02, cz + 0.06, 0.12, 0.11, 1, 0.45),
+                (cx, cy - 0.16, cz + 0.04, 0.10, 0.09, 1, 0.8),
+                (cx, cy - 0.28, cz - 0.02, 0.08, 0.07, 1, 1.0),
+            ],
+            12,
+            HD,
+            S,
+            False,
+            True,
+        )
+        out.append(m)
+        return out
     if helm == "nasal":
         metal.loft_rings(
             [
@@ -342,6 +381,8 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             True,
         )
         metal.capsule((cx, cy + 0.07, cz + 0.10), (cx, cy - 0.02, cz + 0.125), 0.01, 0.008, 8, 4, HD, S, 1, 1)
+        for side in (-1, 1):
+            metal.beam_rect((cx + side * 0.09, cy + 0.04, cz + 0.08), (cx + side * 0.10, cy - 0.08, cz + 0.04), 0.036, 0.016, HD, S, 1)
     elif helm == "kettle":
         metal.loft_rings(
             [
@@ -447,6 +488,9 @@ def add_arms(armor: Mesh, al, ar, kit, bone_l=AL, bone_r=AR, parent=S):
             armor.capsule((fx, palm[1], palm[2] + 0.02), (fx, palm[1] - 0.045, palm[2] + 0.05), 0.009, 0.007, 6, 3, bone, -1, 1, 1)
         if kit.get("pauldrons"):
             armor.hemisphere((ax, ay + 0.04, az), r * 1.7, (0, 1, 0), 6, 10, bone, parent, 0.6)
+            armor.hemisphere((ax, ay + 0.07, az + 0.02), r * 1.35, (0.15, 1, 0.25), 5, 8, bone, parent, 0.62)
+        if kit.get("plate"):
+            armor.ellipsoid(elbow, r * 1.15, r * 0.85, r * 1.05, 5, 8, bone, parent, 0.82)
 
 
 def add_legs(pants: Mesh, metal: Mesh | None, ll, lr, kit):
@@ -463,6 +507,7 @@ def add_legs(pants: Mesh, metal: Mesh | None, ll, lr, kit):
         boot_m.ellipsoid((x, y - 0.42, z + 0.05), 0.052, 0.038, 0.11, 7, 10, bone, H, 1.0)
         if kit.get("greaves") and metal is not None:
             metal.capsule((x, y - 0.20, z), (x, y - 0.36, z), r * 1.08, r * 0.82, 12, 5, bone, H, 0.9, 1, 0.75)
+            metal.ellipsoid(knee, r * 1.15, r * 0.85, r * 1.05, 5, 8, bone, H, 0.88)
 
 
 def add_cape(sx, sy, sz, kit, cloth_c):
@@ -607,23 +652,70 @@ def add_quiver(sx, sy, sz, kit):
 
 
 def add_armor_detail_meshes(sx, sy, sz, kit):
-    """Add readable forged-metal edging, rivets and heraldry to plate armor."""
-    if not kit.get("plate"):
-        return []
+    """Readable gorget, faulds, straps and forged edging — not extra identical floors."""
+    out = []
+    kind = kit.get("armor_kind", "mail")
+    metal_c = kit["metal"]
     royal = bool(kit.get("royal"))
-    trim_color = kit.get("trim_c", (0.94, 0.76, 0.30) if royal else kit["metal"])
-    tile = "gold" if royal else "steel"
-    trim = Mesh("armor_filigree", trim_color, 0.82, 0.26, tile)
-    trim.capsule((sx - 0.145, sy + 0.285, sz + 0.125), (sx + 0.145, sy + 0.285, sz + 0.125), 0.010, 0.010, 8, 3, S, H, 0.92, 1.0)
-    trim.capsule((sx - 0.155, sy - 0.035, sz + 0.145), (sx + 0.155, sy - 0.035, sz + 0.145), 0.009, 0.009, 8, 3, S, H, 0.92, 1.0)
-    for side in (-1, 1):
-        for yoff in (0.08, 0.22):
-            trim.ellipsoid((sx + side * 0.158, sy + yoff, sz + 0.145), 0.012, 0.012, 0.008, 5, 7, S, H, 0.95)
-    crest = Mesh("heraldic_crest", (0.96, 0.78, 0.30) if royal else trim_color, 0.78, 0.25, tile)
-    crest.ellipsoid((sx, sy + 0.145, sz + 0.178), 0.045, 0.052, 0.014, 8, 10, S, H, 0.95)
-    crest.torus((sx, sy + 0.145, sz + 0.190), (0, 0, 1), 0.038, 0.006, 12, 5, S, H, 0.95)
-    crest.capsule((sx, sy - 0.005, sz + 0.164), (sx, sy + 0.075, sz + 0.174), 0.006, 0.006, 6, 3, S, H, 0.95, 1.0)
-    return [trim, crest]
+    if kit.get("plate"):
+        trim_color = kit.get("trim_c", (0.94, 0.76, 0.30) if royal else metal_c)
+        tile = "gold" if royal else "steel"
+        trim = Mesh("armor_filigree", trim_color, 0.82, 0.26, tile)
+        trim.capsule((sx - 0.145, sy + 0.285, sz + 0.125), (sx + 0.145, sy + 0.285, sz + 0.125), 0.010, 0.010, 8, 3, S, H, 0.92, 1.0)
+        trim.capsule((sx - 0.155, sy - 0.035, sz + 0.145), (sx + 0.155, sy - 0.035, sz + 0.145), 0.009, 0.009, 8, 3, S, H, 0.92, 1.0)
+        for side in (-1, 1):
+            for yoff in (0.08, 0.22):
+                trim.ellipsoid((sx + side * 0.158, sy + yoff, sz + 0.145), 0.012, 0.012, 0.008, 5, 7, S, H, 0.95)
+        out.append(trim)
+        crest = Mesh("heraldic_crest", (0.96, 0.78, 0.30) if royal else trim_color, 0.78, 0.25, tile)
+        crest.ellipsoid((sx, sy + 0.145, sz + 0.178), 0.045, 0.052, 0.014, 8, 10, S, H, 0.95)
+        crest.torus((sx, sy + 0.145, sz + 0.190), (0, 0, 1), 0.038, 0.006, 12, 5, S, H, 0.95)
+        crest.capsule((sx, sy - 0.005, sz + 0.164), (sx, sy + 0.075, sz + 0.174), 0.006, 0.006, 6, 3, S, H, 0.95, 1.0)
+        out.append(crest)
+        gorget = Mesh("gorget", metal_c, 0.76, 0.28, "gold" if royal else "steel")
+        gorget.loft_rings(
+            [
+                (sx, sy + 0.34, sz + 0.02, 0.12, 0.10, 0.95, 0.1),
+                (sx, sy + 0.40, sz + 0.03, 0.10, 0.09, 0.97, 0.55),
+                (sx, sy + 0.46, sz + 0.02, 0.07, 0.06, 1.0, 1.0),
+            ],
+            12,
+            S,
+            H,
+            False,
+            True,
+        )
+        out.append(gorget)
+        faulds = Mesh("faulds", metal_c, 0.72, 0.32, "steel")
+        for xoff in (-0.09, 0.0, 0.09):
+            faulds.beam_rect((sx + xoff, sy - 0.04, sz + 0.12), (sx + xoff, sy - 0.22, sz + 0.15), 0.07, 0.016, S, H, 0.82)
+        out.append(faulds)
+    if kind == "leather":
+        straps = Mesh("straps", (0.30, 0.18, 0.10), 0.06, 0.72, "leather")
+        straps.capsule((sx - 0.13, sy + 0.24, sz + 0.12), (sx + 0.13, sy - 0.04, sz + 0.14), 0.012, 0.011, 8, 3, S, H, 0.9, 1)
+        straps.capsule((sx + 0.13, sy + 0.24, sz + 0.12), (sx - 0.13, sy - 0.04, sz + 0.14), 0.012, 0.011, 8, 3, S, H, 0.9, 1)
+        straps.capsule((sx - 0.14, sy + 0.08, sz + 0.13), (sx + 0.14, sy + 0.08, sz + 0.13), 0.010, 0.010, 8, 3, S, H, 0.9, 1)
+        out.append(straps)
+    if kind == "mail":
+        coif = Mesh("coif", kit["armor"], 0.32, 0.42, "mail")
+        coif.torus((sx, sy + 0.38, sz + 0.01), (0, 1, 0), 0.10, 0.020, 12, 6, S, H, 0.95)
+        coif.loft_rings(
+            [
+                (sx, sy + 0.18, sz + 0.08, 0.19, 0.14, 0.9, 0.2),
+                (sx, sy + 0.28, sz + 0.06, 0.16, 0.12, 0.95, 0.7),
+            ],
+            12,
+            S,
+            H,
+            False,
+            False,
+        )
+        out.append(coif)
+    if kind == "robe":
+        collar = Mesh("collar", kit["cloth"], 0.02, 0.82, kit.get("cloth_tile", "cloth3"))
+        collar.torus((sx, sy + 0.34, sz + 0.02), (0, 1, 0), 0.095, 0.022, 12, 6, S, H, 0.9)
+        out.append(collar)
+    return out
 
 def add_armor_accents(al, ar, ll, lr, kit):
     """Add small, readable articulated armor pieces without changing the rig."""
@@ -728,6 +820,7 @@ def build_human_meshes(kit, bones):
             out.append(em)
 
     out.extend(add_armor_detail_meshes(sx, sy, sz, kit))
+    out.extend(add_armor_accents(al, ar, ll, lr, kit))
 
     if kit.get("belt"):
         belt = Mesh("belt", (0.28, 0.18, 0.10), 0.08, 0.65, "leather")

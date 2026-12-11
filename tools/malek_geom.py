@@ -167,12 +167,14 @@ def build_atlas(size: int = 1024) -> bytes:
     def skin(u, v, i, j):
         n = fbm(u * 18, v * 18) * 0.12
         veins = 0.04 * noise2(u * 40, v * 12)
+        pores = 6.0 * noise2(u * 90, v * 90)
         # Soft nose-bridge / brow shadow in the skin tile for close-up faces.
         d = math.hypot(u - 0.5, (v - 0.36) * 1.15)
         bridge = max(0.0, 0.24 - d) / 0.24 * 32.0
-        r = 210 + n * 40 - bridge
-        g = 155 + n * 25 - bridge * 0.85
-        b = 118 + n * 20 - veins * 30 - bridge * 0.7
+        lip = max(0.0, 0.10 - abs(v - 0.22)) / 0.10 * 18.0
+        r = 210 + n * 40 - bridge + lip * 0.6 - pores
+        g = 155 + n * 25 - bridge * 0.85 - lip * 0.55 - pores
+        b = 118 + n * 20 - veins * 30 - bridge * 0.7 - lip * 0.4 - pores
         return r, g, b
 
     def steel(u, v, i, j):
