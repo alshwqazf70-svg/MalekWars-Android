@@ -470,25 +470,36 @@ func _burst(caster: UnitActor, color: Color, kind := "aoe") -> void:
 func _launch_projectile(kind: String, team: int, damage: float, target: UnitActor, origin: Vector3) -> void:
 	if world_root == null:
 		return
-	var p: Projectile
-	if _proj_pool.is_empty():
+	var p: Projectile = null
+	while not _proj_pool.is_empty() and p == null:
+		var candidate := _proj_pool.pop_back() as Projectile
+		if is_instance_valid(candidate):
+			p = candidate
+	if p == null:
 		p = Projectile.new()
-		p.recycler = Callable(self, "_recycle_projectile")
-	else:
-		p = _proj_pool.pop_back() as Projectile
-	if p.get_parent() != world_root:
+		world_root.add_child(p)
+	elif p.get_parent() != world_root:
 		if p.get_parent() != null:
 			p.get_parent().remove_child(p)
 		world_root.add_child(p)
+	p.recycler = Callable(self, "_recycle_projectile")
 	p.launch(kind, team, damage, target, origin)
 
 
 func _recycle_projectile(p: Projectile) -> void:
-	if p == null or not is_instance_valid(p):
+	if p == null or not is_instance_valid(p) or not p.in_pool:
 		return
+	if _proj_pool.has(p):
+		return
+	if p.get_parent() != world_root:
+		p.queue_free()
+		return
+	p.visible = false
+	p.set_process(false)
 	if _proj_pool.size() < 28:
 		_proj_pool.append(p)
 	else:
+		p.recycler = Callable()
 		p.queue_free()
 
 
