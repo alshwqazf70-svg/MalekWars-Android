@@ -47,13 +47,18 @@ func _capture_siege_views() -> void:
 
 
 func _capture_combat_vfx_previews(battle: BattleController, output_dir: String) -> void:
-	# Clear the combat actors and HUD only for the isolated VFX review frames.
+	# Freeze the live battle and clear actors/projectiles so each effect is reviewed alone.
+	battle.set_process(false)
+	battle.set_physics_process(false)
 	if battle.hud != null:
 		battle.hud.visible = false
 	for world_child in battle.world_root.get_children():
-		if world_child is UnitActor:
+		if world_child is UnitActor or world_child is Projectile:
 			world_child.visible = false
-	battle.camera.distance = 14.0
+			world_child.set_process(false)
+			world_child.set_physics_process(false)
+	battle.camera.distance = 18.0
+	battle.camera.fov = 60.0
 	battle.camera.focus = Vector3(0, 0, 0)
 	battle.camera._apply()
 	var kinds := ["aoe", "heal", "shield", "buff", "charge"]
