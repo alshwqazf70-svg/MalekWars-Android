@@ -69,11 +69,11 @@ Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 ## Priority plan
 
 **A — foundation (working tree, game scene path):** `ArtMaterials.ground_splat`; plaza via `MeshFactory.make_stone_ground` + `stone_wall.jpg`; `TerrainFactory.make_water` when `biome == "kingdom"` (`kingdom_pond`); `_dress_kingdom_life` well/cart/stalls/barrels/crates. Tests instantiate `res://scenes/kingdom.tscn`. HTML `kingdom3d.html` uses the same coordinates.  
-**B — castle/buildings (this pass):** L1 castle is a squat keep + two gate towers; L7 adds rear towers, a second keep storey, flag and yard props. Farm is a barn (not empty fences). Scaffold + builder appear while `busy`. Silhouettes differ per building id, not only extra floors.  
-**C — characters:** denser faces/armor in `gen_malek_glb.py`, regenerate GLBs, keep vert budget.  
-**D — combat VFX:** projectile pool, hit flash already hooked, crater decal exists.  
-**E — siege:** debris meshes tied to `gate_breached`.  
-**F — camera/UI/quality:** recenter-on-castle, touch targets, measure FPS (no device here).
+**B — castle/buildings:** implemented as an initial architecture pass; L1/L7 silhouettes differ, farm has a barn, busy plots show scaffold/builders, and building types gain functional props. Still needs a richer bespoke art pass.  
+**C — characters:** the authored generator builds skinned organic human/horse/monster GLBs with facial details and eight clips. This pass adds articulated forearm bracers, elbow cops, knee cops, shin plates and leather armor straps while preserving existing bone names and animation clips. It remains procedural geometry, not sculpted production art.  
+**D — combat VFX:** hit flash, skill bursts and projectile visuals exist. Catapult/trebuchet boulders now trigger a short ground shock ring and fading dust puffs, with lower particle counts on low quality. Projectile pooling and device performance validation remain.  
+**E — siege:** gate destruction leaves persistent timber/iron/rubble meshes, guarded against duplicate spawning and covered by a runtime regression test. Full wall collapse and debris physics remain future work.  
+**F — camera/UI/quality:** perspective camera supports pan/pinch/zoom and a quality selector exists. Device FPS profiling, touch-target audit and final framing review remain; CI cannot replace physical-device profiling.
 
 ## What this diagnosis is not
 
