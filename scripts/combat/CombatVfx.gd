@@ -60,9 +60,14 @@ static func _fade(parent: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, s
 	)
 
 
-static func skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe") -> void:
+static func skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe", direction := Vector3.RIGHT) -> void:
 	if parent == null:
 		return
+	var flat_direction := direction
+	flat_direction.y = 0.0
+	if flat_direction.length() < 0.05:
+		flat_direction = Vector3.RIGHT
+	flat_direction = flat_direction.normalized()
 	_shock_ring(parent, pos, color, 9.2 if kind == "aoe" else 6.4)
 	_core_flash(parent, pos + Vector3(0, 1.05, 0), color)
 	match kind:
@@ -76,7 +81,7 @@ static func skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe
 			_orbit_motes(parent, pos, color)
 			_rising_wisps(parent, pos, color)
 		"charge":
-			_dash_streak(parent, pos, color)
+			_dash_streak(parent, pos, color, flat_direction)
 			_spray(parent, pos + Vector3(0, 0.7, 0), color, _budget())
 		_:
 			_pillars(parent, pos, color)
@@ -196,8 +201,11 @@ static func death_burst(parent: Node3D, pos: Vector3, team: int) -> void:
 	if parent == null:
 		return
 	var col := Color(0.18, 0.62, 0.58, 0.85) if team == 0 else Color(0.72, 0.14, 0.12, 0.85)
-	_spray(parent, pos + Vector3(0, 0.8, 0), col, _budget())
 	_shock_ring(parent, pos, col, 3.4)
+	_core_flash(parent, pos + Vector3(0, 0.85, 0), col)
+	_spray(parent, pos + Vector3(0, 0.8, 0), col, _budget())
+	if _quality() != "low":
+		_rising_wisps(parent, pos, col)
 
 
 static func trail_interval() -> float:
@@ -348,22 +356,34 @@ static func _soft_dome(parent: Node3D, pos: Vector3, color: Color, size: float) 
 
 static func _orbit_motes(parent: Node3D, pos: Vector3, color: Color) -> void:
 	var n := maxi(5, _budget())
+	var orbit := Node3D.new()
+	orbit.name = "buff_orbit"
+	orbit.position = pos
+	parent.add_child(orbit)
 	for i in range(n):
 		var a := TAU * float(i) / float(n)
 		var sph := SphereMesh.new()
 		sph.radius = 0.06
 		sph.height = 0.12
-		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.9), 2.2)
-		var mi := _mesh(parent, sph, pos + Vector3(cos(a) * 0.7, 1.1, sin(a) * 0.7), mat)
-		_fade(parent, mi, mat, 0.55, Vector3(0.2, 0.2, 0.2), Vector3(-sin(a) * 0.5, 0.4, cos(a) * 0.5))
+		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.94), 2.4)
+		var mi := _mesh(orbit, sph, Vector3(cos(a) * 0.78, 1.05 + sin(a * 2.0) * 0.16, sin(a) * 0.78), mat)
+		_fade(orbit, mi, mat, 0.82, Vector3(0.18, 0.18, 0.18), Vector3(0, 0.28, 0))
+	var tw := parent.create_tween()
+	tw.tween_property(orbit, "rotation:y", TAU, 0.82).from(0.0)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(orbit):
+			orbit.queue_free()
+	)
 
 
-static func _dash_streak(parent: Node3D, pos: Vector3, color: Color) -> void:
+static func _dash_streak(parent: Node3D, pos: Vector3, color: Color, direction: Vector3) -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3(0.22, 0.12, 2.4)
-	var mat := _fx_mat(Color(color.r, color.g, color.b, 0.88), 2.5)
-	var mi := _mesh(parent, box, pos + Vector3(0.8, 0.9, 0), mat)
-	_fade(parent, mi, mat, 0.28, Vector3(0.2, 0.2, 1.5), Vector3(1.4, 0, 0))
+	var mat := _fx_mat(Color(color.r, color.g, color.b, 0.9), 2.7)
+	var origin := pos + direction * 0.9 + Vector3(0, 0.9, 0)
+	var mi := _mesh(parent, box, origin, mat)
+	mi.look_at(origin + direction, Vector3.UP)
+	_fade(parent, mi, mat, 0.32, Vector3(0.2, 0.2, 1.65), direction * 1.4)
 
 
 static func _pillars(parent: Node3D, pos: Vector3, color: Color) -> void:
