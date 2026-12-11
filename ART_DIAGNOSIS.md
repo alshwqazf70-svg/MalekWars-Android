@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-11  
 **Branch:** `arena/f7a0484c-malekwars-android`  
-**HEAD:** `5804a52`  
+**Phase B base:** `090492d` (castle/building pass); current branch includes follow-up gate-wreckage work.  
 **Engine:** Godot 4.3, `gl_compatibility`, package `com.malekwars.android`  
 **Identity:** مالك وورز — original / Kenney CC0 / authored Malek GLBs only.
 
@@ -42,11 +42,11 @@ Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 ## Visual / art gaps (honest)
 
 1. **Characters are still procedural lofts**, not sculpted heroes. Lambert shots show a readable humanoid + thin blade, but faces are simplified (eye spheres + brow ridge). Not “primitive cubes” anymore, also not a hand-authored knight.
-2. **Buildings are Kenney modules.** Distinct functions (farm vs academy) exist, but levels 1/4/7 only add floors/flags — not a 1→10 architectural story. Scaffolding / workers during build are missing.
+2. **Buildings are still kit-built rather than bespoke sculpted assets.** Phase B now differentiates farm/barracks/warehouse/lumber/academy silhouettes, adds castle L1/L7 architecture, and displays scaffolds/builders while busy. This is a meaningful prototype pass, not a finished 1→10 architectural progression.
 3. **Kingdom still reads as a plaza + radial props.** Hills exist outside the town disk; inside is flattened. No kingdom pond. Straight dirt plane sits on top of the height splat. Few inhabited props (barrels, carts, market stalls).
 4. **Water** is a Compatibility shader on meadow/forest only — kingdom biome skips it.
 5. **Cavalry** Malek horse is equine-forward but still generated; front silhouette is weaker than side/quarter.
-6. **Siege destruction** is gameplay-true (gate breach, climb) but visual rubble/debris is limited.
+6. **Siege destruction:** gate breach and climbing are gameplay-true. The Phase B follow-up now spawns a persistent timber/iron/rubble wreckage field when the gate falls; full wall collapse, debris physics and impact dust remain future work.
 7. **CPU `preview/shots` are untextured Lambert** — they under-sell atlas materials. In-engine / HTML 3D is the truthful view.
 
 ## Performance / compatibility
