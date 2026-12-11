@@ -41,5 +41,57 @@ func _capture_siege_views() -> void:
 		push_error("Failed to save siege breach preview: %s" % breach_error)
 		get_tree().quit(1)
 		return
+	await _capture_combat_vfx_previews(battle, output_dir)
 	print("SIEGE_VISUAL_PREVIEWS_CAPTURED")
 	get_tree().quit(0)
+
+
+func _capture_combat_vfx_previews(battle: BattleController, output_dir: String) -> void:
+	var kinds := ["aoe", "heal", "shield", "buff", "charge"]
+	var colors := [
+		Color(1.0, 0.48, 0.12),
+		Color(0.28, 0.9, 0.48),
+		Color(0.32, 0.62, 1.0),
+		Color(1.0, 0.78, 0.22),
+		Color(0.98, 0.28, 0.12),
+	]
+	for i in range(kinds.size()):
+		var fx_root := Node3D.new()
+		battle.world_root.add_child(fx_root)
+		CombatVfx.skill_burst(fx_root, Vector3.ZERO, colors[i], kinds[i], Vector3.RIGHT)
+		await get_tree().create_timer(0.34).timeout
+		var effect_image := get_viewport().get_texture().get_image()
+		var effect_error := effect_image.save_png(output_dir.path_join("combat-vfx-%s.png" % kinds[i]))
+		fx_root.queue_free()
+		await get_tree().process_frame
+		if effect_error != OK:
+			push_error("Failed to save %s combat VFX preview: %s" % [kinds[i], effect_error])
+			get_tree().quit(1)
+			return
+	var impact_root := Node3D.new()
+	battle.world_root.add_child(impact_root)
+	CombatVfx.melee_hit(impact_root, Vector3(-1.2, 0, 0), Vector3(1.2, 0, 0), Color(1.0, 0.78, 0.24))
+	CombatVfx.death_burst(impact_root, Vector3(2.0, 0, 0), 1)
+	await get_tree().create_timer(0.24).timeout
+	var impact_image := get_viewport().get_texture().get_image()
+	var impact_error := impact_image.save_png(output_dir.path_join("combat-vfx-impact.png"))
+	impact_root.queue_free()
+	if impact_error != OK:
+		push_error("Failed to save combat impact preview: %s" % impact_error)
+		get_tree().quit(1)
+		return
+	var projectile_root := Node3D.new()
+	battle.world_root.add_child(projectile_root)
+	var projectile_kinds := ["arrow", "magic", "boulder"]
+	for i in range(projectile_kinds.size()):
+		var projectile := Projectile.new()
+		projectile_root.add_child(projectile)
+		projectile.launch(projectile_kinds[i], 0, 0.0, null, Vector3(-2.2 + float(i) * 2.2, 2.0, -1.4))
+		projectile.set_process(false)
+	await get_tree().process_frame
+	var projectile_image := get_viewport().get_texture().get_image()
+	var projectile_error := projectile_image.save_png(output_dir.path_join("combat-vfx-projectiles.png"))
+	projectile_root.queue_free()
+	if projectile_error != OK:
+		push_error("Failed to save projectile VFX preview: %s" % projectile_error)
+		get_tree().quit(1)
