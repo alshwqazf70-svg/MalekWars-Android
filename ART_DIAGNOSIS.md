@@ -27,7 +27,7 @@ Google Drive folder `مجلد بلا عنوان` holds seven Google Play Store s
 
 Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. `App._apply_quality` now also sets FPS cap, MSAA, 3D scale, and MeshFactory quality. Anisotropic 2 remains the project default.
 
-Last green CI: run `48787336523` (headless, Pages, debug+release APK).
+Last green CI: run `48825786300` (#288; asset validation, Godot import, unit/scene/runtime tests, main-scene boot, siege + kingdom screenshots, Pages deployment). Android APK export is intentionally skipped on this branch.
 
 ## Strengths
 
@@ -43,8 +43,8 @@ Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 
 1. **Characters are still procedural lofts**, not sculpted heroes. Lambert shots show a readable humanoid + thin blade, but faces are simplified (eye spheres + brow ridge). Not “primitive cubes” anymore, also not a hand-authored knight.
 2. **Buildings are still kit-built rather than bespoke sculpted assets.** Phase B now differentiates farm/barracks/warehouse/lumber/academy silhouettes, adds castle L1/L7 architecture, and displays scaffolds/builders while busy. This is a meaningful prototype pass, not a finished 1→10 architectural progression.
-3. **Kingdom still reads as a plaza + radial props.** Hills exist outside the town disk; inside is flattened. No kingdom pond. Straight dirt plane sits on top of the height splat. Few inhabited props (barrels, carts, market stalls).
-4. **Water** is a Compatibility shader on meadow/forest only — kingdom biome skips it.
+3. **Kingdom still reads as a plaza + radial props.** Hills exist outside the town disk; inside is flattened. A pond and inhabited props are implemented, but they are not yet prominent enough to transform the scene into a rich living settlement. The latest CI kingdom capture is visibly overexposed/washed out; exposure and framing need another art pass.
+4. **Water** uses a Compatibility shader; the pond exists in the kingdom build, but the latest screenshot does not make it a strong visual feature. Water clarity/placement still need visual review.
 5. **Cavalry** Malek horse is equine-forward but still generated; front silhouette is weaker than side/quarter.
 6. **Siege destruction:** gate, walls and watchtowers now leave persistent wreckage with a bounce tumble and dust. Collapsed wall segments open that flank. Rigid-body pile physics is still not used (GLES).
 7. **CPU `preview/shots` are untextured Lambert** — they under-sell atlas materials. In-engine / HTML 3D is the truthful view.
@@ -73,7 +73,7 @@ Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 **C — characters (this pass):** denser faces (neck, cheeks, lids, brows, pupils, nostrils) plus gorget/faulds/mail coif, together with articulated bracers, elbow/knee cops and shin plates. 8-bone rig and clip names kept. Still procedural, not sculpted production art.  
 **D — combat VFX (reviewed + hardened):** `CombatVfx` drives layered skill bursts by kind (aoe pillars, heal wisps, shield dome, buff orbit, charge streak), melee slash arcs, hit sparks, death motes, magic/arrow/boulder bolts with trails, pooled projectiles, and a short camera punch. Follow-up audit verifies the cone's actual apex axis against Godot's generated mesh, aligns the projectile visual with its initial target heading, replaces per-spawn child scans/mesh/material creation in projectile trails with a bounded per-parent reusable trail pool (14 med / 28 high; none on low), and preserves a projectile's last heading if its target dies. Runtime tests cover quality budgets, trail reuse, arrow direction, lost targets, and the 28-projectile pool cap. Unshaded/emissive only — no extra lights. Device FPS still unmeasured.  
 **E — siege (this pass):** gate, north/south wall segments and watchtowers hide their intact structure mesh on the real `UnitActor._die()` path, then leave persistent named debris with bounded tween-based tumble, bounce, dust, shock ring and crater. Each wall flank has independent breach state; the open flank releases movement while an intact flank continues to block. Runtime tests exercise real damage/death signals, visual hiding, independent wall state and one-time wreckage. CI also captures post-collapse north wall, south wall and watchtower screenshots. Full rigid-body debris physics remains out of scope for GLES; device FPS and on-device visual review remain outstanding.  
-**F — camera/UI/quality (this pass):** pan/pinch/zoom stay. Cameras remember a home pose (double-tap recenter on kingdom/world; battle uses a home button so army taps are not stolen). Gold/nav buttons are ≥56px. Quality now drives FPS cap, MSAA, 3D scale, and MeshFactory. An on-screen FPS/quality meter lives on `App` overlay (`show_fps`, default on) for device profiling.
+**F — camera/UI/quality (verified in CI run #288):** mouse/touch pan uses a shared clamped routine with inertia; native two-finger pinch is preserved by disabling mouse-from-touch emulation. Kingdom/world double-tap recenter defers the first tap to avoid triggering a building/node action, while battle taps remain army commands and recenter uses its HUD button. Kingdom top controls have 56px hit rectangles; bottom nav is 92px. Quality drives FPS cap (30/45/60), MSAA (off/2x/2x), 3D scale (0.75/0.9/1.0), and MeshFactory. The Arabic FPS/quality meter lives on the App overlay (`show_fps`, default on). CI verifies these settings and native pinch behavior. Device FPS remains unmeasured.
 
 ## What this diagnosis is not
 

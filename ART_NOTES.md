@@ -72,3 +72,21 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 - CI capture now saves in-engine screenshots after the north wall, south wall, and north watchtower collapse, in addition to the gate breach and combat VFX views.
 - Wall movement assertions distinguish a released north flank from an intact south flank. They test the siege navigation gate/hold decision; full device pathfinding and physical troop movement still require visual/device playtesting.
 - Debris remains deterministic, low-cost mesh fragments animated by tweens. No rigid-body pile simulation or extra lights are introduced.
+
+
+## Phase E — independent debris identity (2026-12-11)
+
+- Each destroyed fortification now leaves a uniquely named persistent node based on its structure ID: `wall_north_debris`, `wall_south_debris`, `watchtower_north_debris`, and `watchtower_south_debris`. Repeated death notifications still cannot duplicate a segment's debris.
+- The navigation regression checks the intact south wall before destroying it, while the north breach is already open. The previous test ordering had destroyed both walls before asking whether the south wall still blocked movement.
+- Runtime CI verifies independent debris identities/counts, one-time spawning, and the north-open / south-intact route distinction.
+
+## Phase F — camera, touch, UI and quality (2026-12-11)
+
+- Repaired the malformed mouse-motion branch in `IsoCamera.gd`; mouse motion is now a sibling input branch rather than an incorrectly nested branch under mouse-button handling.
+- Mouse and single-touch panning share one clamped pan routine and retain a decaying inertial glide. Switching from a two-finger gesture back to one finger resets the drag anchor to avoid a camera jump.
+- Disabled mouse-from-touch emulation so native `InputEventScreenTouch` / `InputEventScreenDrag` reach the camera and two-finger pinch remains available on Android. Runtime tests synthesize two touches and a drag to verify zoom.
+- Kingdom/world double-tap recenter defers the first world tap for the double-tap window; a second nearby tap cancels the pending world action and recenters. Battle keeps double-tap recenter disabled so taps continue to command the army.
+- Kingdom's four stacked top controls use 56px hit rectangles. World and battle recenter controls already use the same minimum target; bottom navigation remains 92px tall.
+- Quality profiles are exercised in runtime tests: low = 30 FPS cap / MSAA off / 0.75 3D scale; medium = 45 FPS / 2x MSAA / 0.9 scale; high = 60 FPS / 2x MSAA / full scale. The Arabic FPS/quality meter defaults on and can be toggled from kingdom settings.
+- CI run #288 passed asset validation, Godot import, unit tests, scene tests, runtime integration, main-scene boot, siege and kingdom screenshot capture, and Pages preview deployment. Android APK export was intentionally skipped on this branch.
+- Visual review of the generated kingdom screenshot still shows a noticeably washed-out/overexposed presentation. The camera/input work is validated, but this screenshot is not an art-quality sign-off; lighting/exposure and a real-device review remain open.
