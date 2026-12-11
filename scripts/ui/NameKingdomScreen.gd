@@ -32,6 +32,7 @@ func _ready() -> void:
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UIKit.bind_tap(ok, _confirm)
 	v.add_child(ok)
+	print("NAME_KINGDOM_UI_READY")
 
 
 func _confirm() -> void:
