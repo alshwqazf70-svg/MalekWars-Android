@@ -171,7 +171,6 @@ func _run() -> void:
 	# A destroyed gate must leave one persistent, readable timber-and-iron wreckage field.
 	var breach_controller := BattleController.new()
 	var breach_world := Node3D.new()
-	add_child(breach_controller)
 	breach_controller.world_root = breach_world
 	breach_controller.add_child(breach_world)
 	var breach_gate := UnitActor.new()
@@ -187,7 +186,7 @@ func _run() -> void:
 		if str(breach_child.name) == "gate_debris":
 			wreckage_count += 1
 	_check(wreckage_count == 1, "Gate breach debris spawns only once")
-	breach_controller.queue_free()
+	breach_controller.free()
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
 	_check(ArtMaterials.ground_splat("med") != null, "Ground splat material builds")
