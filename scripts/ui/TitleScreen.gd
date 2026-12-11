@@ -7,18 +7,8 @@ var keep: Node3D
 func _ready() -> void:
 	rng.randomize()
 	MeshFactory.set_quality(GameState.quality())
-	var world := Node3D.new()
-	add_child(world)
-	EnvironmentBuilder.build(world, "kingdom", Vector2(22, 18), GameState.quality(), rng)
-	keep = MeshFactory.make_building("castle", 4)
-	keep.position = Vector3(0, 0, 0)
-	world.add_child(keep)
-	var cam := Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
-	cam.fov = 40
-	cam.position = Vector3(10, 14, 16)
-	add_child(cam)
-	cam.look_at(Vector3(0, 1.5, 0), Vector3.UP)
+	# Put the interactive menu on screen before constructing the decorative 3D
+	# background. On slower phones, world generation must not hide all controls.
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var root := Control.new()
@@ -53,6 +43,8 @@ func _ready() -> void:
 		var world_b := UIKit.gold_button(Loc.t("world"))
 		UIKit.bind_tap(world_b, _go_world)
 		v.add_child(world_b)
+	await get_tree().process_frame
+	_build_title_world()
 	var qn := Loc.t("quality_med")
 	if GameState.quality() == "low":
 		qn = Loc.t("quality_low")
@@ -61,6 +53,23 @@ func _ready() -> void:
 	var q := UIKit.gold_button("%s: %s" % [Loc.t("quality"), qn])
 	UIKit.bind_tap(q, _cycle_quality)
 	v.add_child(q)
+
+
+func _build_title_world() -> void:
+	if not is_inside_tree():
+		return
+	var world := Node3D.new()
+	add_child(world)
+	EnvironmentBuilder.build(world, "kingdom", Vector2(22, 18), GameState.quality(), rng)
+	keep = MeshFactory.make_building("castle", 4)
+	keep.position = Vector3(0, 0, 0)
+	world.add_child(keep)
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = 40
+	cam.position = Vector3(10, 14, 16)
+	add_child(cam)
+	cam.look_at(Vector3(0, 1.5, 0), Vector3.UP)
 
 
 func _go_kingdom() -> void:
