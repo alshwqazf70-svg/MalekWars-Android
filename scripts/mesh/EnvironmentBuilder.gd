@@ -162,6 +162,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 				hedge.rotation_degrees.y = rad_to_deg(ang) + 90.0
 				parent.add_child(hedge)
 		_dress_kingdom_life(parent, quality, rng)
+		_build_village_hamlets(parent, quality, rng)
 
 	# Kingdom water is required even on low quality; meadow/forest keep the extra pond off low.
 	if biome == "kingdom" or (biome in ["meadow", "forest"] and quality != "low"):
@@ -312,3 +313,74 @@ static func _dress_kingdom_life(parent: Node3D, quality: String, rng: RandomNumb
 		crate.position = crate_spots[i]
 		crate.rotation_degrees.y = rng.randf_range(0.0, 50.0)
 		parent.add_child(crate)
+
+
+static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# Small homes sit just beyond the palisade, giving the kingdom a lived-in
+	# settlement silhouette without crowding the central building slots.
+	var homes: Array[Vector3] = [
+		Vector3(-20.0, 0, -8.5),
+		Vector3(-20.0, 0, 5.5),
+		Vector3(20.0, 0, -8.5),
+		Vector3(20.0, 0, 5.5),
+		Vector3(-9.5, 0, -19.0),
+		Vector3(9.5, 0, -19.0),
+	]
+	var count := 2 if quality == "low" else (4 if quality == "med" else 6)
+	var wall_colors: Array[Color] = [
+		Color(0.72, 0.56, 0.38), Color(0.66, 0.49, 0.34),
+		Color(0.76, 0.66, 0.48), Color(0.60, 0.48, 0.36),
+		Color(0.73, 0.59, 0.43), Color(0.68, 0.54, 0.40),
+	]
+	var roof_colors: Array[Color] = [
+		Color(0.48, 0.17, 0.13), Color(0.12, 0.32, 0.38),
+		Color(0.52, 0.27, 0.16), Color(0.18, 0.30, 0.42),
+		Color(0.46, 0.18, 0.16), Color(0.14, 0.37, 0.34),
+	]
+	for i in count:
+		var home := Node3D.new()
+		home.name = "village_house_%02d" % (i + 1)
+		home.position = homes[i]
+		home.rotation_degrees.y = [90.0, -90.0, 90.0, -90.0, 180.0, 180.0][i]
+		parent.add_child(home)
+		var wall := MeshFactory.add_box(home, Vector3(0, 0.88, 0), Vector3(2.25, 1.72, 2.05), wall_colors[i])
+		wall.material_override = ArtMaterials.stone(wall_colors[i], quality)
+		var foundation := MeshFactory.add_box(home, Vector3(0, 0.16, 0), Vector3(2.48, 0.30, 2.28), Color(0.48, 0.44, 0.37))
+		foundation.material_override = ArtMaterials.stone(Color(0.58, 0.53, 0.44), quality)
+		var roof := MeshFactory.add_prism(home, Vector3(0, 1.92, -0.02), Vector3(2.65, 0.82, 2.38), roof_colors[i])
+		roof.material_override = ArtMaterials.roof(roof_colors[i], quality)
+		MeshFactory.add_box(home, Vector3(0, 0.72, 1.04), Vector3(0.52, 1.18, 0.06), Color(0.20, 0.12, 0.075))
+		for side in [-1.0, 1.0]:
+			var window := MeshFactory.add_box(home, Vector3(side * 0.72, 1.12, 1.055), Vector3(0.36, 0.42, 0.055), Color(1.0, 0.66, 0.28))
+			window.material_override = MeshFactory.mat(Color(1.0, 0.66, 0.28), 0.0, 0.38, Color(0.75, 0.34, 0.10))
+			MeshFactory.add_box(home, Vector3(side * 0.72, 1.36, 1.08), Vector3(0.48, 0.09, 0.12), Color(0.78, 0.69, 0.54))
+		MeshFactory.add_box(home, Vector3(0, 0.13, 1.42), Vector3(1.48, 0.16, 0.72), Color(0.46, 0.31, 0.17))
+		MeshFactory.add_box(home, Vector3(-0.72, 2.05, -0.48), Vector3(0.38, 0.82, 0.40), Color(0.48, 0.43, 0.36))
+		MeshFactory.add_box(home, Vector3(-0.72, 2.49, -0.48), Vector3(0.48, 0.12, 0.48), Color(0.34, 0.30, 0.26))
+		# Fenced yard with a gate opening and compact kitchen garden.
+		for z in [-2.15, 2.15]:
+			for x in [-1.45, -0.5, 0.5, 1.45]:
+				if is_equal_approx(z, 2.15) and absf(x) < 0.6:
+					continue
+				var post := MeshFactory.add_box(home, Vector3(x, 0.38, z), Vector3(0.12, 0.76, 0.12), Color(0.34, 0.22, 0.12))
+				post.name = "village_fence_post"
+			var fence := MeshFactory.add_box(home, Vector3(0, 0.28, z), Vector3(2.95, 0.12, 0.10), Color(0.48, 0.32, 0.17))
+			fence.name = "village_fence"
+		for x in [-1.48, 1.48]:
+			var side_fence := MeshFactory.add_box(home, Vector3(x, 0.28, 0), Vector3(0.10, 0.12, 4.30), Color(0.48, 0.32, 0.17))
+			side_fence.name = "village_fence"
+		var garden := Node3D.new()
+		garden.name = "village_garden"
+		garden.position = Vector3(0.95, 0.02, -1.0)
+		home.add_child(garden)
+		MeshFactory.add_box(garden, Vector3.ZERO, Vector3(0.86, 0.07, 0.72), Color(0.34, 0.24, 0.13))
+		for row in 3:
+			for col in 3:
+				MeshFactory.add_box(garden, Vector3(-0.28 + float(col) * 0.28, 0.15, -0.22 + float(row) * 0.22), Vector3(0.12, 0.25, 0.12), Color(0.20 + rng.randf() * 0.08, 0.42 + rng.randf() * 0.12, 0.14))
+		if quality != "low":
+			var woodpile := MeshFactory.add_box(home, Vector3(-1.75, 0.20, -0.95), Vector3(0.82, 0.24, 0.28), Color(0.42, 0.27, 0.14))
+			woodpile.rotation_degrees.y = 18.0
+			MeshFactory.add_cyl(home, Vector3(1.72, 0.28, 1.45), 0.20, 0.55, Color(0.48, 0.30, 0.16))
+		for step in range(4):
+			var stone := MeshFactory.add_box(home, Vector3(0.0, 0.045, 2.75 + float(step) * 0.48), Vector3(0.52, 0.09, 0.34), Color(0.52, 0.49, 0.42))
+			stone.rotation_degrees.y = rng.randf_range(-8.0, 8.0)

@@ -117,3 +117,10 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 - Added a runtime assertion for both gate torches. No APK build or merge.
 
 - CI validation queued for the roof-name scanner correction and gate torch scene additions; final acceptance remains conditional on runtime tests and a fresh kingdom screenshot.
+
+
+## Phase H — Village outskirts and cottage dressing
+
+- Added a quality-scaled hamlet ring beyond the settlement palisade: 2 cottages on Low, 4 on Medium, 6 on High. Each is a distinct warm-plaster / stone-base home with a colored tiled roof, recessed door, warm windows, chimney, timber porch, fenced yard, small kitchen garden and stepping-stone path.
+- Cottage geometry uses the existing Compatibility-safe MeshFactory primitives and cached ArtMaterials; no new external assets, shaders, particles or dynamic lights. Higher quality adds a small woodpile and barrel accent.
+- Runtime kingdom-art scanner now asserts houses, fence rails and garden plots are present. This expands the settlement beyond the central radial plaza without altering building slots, save data or public gameplay APIs.

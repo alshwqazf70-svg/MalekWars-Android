@@ -30,6 +30,9 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 		"gate_guards": 0,
 		"castle_corner_roofs": 0,
 		"gate_torches": 0,
+		"village_houses": 0,
+		"village_fences": 0,
+		"village_gardens": 0,
 		"giant_road": false,
 	}
 	var stack: Array[Node] = [root]
@@ -40,6 +43,12 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["castle_corner_roofs"] = int(art["castle_corner_roofs"]) + 1
 		if node_name.begins_with("KingdomGateTorch"):
 			art["gate_torches"] = int(art["gate_torches"]) + 1
+		if node_name.begins_with("village_house_"):
+			art["village_houses"] = int(art["village_houses"]) + 1
+		if node_name == "village_fence":
+			art["village_fences"] = int(art["village_fences"]) + 1
+		if node_name == "village_garden":
+			art["village_gardens"] = int(art["village_gardens"]) + 1
 		if node_name.begins_with("GateWatchtower"):
 			art["gate_watchtowers"] = int(art["gate_watchtowers"]) + 1
 		elif node_name.begins_with("KingdomGateGuard"):
@@ -316,6 +325,9 @@ func _run() -> void:
 	_check(int(art.get("building_roads", 0)) >= 8, "Kingdom scene has plaza-to-building dirt roads")
 	_check(int(art.get("castle_corner_roofs", 0)) == 4, "Main keep has four colored corner tower roofs")
 	_check(int(art.get("gate_torches", 0)) == 2, "Kingdom entrance has two torch-lit gate posts")
+	_check(int(art.get("village_houses", 0)) >= 2, "Kingdom outskirts contain quality-scaled village cottages")
+	_check(int(art.get("village_fences", 0)) >= 8, "Village cottages have fenced yards")
+	_check(int(art.get("village_gardens", 0)) >= 2, "Village cottages have kitchen gardens")
 	_check(int(art.get("gate_watchtowers", 0)) == 2, "Kingdom entrance has two modular stone watchtowers")
 	_check(int(art.get("gate_guards", 0)) == 2, "Kingdom entrance has two authored armored guards")
 	_check(not bool(art.get("giant_road", false)), "Kingdom scene has no full-length dirt plane over the hills")

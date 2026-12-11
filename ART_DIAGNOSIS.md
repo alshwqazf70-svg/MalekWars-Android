@@ -93,3 +93,8 @@ The main castle gains four corner towers at level 1 with a coordinated warm-red,
 ## Phase G — Gate torch detail and validation correction
 
 The prior runtime failure was a false negative in the castle roof counter: Godot auto-suffixes repeated child names. The scanner now counts the roof-name prefix and independently asserts two named entrance torches. Torch lights remain disabled by the existing Low-quality branch. Awaiting CI runtime and screenshot validation.
+
+
+## Phase H — Village outskirts
+
+The kingdom environment now includes quality-scaled cottage hamlets beyond the palisade (2/4/6 on Low/Medium/High), with varied roof colors, warm windows, chimneys, fenced yards, kitchen gardens, wood storage and stepping-stone paths. The new scene elements are Compatibility-safe static meshes and do not add dynamic lights or particles. Runtime tests count houses, fences and gardens. Final visual acceptance remains subject to the fresh in-engine screenshot.
