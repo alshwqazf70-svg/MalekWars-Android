@@ -181,6 +181,8 @@ jobs:
           ' kingdom-preview.log
           grep -q "KINGDOM_SCENE_ART" runtime-tests.log || true
           test -s build/kingdom-scene-preview.png
+          test -s build/startup-name-screen.png
+          test -s build/startup-title-screen.png
       - name: Upload in-game kingdom screenshot
         uses: actions/upload-artifact@v4
         with:
