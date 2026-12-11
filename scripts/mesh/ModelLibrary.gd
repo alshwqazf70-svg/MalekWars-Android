@@ -3,6 +3,7 @@ extends RefCounted
 
 const KENNEY := "res://assets/models/kenney/%s.glb"
 const MALEK := "res://assets/models/malek/%s.glb"
+const HORSE := "res://assets/models/external/horse_animations.glb"
 const UNIT_FILE := {
 	"swordsman": "swordsman",
 	"spearman": "spearman",
@@ -66,6 +67,23 @@ static func instance_unit(visual: String) -> Node3D:
 		if idle_clip != "":
 			ap.play(idle_clip)
 	return n
+
+
+static func instance_horse() -> Node3D:
+	var packed := _packed(HORSE)
+	if packed == null:
+		return null
+	var horse := packed.instantiate() as Node3D
+	if horse == null:
+		return null
+	horse.name = "horse_visual"
+	var ap := find_anim(horse)
+	if ap:
+		for clip in ["Idle", "Rest_Pose"]:
+			if ap.has_animation(clip):
+				ap.play(clip)
+				break
+	return horse
 
 
 static func add_piece(parent: Node3D, id: String, pos: Vector3, rot_y := 0.0, scl := 1.0) -> Node3D:

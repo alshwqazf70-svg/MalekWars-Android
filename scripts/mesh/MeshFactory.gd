@@ -308,6 +308,36 @@ static func make_monster(kind: String) -> Node3D:
 	return root
 
 
+static func make_mounted_cavalry(visual: String, team_color: Color, is_hero := false) -> Node3D:
+	var horse := ModelLibrary.instance_horse()
+	if horse == null:
+		return null
+	var root := Node3D.new()
+	root.name = "mounted_cavalry"
+	root.add_child(horse)
+	var mount_parent: Node3D = root
+	var skeleton := ModelLibrary.find_skel(horse)
+	if skeleton:
+		var bone_index := skeleton.find_bone("spine_4")
+		if bone_index >= 0:
+			var attachment := BoneAttachment3D.new()
+			attachment.name = "rider_mount"
+			attachment.bone_name = "spine_4"
+			skeleton.add_child(attachment)
+			mount_parent = attachment
+	var rider_kind := "hero_faris" if is_hero or visual == "hero_faris" else "swordsman"
+	var rider := ModelLibrary.instance_unit(rider_kind)
+	if rider == null:
+		rider = CharacterFactory.build(rider_kind, team_color, 0.62, is_hero)
+	rider.name = "rider_visual"
+	rider.scale = rider.scale * 0.62
+	rider.position = Vector3(0, 0.16, 0.02)
+	mount_parent.add_child(rider)
+	var saddle := MeshFactory.add_box(mount_parent, Vector3(0, 0.02, 0.02), Vector3(0.48, 0.10, 0.58), Color(0.20, 0.11, 0.065))
+	saddle.material_override = MeshFactory.mat(Color(0.22, 0.12, 0.07), 0.02, 0.82)
+	return root
+
+
 static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 	if visual.begins_with("hero"):
 		is_hero = true
@@ -329,6 +359,11 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 			siege.scale = Vector3(1.15, 1.15, 1.15)
 			return siege
 		return make_catapult(col)
+	if visual in ["knight", "rider", "hero_faris"]:
+		var mounted := make_mounted_cavalry(visual, col, is_hero)
+		if mounted:
+			mounted.set_meta("malek_source", "cc0_rigged_horse")
+			return mounted
 	var glb := ModelLibrary.instance_unit(visual)
 	if glb:
 		glb.set_meta("malek_source", "glb")

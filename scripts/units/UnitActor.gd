@@ -48,6 +48,7 @@ var arm_r: Node3D
 var weapon: Node3D
 var attack_pulse: float = 0.0
 var anim: AnimationPlayer
+var rider_anim: AnimationPlayer
 
 signal died(unit: UnitActor)
 signal struck(unit: UnitActor, amount: float)
@@ -84,6 +85,9 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	arm_r = vis.find_child("arm_r", true, false)
 	weapon = vis.find_child("weapon", true, false)
 	anim = ModelLibrary.find_anim(vis)
+	var rider_visual := vis.find_child("rider_visual", true, false)
+	if rider_visual:
+		rider_anim = ModelLibrary.find_anim(rider_visual)
 	var skel := ModelLibrary.find_skel(vis)
 	if skel and anim == null:
 		anim = ModelLibrary.find_anim(skel)
@@ -160,6 +164,7 @@ func _anim_limbs(moving: bool) -> void:
 		var clip := _anim_clip(want)
 		if clip != "" and (anim.current_animation != clip or not anim.is_playing()):
 			anim.play(clip)
+		_play_rider_animation(want)
 		return
 	var swing := 30.0 if moving else 4.0
 	if is_climbing:
@@ -198,24 +203,24 @@ func _anim_clip(clip: String) -> String:
 		"idle":
 			aliases.append_array(["Idle", "Idle_A", "idle"])
 		"walk":
-			aliases.append_array(["Walking_A", "walk"])
+			aliases.append_array(["Walking_A", "Walk", "Trot", "walk"])
 		"run":
-			aliases.append_array(["Running_A", "run"])
+			aliases.append_array(["Running_A", "Run", "Trot", "run"])
 		"attack":
 			if visual_kind in ["archer", "crossbow"]:
 				aliases.append_array(["1H_Ranged_Shooting", "2H_Ranged_Shooting", "1H_Ranged_Shoot", "2H_Ranged_Shoot", "attack"])
 			elif visual_kind == "mage":
 				aliases.append_array(["Spellcast_Shoot", "Spellcast_Raise", "Spellcasting", "attack"])
 			else:
-				aliases.append_array(["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Stab", "attack"])
+				aliases.append_array(["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop", "2H_Melee_Attack_Slice", "1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Stab", "Head_But", "Kick", "Rear", "attack"])
 		"defend":
 			aliases.append_array(["Blocking", "Block", "Block_Attack", "Melee_Block", "defend"])
 		"hurt":
 			aliases.append_array(["Hit_A", "hurt"])
 		"death":
-			aliases.append_array(["Death_A", "death"])
+			aliases.append_array(["Death_A", "Death", "death"])
 		"victory":
-			aliases.append_array(["Jump_Idle", "victory"])
+			aliases.append_array(["Jump_Idle", "Rear", "victory"])
 	for name in aliases:
 		if anim.has_animation(str(name)):
 			return str(name)
@@ -227,6 +232,30 @@ func _anim_clip(clip: String) -> String:
 			if normalized.ends_with("|" + suffix) or normalized.ends_with("/" + suffix):
 				return str(imported_name)
 	return ""
+
+
+func _play_rider_animation(want: String) -> void:
+	if rider_anim == null:
+		return
+	var aliases: Array = []
+	match want:
+		"idle":
+			aliases = ["idle", "Idle", "Idle_A"]
+		"walk":
+			aliases = ["walk", "Walk", "Walking_A", "Trot"]
+		"run":
+			aliases = ["run", "Run", "Running_A", "Trot"]
+		"attack":
+			aliases = ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop", "attack"]
+		"death":
+			aliases = ["Death_A", "Death", "death"]
+		_:
+			aliases = [want]
+	for clip in aliases:
+		if rider_anim.has_animation(str(clip)):
+			if rider_anim.current_animation != str(clip) or not rider_anim.is_playing():
+				rider_anim.play(str(clip))
+			return
 
 
 func set_rally(p: Vector3) -> void:
@@ -291,6 +320,7 @@ func _die() -> void:
 	var death_clip := _anim_clip("death")
 	if anim and death_clip != "":
 		anim.play(death_clip)
+	_play_rider_animation("death")
 	else:
 		rotation_degrees.z = 82
 	if hp_bar:
@@ -318,3 +348,4 @@ func play_clip(clip: String) -> void:
 	var resolved := _anim_clip(clip)
 	if resolved != "":
 		anim.play(resolved)
+	_play_rider_animation(clip)
