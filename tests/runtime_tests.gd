@@ -510,6 +510,12 @@ func _run() -> void:
 	_check(not ProgressRules.feature_open("heroes", {"c1s1_stars": 0, "castle": 2, "barracks": 1}), "Heroes stay gated without first win")
 	_check(ProgressRules.feature_open("heroes", {"c1s1_stars": 1, "castle": 1, "barracks": 1}), "Heroes open after first campaign win")
 
+	var impact_probe := Node3D.new()
+	add_child(impact_probe)
+	MeshFactory.spawn_boulder_impact(impact_probe, Vector3.ZERO)
+	_check(impact_probe.get_child_count() >= 4, "Catapult impact creates a ground shock ring and dust puffs")
+	impact_probe.queue_free()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
