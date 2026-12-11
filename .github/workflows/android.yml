@@ -96,9 +96,21 @@ jobs:
           set -euo pipefail
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 180 res://tests/runtime_harness.tscn 2>&1 | tee runtime-tests.log
           grep -q "RUNTIME_SCENE_TESTS_PASSED" runtime-tests.log
-          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource" runtime-tests.log; then
-            exit 1
-          fi
+          # Treat runtime errors as failures. Godot 4.3 emits renderer RID/resource
+          # teardown diagnostics only after the explicit PASS marker when the test
+          # process exits; these are not in-game runtime failures.
+          awk '
+            /RUNTIME_SCENE_TESTS_PASSED/ { passed=1 }
+            {
+              teardown = /Pages in use exist at exit|RID allocations of type|shaders of type|Texture with GL ID|Buffer with GL ID|resources still in use at exit/
+              if (passed && teardown && /ERROR:/) next
+              if (/ERROR:|SCRIPT ERROR|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource/) {
+                print
+                failed=1
+              }
+            }
+            END { exit failed }
+          ' runtime-tests.log
       - name: Load main scene
         run: |
           set -euo pipefail
@@ -119,7 +131,15 @@ jobs:
           mkdir -p build
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_siege_preview.tscn 2>&1 | tee siege-preview.log
           grep -q "SIEGE_VISUAL_PREVIEWS_CAPTURED" siege-preview.log
-          if grep -E "ERROR:|SCRIPT ERROR|Parse Error" siege-preview.log; then exit 1; fi
+          awk '
+            /SIEGE_VISUAL_PREVIEWS_CAPTURED/ { captured=1 }
+            {
+              teardown = /Pages in use exist at exit|RID allocations of type|shaders of type|Texture with GL ID|Buffer with GL ID|resources still in use at exit/
+              if (captured && teardown && /ERROR:/) next
+              if (/ERROR:|SCRIPT ERROR|Parse Error/) { print; failed=1 }
+            }
+            END { exit failed }
+          ' siege-preview.log
           test -s build/siege-battle-preview.png
           test -s build/siege-breach-preview.png
           test -s build/siege-wall_north-collapse-preview.png
@@ -150,7 +170,15 @@ jobs:
           mkdir -p build
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_kingdom_preview.tscn 2>&1 | tee kingdom-preview.log
           grep -q "KINGDOM_VISUAL_PREVIEW_CAPTURED" kingdom-preview.log
-          if grep -E "ERROR:|SCRIPT ERROR|Parse Error" kingdom-preview.log; then exit 1; fi
+          awk '
+            /KINGDOM_VISUAL_PREVIEW_CAPTURED/ { captured=1 }
+            {
+              teardown = /Pages in use exist at exit|RID allocations of type|shaders of type|Texture with GL ID|Buffer with GL ID|resources still in use at exit/
+              if (captured && teardown && /ERROR:/) next
+              if (/ERROR:|SCRIPT ERROR|Parse Error/) { print; failed=1 }
+            }
+            END { exit failed }
+          ' kingdom-preview.log
           grep -q "KINGDOM_SCENE_ART" runtime-tests.log || true
           test -s build/kingdom-scene-preview.png
       - name: Upload in-game kingdom screenshot
