@@ -922,7 +922,7 @@ static func spawn_boulder_impact(parent: Node3D, pos: Vector3) -> void:
 	ring_mesh.inner_radius = 0.34
 	ring_mesh.outer_radius = 0.58
 	ring.mesh = ring_mesh
-	ring.rotation_degrees.x = 90.0
+	# TorusMesh lies in the XZ ground plane by default.
 	ring.position = pos + Vector3(0, 0.07, 0)
 	var ring_mat := StandardMaterial3D.new()
 	ring_mat.albedo_color = Color(0.48, 0.39, 0.28, 0.68)
