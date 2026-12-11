@@ -235,6 +235,16 @@ func _run() -> void:
 		if str(tower_child.name) == "tower_debris":
 			tower_count += 1
 	_check(tower_count == 1, "Watchtower wreckage is not duplicated by repeated death notifications")
+	var south_tower := UnitActor.new()
+	south_tower.setup_structure("watchtower_south", 80.0, "watchtower")
+	south_tower.died.connect(breach_controller._on_died)
+	breach_world.add_child(south_tower)
+	south_tower.take_damage(81.0)
+	var total_tower_wrecks := 0
+	for tower_child in breach_world.get_children():
+		if str(tower_child.name) == "tower_debris":
+			total_tower_wrecks += 1
+	_check(total_tower_wrecks == 2, "North and south watchtowers collapse independently")
 	# A destroyed flank must be traversable while the opposing intact segment still blocks.
 	var flank_runner := UnitActor.new()
 	flank_runner.team = 0
