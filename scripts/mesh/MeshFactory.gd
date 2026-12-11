@@ -195,9 +195,16 @@ static func make_wall_debris() -> Node3D:
 				chunk = add_sphere(root, offset, rng.randf_range(0.09, 0.16), STONE.darkened(0.12))
 		chunk.rotation_degrees = Vector3(rng.randf_range(-40.0, 40.0), rng.randf_range(-70.0, 70.0), rng.randf_range(-25.0, 25.0))
 	var merlon := add_box(root, Vector3(-0.85, 0.18, 0.12), Vector3(0.32, 0.38, 0.40), STONE)
+	merlon.name = "fallen_wall_merlon"
 	merlon.rotation_degrees = Vector3(18, -22, 8)
+	var second_merlon := add_box(root, Vector3(0.92, 0.13, -0.18), Vector3(0.28, 0.31, 0.34), STONE.darkened(0.06))
+	second_merlon.name = "broken_wall_merlon"
+	second_merlon.rotation_degrees = Vector3(-12, 34, -18)
 	var beam := add_box(root, Vector3(0.55, 0.10, -0.08), Vector3(1.15, 0.10, 0.12), WOOD)
+	beam.name = "splintered_wall_beam"
 	beam.rotation_degrees = Vector3(0, 16, 12)
+	var iron_tie := add_box(root, Vector3(-0.18, 0.08, 0.28), Vector3(0.055, 0.055, 0.82), STEEL, Vector3(0, 0, -24), 0.42)
+	iron_tie.name = "twisted_wall_iron_tie"
 	return root
 
 
@@ -211,9 +218,22 @@ static func make_tower_debris() -> Node3D:
 		var drum := add_cyl(root, offset, rng.randf_range(0.16, 0.28), rng.randf_range(0.22, 0.55), STONE)
 		drum.rotation_degrees = Vector3(rng.randf_range(-50.0, 50.0), rng.randf_range(-80.0, 80.0), rng.randf_range(-20.0, 20.0))
 	var roof := add_cone(root, Vector3(0.45, 0.22, -0.35), 0.42, 0.55, ROOF)
+	roof.name = "fallen_tower_roof"
 	roof.rotation_degrees = Vector3(72, 18, 8)
 	var pole := add_cyl(root, Vector3(-0.55, 0.18, 0.4), 0.035, 0.85, WOOD)
+	pole.name = "broken_flag_pole"
 	pole.rotation_degrees = Vector3(0, 0, 58)
+	var balcony_front := add_box(root, Vector3(0.08, 0.12, 0.92), Vector3(1.15, 0.10, 0.16), WOOD)
+	balcony_front.name = "fallen_balcony_beam"
+	balcony_front.rotation_degrees = Vector3(8, 18, 24)
+	var balcony_side := add_box(root, Vector3(-0.72, 0.09, 0.42), Vector3(0.16, 0.09, 0.78), WOOD)
+	balcony_side.name = "splintered_balcony_rail"
+	balcony_side.rotation_degrees = Vector3(-16, -12, 10)
+	var stone_sill := add_box(root, Vector3(0.28, 0.07, -0.72), Vector3(0.72, 0.12, 0.22), STONE)
+	stone_sill.name = "fallen_tower_sill"
+	stone_sill.rotation_degrees = Vector3(12, 28, -14)
+	var iron_brace := add_box(root, Vector3(-0.28, 0.06, -0.18), Vector3(0.045, 0.045, 0.68), STEEL, Vector3(0, 0, 32), 0.45)
+	iron_brace.name = "bent_tower_iron_brace"
 	add_box(root, Vector3(0.1, 0.06, 0.2), Vector3(0.55, 0.08, 0.28), STONE.darkened(0.1))
 	return root
 
