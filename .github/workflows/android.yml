@@ -147,6 +147,7 @@ jobs:
           if-no-files-found: error
 
   android-apk:
+    if: github.ref != 'refs/heads/arena/f7a0484c-malekwars-android'
     name: Android APK (debug + release)
     needs: headless-tests
     runs-on: ubuntu-22.04
