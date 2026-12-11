@@ -129,40 +129,59 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		pond.position = Vector3(half.x * 0.42, 0.05, -half.y * 0.28)
 		parent.add_child(pond)
 	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-48, -32, 0)
-	light.light_color = Color(1.0, 0.95, 0.85)
-	light.light_energy = 1.18 if biome != "cave" else 0.7
+	light.rotation_degrees = Vector3(-52, 38, 0)
+	light.light_color = Color(1.0, 0.93, 0.78) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
+	light.light_energy = 1.55 if biome != "cave" else 0.75
 	light.shadow_enabled = quality != "low"
-	light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	light.directional_shadow_max_distance = 72.0
+	if light.shadow_enabled:
+		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		light.directional_shadow_max_distance = 90.0
+		light.shadow_bias = 0.04
+		light.shadow_normal_bias = 1.2
 	parent.add_child(light)
-	var fill := OmniLight3D.new()
-	fill.position = Vector3(0, 10, 4)
-	fill.light_color = Color(0.85, 0.92, 1.0)
-	fill.light_energy = 0.42
-	fill.omni_range = 48
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-18, -130, 0)
+	fill.light_color = Color(0.55, 0.70, 0.95)
+	fill.light_energy = 0.38
+	fill.shadow_enabled = false
 	parent.add_child(fill)
+	var bounce := OmniLight3D.new()
+	bounce.position = Vector3(0, 8, 6)
+	bounce.light_color = Color(0.95, 0.88, 0.70)
+	bounce.light_energy = 0.28
+	bounce.omni_range = 42
+	parent.add_child(bounce)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
 	var ps := ProceduralSkyMaterial.new()
 	ps.sky_top_color = sky_top
-	ps.sky_horizon_color = sky_top.lightened(0.18)
-	ps.ground_bottom_color = ground_col.darkened(0.25)
-	ps.ground_horizon_color = sky_top.lightened(0.1)
-	ps.sun_angle_max = 18.0
+	ps.sky_horizon_color = sky_top.lightened(0.22)
+	ps.ground_bottom_color = ground_col.darkened(0.28)
+	ps.ground_horizon_color = sky_top.lightened(0.12)
+	ps.sun_angle_max = 22.0
+	ps.sun_curve = 0.08
 	sky.sky_material = ps
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_color = sky_top.lightened(0.15)
-	e.ambient_light_energy = 0.92
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_exposure = 1.08
-	e.fog_enabled = biome == "forest" or biome == "cave"
-	if e.fog_enabled:
-		e.fog_light_color = sky_top
-		e.fog_density = 0.008
+	e.ambient_light_color = sky_top.lightened(0.12)
+	e.ambient_light_energy = 0.72
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_exposure = 1.05
+	e.fog_enabled = true
+	e.fog_light_color = sky_top.lerp(ground_col, 0.25)
+	e.fog_density = 0.012 if biome in ["forest", "cave"] else 0.0045
+	e.fog_aerial_perspective = 0.35
+	if quality != "low":
+		e.glow_enabled = true
+		e.glow_intensity = 0.22
+		e.glow_bloom = 0.08
+		e.glow_hdr_threshold = 1.15
+	if quality == "high":
+		e.ssao_enabled = true
+		e.ssao_radius = 1.4
+		e.ssao_intensity = 1.1
 	env.environment = e
 	parent.add_child(env)
 

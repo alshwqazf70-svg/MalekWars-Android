@@ -161,14 +161,13 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         (cx, cy + ry * 0.98, cz - 0.01, rx * 0.35, rz * 0.34, 1.0, 1.0),
     ]
     skin.loft_rings(rings, 16, HD, S, True, True)
-    # nose — larger so it reads on a phone
-    nz = cz + rz * 0.78
+    nz = cz + rz * 0.82
     skin.loft_rings(
         [
-            (cx, cy - 0.015, nz, 0.016, 0.016, 1, 0.2),
-            (cx, cy + 0.02, nz + 0.038, 0.022, 0.024, 1, 0.5),
-            (cx, cy + 0.055, nz + 0.022, 0.014, 0.015, 1, 0.8),
-            (cx, cy + 0.08, nz + 0.004, 0.007, 0.007, 1, 1.0),
+            (cx, cy - 0.018, nz, 0.018, 0.016, 1, 0.2),
+            (cx, cy + 0.018, nz + 0.046, 0.026, 0.028, 1, 0.5),
+            (cx, cy + 0.058, nz + 0.026, 0.016, 0.016, 1, 0.8),
+            (cx, cy + 0.086, nz + 0.004, 0.008, 0.008, 1, 1.0),
         ],
         10,
         HD,
@@ -342,27 +341,41 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
         )
         metal.capsule((cx, cy + 0.02, cz + 0.11), (cx, cy - 0.05, cz + 0.12), 0.012, 0.01, 8, 4, HD, S, 1, 1)
     elif helm == "great":
+        # Heaume: wide cylinder, flattened front, nearly-flat crown — not a bucket sphere.
         metal.loft_rings(
             [
-                (cx, cy - 0.08, cz + 0.02, 0.118, 0.125, 1, 0.08),
-                (cx, cy + 0.00, cz + 0.03, 0.125, 0.132, 1, 0.28),
-                (cx, cy + 0.10, cz + 0.03, 0.128, 0.135, 1, 0.55),
-                (cx, cy + 0.20, cz + 0.01, 0.118, 0.122, 1, 0.82),
-                (cx, cy + 0.28, cz, 0.06, 0.06, 1, 1.0),
+                (cx, cy - 0.16, cz + 0.02, 0.138, 0.118, 1, 0.04),
+                (cx, cy - 0.06, cz + 0.04, 0.128, 0.112, 1, 0.22),
+                (cx, cy + 0.06, cz + 0.05, 0.130, 0.114, 1, 0.48),
+                (cx, cy + 0.16, cz + 0.03, 0.124, 0.108, 1, 0.72),
+                (cx, cy + 0.24, cz + 0.00, 0.108, 0.092, 1, 0.90),
+                (cx, cy + 0.27, cz + 0.00, 0.042, 0.038, 1, 1.00),
             ],
-            16,
+            18,
             HD,
             S,
             True,
             True,
         )
-        visor = Mesh("visor", metal_c, 0.7, 0.3, "steel")
-        visor.ellipsoid((cx, cy + 0.06, cz + 0.14), 0.10, 0.09, 0.025, 6, 10, HD, S, 1)
+        visor = Mesh("visor", metal_c, 0.76, 0.24, "steel")
+        visor.loft_rings(
+            [
+                (cx, cy - 0.04, cz + 0.145, 0.112, 0.018, 1, 0.12),
+                (cx, cy + 0.07, cz + 0.168, 0.116, 0.022, 1, 0.50),
+                (cx, cy + 0.15, cz + 0.150, 0.100, 0.016, 1, 0.88),
+            ],
+            14,
+            HD,
+            S,
+            True,
+            True,
+        )
         out.append(visor)
-        slit = Mesh("visor", (0.05, 0.05, 0.06), 0.35, 0.4, "iron")
-        slit.capsule((cx - 0.055, cy + 0.08, cz + 0.16), (cx + 0.055, cy + 0.08, cz + 0.16), 0.008, 0.008, 6, 3, HD, S, 1, 1)
-        slit.capsule((cx - 0.04, cy + 0.02, cz + 0.16), (cx + 0.04, cy + 0.02, cz + 0.16), 0.006, 0.006, 6, 3, HD, S, 1, 1)
+        slit = Mesh("visor", (0.04, 0.04, 0.05), 0.18, 0.42, "iron")
+        slit.beam_rect((cx - 0.072, cy + 0.095, cz + 0.182), (cx + 0.072, cy + 0.095, cz + 0.182), 0.012, 0.016, HD, S, 1)
+        slit.beam_rect((cx - 0.052, cy + 0.028, cz + 0.180), (cx + 0.052, cy + 0.028, cz + 0.180), 0.010, 0.012, HD, S, 1)
         out.append(slit)
+        metal.beam_rect((cx, cy - 0.04, cz + 0.162), (cx, cy + 0.15, cz + 0.172), 0.016, 0.018, HD, S, 1)
     elif helm == "crown":
         metal.tile = "gold"
         metal.torus((cx, cy + 0.16, cz), (0, 1, 0), 0.12, 0.018, 16, 8, HD, S, 1)
@@ -911,16 +924,16 @@ def horse_bones(rider: bool):
     bones = [
         {"name": "rig", "translation": [0, 0, 0], "parent": -1},
         {"name": "horse", "translation": [0, 0.0, 0], "parent": 0},
-        {"name": "leg_fl", "translation": [-0.14, 0.42, 0.32], "parent": 1},
-        {"name": "leg_fr", "translation": [0.14, 0.42, 0.32], "parent": 1},
-        {"name": "leg_bl", "translation": [-0.14, 0.42, -0.32], "parent": 1},
-        {"name": "leg_br", "translation": [0.14, 0.42, -0.32], "parent": 1},
-        {"name": "leg_l", "translation": [-0.14, 0.42, 0.32], "parent": 1},
-        {"name": "leg_r", "translation": [0.14, 0.42, 0.32], "parent": 1},
+        {"name": "leg_fl", "translation": [-0.12, 0.50, 0.38], "parent": 1},
+        {"name": "leg_fr", "translation": [0.12, 0.50, 0.38], "parent": 1},
+        {"name": "leg_bl", "translation": [-0.13, 0.52, -0.38], "parent": 1},
+        {"name": "leg_br", "translation": [0.13, 0.52, -0.38], "parent": 1},
+        {"name": "leg_l", "translation": [-0.12, 0.50, 0.38], "parent": 1},
+        {"name": "leg_r", "translation": [0.12, 0.50, 0.38], "parent": 1},
     ]
     if rider:
         bones += [
-            {"name": "hips", "translation": [0, 0.78, -0.02], "parent": 1},
+            {"name": "hips", "translation": [0, 0.86, 0.04], "parent": 1},
             {"name": "spine", "translation": [0, 0.25, 0], "parent": 8},
             {"name": "head", "translation": [0, 0.25, 0], "parent": 9},
             {"name": "arm_l", "translation": [-0.21, 0.10, 0], "parent": 9},
@@ -1028,110 +1041,164 @@ def horse_anims(rider: bool):
 
 def horse_meshes(heavy: bool, rider_kit):
     bones = horse_bones(rider_kit is not None)
-    # The atlas already contains a dark horse-coat texture. Keep the vertex/material
-    # tint in the mid range; multiplying it by a near-black factor made heavy
-    # cavalry render almost black in both Godot and the diagnostic previews.
-    hide_c = (0.68, 0.48, 0.32) if heavy else (0.78, 0.64, 0.48)
-    body = Mesh("horse", hide_c, 0.02, 0.78, "horse")
+    hide_c = (0.58, 0.42, 0.30) if heavy else (0.78, 0.64, 0.48)
+    body = Mesh("horse", hide_c, 0.02, 0.76, "horse")
     hx, hy, hz = _wp(bones, 1)
-    # Barrel: narrow in X, tall in Y — reads as a horse from the front, not a sphere.
-    pts = []
-    rxs, rys = [], []
-    for zoff, rx, ry, yoff in [
-        (-0.70, 0.08, 0.12, 0.50),
-        (-0.48, 0.12, 0.20, 0.54),
-        (-0.22, 0.16, 0.26, 0.58),
-        (0.06, 0.15, 0.25, 0.57),
-        (0.32, 0.13, 0.22, 0.54),
-        (0.52, 0.10, 0.16, 0.50),
-        (0.68, 0.07, 0.10, 0.46),
-    ]:
+    # Equine barrel facing +Z: deep chest, tucked loin, round croup — not a sausage or llama.
+    barrel = [
+        (-0.58, 0.56, 0.11, 0.16),
+        (-0.40, 0.61, 0.16, 0.23),
+        (-0.16, 0.54, 0.14, 0.18),
+        (0.10, 0.54, 0.17, 0.22),
+        (0.34, 0.56, 0.19, 0.27),
+        (0.52, 0.58, 0.15, 0.24),
+        (0.64, 0.62, 0.09, 0.14),
+    ]
+    pts, rxs, rys = [], [], []
+    for zoff, yoff, rx, ry in barrel:
         pts.append((hx, hy + yoff, hz + zoff))
         rxs.append(rx)
         rys.append(ry)
-    body.tube_ellipse(pts, rxs, rys, 16, 1, -1, 1, 1)
+    body.tube_ellipse(pts, rxs, rys, 18, 1, -1, 1, 1)
+    body.ellipsoid((hx, hy + 0.60, hz - 0.50), 0.14, 0.18, 0.11, 8, 12, 1)
+    body.ellipsoid((hx, hy + 0.58, hz + 0.50), 0.14, 0.20, 0.12, 8, 12, 1)
+    body.ellipsoid((hx - 0.12, hy + 0.58, hz + 0.40), 0.08, 0.12, 0.12, 6, 10, 1)
+    body.ellipsoid((hx + 0.12, hy + 0.58, hz + 0.40), 0.08, 0.12, 0.12, 6, 10, 1)
+    body.ellipsoid((hx - 0.12, hy + 0.58, hz - 0.36), 0.09, 0.12, 0.11, 6, 10, 1)
+    body.ellipsoid((hx + 0.12, hy + 0.58, hz - 0.36), 0.09, 0.12, 0.11, 6, 10, 1)
+    # Short thick arched neck (withers → poll), not a giraffe.
     npts, nrx, nry = [], [], []
-    for i in range(8):
-        t = i / 7
-        npts.append((hx, hy + 0.58 + t * 0.36, hz + 0.48 + t * 0.38 - t * t * 0.04))
-        nrx.append(0.07 - t * 0.02)
-        nry.append(0.10 - t * 0.03)
-    body.tube_ellipse(npts, nrx, nry, 12, 1, -1, 1, 1)
-    body.ellipsoid((hx, hy + 0.98, hz + 0.92), 0.07, 0.08, 0.16, 8, 14, 1)
-    body.capsule((hx, hy + 0.94, hz + 1.04), (hx, hy + 0.88, hz + 1.18), 0.04, 0.022, 8, 4, 1, -1, 1, 1, 0.7)
-    body.ellipsoid((hx - 0.035, hy + 1.01, hz + 0.84), 0.016, 0.014, 0.014, 5, 8, 1)
-    body.ellipsoid((hx + 0.035, hy + 1.01, hz + 0.84), 0.016, 0.014, 0.014, 5, 8, 1)
-    body.capsule((hx - 0.04, hy + 1.03, hz + 0.84), (hx - 0.045, hy + 1.16, hz + 0.82), 0.016, 0.01, 6, 3, 1, -1, 1, 1)
-    body.capsule((hx + 0.04, hy + 1.03, hz + 0.84), (hx + 0.045, hy + 1.16, hz + 0.82), 0.016, 0.01, 6, 3, 1, -1, 1, 1)
-    body.capsule((hx, hy + 0.52, hz - 0.62), (hx, hy + 0.22, hz - 0.98), 0.03, 0.014, 8, 5, 1, -1, 1, 1, 0.7)
-    # Mane, forelock, tail plume, saddle and bridle make the horse read as a
-    # mounted-warhorse silhouette instead of a plain dark barrel with thin legs.
-    mane = Mesh("mane", (0.16, 0.10, 0.07), 0.0, 0.9, "fur")
+    for zoff, yoff, rx, ry in [
+        (0.50, 0.74, 0.11, 0.13),
+        (0.62, 0.86, 0.09, 0.12),
+        (0.72, 0.96, 0.08, 0.10),
+        (0.80, 1.02, 0.07, 0.09),
+    ]:
+        npts.append((hx, hy + yoff, hz + zoff))
+        nrx.append(rx)
+        nry.append(ry)
+    body.tube_ellipse(npts, nrx, nry, 14, 1, -1, 1, 1)
+    hpts, hrx, hry = [], [], []
+    for zoff, yoff, rx, ry in [
+        (0.78, 1.02, 0.07, 0.08),
+        (0.90, 0.97, 0.08, 0.09),
+        (1.02, 0.90, 0.06, 0.07),
+        (1.14, 0.83, 0.042, 0.048),
+    ]:
+        hpts.append((hx, hy + yoff, hz + zoff))
+        hrx.append(rx)
+        hry.append(ry)
+    body.tube_ellipse(hpts, hrx, hry, 12, 1, -1, 1, 1)
+    body.ellipsoid((hx, hy + 0.82, hz + 1.16), 0.038, 0.032, 0.04, 6, 8, 1)
+    body.capsule((hx, hy + 0.88, hz + 0.92), (hx, hy + 0.79, hz + 1.08), 0.045, 0.028, 8, 4, 1, -1, 1, 1, 0.75)
+    body.ellipsoid((hx - 0.016, hy + 0.83, hz + 1.16), 0.01, 0.008, 0.01, 4, 6, 1)
+    body.ellipsoid((hx + 0.016, hy + 0.83, hz + 1.16), 0.01, 0.008, 0.01, 4, 6, 1)
+    body.capsule((hx - 0.038, hy + 1.04, hz + 0.76), (hx - 0.042, hy + 1.13, hz + 0.72), 0.016, 0.007, 6, 3, 1, -1, 1, 1)
+    body.capsule((hx + 0.038, hy + 1.04, hz + 0.76), (hx + 0.042, hy + 1.13, hz + 0.72), 0.016, 0.007, 6, 3, 1, -1, 1, 1)
+    mane = Mesh("mane", (0.12, 0.08, 0.05), 0.0, 0.85, "fur")
     mane.tube_points(
         [
-            (hx, hy + 0.78, hz + 0.34),
-            (hx, hy + 0.90, hz + 0.52),
-            (hx, hy + 1.00, hz + 0.72),
-            (hx, hy + 1.04, hz + 0.92),
-            (hx, hy + 1.00, hz + 1.08),
+            (hx, hy + 0.78, hz + 0.48),
+            (hx, hy + 0.90, hz + 0.62),
+            (hx, hy + 1.00, hz + 0.74),
+            (hx, hy + 1.06, hz + 0.84),
         ],
-        [0.045, 0.052, 0.046, 0.034, 0.012],
-        10, 1, -1, 1, 1,
+        [0.04, 0.048, 0.04, 0.02],
+        10,
+        1,
+        -1,
+        1,
+        1,
     )
-    mane.capsule(
-        (hx, hy + 1.02, hz + 0.88),
-        (hx, hy + 1.12, hz + 1.02),
-        0.045, 0.018, 8, 4, 1,
-    )
-    tail_mesh = Mesh("tail_plume", (0.14, 0.08, 0.05), 0.0, 0.9, "fur")
-    tail_mesh.tube_points(
+    tail = Mesh("tail", hide_c, 0.02, 0.8, "fur")
+    tail.tube_ellipse(
         [
-            (hx, hy + 0.48, hz - 0.58),
-            (hx, hy + 0.30, hz - 0.78),
-            (hx, hy + 0.18, hz - 0.98),
-            (hx, hy + 0.12, hz - 1.12),
+            (hx, hy + 0.62, hz - 0.56),
+            (hx, hy + 0.46, hz - 0.70),
+            (hx, hy + 0.26, hz - 0.78),
+            (hx, hy + 0.08, hz - 0.74),
         ],
-        [0.035, 0.045, 0.034, 0.008],
-        8, 1, -1, 1, 1,
+        [0.035, 0.07, 0.08, 0.03],
+        [0.04, 0.09, 0.10, 0.04],
+        10,
+        1,
+        -1,
+        1,
+        1,
     )
-    tack = Mesh("saddle_bridle", (0.30, 0.16, 0.08), 0.02, 0.86, "leather")
-    tack.ellipsoid((hx, hy + 0.72, hz - 0.02), 0.22, 0.065, 0.27, 8, 12, 1)
-    tack.capsule((hx - 0.17, hy + 0.70, hz - 0.08), (hx - 0.17, hy + 0.43, hz + 0.08), 0.025, 0.022, 8, 4, 1)
-    tack.capsule((hx + 0.17, hy + 0.70, hz - 0.08), (hx + 0.17, hy + 0.43, hz + 0.08), 0.025, 0.022, 8, 4, 1)
-    tack.capsule((hx - 0.04, hy + 0.92, hz + 0.92), (hx - 0.04, hy + 0.80, hz + 1.16), 0.018, 0.014, 8, 4, 1)
-    tack.capsule((hx + 0.04, hy + 0.92, hz + 0.92), (hx + 0.04, hy + 0.80, hz + 1.16), 0.018, 0.014, 8, 4, 1)
-    eyes = Mesh("horse_eyes", (0.035, 0.025, 0.018), 0.0, 0.4, "gem")
-    eyes.ellipsoid((hx - 0.055, hy + 1.00, hz + 0.90), 0.018, 0.014, 0.012, 5, 7, 1)
-    eyes.ellipsoid((hx + 0.055, hy + 1.00, hz + 0.90), 0.018, 0.014, 0.012, 5, 7, 1)
-    meshes = [body, mane, tail_mesh, tack, eyes]
+    eyes = Mesh("horse_eyes", (0.04, 0.03, 0.02), 0.0, 0.4, "gem")
+    eyes.ellipsoid((hx - 0.058, hy + 0.98, hz + 0.88), 0.016, 0.014, 0.012, 5, 7, 1)
+    eyes.ellipsoid((hx + 0.058, hy + 0.98, hz + 0.88), 0.016, 0.014, 0.012, 5, 7, 1)
+    meshes = [body, mane, tail, eyes]
+    saddle = Mesh("saddle", (0.34, 0.20, 0.11), 0.05, 0.7, "leather")
+    saddle.loft_rings(
+        [
+            (hx, hy + 0.78, hz - 0.14, 0.13, 0.07, 1, 0.1),
+            (hx, hy + 0.84, hz + 0.02, 0.16, 0.09, 1, 0.5),
+            (hx, hy + 0.80, hz + 0.16, 0.12, 0.07, 1, 0.9),
+        ],
+        12,
+        1,
+        -1,
+        True,
+        True,
+    )
+    saddle.ellipsoid((hx, hy + 0.88, hz + 0.14), 0.055, 0.038, 0.038, 5, 8, 1)
+    saddle.ellipsoid((hx, hy + 0.88, hz - 0.12), 0.065, 0.045, 0.04, 5, 8, 1)
+    saddle.capsule((hx - 0.04, hy + 0.92, hz + 0.90), (hx - 0.04, hy + 0.80, hz + 1.12), 0.016, 0.012, 8, 4, 1)
+    saddle.capsule((hx + 0.04, hy + 0.92, hz + 0.90), (hx + 0.04, hy + 0.80, hz + 1.12), 0.016, 0.012, 8, 4, 1)
+    meshes.append(saddle)
     if heavy:
-        # Full warhorse protection: overlapping steel peytral and flank plates,
-        # gold edging, rivets, and a heraldic cloth caparison visible at mobile scale.
-        bard = Mesh("barding", (0.48, 0.50, 0.55), 0.72, 0.32, "steel")
-        bpts = [(hx, hy + 0.60, hz + z) for z in (-0.48, -0.28, -0.02, 0.24, 0.48)]
-        bard.tube_ellipse(bpts, [0.14, 0.19, 0.205, 0.19, 0.13], [0.18, 0.23, 0.245, 0.22, 0.16], 16, 1, -1, 1, 1)
-        shoulder = Mesh("horse_shoulder_plates", (0.54, 0.56, 0.60), 0.76, 0.28, "steel")
-        trim = Mesh("barding_trim", (0.86, 0.66, 0.24), 0.72, 0.30, "gold")
-        emblem = Mesh("barding_heraldry", rider_kit.get("cloth", (0.12, 0.32, 0.36)), 0.12, 0.48, "cloth")
+        peytral = Mesh("barding", (0.52, 0.54, 0.58), 0.62, 0.34, "steel")
+        peytral.loft_rings(
+            [
+                (hx, hy + 0.40, hz + 0.48, 0.15, 0.07, 1, 0.15),
+                (hx, hy + 0.56, hz + 0.56, 0.18, 0.09, 1, 0.5),
+                (hx, hy + 0.72, hz + 0.46, 0.13, 0.07, 1, 0.9),
+            ],
+            12,
+            1,
+            -1,
+            True,
+            True,
+        )
+        meshes.append(peytral)
+        shoulder = Mesh("horse_shoulder_plates", (0.54, 0.56, 0.60), 0.7, 0.3, "steel")
+        trim = Mesh("barding_trim", (0.86, 0.66, 0.24), 0.72, 0.3, "gold")
+        cloth_c = (0.12, 0.32, 0.36)
+        if rider_kit:
+            cloth_c = rider_kit.get("cloth", cloth_c)
+        emblem = Mesh("barding_heraldry", cloth_c, 0.12, 0.48, "cloth")
         for side in (-1, 1):
-            shoulder.ellipsoid((hx + side * 0.145, hy + 0.70, hz + 0.38), 0.075, 0.16, 0.20, 10, 14, 1)
-            trim.capsule((hx + side * 0.17, hy + 0.48, hz - 0.34), (hx + side * 0.17, hy + 0.48, hz + 0.42), 0.012, 0.012, 8, 4, 1, -1, 1, 1)
-            trim.ellipsoid((hx + side * 0.205, hy + 0.62, hz + 0.08), 0.022, 0.022, 0.022, 6, 8, 1)
-            emblem.ellipsoid((hx + side * 0.207, hy + 0.64, hz + 0.06), 0.012, 0.095, 0.085, 8, 10, 1)
-            emblem.capsule((hx + side * 0.222, hy + 0.55, hz + 0.06), (hx + side * 0.222, hy + 0.73, hz + 0.06), 0.012, 0.012, 6, 4, 1, -1, 1, 1)
-        # Chamfron and cheek guards give the mount a protected warhorse head.
-        chamfron = Mesh("horse_chamfron", (0.52, 0.54, 0.58), 0.74, 0.30, "steel")
-        chamfron.ellipsoid((hx, hy + 1.00, hz + 0.91), 0.075, 0.095, 0.13, 10, 12, 1)
-        chamfron.capsule((hx, hy + 0.96, hz + 1.00), (hx, hy + 0.84, hz + 1.12), 0.025, 0.018, 8, 4, 1, -1, 1, 1)
-        meshes.extend([bard, shoulder, trim, emblem, chamfron])
+            shoulder.ellipsoid((hx + side * 0.14, hy + 0.66, hz + 0.36), 0.055, 0.10, 0.12, 8, 10, 1)
+            trim.capsule((hx + side * 0.16, hy + 0.50, hz + 0.20), (hx + side * 0.16, hy + 0.50, hz + 0.48), 0.01, 0.01, 8, 3, 1, -1, 1, 1)
+            emblem.ellipsoid((hx + side * 0.18, hy + 0.62, hz + 0.08), 0.012, 0.07, 0.06, 6, 8, 1)
+        chamfron = Mesh("horse_chamfron", (0.52, 0.54, 0.58), 0.7, 0.3, "steel")
+        chamfron.loft_rings(
+            [
+                (hx, hy + 1.00, hz + 0.86, 0.055, 0.02, 1, 0.2),
+                (hx, hy + 0.94, hz + 0.98, 0.045, 0.018, 1, 0.6),
+                (hx, hy + 0.86, hz + 1.10, 0.028, 0.014, 1, 1.0),
+            ],
+            10,
+            1,
+            -1,
+            True,
+            True,
+        )
+        meshes.extend([shoulder, trim, emblem, chamfron])
     legs = Mesh("hlegs", hide_c, 0.02, 0.78, "horse")
     for bi in (2, 3, 4, 5):
         x, y, z = _wp(bones, bi)
-        knee = (x, y - 0.18, z + 0.02)
-        hoof = (x, y - 0.40, z)
-        legs.capsule((x, y, z), knee, 0.055, 0.042, 10, 5, bi, 1, 0.4, 0.85, 0.7)
-        legs.capsule(knee, hoof, 0.038, 0.028, 10, 5, bi, 1, 0.85, 1.0, 0.65)
-        legs.ellipsoid((x, y - 0.42, z + 0.04), 0.038, 0.022, 0.055, 5, 8, bi, 1, 1)
+        rear = bi in (4, 5)
+        hip = (x, y + 0.04, z)
+        knee = (x, y - 0.16, z + (0.04 if not rear else -0.04))
+        fet = (x, y - 0.32, z + (0.02 if not rear else 0.0))
+        hoof = (x, y - 0.44, z + 0.03)
+        legs.capsule(hip, knee, 0.072, 0.048, 12, 6, bi, 1, 0.35, 0.8, 0.72)
+        legs.capsule(knee, fet, 0.036, 0.026, 10, 5, bi, 1, 0.8, 1.0, 0.6)
+        legs.ellipsoid((x, y - 0.34, z), 0.03, 0.026, 0.03, 5, 8, bi, 1, 1)
+        legs.ellipsoid(hoof, 0.034, 0.016, 0.052, 5, 8, bi, 1, 1)
     meshes.append(legs)
     joints = ["horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "leg_l", "leg_r"]
     if rider_kit is not None:
@@ -1317,6 +1384,8 @@ def siege_catapult():
     wood.beam_rect((0.48, 0.20, 0.18), (0.48, 0.92, -0.08), 0.08, 0.08, B)
     wood.beam_rect((0.48, 0.20, -0.28), (0.48, 0.92, -0.08), 0.08, 0.08, B)
     wood.beam_rect((-0.52, 0.92, -0.08), (0.52, 0.92, -0.08), 0.10, 0.10, B)
+    wood.beam_rect((-0.48, 0.20, -0.50), (-0.48, 0.55, 0.05), 0.06, 0.06, B)
+    wood.beam_rect((0.48, 0.20, -0.50), (0.48, 0.55, 0.05), 0.06, 0.06, B)
     # throwing arm + spoon
     wood.beam_rect((0, 0.92, -0.08), (0, 1.28, 0.62), 0.09, 0.09, B)
     wood.loft_rings(
@@ -1341,13 +1410,13 @@ def siege_catapult():
     for pos in [(-0.48, 0.20, -0.62), (0.48, 0.20, 0.62), (0, 0.92, -0.08)]:
         iron.torus(pos, (0, 1, 0), 0.07, 0.012, 10, 6, B)
     iron.torus((0, 0.92, -0.08), (1, 0, 0), 0.08, 0.016, 12, 6, B)
-    # stone
-    iron.ellipsoid((0, 1.28, 0.74), 0.07, 0.07, 0.07, 7, 8, B)
+    stone = Mesh("stone", (0.48, 0.46, 0.42), 0.04, 0.88, "iron")
+    stone.ellipsoid((0, 1.30, 0.76), 0.09, 0.085, 0.09, 8, 10, B)
     for x in (-0.62, 0.62):
         for z in (-0.52, 0.52):
             wheel(wood, iron, (x, 0.24, z), (1, 0, 0), 0.24)
             iron.capsule((x - 0.08, 0.24, z), (x + 0.08, 0.24, z), 0.03, 0.03, 8, 3, B)
-    return bones, [wood, iron, rope], ["base"]
+    return bones, [wood, iron, rope, stone], ["base"]
 
 
 def siege_ballista():
