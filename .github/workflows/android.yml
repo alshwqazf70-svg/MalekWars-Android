@@ -101,8 +101,9 @@ jobs:
       - name: Load main scene
         run: |
           set -euo pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 12 2>&1 | tee boot.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 900 2>&1 | tee boot.log
           cat boot.log
+          grep -E "BOOT_ROUTE_COMPLETED: res://scenes/(name_kingdom|title)\\.tscn" boot.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
             echo "Godot boot reported script/parse errors"
             exit 1
