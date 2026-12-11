@@ -36,7 +36,11 @@ func _initialize() -> void:
 		var horse_skeleton := ModelLibrary.find_skel(mounted_cavalry)
 		failed += _ok(horse_skeleton != null and horse_skeleton.find_bone("spine_4") >= 0, "warhorse spine mount bone exists")
 		failed += _ok(mounted_cavalry.find_child("rider_mount", true, false) != null, "rider is attached to animated horse skeleton")
-		failed += _ok(mounted_cavalry.find_child("rider_visual", true, false) != null, "mounted cavalry has a separate rider model")
+		var rider_visual := mounted_cavalry.find_child("rider_visual", true, false)
+		failed += _ok(rider_visual != null, "mounted cavalry has a separate rider model")
+		if rider_visual:
+			var rider_skeleton := ModelLibrary.find_skel(rider_visual)
+			failed += _ok(rider_skeleton == null or rider_skeleton.find_bone("horse") < 0, "mounted rider is not a nested horse model")
 		var horse_anim := ModelLibrary.find_anim(mounted_cavalry)
 		failed += _ok(horse_anim != null and horse_anim.get_animation_list().size() >= 12, "warhorse animation library imports")
 		mounted_cavalry.free()

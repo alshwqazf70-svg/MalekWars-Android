@@ -240,15 +240,15 @@ func _play_rider_animation(want: String) -> void:
 	var aliases: Array = []
 	match want:
 		"idle":
-			aliases = ["idle", "Idle", "Idle_A"]
+			aliases = ["malek/idle", "idle", "Idle", "Idle_A"]
 		"walk":
-			aliases = ["walk", "Walk", "Walking_A", "Trot"]
+			aliases = ["malek/walk", "walk", "Walk", "Walking_A", "Trot"]
 		"run":
-			aliases = ["run", "Run", "Running_A", "Trot"]
+			aliases = ["malek/run", "run", "Run", "Running_A", "Trot"]
 		"attack":
-			aliases = ["1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop", "attack"]
+			aliases = ["malek/attack", "1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop", "attack"]
 		"death":
-			aliases = ["Death_A", "Death", "death"]
+			aliases = ["malek/death", "Death_A", "Death", "death"]
 		_:
 			aliases = [want]
 	for clip in aliases:

@@ -325,12 +325,18 @@ static func make_mounted_cavalry(visual: String, team_color: Color, is_hero := f
 			attachment.bone_name = "spine_4"
 			skeleton.add_child(attachment)
 			mount_parent = attachment
-	var rider_kind := "hero_faris" if is_hero or visual == "hero_faris" else "swordsman"
-	var rider := ModelLibrary.instance_unit(rider_kind)
-	if rider == null:
-		rider = CharacterFactory.build(rider_kind, team_color, 0.62, is_hero)
+	var rider: Node3D
+	if is_hero or visual == "hero_faris":
+		# hero_faris.glb is itself a complete mounted model; use the dedicated
+		# humanoid hero rig here to avoid nesting one horse inside another.
+		rider = CharacterFactory.build("hero_faris", team_color, 0.62, true)
+	else:
+		rider = ModelLibrary.instance_unit("swordsman")
+		if rider:
+			rider.scale = rider.scale * 0.62
+		else:
+			rider = CharacterFactory.build("swordsman", team_color, 0.62, false)
 	rider.name = "rider_visual"
-	rider.scale = rider.scale * 0.62
 	rider.position = Vector3(0, 0.16, 0.02)
 	mount_parent.add_child(rider)
 	var saddle := MeshFactory.add_box(mount_parent, Vector3(0, 0.02, 0.02), Vector3(0.48, 0.10, 0.58), Color(0.20, 0.11, 0.065))
