@@ -15,6 +15,56 @@ func _check(condition: bool, label: String) -> void:
 		push_error("TEST FAILED: " + label)
 
 
+func _scan_kingdom_art(root: Node) -> Dictionary:
+	var art := {
+		"hills": false,
+		"kingdom_pond": false,
+		"plaza_stone": false,
+		"well": 0,
+		"cart": 0,
+		"market_stall": 0,
+		"barrel": 0,
+		"crate": 0,
+		"building_roads": 0,
+		"giant_road": false,
+	}
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		var node_name := str(node.name)
+		if node_name == "hills":
+			art["hills"] = true
+		elif node_name == "kingdom_pond":
+			art["kingdom_pond"] = true
+		elif node_name == "well":
+			art["well"] = int(art["well"]) + 1
+		elif node_name == "cart":
+			art["cart"] = int(art["cart"]) + 1
+		elif node_name == "market_stall":
+			art["market_stall"] = int(art["market_stall"]) + 1
+		elif node_name == "barrel":
+			art["barrel"] = int(art["barrel"]) + 1
+		elif node_name == "crate":
+			art["crate"] = int(art["crate"]) + 1
+		if node is MeshInstance3D:
+			var mesh_instance := node as MeshInstance3D
+			if node_name == "plaza" or node_name == "plaza_inner":
+				var mat := mesh_instance.material_override
+				if mat is StandardMaterial3D:
+					var tex := (mat as StandardMaterial3D).albedo_texture
+					if tex != null and str(tex.resource_path).ends_with("stone_wall.jpg"):
+						art["plaza_stone"] = true
+			if mesh_instance.mesh is PlaneMesh:
+				var plane := mesh_instance.mesh as PlaneMesh
+				if plane.size.y >= 50.0 and plane.size.x >= 4.0 and mesh_instance.position.y > -0.1:
+					art["giant_road"] = true
+				if plane.size.x <= 1.3 and plane.size.y >= 4.0:
+					art["building_roads"] = int(art["building_roads"]) + 1
+		for child in node.get_children():
+			stack.append(child)
+	return art
+
+
 func _run() -> void:
 	App.setup()
 	GameState.reset_new_game()
@@ -88,6 +138,24 @@ func _run() -> void:
 	siege_gate_visual.free()
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
+	_check(ArtMaterials.ground_splat("med") != null, "Ground splat material builds")
+	GameState.settings["quality"] = "med"
+	var kingdom_scene := load("res://scenes/kingdom.tscn").instantiate()
+	_check(kingdom_scene != null, "kingdom.tscn loads")
+	add_child(kingdom_scene)
+	var art := _scan_kingdom_art(kingdom_scene)
+	print("KINGDOM_SCENE_ART ", art)
+	_check(bool(art.get("hills", false)), "Kingdom scene has height mesh named hills")
+	_check(bool(art.get("kingdom_pond", false)), "Kingdom scene has kingdom_pond from TerrainFactory.make_water")
+	_check(bool(art.get("plaza_stone", false)), "Kingdom plaza uses stone_wall.jpg, not dirt make_ground")
+	_check(int(art.get("well", 0)) >= 1, "Kingdom scene contains a well")
+	_check(int(art.get("cart", 0)) >= 1, "Kingdom scene contains a cart")
+	_check(int(art.get("market_stall", 0)) >= 1, "Kingdom scene contains a market stall")
+	_check(int(art.get("barrel", 0)) >= 1, "Kingdom scene contains a barrel")
+	_check(int(art.get("crate", 0)) >= 1, "Kingdom scene contains a crate")
+	_check(int(art.get("building_roads", 0)) >= 8, "Kingdom scene has plaza-to-building dirt roads")
+	_check(not bool(art.get("giant_road", false)), "Kingdom scene has no full-length dirt plane over the hills")
+	kingdom_scene.free()
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
 		var building_node := MeshFactory.make_building(building_id, 3)
 		_check(building_node != null and building_node.get_child_count() > 0, "Building model builds: " + building_id)

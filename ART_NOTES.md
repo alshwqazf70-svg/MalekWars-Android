@@ -42,6 +42,13 @@ Original / CC0 only. No claim of visual parity with any commercial game.
 - Foam only where terrain height < 0.15 (needs a shared height field).
 - Merging Kenney GLB interiors (different materials / imported meshes).
 
+## Phase A — foundation (2026-12-10)
+
+- Terrain uses `ArtMaterials.ground_splat`: grass/dirt JPEGs mixed by vertex colour (r > g → dirt). Kingdom roads are the height-mesh splat, not a hovering full-length plane.
+- Kingdom pond (`TerrainFactory.make_water`) at the east garden, grass holes so blades do not pierce the surface.
+- Inhabited props: well, cart, market stalls, barrels, crates (`MeshFactory.make_*`). Plaza uses stone albedo.
+- HTML `preview/kingdom3d.html` dresses the same pond/props and a rim of hills.
+
 ## Verify
 
 `python3 tools/check_assets.py` → `ASSET_VALIDATION_PASSED` after regen.

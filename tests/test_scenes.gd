@@ -16,6 +16,40 @@ func _initialize() -> void:
 	failed += _ok(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")), "touch emulates mouse clicks")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/stone_wall.jpg"), "stone albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
+	failed += _ok(FileAccess.file_exists("res://assets/materials/dirt_path.jpg"), "dirt albedo")
+	failed += _ok(ArtMaterials.ground_splat("med") != null, "ground splat material")
+	var kingdom := load("res://scenes/kingdom.tscn").instantiate()
+	root.add_child(kingdom)
+	var names := PackedStringArray()
+	var plaza_uses_stone := false
+	var giant_road := false
+	var building_roads := 0
+	var walk: Array[Node] = [kingdom]
+	while not walk.is_empty():
+		var node: Node = walk.pop_back()
+		names.append(str(node.name))
+		if node is MeshInstance3D:
+			var mesh_instance := node as MeshInstance3D
+			if str(node.name) == "plaza" and mesh_instance.material_override is StandardMaterial3D:
+				var tex := (mesh_instance.material_override as StandardMaterial3D).albedo_texture
+				plaza_uses_stone = tex != null and str(tex.resource_path).ends_with("stone_wall.jpg")
+			if mesh_instance.mesh is PlaneMesh:
+				var plane := mesh_instance.mesh as PlaneMesh
+				if plane.size.y >= 50.0 and plane.size.x >= 4.0 and mesh_instance.position.y > -0.1:
+					giant_road = true
+				if plane.size.x <= 1.3 and plane.size.y >= 4.0:
+					building_roads += 1
+		for child in node.get_children():
+			walk.append(child)
+	var joined := ",".join(names)
+	print("KINGDOM_SCENE_NODE_NAMES ", joined)
+	failed += _ok(joined.contains("kingdom_pond"), "kingdom.tscn contains kingdom_pond")
+	failed += _ok(joined.contains("well") and joined.contains("cart") and joined.contains("market_stall"), "kingdom.tscn contains well/cart/stall")
+	failed += _ok(joined.contains("barrel") and joined.contains("crate"), "kingdom.tscn contains barrel and crate")
+	failed += _ok(plaza_uses_stone, "kingdom.tscn plaza albedo is stone_wall.jpg")
+	failed += _ok(building_roads >= 8, "kingdom.tscn has building dirt roads")
+	failed += _ok(not giant_road, "kingdom.tscn has no hovering full-length dirt plane")
+	kingdom.free()
 	failed += _ok(FileAccess.file_exists("res://preview/img/castle.jpg"), "preview castle still")
 	var mounted_knight := ModelLibrary.instance_unit("knight")
 	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")

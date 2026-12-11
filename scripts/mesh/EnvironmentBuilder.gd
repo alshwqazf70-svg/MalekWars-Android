@@ -37,10 +37,12 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	if biome == "kingdom":
 		# Keep only the central stone plaza as a separate surface. Large grass
 		# planes here used to cover the height mesh and erase the surrounding hills.
-		var plaza := MeshFactory.make_ground(Vector2(11, 11), Color(0.55, 0.46, 0.32))
+		var plaza := MeshFactory.make_stone_ground(Vector2(11, 11), Color(0.82, 0.76, 0.64))
+		plaza.name = "plaza"
 		plaza.position = Vector3(0, 0.024, 0)
 		parent.add_child(plaza)
-		var inner := MeshFactory.make_ground(Vector2(5.2, 5.2), Color(0.62, 0.52, 0.36))
+		var inner := MeshFactory.make_stone_ground(Vector2(5.2, 5.2), Color(0.88, 0.80, 0.66))
+		inner.name = "plaza_inner"
 		inner.position = Vector3(0, 0.036, 0)
 		parent.add_child(inner)
 		for i in (4 if quality == "low" else 8):
@@ -48,15 +50,15 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			var ang := float(i) * 0.85
 			patch.position = Vector3(cos(ang) * 11.0, 0.02, sin(ang) * 9.5)
 			parent.add_child(patch)
-	# river / road
-	if biome in ["meadow", "kingdom", "forest"]:
-		var road := MeshFactory.make_ground(Vector2(4.2, half.y * 2.0), Color(0.42, 0.34, 0.22))
-		road.position = Vector3(0, 0.02, 0)
+	# Roads live in the height-mesh dirt splat. A full-length dirt plane here
+	# used to hover over the hills and flatten the kingdom silhouette.
+	if biome in ["meadow", "forest"]:
+		var road := MeshFactory.make_road(half.y * 1.15, 3.4)
+		road.position = Vector3(0, 0.018, 0)
 		parent.add_child(road)
-		if biome != "kingdom":
-			var water := MeshFactory.make_ground(Vector2(2.2, half.y * 1.4), Color(0.22, 0.42, 0.55))
-			water.position = Vector3(half.x * 0.55, 0.03, 2)
-			parent.add_child(water)
+		var water := MeshFactory.make_ground(Vector2(2.2, half.y * 1.4), Color(0.22, 0.42, 0.55))
+		water.position = Vector3(half.x * 0.55, 0.03, 2)
+		parent.add_child(water)
 	if biome == "fortress":
 		for x in [-18, 18]:
 			var wall := MeshFactory.make_building("walls", 3)
@@ -111,11 +113,16 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			continue
 		if biome in ["meadow", "forest"] and absf(gx) < 3.0:
 			continue
+		if biome == "kingdom" and Vector2(gx - 12.8, gz + 8.6).length() < 3.8:
+			continue
 		var tuft := MeshFactory.make_grass_tuft(ground_col.darkened(0.12))
 		tuft.position = Vector3(gx, 0.02, gz)
 		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(tuft)
-	TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08))
+	var grass_holes: Array = []
+	if biome == "kingdom":
+		grass_holes.append(Vector3(12.8, 3.8, -8.6))
+	TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08), grass_holes)
 	_add_biome_ground_cover(parent, biome, half, quality, rng, ground_col)
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
@@ -154,10 +161,17 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 				hedge.position = Vector3(cos(ang) * 16.5, 0, sin(ang) * 14.5)
 				hedge.rotation_degrees.y = rad_to_deg(ang) + 90.0
 				parent.add_child(hedge)
+		_dress_kingdom_life(parent, quality, rng)
 
-	if biome in ["meadow", "forest"] and quality != "low":
-		var pond := TerrainFactory.make_water(Vector2(5.5, 3.6), quality)
-		pond.position = Vector3(half.x * 0.42, 0.05, -half.y * 0.28)
+	# Kingdom water is required even on low quality; meadow/forest keep the extra pond off low.
+	if biome == "kingdom" or (biome in ["meadow", "forest"] and quality != "low"):
+		var pond_size := Vector2(6.4, 4.6) if biome == "kingdom" else Vector2(5.5, 3.6)
+		var pond := TerrainFactory.make_water(pond_size, quality)
+		if biome == "kingdom":
+			pond.name = "kingdom_pond"
+			pond.position = Vector3(12.8, 0.05, -8.6)
+		else:
+			pond.position = Vector3(half.x * 0.42, 0.05, -half.y * 0.28)
 		parent.add_child(pond)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-52, 38, 0)
@@ -267,3 +281,34 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 			rock.scale *= rng.randf_range(0.45, 0.82)
 			group.add_child(rock)
 		parent.add_child(group)
+
+
+static func _dress_kingdom_life(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	for i in (3 if quality == "low" else 7):
+		var reed := MeshFactory.make_grass_tuft(Color(0.16, 0.38, 0.22))
+		var a := float(i) * 0.9
+		reed.position = Vector3(12.8 + cos(a) * 3.1, 0.02, -8.6 + sin(a) * 2.3)
+		parent.add_child(reed)
+	var well := MeshFactory.make_well()
+	well.position = Vector3(2.4, 0, 3.1)
+	parent.add_child(well)
+	var cart := MeshFactory.make_cart()
+	cart.position = Vector3(1.1, 0, 11.2)
+	cart.rotation_degrees.y = 12.0
+	parent.add_child(cart)
+	var stall_spots := [Vector3(-5.6, 0, 2.4), Vector3(6.2, 0, 2.8), Vector3(-3.2, 0, -4.4)]
+	if quality == "low":
+		stall_spots = stall_spots.slice(0, 1)
+	for i in stall_spots.size():
+		var stall := MeshFactory.make_market_stall()
+		stall.position = stall_spots[i]
+		stall.rotation_degrees.y = rng.randf_range(-18.0, 18.0)
+		parent.add_child(stall)
+	var crate_spots := [Vector3(-4.6, 0, 6.4), Vector3(-3.8, 0, 6.8), Vector3(4.4, 0, 6.2), Vector3(12.2, 0, 3.6)]
+	if quality == "low":
+		crate_spots = crate_spots.slice(0, 2)
+	for i in crate_spots.size():
+		var crate: Node3D = MeshFactory.make_crate() if i % 2 == 0 else MeshFactory.make_barrel()
+		crate.position = crate_spots[i]
+		crate.rotation_degrees.y = rng.randf_range(0.0, 50.0)
+		parent.add_child(crate)

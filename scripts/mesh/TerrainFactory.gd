@@ -15,7 +15,7 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	var cols: Array = []
 	var pts: Array = []
 	var grass := Color(0.30, 0.52, 0.22)
-	var dirt := Color(0.48, 0.38, 0.24)
+		var dirt := Color(0.58, 0.36, 0.20)
 	# Seeded multi-scale noise replaces repeating sine-wave hills with broad landforms.
 	var macro_noise := FastNoiseLite.new()
 	macro_noise.seed = 7319 if biome == "kingdom" else 1847
@@ -84,46 +84,52 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			_tri(st, pts, cols, i + 1, i + stride + 1, i + stride)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
+	mi.name = "hills"
 	mi.mesh = st.commit()
-	mi.material_override = ArtMaterials.grass(Color(0.88, 0.92, 0.82), quality)
-	(mi.material_override as StandardMaterial3D).vertex_color_use_as_albedo = true
+	mi.material_override = ArtMaterials.ground_splat(quality)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
 
 static func _tri(st: SurfaceTool, pts: Array, cols: Array, a: int, b: int, c: int) -> void:
 	st.set_color(cols[a])
-	st.set_uv(Vector2(pts[a].x * 0.12, pts[a].z * 0.12))
-	st.add_vertex(pts[a])
-	st.set_color(cols[b])
-	st.set_uv(Vector2(pts[b].x * 0.12, pts[b].z * 0.12))
-	st.add_vertex(pts[b])
-	st.set_color(cols[c])
-	st.set_uv(Vector2(pts[c].x * 0.12, pts[c].z * 0.12))
-	st.add_vertex(pts[c])
+		st.set_uv(Vector2(pts[a].x * 0.22, pts[a].z * 0.22))
+		st.add_vertex(pts[a])
+		st.set_color(cols[b])
+		st.set_uv(Vector2(pts[b].x * 0.22, pts[b].z * 0.22))
+		st.add_vertex(pts[b])
+		st.set_color(cols[c])
+		st.set_uv(Vector2(pts[c].x * 0.22, pts[c].z * 0.22))
+		st.add_vertex(pts[c])
 
 
 static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 	var root_mi := MeshInstance3D.new()
+	root_mi.name = "water_surface"
 	var p := PlaneMesh.new()
 	p.size = size
-	p.subdivide_width = 3 if quality == "low" else 8
-	p.subdivide_depth = 3 if quality == "low" else 8
+	p.subdivide_width = 4 if quality == "low" else 10
+	p.subdivide_depth = 4 if quality == "low" else 10
 	root_mi.mesh = p
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;
-uniform vec4 water_color : source_color = vec4(0.08, 0.46, 0.82, 0.82);
+uniform vec4 water_color : source_color = vec4(0.10, 0.42, 0.62, 0.84);
 void vertex() {
-	VERTEX.y += sin(TIME * 1.4 + VERTEX.x * 2.2) * 0.04 + sin(TIME * 0.9 + VERTEX.z * 1.7) * 0.03;
+	float t = TIME;
+	VERTEX.y += sin(t * 1.35 + VERTEX.x * 2.4) * 0.045
+		+ sin(t * 0.85 + VERTEX.z * 1.9) * 0.032
+		+ sin(t * 2.05 + VERTEX.x * 0.7 + VERTEX.z * 0.9) * 0.012;
 }
 void fragment() {
-	ALBEDO = water_color.rgb;
+	float sparkle = 0.04 * sin(TIME * 0.7 + UV.x * 16.0 + UV.y * 11.0);
+	ALBEDO = water_color.rgb + vec3(sparkle);
 	ALPHA = water_color.a;
-	ROUGHNESS = 0.12;
-	METALLIC = 0.22;
-	EMISSION = water_color.rgb * 0.18;
+	ROUGHNESS = 0.08;
+	METALLIC = 0.16;
+	EMISSION = water_color.rgb * 0.20;
+	SPECULAR = 0.65;
 }
 """
 	var sm := ShaderMaterial.new()
@@ -149,7 +155,7 @@ void fragment() {
 	return root_mi
 
 
-static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color) -> void:
+static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color, skip_disks: Array = []) -> void:
 	var n := 22
 	if quality == "med":
 		n = 52
@@ -180,6 +186,14 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 		var gx := rng.randf_range(-half.x + 3.0, half.x - 3.0)
 		var gz := rng.randf_range(-half.y + 3.0, half.y - 3.0)
 		if Vector2(gx, gz).length() < 7.5:
+			continue
+		var blocked := false
+		for disk in skip_disks:
+			var hole: Vector3 = disk
+			if Vector2(gx, gz).distance_to(Vector2(hole.x, hole.z)) < hole.y:
+				blocked = true
+				break
+		if blocked:
 			continue
 		var xf := Transform3D.IDENTITY
 		xf.origin = Vector3(gx, 0.12, gz)

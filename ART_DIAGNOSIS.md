@@ -1,0 +1,80 @@
+# Malek Wars — ART_DIAGNOSIS
+
+**Date:** 2026-12-11  
+**Branch:** `arena/f7a0484c-malekwars-android`  
+**HEAD:** `5804a52`  
+**Engine:** Godot 4.3, `gl_compatibility`, package `com.malekwars.android`  
+**Identity:** مالك وورز — original / Kenney CC0 / authored Malek GLBs only.
+
+Google Drive folder `مجلد بلا عنوان` holds seven Google Play Store screenshots. They are **not** an art source. Similar density only; no clone of characters, logos, layouts, or models.
+
+## Current architecture (what actually draws the game)
+
+| System | File | Role |
+|---|---|---|
+| Materials cache | `scripts/mesh/ArtMaterials.gd` | 8 JPEG albedos, keyed StandardMaterial3D |
+| Terrain | `scripts/mesh/TerrainFactory.gd` | Height mesh, dirt splat, water shader, grass MultiMesh |
+| World dress | `scripts/mesh/EnvironmentBuilder.gd` | Sky, 1 Directional + Omni fill/bounce, trees, rocks, flags, torches |
+| Buildings | `scripts/mesh/ModelLibrary.gd` + Kenney GLBs | Kit-bash walls/towers; authored castle keep |
+| Fallback boxes | `scripts/mesh/MeshFactory.gd` `_keep` / `_hall` | Safety net if Kenney missing |
+| Units | `assets/models/malek/*.glb` via `ModelLibrary.instance_unit` | Organic loft + atlas, 8 clips |
+| Fallback humans | `CharacterFactory.gd` + `AnimFactory.gd` | Capsule/box kits when GLB missing |
+| Cavalry | Malek `rider`/`knight`/`hero_faris` primary; CC0 horse fallback | |
+| Camera | `scripts/camera/IsoCamera.gd` | Perspective FOV 42, pinch, bounds |
+| Combat | `BattleController.gd`, `UnitActor.gd`, `Projectile.gd` | Formations, climb, towers |
+| Kingdom | `KingdomController.gd` | Slots, wanderers, HUD |
+| Preview | `preview/kingdom3d.html`, `gallery3d.html` | Same GLBs as APK |
+
+Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. MSAA 2x + anisotropic 2 in `project.godot`.
+
+Last green CI: run `48787336523` (headless, Pages, debug+release APK).
+
+## Strengths
+
+- Game and gallery share the same Malek GLBs; CI `check_assets.py` enforces hash parity.
+- Compatibility lighting is correct: one Directional + Omni fill (second Directional would be dropped on Android).
+- Kenney CC0 kit gives readable stone buildings at gameplay zoom.
+- Authored castle keep (walls, gatehouse, towers) is more than a cube+cone.
+- Diamond `blade()`, idle breathing, walk bob, attack anticipation exist in generator + AnimFactory.
+- Distant trees use MultiMesh; grass already MultiMesh.
+- Arabic RTL, save/campaign/economy intact. Public APIs kept.
+
+## Visual / art gaps (honest)
+
+1. **Characters are still procedural lofts**, not sculpted heroes. Lambert shots show a readable humanoid + thin blade, but faces are simplified (eye spheres + brow ridge). Not “primitive cubes” anymore, also not a hand-authored knight.
+2. **Buildings are Kenney modules.** Distinct functions (farm vs academy) exist, but levels 1/4/7 only add floors/flags — not a 1→10 architectural story. Scaffolding / workers during build are missing.
+3. **Kingdom still reads as a plaza + radial props.** Hills exist outside the town disk; inside is flattened. No kingdom pond. Straight dirt plane sits on top of the height splat. Few inhabited props (barrels, carts, market stalls).
+4. **Water** is a Compatibility shader on meadow/forest only — kingdom biome skips it.
+5. **Cavalry** Malek horse is equine-forward but still generated; front silhouette is weaker than side/quarter.
+6. **Siege destruction** is gameplay-true (gate breach, climb) but visual rubble/debris is limited.
+7. **CPU `preview/shots` are untextured Lambert** — they under-sell atlas materials. In-engine / HTML 3D is the truthful view.
+
+## Performance / compatibility
+
+- Extra Omni lights (torches) add fill; too many will hurt mid-range GLES3. Keep torch count gated.
+- `_dress_fallback_building` merge only runs when Kenney is absent (CI has Kenney).
+- Troop blobs: 5–9 full GLBs + impostors (good). Distance LOD inside `UnitActor` still deferred.
+- Atlas.png is 1024 (~774 KB); GLBs embed 512 to hold APK growth. Malek pack ~13 MB.
+- SSAO/normal maps in the GLB writer are out of scope (Compatibility + stdlib).
+
+## Engineering constraints (do not break)
+
+- Public signatures of ModelLibrary / MeshFactory / TerrainFactory / ArtMaterials / AnimFactory / CharacterFactory.
+- Bone names: hips, spine, head, arm_l, arm_r, weapon, leg_l, leg_r (+ horse on mounts).
+- Clip names: idle, walk, run, attack, defend, hurt, death, victory.
+- `com.malekwars.android`, Arabic-only UI, save version 3.
+- No `git reset` / `git clean`. No commit/push unless asked.
+- No commercial clone. Drive Play Store shots = density reference only.
+
+## Priority plan
+
+**A — foundation (working tree, game scene path):** `ArtMaterials.ground_splat`; plaza via `MeshFactory.make_stone_ground` + `stone_wall.jpg`; `TerrainFactory.make_water` when `biome == "kingdom"` (`kingdom_pond`); `_dress_kingdom_life` well/cart/stalls/barrels/crates. Tests instantiate `res://scenes/kingdom.tscn`. HTML `kingdom3d.html` uses the same coordinates.  
+**B — castle/buildings:** clearer L1 vs L7 architecture, scaffold state, more unique silhouettes.  
+**C — characters:** denser faces/armor in `gen_malek_glb.py`, regenerate GLBs, keep vert budget.  
+**D — combat VFX:** projectile pool, hit flash already hooked, crater decal exists.  
+**E — siege:** debris meshes tied to `gate_breached`.  
+**F — camera/UI/quality:** recenter-on-castle, touch targets, measure FPS (no device here).
+
+## What this diagnosis is not
+
+It is not a claim that Malek Wars matches a commercial original. It is a map of the real files after the organic-GLB and dress-the-kingdom passes, so Phase A can change the world that players actually see.

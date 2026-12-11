@@ -160,6 +160,17 @@ static func make_ground(size: Vector2, color: Color) -> MeshInstance3D:
 	return mi
 
 
+static func make_stone_ground(size: Vector2, tint: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var p := PlaneMesh.new()
+	p.size = size
+	p.subdivide_width = 4
+	p.subdivide_depth = 4
+	mi.mesh = p
+	mi.material_override = ArtMaterials.stone(tint, _quality)
+	return mi
+
+
 static func hero_color(visual: String, team: int) -> Color:
 	match visual:
 		"hero_malik":
@@ -955,6 +966,73 @@ static func make_unit_impostor(visual: String, team: int) -> Node3D:
 	root.add_child(mi)
 	add_box(root, Vector3(0, 0.82, 0.01), Vector3(0.18, 0.16, 0.04), fill.lightened(0.2))
 	return root
+
+
+static func make_barrel() -> Node3D:
+	var n := Node3D.new()
+	n.name = "barrel"
+	var body := add_cyl(n, Vector3(0, 0.38, 0), 0.28, 0.76, WOOD)
+	body.material_override = ArtMaterials.wood(Color(0.62, 0.42, 0.22), _quality)
+	add_cyl(n, Vector3(0, 0.12, 0), 0.30, 0.06, STEEL)
+	add_cyl(n, Vector3(0, 0.64, 0), 0.30, 0.06, STEEL)
+	add_cyl(n, Vector3(0, 0.78, 0), 0.26, 0.05, WOOD.darkened(0.12))
+	return n
+
+
+static func make_crate() -> Node3D:
+	var n := Node3D.new()
+	n.name = "crate"
+	var box := add_box(n, Vector3(0, 0.28, 0), Vector3(0.62, 0.52, 0.58), WOOD)
+	box.material_override = ArtMaterials.wood(Color(0.70, 0.52, 0.30), _quality)
+	add_box(n, Vector3(0, 0.28, 0), Vector3(0.66, 0.06, 0.62), WOOD.darkened(0.18))
+	return n
+
+
+static func make_cart() -> Node3D:
+	var n := Node3D.new()
+	n.name = "cart"
+	var bed := add_box(n, Vector3(0, 0.42, 0), Vector3(1.55, 0.10, 0.82), WOOD)
+	bed.material_override = ArtMaterials.wood(Color(0.58, 0.38, 0.20), _quality)
+	add_box(n, Vector3(0, 0.62, -0.36), Vector3(1.50, 0.32, 0.08), WOOD)
+	add_box(n, Vector3(0, 0.62, 0.36), Vector3(1.50, 0.32, 0.08), WOOD)
+	add_box(n, Vector3(-0.72, 0.58, 0), Vector3(0.08, 0.28, 0.78), WOOD)
+	add_cyl(n, Vector3(-0.42, 0.28, 0.48), 0.26, 0.08, WOOD, Vector3(90, 0, 0))
+	add_cyl(n, Vector3(-0.42, 0.28, -0.48), 0.26, 0.08, WOOD, Vector3(90, 0, 0))
+	add_cyl(n, Vector3(0.42, 0.28, 0.48), 0.26, 0.08, WOOD, Vector3(90, 0, 0))
+	add_cyl(n, Vector3(0.42, 0.28, -0.48), 0.26, 0.08, WOOD, Vector3(90, 0, 0))
+	add_box(n, Vector3(0.95, 0.48, 0), Vector3(0.55, 0.06, 0.08), WOOD)
+	add_box(n, Vector3(0.22, 0.52, 0), Vector3(0.34, 0.22, 0.34), Color(0.42, 0.28, 0.14))
+	return n
+
+
+static func make_market_stall() -> Node3D:
+	var n := Node3D.new()
+	n.name = "market_stall"
+	add_cyl(n, Vector3(-0.7, 0.7, -0.35), 0.045, 1.4, WOOD)
+	add_cyl(n, Vector3(0.7, 0.7, -0.35), 0.045, 1.4, WOOD)
+	add_cyl(n, Vector3(-0.7, 0.55, 0.38), 0.045, 1.1, WOOD)
+	add_cyl(n, Vector3(0.7, 0.55, 0.38), 0.045, 1.1, WOOD)
+	var counter := add_box(n, Vector3(0, 0.52, 0.05), Vector3(1.55, 0.08, 0.85), WOOD)
+	counter.material_override = ArtMaterials.wood(Color(0.66, 0.46, 0.26), _quality)
+	var awning := add_prism(n, Vector3(0, 1.28, 0), Vector3(1.7, 0.16, 1.05), Color(0.12, 0.38, 0.34))
+	awning.material_override = ArtMaterials.cloth(Color(0.22, 0.48, 0.42), _quality)
+	add_box(n, Vector3(-0.35, 0.68, 0.12), Vector3(0.28, 0.22, 0.22), GOLD)
+	add_box(n, Vector3(0.28, 0.66, 0.18), Vector3(0.24, 0.18, 0.24), Color(0.62, 0.18, 0.14))
+	return n
+
+
+static func make_well() -> Node3D:
+	var n := Node3D.new()
+	n.name = "well"
+	var ring := add_cyl(n, Vector3(0, 0.32, 0), 0.62, 0.64, STONE)
+	ring.material_override = ArtMaterials.stone(Color(0.78, 0.74, 0.66), _quality)
+	add_cyl(n, Vector3(0, 0.28, 0), 0.42, 0.58, Color(0.16, 0.28, 0.34))
+	add_cyl(n, Vector3(-0.42, 1.05, 0), 0.04, 1.15, WOOD)
+	add_cyl(n, Vector3(0.42, 1.05, 0), 0.04, 1.15, WOOD)
+	add_box(n, Vector3(0, 1.62, 0), Vector3(1.05, 0.08, 0.12), WOOD)
+	add_cyl(n, Vector3(0, 1.52, 0), 0.06, 0.55, WOOD, Vector3(0, 0, 90))
+	add_cyl(n, Vector3(0, 0.72, 0.08), 0.12, 0.16, Color(0.32, 0.20, 0.10))
+	return n
 
 
 static func make_crop_patch(rng: RandomNumberGenerator) -> Node3D:
