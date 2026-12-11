@@ -203,6 +203,7 @@ func _run() -> void:
 	add_child(breach_world)
 	var breach_gate := UnitActor.new()
 	breach_gate.setup_structure("gate", 100.0, "gate")
+	breach_gate.position = Vector3(-4.0, 0.0, 3.0)
 	breach_gate.died.connect(breach_controller._on_died)
 	breach_world.add_child(breach_gate)
 	var gate_visual := breach_gate.find_child("structure_visual", false, false) as Node3D
@@ -212,6 +213,7 @@ func _run() -> void:
 	_check(gate_visual != null and not gate_visual.visible, "Real gate death hides intact structure mesh")
 	_check(breach_controller.gate_breached and wreckage != null, "Gate death signal opens gate and spawns persistent debris")
 	_check(wreckage != null and wreckage.get_child_count() >= 10, "Gate wreckage contains timber, iron and rubble pieces")
+	_check(wreckage != null and wreckage.global_position.distance_to(breach_gate.global_position) < 0.01, "Gate wreckage stays at the destroyed gate position")
 	breach_controller._on_died(breach_gate)
 	var wreckage_count := 0
 	for breach_child in breach_world.get_children():
@@ -220,6 +222,7 @@ func _run() -> void:
 	_check(wreckage_count == 1, "Gate breach debris spawns only once")
 	var wall_actor := UnitActor.new()
 	wall_actor.setup_structure("wall_north", 80.0, "walls")
+	wall_actor.position = Vector3(6.0, 0.0, -2.0)
 	wall_actor.died.connect(breach_controller._on_died)
 	breach_world.add_child(wall_actor)
 	var north_visual := wall_actor.find_child("structure_visual", false, false) as Node3D
@@ -228,6 +231,7 @@ func _run() -> void:
 	_check(north_visual != null and not north_visual.visible, "Real north-wall death hides intact wall mesh")
 	_check(breach_controller.wall_north_breached and north_wreck != null, "North wall death opens its flank and spawns masonry")
 	_check(north_wreck != null and north_wreck.get_child_count() >= 8, "Wall wreckage has fallen blocks and a merlon")
+	_check(north_wreck != null and north_wreck.global_position.distance_to(wall_actor.global_position) < 0.01, "North wall wreckage stays at the destroyed wall position")
 	_check(north_wreck != null and north_wreck.find_child("twisted_wall_iron_tie", true, false) != null, "Wall wreckage retains bent iron reinforcement")
 	breach_controller._on_died(wall_actor)
 	var north_count := 0
@@ -243,6 +247,7 @@ func _run() -> void:
 	_check(south_visual != null and south_visual.visible, "South wall remains intact after north wall collapse")
 	var tower_actor := UnitActor.new()
 	tower_actor.setup_structure("watchtower_north", 80.0, "watchtower")
+	tower_actor.position = Vector3(-5.0, 0.0, 7.0)
 	tower_actor.died.connect(breach_controller._on_died)
 	breach_world.add_child(tower_actor)
 	var tower_visual := tower_actor.find_child("structure_visual", false, false) as Node3D
@@ -250,6 +255,7 @@ func _run() -> void:
 	var tower_wreck := breach_world.find_child("watchtower_north_debris", true, false)
 	_check(tower_visual != null and not tower_visual.visible, "Real watchtower death hides intact tower mesh")
 	_check(tower_wreck != null and tower_wreck.get_child_count() >= 6, "Watchtower collapse leaves shaft, roof and rubble")
+	_check(tower_wreck != null and tower_wreck.global_position.distance_to(tower_actor.global_position) < 0.01, "Watchtower wreckage stays at the destroyed tower position")
 	_check(tower_wreck != null and tower_wreck.find_child("fallen_tower_roof", true, false) != null and tower_wreck.find_child("splintered_balcony_rail", true, false) != null, "Tower wreckage preserves roof and broken balcony silhouette")
 	breach_controller._on_died(tower_actor)
 	var tower_count := 0
