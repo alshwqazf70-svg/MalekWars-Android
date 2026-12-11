@@ -581,12 +581,36 @@ static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 
 static func make_scaffold() -> Node3D:
 	var n := Node3D.new()
-	add_cyl(n, Vector3(-0.7, 1.0, -0.7), 0.05, 2.0, WOOD)
-	add_cyl(n, Vector3(0.7, 1.0, -0.7), 0.05, 2.0, WOOD)
-	add_cyl(n, Vector3(-0.7, 1.0, 0.7), 0.05, 2.0, WOOD)
-	add_cyl(n, Vector3(0.7, 1.0, 0.7), 0.05, 2.0, WOOD)
-	add_box(n, Vector3(0, 1.5, 0), Vector3(1.6, 0.06, 1.6), WOOD)
-	add_box(n, Vector3(0, 2.05, 0), Vector3(0.2, 0.9, 0.2), Color(0.7, 0.55, 0.15))
+	n.name = "scaffold"
+	var timber := ArtMaterials.wood(Color(0.62, 0.42, 0.22), _quality)
+	for xz in [Vector2(-0.78, -0.78), Vector2(0.78, -0.78), Vector2(-0.78, 0.78), Vector2(0.78, 0.78)]:
+		var post := add_cyl(n, Vector3(xz.x, 1.15, xz.y), 0.055, 2.3, WOOD)
+		post.material_override = timber
+	var deck := add_box(n, Vector3(0, 1.12, 0), Vector3(1.72, 0.07, 1.72), WOOD)
+	deck.material_override = timber
+	var top := add_box(n, Vector3(0, 2.05, 0), Vector3(1.55, 0.06, 1.55), WOOD)
+	top.material_override = timber
+	for z in [-0.82, 0.82]:
+		add_box(n, Vector3(0, 1.45, z), Vector3(1.65, 0.08, 0.06), WOOD)
+	for y in [0.35, 0.75, 1.15, 1.55]:
+		add_box(n, Vector3(-0.92, y, 0.0), Vector3(0.08, 0.08, 1.55), WOOD)
+	for i in 5:
+		var rung := add_box(n, Vector3(-0.95, 0.28 + float(i) * 0.38, 0.55), Vector3(0.08, 0.05, 0.42), WOOD)
+		rung.material_override = timber
+	add_box(n, Vector3(0.55, 1.22, 0.35), Vector3(0.42, 0.22, 0.32), Color(0.42, 0.28, 0.14))
+	add_cyl(n, Vector3(0.62, 0.22, -0.55), 0.16, 0.28, Color(0.28, 0.22, 0.16))
+	return n
+
+
+static func make_builder() -> Node3D:
+	var n := Node3D.new()
+	n.name = "builder"
+	add_capsule(n, Vector3(0, 0.72, 0), 0.16, 0.72, Color(0.42, 0.28, 0.16))
+	add_sphere(n, Vector3(0, 1.18, 0), 0.14, SKIN)
+	add_box(n, Vector3(0.22, 0.78, 0.12), Vector3(0.08, 0.42, 0.08), WOOD)
+	add_box(n, Vector3(0.22, 0.52, 0.22), Vector3(0.16, 0.08, 0.22), STEEL, Vector3.ZERO, 0.25)
+	add_box(n, Vector3(0, 0.22, 0.08), Vector3(0.22, 0.10, 0.28), LEATHER)
+	n.scale = Vector3(0.92, 0.92, 0.92)
 	return n
 
 
@@ -740,14 +764,21 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 	var stone_d := Color(0.48, 0.42, 0.34)
 	var cream := Color(0.78, 0.70, 0.52)
 	var roof := Color(0.42, 0.14, 0.12)
+	var keep_h := 1.7 if tier == 1 else 2.2
 	add_box(root, Vector3(0, 0.08, 0), Vector3(5.2, 0.16, 5.2), Color(0.45, 0.38, 0.28))
-	add_box(root, Vector3(0, 1.15, 0), Vector3(3.8, 2.2, 3.8), stone, Vector3.ZERO, 0.06)
-	add_box(root, Vector3(0, 2.28, 0), Vector3(3.98, 0.12, 3.98), cream)
-	add_prism(root, Vector3(0, 2.55, 0), Vector3(4.1, 1.15, 4.1), roof)
-	# corner towers with conical caps
-	for xz in [Vector2(-1.85, -1.85), Vector2(1.85, -1.85), Vector2(-1.85, 1.85), Vector2(1.85, 1.85)]:
-		add_cyl(root, Vector3(xz.x, 2.15, xz.y), 0.55, 4.2, stone_d)
-		add_cone(root, Vector3(xz.x, 4.55, xz.y), 0.72, 1.15, roof)
+	add_box(root, Vector3(0, keep_h * 0.52, 0), Vector3(3.2 if tier == 1 else 3.8, keep_h, 3.2 if tier == 1 else 3.8), stone, Vector3.ZERO, 0.06)
+	add_box(root, Vector3(0, keep_h + 0.08, 0), Vector3(3.4 if tier == 1 else 3.98, 0.12, 3.4 if tier == 1 else 3.98), cream)
+	add_prism(root, Vector3(0, keep_h + 0.42, 0), Vector3(3.6 if tier == 1 else 4.1, 0.95 if tier == 1 else 1.15, 3.6 if tier == 1 else 4.1), roof)
+	# L1: front towers only. L4+: four corner towers. L7: taller cones.
+	var corners: Array = [Vector2(-1.65, 1.65), Vector2(1.65, 1.65)]
+	if tier >= 2:
+		corners.append(Vector2(-1.85, -1.85))
+		corners.append(Vector2(1.85, -1.85))
+	var tower_h := 3.2 if tier == 1 else (4.2 if tier == 2 else 4.8)
+	for item in corners:
+		var xz: Vector2 = item
+		add_cyl(root, Vector3(xz.x, tower_h * 0.52, xz.y), 0.48 if tier == 1 else 0.55, tower_h, stone_d)
+		add_cone(root, Vector3(xz.x, tower_h + 0.35, xz.y), 0.62 if tier == 1 else 0.72, 0.85 if tier == 1 else 1.15, roof)
 		add_box(root, Vector3(xz.x, 1.6, xz.y + 0.42), Vector3(0.22, 0.38, 0.08), Color(0.12, 0.10, 0.08))
 		add_box(root, Vector3(xz.x, 2.35, xz.y + 0.42), Vector3(0.18, 0.28, 0.08), Color(0.18, 0.28, 0.42))
 	# gate

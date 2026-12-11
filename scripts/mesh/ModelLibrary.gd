@@ -214,11 +214,88 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		pole.position = Vector3(1.55, 0, -1.35)
 		pole.scale = Vector3(0.72, 0.72, 0.72)
 		root.add_child(pole)
+	_tier_dress(root, id, tier, dense)
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
 	if id == "castle":
 		lv_scale *= 1.35
 	root.scale = Vector3(lv_scale, (1.0 + 0.06 * float(tier - 1)) * (1.25 if id == "castle" else 1.0), lv_scale)
 	return root
+
+
+static func _tier_dress(root: Node3D, id: String, tier: int, dense: bool) -> void:
+	# Silhouette extras that are not "one more identical floor".
+	if id == "farm":
+		if tier >= 3:
+			var extra_rng := RandomNumberGenerator.new()
+			extra_rng.seed = 17
+			var extra := MeshFactory.make_crop_patch(extra_rng)
+			extra.position = Vector3(-1.35, 0, -1.45)
+			extra.scale = Vector3(0.72, 0.72, 0.72)
+			root.add_child(extra)
+			var crate := MeshFactory.make_crate()
+			crate.position = Vector3(1.35, 0, 1.15)
+			root.add_child(crate)
+	elif id == "lumber":
+		if tier >= 2:
+			add_piece(root, "tree-log", Vector3(-0.2, 0, 1.15), 15, 0.85)
+		if tier >= 3:
+			add_piece(root, "tree-trunk", Vector3(1.15, 0, -0.85), 40, 0.9)
+			var pile := MeshFactory.make_crate()
+			pile.position = Vector3(0.15, 0, 0.95)
+			root.add_child(pile)
+	elif id == "warehouse":
+		if tier >= 2:
+			var b1 := MeshFactory.make_barrel()
+			b1.position = Vector3(-1.35, 0, 1.15)
+			root.add_child(b1)
+			var b2 := MeshFactory.make_barrel()
+			b2.position = Vector3(-1.05, 0, 1.45)
+			root.add_child(b2)
+		if tier >= 3:
+			var cart := MeshFactory.make_cart()
+			cart.position = Vector3(1.45, 0, 1.25)
+			cart.scale = Vector3(0.72, 0.72, 0.72)
+			root.add_child(cart)
+	elif id == "barracks":
+		if tier >= 3:
+			add_piece(root, "wall-narrow", Vector3(-1.6, 0, -1.15), 90)
+			add_piece(root, "flag-pennant", Vector3(-1.6, 1.4, -1.15), 0, 0.7)
+			var dummy := MeshFactory.make_builder()
+			dummy.position = Vector3(0.35, 0, 1.35)
+			root.add_child(dummy)
+	elif id == "training_grounds":
+		if tier >= 3:
+			add_piece(root, "wall-narrow", Vector3(0, 0, -1.45), 0)
+			add_piece(root, "flag", Vector3(1.4, 1.3, -1.2), 0, 0.8)
+	elif id == "academy":
+		if tier >= 3:
+			add_piece(root, "flag-wide", Vector3(-0.85, 2.2, 0.4), 0, 0.85)
+			var stall := MeshFactory.make_market_stall()
+			stall.position = Vector3(1.45, 0, 1.25)
+			stall.scale = Vector3(0.65, 0.65, 0.65)
+			root.add_child(stall)
+	elif id == "hospital":
+		if tier >= 3:
+			var supplies := MeshFactory.make_crate()
+			supplies.position = Vector3(1.35, 0, 1.15)
+			root.add_child(supplies)
+			var barrel := MeshFactory.make_barrel()
+			barrel.position = Vector3(1.55, 0, 0.75)
+			root.add_child(barrel)
+	elif id == "alliance":
+		if tier >= 3:
+			add_piece(root, "flag-banner-long", Vector3(-0.9, 2.1, 0.2), 0, 1.0)
+			add_piece(root, "flag-banner-long", Vector3(0.9, 2.1, 0.2), 180, 1.0)
+	elif id == "watchtower":
+		if tier >= 3:
+			add_piece(root, "flag-pennant", Vector3(0.55, 2.8, 0.2), 0, 0.7)
+	elif id == "hero_hall":
+		if tier >= 3:
+			add_piece(root, "flag-wide", Vector3(0, 3.6, 0.3), 0, 1.0)
+	if dense and id in ["farm", "lumber", "warehouse"] and tier >= 2:
+		var hedge := MeshFactory.make_hedge()
+		hedge.position = Vector3(1.65, 0, -1.35)
+		root.add_child(hedge)
 
 
 static func _stack(root: Node3D, parts: Array, tier: int) -> void:
@@ -263,15 +340,32 @@ static func _castle(root: Node3D, tier: int, dense: bool) -> void:
 		_stone_wall(root, Vector3(t, 0, -half), 180.0, wall_h, segment_len)
 		_stone_wall(root, Vector3(half, 0, t), 90.0, wall_h, segment_len)
 		_stone_wall(root, Vector3(-half, 0, t), -90.0, wall_h, segment_len)
-	var corners := [Vector3(half, 0, half), Vector3(-half, 0, half), Vector3(half, 0, -half), Vector3(-half, 0, -half)]
+	var corners: Array = [Vector3(half, 0, half), Vector3(-half, 0, half)]
+	if tier >= 2:
+		corners.append(Vector3(half, 0, -half))
+		corners.append(Vector3(-half, 0, -half))
 	for c in corners:
-		_castle_tower(root, c, wall_h + 1.25, dense)
-	# A single connected inner keep, with a broad footprint and a readable roof.
-	var keep := MeshFactory.add_box(root, Vector3(0, 1.15, -0.55), Vector3(3.25, 2.3, 2.65), Color(0.62, 0.57, 0.48))
+		_castle_tower(root, c, wall_h + (0.85 if tier == 1 else 1.25), dense)
+	# L1 keep is a squat hall; L7 adds a second storey so the silhouette actually changes.
+	var keep_h := 1.85 if tier == 1 else 2.3
+	var keep := MeshFactory.add_box(root, Vector3(0, keep_h * 0.5, -0.55), Vector3(2.7 if tier == 1 else 3.25, keep_h, 2.2 if tier == 1 else 2.65), Color(0.62, 0.57, 0.48))
 	keep.material_override = ArtMaterials.stone(Color(0.92, 0.88, 0.76), "high")
-	var keep_trim := MeshFactory.add_box(root, Vector3(0, 2.25, -0.55), Vector3(3.55, 0.18, 2.9), Color(0.72, 0.62, 0.43))
+	var keep_trim := MeshFactory.add_box(root, Vector3(0, keep_h + 0.08, -0.55), Vector3(3.0 if tier == 1 else 3.55, 0.18, 2.45 if tier == 1 else 2.9), Color(0.72, 0.62, 0.43))
 	keep_trim.material_override = ArtMaterials.stone(Color(0.94, 0.84, 0.64), "high")
-	MeshFactory.add_prism(root, Vector3(0, 2.95, -0.55), Vector3(3.8, 1.15, 3.1), Color(0.42, 0.15, 0.13))
+	MeshFactory.add_prism(root, Vector3(0, keep_h + 0.78, -0.55), Vector3(3.2 if tier == 1 else 3.8, 0.95 if tier == 1 else 1.15, 2.6 if tier == 1 else 3.1), Color(0.42, 0.15, 0.13))
+	if tier >= 3:
+		var upper := MeshFactory.add_box(root, Vector3(0, keep_h + 1.15, -0.55), Vector3(2.15, 1.35, 1.85), Color(0.66, 0.60, 0.50))
+		upper.material_override = ArtMaterials.stone(Color(0.94, 0.90, 0.78), "high")
+		MeshFactory.add_prism(root, Vector3(0, keep_h + 2.05, -0.55), Vector3(2.45, 0.85, 2.15), Color(0.38, 0.12, 0.12))
+		var spire := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
+		spire.position = Vector3(0.0, keep_h + 1.55, -0.55)
+		root.add_child(spire)
+		var crate_a := MeshFactory.make_crate()
+		crate_a.position = Vector3(-1.55, 0, 1.55)
+		root.add_child(crate_a)
+		var barrel_a := MeshFactory.make_barrel()
+		barrel_a.position = Vector3(1.55, 0, 1.45)
+		root.add_child(barrel_a)
 	# Recessed entrance, paired columns, and warm metal details.
 	MeshFactory.add_box(root, Vector3(0, 0.76, 0.82), Vector3(0.82, 1.52, 0.16), Color(0.18, 0.11, 0.08))
 	for side in [-1.0, 1.0]:
@@ -378,13 +472,19 @@ static func _farm(root: Node3D, tier: int, dense: bool) -> void:
 	add_piece(root, "wall-narrow-wood", Vector3(1.2, 0, -1.0), 180)
 	add_piece(root, "tree-small", Vector3(0.9, 0, 0.2))
 	add_piece(root, "tree-log", Vector3(-0.85, 0.06, 0.85), 90, 0.7)
+	# L1 already reads as a barn, not a fenced empty lot.
+	MeshFactory.add_box(root, Vector3(-0.15, 0.62, -0.35), Vector3(1.55, 1.15, 1.25), Color(0.62, 0.46, 0.26))
+	MeshFactory.add_prism(root, Vector3(-0.15, 1.38, -0.35), Vector3(1.85, 0.62, 1.45), Color(0.55, 0.20, 0.12))
+	MeshFactory.add_box(root, Vector3(-0.15, 0.48, 0.28), Vector3(0.42, 0.78, 0.08), Color(0.28, 0.16, 0.08))
 	if dense:
 		add_piece(root, "tree-small", Vector3(-0.8, 0, -0.3), 40)
 		add_piece(root, "tree-large", Vector3(1.45, 0, -0.9), -18, 0.72)
 		add_piece(root, "rocks-small", Vector3(-1.45, 0, 0.1), 25, 0.55)
 	if tier >= 2:
-		add_piece(root, "tower-square-base", Vector3(0, 0, 0), 0, 0.85)
-		add_piece(root, "flag-pennant", Vector3(0, 2.4, -0.2), 0, 0.8)
+		add_piece(root, "tower-square-base", Vector3(0.85, 0, -0.85), 0, 0.72)
+		add_piece(root, "flag-pennant", Vector3(0.85, 2.05, -0.85), 0, 0.8)
+		MeshFactory.add_cyl(root, Vector3(-1.15, 0.75, 0.55), 0.48, 1.35, Color(0.62, 0.5, 0.22))
+		MeshFactory.add_cone(root, Vector3(-1.15, 1.58, 0.55), 0.58, 0.48, Color(0.5, 0.2, 0.12))
 
 
 static func _lumber(root: Node3D, _tier: int, dense: bool) -> void:
@@ -393,6 +493,8 @@ static func _lumber(root: Node3D, _tier: int, dense: bool) -> void:
 	add_piece(root, "tree-log", Vector3(0.9, 0, -0.3), 70)
 	add_piece(root, "wall-narrow-wood", Vector3(0, 0, -1.1), 0)
 	add_piece(root, "tree-trunk", Vector3(-1.25, 0, -0.65), 90, 0.9)
+	MeshFactory.add_box(root, Vector3(0.15, 0.55, -0.15), Vector3(1.35, 1.05, 1.05), MeshFactory.WOOD)
+	MeshFactory.add_box(root, Vector3(0.15, 1.12, -0.15), Vector3(1.55, 0.12, 1.22), Color(0.32, 0.2, 0.1))
 	if dense:
 		add_piece(root, "tree-trunk", Vector3(1.2, 0, 0.9))
 		add_piece(root, "tree-large", Vector3(-1.45, 0, 0.9), 25, 0.65)

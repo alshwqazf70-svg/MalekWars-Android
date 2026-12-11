@@ -69,7 +69,7 @@ Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 ## Priority plan
 
 **A — foundation (working tree, game scene path):** `ArtMaterials.ground_splat`; plaza via `MeshFactory.make_stone_ground` + `stone_wall.jpg`; `TerrainFactory.make_water` when `biome == "kingdom"` (`kingdom_pond`); `_dress_kingdom_life` well/cart/stalls/barrels/crates. Tests instantiate `res://scenes/kingdom.tscn`. HTML `kingdom3d.html` uses the same coordinates.  
-**B — castle/buildings:** clearer L1 vs L7 architecture, scaffold state, more unique silhouettes.  
+**B — castle/buildings (this pass):** L1 castle is a squat keep + two gate towers; L7 adds rear towers, a second keep storey, flag and yard props. Farm is a barn (not empty fences). Scaffold + builder appear while `busy`. Silhouettes differ per building id, not only extra floors.  
 **C — characters:** denser faces/armor in `gen_malek_glb.py`, regenerate GLBs, keep vert budget.  
 **D — combat VFX:** projectile pool, hit flash already hooked, crater decal exists.  
 **E — siege:** debris meshes tied to `gate_breached`.  

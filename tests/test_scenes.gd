@@ -41,6 +41,38 @@ func _initialize() -> void:
 	pond.name = "kingdom_pond"
 	failed += _ok(pond.name == "kingdom_pond" and pond.mesh != null, "kingdom pond mesh")
 	pond.free()
+	var scaffold := MeshFactory.make_scaffold()
+	failed += _ok(scaffold != null and scaffold.name == "scaffold" and scaffold.get_child_count() >= 8, "scaffold has posts, decks and braces")
+	scaffold.free()
+	var builder := MeshFactory.make_builder()
+	failed += _ok(builder != null and builder.name == "builder" and builder.get_child_count() > 0, "builder worker mesh")
+	builder.free()
+	var castle_l1 := ModelLibrary.building("castle", 1, "med")
+	var castle_l7 := ModelLibrary.building("castle", 7, "med")
+	failed += _ok(_mesh_count(castle_l1) > 0 and _mesh_count(castle_l7) > _mesh_count(castle_l1), "castle L7 has more architecture than L1")
+	if castle_l1:
+		castle_l1.free()
+	if castle_l7:
+		castle_l7.free()
+	var farm_l1 := ModelLibrary.building("farm", 1, "med")
+	var farm_l7 := ModelLibrary.building("farm", 7, "med")
+	var barracks_l1 := ModelLibrary.building("barracks", 1, "med")
+	failed += _ok(_mesh_count(farm_l7) > _mesh_count(farm_l1), "farm L7 grows beyond L1 barn")
+	failed += _ok(_mesh_count(farm_l1) != _mesh_count(barracks_l1), "farm and barracks silhouettes differ at L1")
+	if farm_l1:
+		farm_l1.free()
+	if farm_l7:
+		farm_l7.free()
+	if barracks_l1:
+		barracks_l1.free()
+	var building_script := load("res://scripts/buildings/BuildingNode.gd")
+	failed += _ok(building_script != null, "BuildingNode script compiles")
+	if building_script:
+		var busy_plot: Node3D = building_script.new() as Node3D
+		busy_plot.configure("farm", 0, true)
+		failed += _ok(busy_plot.find_child("scaffold", true, false) != null, "busy plot shows scaffold")
+		failed += _ok(busy_plot.find_child("builder", true, false) != null, "busy plot shows a builder")
+		busy_plot.free()
 	failed += _ok(FileAccess.file_exists("res://preview/img/castle.jpg"), "preview castle still")
 	var mounted_knight := ModelLibrary.instance_unit("knight")
 	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")
@@ -104,6 +136,20 @@ func _initialize() -> void:
 	else:
 		print("SCENE_TESTS_FAILED=%d" % failed)
 	quit(0 if failed == 0 else 1)
+
+
+func _mesh_count(n: Node) -> int:
+	if n == null:
+		return 0
+	var c := 0
+	var stack: Array[Node] = [n]
+	while not stack.is_empty():
+		var part: Node = stack.pop_back()
+		if part is MeshInstance3D and (part as MeshInstance3D).mesh != null:
+			c += 1
+		for nested in part.get_children():
+			stack.append(nested)
+	return c
 
 
 func _ok(cond: bool, name: String) -> int:

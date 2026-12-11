@@ -142,17 +142,25 @@ async function unit(id,pos,scale=1,ry=0,parent=groups.soldiers){
  return model(M+id+'.glb',parent,pos,scale,ry);
 }
 const SLOTS={castle:[0,0,0],walls:[0,0,8.5],barracks:[-9,0,5],training_grounds:[-9,0,1],hero_hall:[9,0,5],academy:[9,0,1],farm:[-13,0,-5],lumber:[-8,0,-8],quarry:[8,0,-8],iron_mine:[13,0,-5],gold_mine:[0,0,-10],warehouse:[-4,0,5],hospital:[4,0,5],workshop:[13,0,4],watchtower:[-13,0,4],alliance:[0,0,12]};
+function scaffold(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);groups.buildings.add(g);
+ for(const [px,pz] of [[-.78,-.78],[.78,-.78],[-.78,.78],[.78,.78]]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,2.3,8),mat(0x6b4424));post.position.set(px,1.15,pz);g.add(post);
+ }
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.07,1.72),mat(0x6b4424));deck.position.y=1.12;g.add(deck);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.55,.06,1.55),mat(0x6b4424));top.position.y=2.05;g.add(top);
+}
 async function buildCastle(){
  const h=3.5;
  for(let i=0;i<7;i++){const t=-3+i;if(i!==3){wallRun(groups.buildings,t,h);wallRun(groups.buildings,t,-h,180)}wallRun(groups.buildings,h,t,90);wallRun(groups.buildings,-h,t,-90)}
- for(const [x,z] of [[h,h],[-h,h],[h,-h],[-h,-h]])roundTower(groups.buildings,x,z);
+ for(const [x,z] of [[h,h],[-h,h]])roundTower(groups.buildings,x,z);
  box(groups.buildings,[-1.12,1.35,h],[.42,2.7,.78],0xb9aa91);
  box(groups.buildings,[1.12,1.35,h],[.42,2.7,.78],0xb9aa91);
  box(groups.buildings,[0,2.72,h],[2.7,.42,.82],0xb9aa91);
  for(let i=-4;i<=4;i++)box(groups.buildings,[i*.22,1.02,h+.08],[.075,2.0,.11],0x60452b);
- const keep=new THREE.Mesh(new THREE.BoxGeometry(3.25,2.3,2.65),stoneMaterial);keep.position.set(0,1.15,-.55);keep.castShadow=true;groups.buildings.add(keep);
- box(groups.buildings,[0,2.25,-.55],[3.55,.18,2.9],0xead4a4);
- const roof=new THREE.Mesh(new THREE.ConeGeometry(2.45,1.15,4),roofMaterial);roof.rotation.y=Math.PI/4;roof.scale.set(1,1,1.12);roof.position.set(0,3.05,-.55);groups.buildings.add(roof);
+ const keep=new THREE.Mesh(new THREE.BoxGeometry(2.7,1.85,2.2),stoneMaterial);keep.position.set(0,.925,-.55);keep.castShadow=true;groups.buildings.add(keep);
+ box(groups.buildings,[0,1.93,-.55],[3.0,.18,2.45],0xead4a4);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(2.05,.95,4),roofMaterial);roof.rotation.y=Math.PI/4;roof.scale.set(1,1,1.12);roof.position.set(0,2.63,-.55);groups.buildings.add(roof);
  box(groups.buildings,[0,.76,.82],[.82,1.52,.16],0x2e1c14);
  for(const side of [-1,1]){
   const col=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,2.3,10),stoneMaterial);col.position.set(side*1.05,1.15,.88);groups.buildings.add(col);
@@ -180,7 +188,10 @@ async function buildCity(){
  await piece('wall-narrow-wood',[S.farm[0]-1.2,0,S.farm[2]+1]);
  await piece('wall-narrow-wood',[S.farm[0]+1.2,0,S.farm[2]+1]);
  await piece('tree-small',[S.farm[0]+.9,0,S.farm[2]+.2]);
+ box(groups.buildings,[S.farm[0]-.15,.62,S.farm[2]-.35],[1.55,1.15,1.25],0x9e7642);
+ box(groups.buildings,[S.farm[0]-.15,1.38,S.farm[2]-.35],[1.85,.2,1.45],0x8c331f);
  for(let row=0;row<4;row++)for(let col=0;col<3;col++)box(groups.buildings,[S.farm[0]-.5+col*.55,.16,S.farm[2]+1.2+row*.4],[.42,.28,.28],0x3a8a28);
+ scaffold(S.workshop[0]+2.2,S.workshop[2]-1.1);
  await piece('tree-large',[S.lumber[0]-.7,0,S.lumber[2]+.2]);
  await piece('tree-log',[S.lumber[0]+.8,0,S.lumber[2]+.4],1,90);
  await piece('rocks-large',[S.quarry[0],0,S.quarry[2]]);

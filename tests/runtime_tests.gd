@@ -133,6 +133,37 @@ func _run() -> void:
 				_check(model != null and visible_meshes > 0, "Building geometry: %s L%d %s" % [building_id, building_level, quality_mode])
 				if model:
 					model.free()
+	var castle_l1 := ModelLibrary.building("castle", 1, "med")
+	var castle_l7 := ModelLibrary.building("castle", 7, "med")
+	var castle_l1_meshes := 0
+	var castle_l7_meshes := 0
+	if castle_l1:
+		var castle_stack: Array[Node] = [castle_l1]
+		while not castle_stack.is_empty():
+			var castle_part: Node = castle_stack.pop_back()
+			if castle_part is MeshInstance3D and (castle_part as MeshInstance3D).mesh != null:
+				castle_l1_meshes += 1
+			for nested in castle_part.get_children():
+				castle_stack.append(nested)
+		castle_l1.free()
+	if castle_l7:
+		var castle_stack_hi: Array[Node] = [castle_l7]
+		while not castle_stack_hi.is_empty():
+			var castle_part_hi: Node = castle_stack_hi.pop_back()
+			if castle_part_hi is MeshInstance3D and (castle_part_hi as MeshInstance3D).mesh != null:
+				castle_l7_meshes += 1
+			for nested in castle_part_hi.get_children():
+				castle_stack_hi.append(nested)
+		castle_l7.free()
+	_check(castle_l7_meshes > castle_l1_meshes, "Castle L7 silhouette is denser than L1")
+	var scaffold := MeshFactory.make_scaffold()
+	_check(scaffold != null and scaffold.name == "scaffold" and scaffold.get_child_count() >= 8, "Build scaffold is a full timber frame")
+	if scaffold:
+		scaffold.free()
+	var builder := MeshFactory.make_builder()
+	_check(builder != null and builder.name == "builder", "Builder worker mesh exists")
+	if builder:
+		builder.free()
 	var siege_gate_visual := MeshFactory.make_siege_gate()
 	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
 	siege_gate_visual.free()
