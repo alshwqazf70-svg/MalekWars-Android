@@ -9,102 +9,163 @@ var team: int = 0
 var kind: String = "arrow"
 var impact_done: bool = false
 var recycler: Callable = Callable()
+var in_pool: bool = false
 var _trail_acc: float = 0.0
 var _spin: float = 0.0
 var _visual: Node3D
+var _visuals: Dictionary = {}
 
 
 func launch(p_kind: String, p_team: int, p_damage: float, p_target: UnitActor, origin: Vector3) -> void:
+	if _visual == null or not is_instance_valid(_visual):
+		_build_visuals()
 	kind = p_kind
 	team = p_team
 	damage = p_damage
 	target = p_target
 	life = 2.6 if kind == "boulder" else 2.2
 	impact_done = false
+	in_pool = false
 	_trail_acc = 0.0
 	_spin = 0.0
+	velocity = Vector3.ZERO
+	_set_visual_kind(kind)
 	visible = true
 	set_process(true)
 	global_position = origin
-	_rebuild_visual()
 
 
 func _ready() -> void:
 	if _visual == null:
-		_rebuild_visual()
+		_build_visuals()
+	set_process(false)
 
 
-func _rebuild_visual() -> void:
-	if _visual and is_instance_valid(_visual):
-		_visual.queue_free()
+func _build_visuals() -> void:
 	_visual = Node3D.new()
 	_visual.name = "bolt"
 	add_child(_visual)
-	if kind == "magic":
-		var core := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = 0.13
-		s.height = 0.26
-		core.mesh = s
-		core.material_override = MeshFactory.mat(Color(0.55, 0.78, 1.0), 0.0, 0.25, Color(0.35, 0.6, 1.0))
-		_visual.add_child(core)
-		var halo := MeshInstance3D.new()
-		var hs := SphereMesh.new()
-		hs.radius = 0.22
-		hs.height = 0.44
-		halo.mesh = hs
-		var hm := StandardMaterial3D.new()
-		hm.albedo_color = Color(0.4, 0.7, 1.0, 0.32)
-		hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		hm.emission_enabled = true
-		hm.emission = Color(0.3, 0.55, 1.0)
-		hm.emission_energy_multiplier = 1.8
-		halo.material_override = hm
-		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_visual.add_child(halo)
-	elif kind == "boulder":
-		var rock := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radius = 0.24
-		s.height = 0.48
-		rock.mesh = s
-		rock.material_override = MeshFactory.mat(Color(0.42, 0.36, 0.28), 0.05, 0.85)
-		_visual.add_child(rock)
-		var ember := MeshInstance3D.new()
-		var es := SphereMesh.new()
-		es.radius = 0.16
-		es.height = 0.32
-		ember.mesh = es
-		ember.material_override = MeshFactory.mat(Color(1.0, 0.45, 0.12, 0.7), 0.0, 0.4, Color(1.0, 0.35, 0.05))
-		_visual.add_child(ember)
-	else:
-		var shaft := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.025
-		cyl.bottom_radius = 0.025
-		cyl.height = 0.52
-		shaft.mesh = cyl
-		shaft.rotation_degrees.x = 90.0
-		shaft.material_override = MeshFactory.mat(Color(0.55, 0.36, 0.16))
-		_visual.add_child(shaft)
-		var tip := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.045
-		cone.height = 0.14
-		tip.mesh = cone
-		tip.position.z = -0.30
-		tip.rotation_degrees.x = 90.0
-		tip.material_override = MeshFactory.mat(Color(0.72, 0.74, 0.78), 0.55, 0.32)
-		_visual.add_child(tip)
-		var fletch := MeshInstance3D.new()
-		var fb := BoxMesh.new()
-		fb.size = Vector3(0.12, 0.04, 0.10)
-		fletch.mesh = fb
-		fletch.position.z = 0.22
-		fletch.material_override = MeshFactory.mat(Color(0.12, 0.42, 0.38))
-		_visual.add_child(fletch)
+	_build_arrow_visual()
+	_build_magic_visual()
+	_build_boulder_visual()
+	_set_visual_kind(kind)
+
+
+func _build_arrow_visual() -> void:
+	var arrow := Node3D.new()
+	arrow.name = "arrow_visual"
+	_visual.add_child(arrow)
+	var shaft := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.022
+	cyl.bottom_radius = 0.022
+	cyl.height = 0.62
+	shaft.mesh = cyl
+	shaft.rotation_degrees.x = 90.0
+	shaft.material_override = MeshFactory.mat(Color(0.48, 0.29, 0.12), 0.02, 0.78)
+	arrow.add_child(shaft)
+	var tip := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.052
+	cone.height = 0.18
+	tip.mesh = cone
+	tip.position.z = -0.37
+	tip.rotation_degrees.x = 90.0
+	tip.material_override = MeshFactory.mat(Color(0.72, 0.76, 0.82), 0.62, 0.28)
+	arrow.add_child(tip)
+	for side in [-1.0, 1.0]:
+		var fin := MeshInstance3D.new()
+		var fin_mesh := BoxMesh.new()
+		fin_mesh.size = Vector3(0.14, 0.025, 0.12)
+		fin.mesh = fin_mesh
+		fin.position = Vector3(side * 0.045, 0.0, 0.23)
+		fin.rotation_degrees.y = side * 24.0
+		fin.material_override = MeshFactory.mat(Color(0.16, 0.42, 0.34), 0.0, 0.82)
+		arrow.add_child(fin)
+	_visuals["arrow"] = arrow
+
+
+func _build_magic_visual() -> void:
+	var magic := Node3D.new()
+	magic.name = "magic_visual"
+	_visual.add_child(magic)
+	var core := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.14
+	sphere.height = 0.28
+	core.mesh = sphere
+	core.material_override = MeshFactory.mat(Color(0.58, 0.82, 1.0), 0.0, 0.22, Color(0.35, 0.62, 1.0))
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	magic.add_child(core)
+	var halo := MeshInstance3D.new()
+	var halo_mesh := SphereMesh.new()
+	halo_mesh.radius = 0.24
+	halo_mesh.height = 0.48
+	halo.mesh = halo_mesh
+	var halo_mat := StandardMaterial3D.new()
+	halo_mat.albedo_color = Color(0.38, 0.68, 1.0, 0.28)
+	halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo_mat.emission_enabled = true
+	halo_mat.emission = Color(0.3, 0.55, 1.0)
+	halo_mat.emission_energy_multiplier = 1.8
+	halo_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	halo.material_override = halo_mat
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	magic.add_child(halo)
+	var orbit := MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.25
+	ring.outer_radius = 0.29
+	orbit.mesh = ring
+	orbit.rotation_degrees = Vector3(25, 0, 0)
+	orbit.material_override = MeshFactory.mat(Color(0.42, 0.78, 1.0), 0.0, 0.3, Color(0.25, 0.55, 1.0))
+	orbit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	magic.add_child(orbit)
+	_visuals["magic"] = magic
+
+
+func _build_boulder_visual() -> void:
+	var boulder := Node3D.new()
+	boulder.name = "boulder_visual"
+	_visual.add_child(boulder)
+	var rock := MeshInstance3D.new()
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 0.27
+	rock_mesh.height = 0.5
+	rock_mesh.radial_segments = 9
+	rock_mesh.rings = 6
+	rock.mesh = rock_mesh
+	rock.material_override = MeshFactory.mat(Color(0.38, 0.32, 0.25), 0.02, 0.94)
+	boulder.add_child(rock)
+	var ember := MeshInstance3D.new()
+	var ember_mesh := SphereMesh.new()
+	ember_mesh.radius = 0.18
+	ember_mesh.height = 0.34
+	ember.mesh = ember_mesh
+	ember.material_override = MeshFactory.mat(Color(1.0, 0.42, 0.1, 0.78), 0.0, 0.38, Color(1.0, 0.28, 0.04))
+	ember.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	boulder.add_child(ember)
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.19
+	ring_mesh.outer_radius = 0.24
+	ring.mesh = ring_mesh
+	ring.rotation_degrees.x = 65.0
+	ring.material_override = MeshFactory.mat(Color(1.0, 0.55, 0.16), 0.0, 0.35, Color(1.0, 0.32, 0.06))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	boulder.add_child(ring)
+	_visuals["boulder"] = boulder
+
+
+func _set_visual_kind(p_kind: String) -> void:
+	for key in _visuals.keys():
+		var part := _visuals[key] as Node3D
+		if is_instance_valid(part):
+			part.visible = str(key) == p_kind
+	if not _visuals.has(p_kind):
+		_visuals["arrow"].visible = true
 
 
 func _process(delta: float) -> void:
@@ -114,11 +175,12 @@ func _process(delta: float) -> void:
 		return
 	if kind == "boulder":
 		_spin += delta * 9.0
-		if _visual:
-			_visual.rotation_degrees.x = _spin * 40.0
-			_visual.rotation_degrees.z = _spin * 22.0
+		var boulder_visual := _visuals.get("boulder") as Node3D
+		if is_instance_valid(boulder_visual):
+			boulder_visual.rotation_degrees = Vector3(_spin * 40.0, _spin * 28.0, _spin * 22.0)
 	_trail_acc += delta
-	if _trail_acc >= 0.04:
+	var trail_step := CombatVfx.trail_interval()
+	if _trail_acc >= trail_step:
 		_trail_acc = 0.0
 		var host := get_parent()
 		if host is Node3D:
@@ -171,8 +233,14 @@ func _impact(primary: UnitActor) -> void:
 
 
 func _retire() -> void:
+	if in_pool:
+		return
+	in_pool = true
 	visible = false
 	set_process(false)
+	target = null
+	velocity = Vector3.ZERO
+	_trail_acc = 0.0
 	if recycler.is_valid():
 		recycler.call(self)
 	else:
