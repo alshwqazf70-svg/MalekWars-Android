@@ -136,7 +136,7 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 	return root_mi
 
 
-static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color, skip_disks: Array = Array()) -> void:
+static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color, skip_disks = null) -> void:
 	var n := 22
 	if quality == "med":
 		n = 52
@@ -162,6 +162,9 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var placed := 0
 	var guard := 0
+	var holes: Array = []
+	if skip_disks != null:
+		holes = skip_disks
 	while placed < n and guard < n * 8:
 		guard += 1
 		var gx := rng.randf_range(-half.x + 3.0, half.x - 3.0)
@@ -169,7 +172,7 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 		if Vector2(gx, gz).length() < 7.5:
 			continue
 		var blocked := false
-		for disk in skip_disks:
+		for disk in holes:
 			var hole: Vector3 = disk
 			if Vector2(gx, gz).distance_to(Vector2(hole.x, hole.z)) < hole.y:
 				blocked = true
