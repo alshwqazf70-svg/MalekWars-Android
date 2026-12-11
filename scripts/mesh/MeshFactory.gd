@@ -146,6 +146,36 @@ static func make_siege_gate() -> Node3D:
 	return root
 
 
+static func make_gate_debris() -> Node3D:
+	# Persistent, low-cost wreckage left at the breach after the gate is destroyed.
+	# Deterministic placement keeps screenshots and automated visual tests reproducible.
+	var root := Node3D.new()
+	root.name = "gate_debris"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 431209
+	var pieces := 6 if _quality == "low" else (11 if _quality == "med" else 16)
+	for i in range(pieces):
+		var offset := Vector3(rng.randf_range(-0.95, 0.95), 0.04 + rng.randf_range(0.0, 0.12), rng.randf_range(-1.25, 1.25))
+		var chunk: MeshInstance3D
+		match i % 4:
+			0:
+				chunk = add_box(root, offset, Vector3(rng.randf_range(0.22, 0.52), rng.randf_range(0.08, 0.18), rng.randf_range(0.12, 0.28)), WOOD)
+			1:
+				chunk = add_capsule(root, offset, 0.055, rng.randf_range(0.28, 0.62), WOOD)
+			2:
+				chunk = add_box(root, offset, Vector3(0.28, 0.055, 0.075), STEEL, Vector3.ZERO, 0.42)
+			_:
+				chunk = add_sphere(root, offset, rng.randf_range(0.08, 0.16), STONE)
+		chunk.rotation_degrees = Vector3(rng.randf_range(-35.0, 35.0), rng.randf_range(-80.0, 80.0), rng.randf_range(-35.0, 35.0))
+	# Long snapped beams make the breach read as a broken timber gate, not random gravel.
+	for side in [-1.0, 1.0]:
+		var beam := add_box(root, Vector3(side * 0.42, 0.12, side * 0.62), Vector3(0.12, 0.12, 1.35), WOOD)
+		beam.rotation_degrees = Vector3(0, side * 18.0, side * 24.0)
+	var iron_band := add_box(root, Vector3(0.12, 0.07, -0.18), Vector3(0.045, 0.045, 0.72), STEEL, Vector3(0, 0, 18), 0.48)
+	iron_band.name = "broken_iron_strap"
+	return root
+
+
 static func make_ground(size: Vector2, color: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var p := PlaneMesh.new()
