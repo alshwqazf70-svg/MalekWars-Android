@@ -515,21 +515,40 @@ func _run() -> void:
 	MeshFactory.spawn_boulder_impact(impact_probe, Vector3.ZERO)
 	_check(impact_probe.get_child_count() >= 4, "Catapult impact creates a ground shock ring and dust puffs")
 	impact_probe.queue_free()
+	var ring_probe := Node3D.new()
+	add_child(ring_probe)
+	CombatVfx._shock_ring(ring_probe, Vector3.ZERO, Color(0.9, 0.55, 0.2), 5.0)
+	var shock_mesh := ring_probe.get_child(0) as MeshInstance3D
+	_check(shock_mesh != null and shock_mesh.mesh is TorusMesh, "Combat shockwave is a hollow torus ring, not a solid disc")
+	if shock_mesh and shock_mesh.mesh is TorusMesh:
+		var torus := shock_mesh.mesh as TorusMesh
+		_check(torus.outer_radius > torus.inner_radius and torus.inner_radius > 0.0, "Shockwave ring has a measurable hollow centre")
+	ring_probe.queue_free()
 	var aoe_probe := Node3D.new()
 	add_child(aoe_probe)
 	MeshFactory.spawn_skill_burst(aoe_probe, Vector3.ZERO, Color(1.0, 0.55, 0.15), "aoe")
 	_check(aoe_probe.get_child_count() >= 10, "AOE skill burst layers ring, pillars, sparks and crater")
 	aoe_probe.queue_free()
-	var heal_probe := Node3D.new()
-	add_child(heal_probe)
-	MeshFactory.spawn_skill_burst(heal_probe, Vector3.ZERO, Color(0.28, 0.85, 0.42), "heal")
-	_check(heal_probe.get_child_count() >= 6, "Heal skill burst uses rising wisps instead of a crater")
-	heal_probe.queue_free()
+	for skill_kind in ["heal", "shield", "buff", "charge"]:
+		var skill_probe := Node3D.new()
+		add_child(skill_probe)
+		CombatVfx.skill_burst(skill_probe, Vector3.ZERO, Color(0.3, 0.72, 0.95), skill_kind)
+		_check(skill_probe.get_child_count() >= 4, "%s skill has a layered visual burst" % skill_kind)
+		skill_probe.queue_free()
 	var bolt := Projectile.new()
 	add_child(bolt)
 	bolt.launch("magic", 0, 12.0, null, Vector3(0, 1, 0))
-	var bolt_vis := bolt.find_child("bolt", true, false)
-	_check(bolt_vis != null and bolt_vis.get_child_count() >= 2, "Magic projectile has a glowing core and halo")
+	var bolt_vis := bolt.find_child("bolt", true, false) as Node3D
+	var visual_id := bolt_vis.get_instance_id() if bolt_vis else 0
+	var magic_visual := bolt_vis.get_node_or_null("magic_visual") as Node3D if bolt_vis else null
+	var arrow_visual := bolt_vis.get_node_or_null("arrow_visual") as Node3D if bolt_vis else null
+	var boulder_visual := bolt_vis.get_node_or_null("boulder_visual") as Node3D if bolt_vis else null
+	_check(bolt_vis != null and bolt_vis.get_child_count() >= 3, "Projectile prebuilds reusable arrow, magic and boulder visuals")
+	_check(magic_visual != null and magic_visual.visible and arrow_visual != null and not arrow_visual.visible, "Magic projectile selects only its own visual")
+	bolt.launch("arrow", 0, 8.0, null, Vector3(0, 1, 0))
+	_check(bolt_vis != null and bolt_vis.get_instance_id() == visual_id and arrow_visual.visible and not magic_visual.visible, "Switching projectile kind reuses its visual container")
+	bolt.launch("boulder", 0, 18.0, null, Vector3(0, 1, 0))
+	_check(boulder_visual != null and boulder_visual.visible and bolt_vis.get_instance_id() == visual_id, "Boulder projectile switches visuals without rebuilding meshes")
 	bolt.queue_free()
 	var pool_world := Node3D.new()
 	add_child(pool_world)
@@ -540,13 +559,29 @@ func _run() -> void:
 	pool_world.add_child(dummy_target)
 	dummy_target.position = Vector3(4, 0, 0)
 	pool_ctrl._launch_projectile("arrow", 0, 8.0, dummy_target, Vector3(0, 1, 0))
-	var launched := 0
+	var pooled: Projectile = null
 	for child in pool_world.get_children():
 		if child is Projectile:
-			launched += 1
-			(child as Projectile).set_process(false)
-			(child as Projectile).recycler = Callable()
-	_check(launched >= 1, "Battle controller fires pooled tracking projectiles")
+			pooled = child as Projectile
+			break
+	_check(pooled != null and pooled.visible, "Battle controller launches a live tracking projectile")
+	var pooled_id := pooled.get_instance_id() if pooled else 0
+	var pooled_visual_id := pooled.find_child("bolt", true, false).get_instance_id() if pooled and pooled.find_child("bolt", true, false) else 0
+	if pooled:
+		pooled._retire()
+	_check(pool_ctrl._proj_pool.size() == 1 and pooled != null and pooled.in_pool, "Retired projectile enters the bounded reuse pool")
+	pool_ctrl._launch_projectile("magic", 0, 12.0, dummy_target, Vector3(0, 1, 0))
+	var reused: Projectile = null
+	for child in pool_world.get_children():
+		if child is Projectile and (child as Projectile).visible:
+			reused = child as Projectile
+			break
+	var reused_visual := reused.find_child("bolt", true, false) if reused else null
+	_check(reused != null and reused.get_instance_id() == pooled_id, "Projectile pool reuses the same projectile node")
+	_check(reused_visual != null and reused_visual.get_instance_id() == pooled_visual_id, "Projectile pool reuses the same visual mesh hierarchy")
+	if reused:
+		reused.set_process(false)
+		reused.recycler = Callable()
 	pool_world.queue_free()
 	pool_ctrl.free()
 
