@@ -201,7 +201,7 @@ func _spawn_building(id: String) -> void:
 	var busy := GameState.building_busy(id)
 	var vis := BuildingNode.new()
 	vis.name = "KingdomBuilding_%s" % id
-	vis.configure(id, lv, busy)
+	vis.configure(id, lv, busy, starter_visuals_active and id == "castle")
 	vis.position = SLOTS[id]
 	world.add_child(vis)
 	visuals[id] = vis
@@ -734,7 +734,6 @@ func _on_upgrade_building(id: String) -> void:
 	if GameState.start_upgrade(id):
 		_rebuild_buildings()
 		resource_bar.refresh()
-		TutorialDirector.notify_built(id)
 		UnlockManager.refresh()
 		_open_building(id)
 	else:
