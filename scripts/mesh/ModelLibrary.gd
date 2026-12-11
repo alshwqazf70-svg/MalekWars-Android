@@ -109,6 +109,33 @@ static func add_piece(parent: Node3D, id: String, pos: Vector3, rot_y := 0.0, sc
 	return n
 
 
+static func starter_keep() -> Node3D:
+	# The opening keep is a modest frontier hall, not the fully upgraded
+	# four-tower fortress used later in the kingdom progression.
+	var root := Node3D.new()
+	root.name = "starter_keep"
+	var foundation := MeshFactory.add_box(root, Vector3(0, 0.12, 0), Vector3(5.2, 0.24, 4.8), Color(0.42, 0.38, 0.32))
+	foundation.name = "starter_keep_foundation"
+	foundation.material_override = ArtMaterials.stone(Color(0.70, 0.65, 0.55), "med")
+	var body := MeshFactory.add_box(root, Vector3(0, 1.25, -0.12), Vector3(4.25, 2.25, 3.75), Color(0.48, 0.34, 0.22))
+	body.name = "starter_keep_body"
+	body.material_override = ArtMaterials.wood(Color(0.48, 0.34, 0.22), "med")
+	var roof := MeshFactory.add_prism(root, Vector3(0, 2.72, -0.12), Vector3(4.75, 1.05, 4.15), Color(0.42, 0.18, 0.13))
+	roof.name = "starter_keep_roof"
+	roof.material_override = ArtMaterials.roof(Color(0.48, 0.20, 0.15), "med")
+	var door := MeshFactory.add_box(root, Vector3(0, 0.72, 1.78), Vector3(0.82, 1.42, 0.12), Color(0.20, 0.12, 0.07))
+	door.name = "starter_keep_door"
+	for side in [-1.0, 1.0]:
+		var window := MeshFactory.add_box(root, Vector3(side * 1.15, 1.62, 1.80), Vector3(0.42, 0.56, 0.08), Color(0.16, 0.30, 0.34))
+		window.name = "starter_keep_window"
+		var sill := MeshFactory.add_box(root, Vector3(side * 1.15, 1.30, 1.84), Vector3(0.58, 0.10, 0.14), Color(0.72, 0.64, 0.50))
+		sill.material_override = ArtMaterials.stone(Color(0.76, 0.68, 0.54), "med")
+	var steps := MeshFactory.add_box(root, Vector3(0, 0.10, 2.25), Vector3(1.35, 0.20, 0.78), Color(0.62, 0.58, 0.50))
+	steps.name = "starter_keep_steps"
+	steps.material_override = ArtMaterials.stone(Color(0.72, 0.68, 0.59), "med")
+	return root
+
+
 static func building(id: String, level: int, quality := "med") -> Node3D:
 	var root := Node3D.new()
 	root.name = "b_%s" % id
