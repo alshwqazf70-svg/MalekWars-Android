@@ -117,6 +117,12 @@ func _initialize() -> void:
 		fallback_mount.free()
 	# Load gameplay scripts directly: PackedScene loading alone can hide dependency parse failures.
 	for script_path in [
+		"res://scripts/camera/IsoCamera.gd",
+		"res://scripts/ui/PerformanceMeter.gd",
+		"res://scripts/ui/BattleHUD.gd",
+		"res://scripts/ui/NavBar.gd",
+		"res://scripts/kingdom/KingdomController.gd",
+		"res://scripts/world/WorldMapScreen.gd",
 		"res://scripts/combat/BattleController.gd",
 		"res://scripts/combat/Projectile.gd",
 		"res://scripts/combat/CombatVfx.gd",

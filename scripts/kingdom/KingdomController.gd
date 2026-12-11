@@ -310,46 +310,47 @@ func _build_hud() -> void:
 	nav = NavBar.new()
 	nav.tab_selected.connect(_on_tab)
 	root.add_child(nav)
-	var gear := UIKit.gold_button("⚙", 52)
+	# Keep the four stacked kingdom controls at a true 56px touch target.
+	var gear := UIKit.gold_button("⚙", 56)
 	gear.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	gear.offset_left = -70
+	gear.offset_left = -72
 	gear.offset_top = 64
 	gear.offset_right = -12
-	gear.offset_bottom = 112
+	gear.offset_bottom = 120
 	gear.pressed.connect(_open_settings)
 	root.add_child(gear)
-	var rot := UIKit.gold_button("⟳", 52)
+	var rot := UIKit.gold_button("⟳", 56)
 	rot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	rot.offset_left = -70
-	rot.offset_top = 118
+	rot.offset_left = -72
+	rot.offset_top = 124
 	rot.offset_right = -12
-	rot.offset_bottom = 166
+	rot.offset_bottom = 180
 	rot.pressed.connect(func() -> void:
 		AudioManager.play_click()
 		if camera:
 			camera.rotate_by(25)
 	)
 	root.add_child(rot)
-	var home := UIKit.gold_button("⌂", 52)
+	var quests_b := UIKit.gold_button("!", 56)
+	quests_b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	quests_b.offset_left = -72
+	quests_b.offset_top = 184
+	quests_b.offset_right = -12
+	quests_b.offset_bottom = 240
+	quests_b.pressed.connect(_open_quests)
+	root.add_child(quests_b)
+	var home := UIKit.gold_button("⌂", 56)
 	home.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	home.offset_left = -70
-	home.offset_top = 226
+	home.offset_left = -72
+	home.offset_top = 244
 	home.offset_right = -12
-	home.offset_bottom = 274
+	home.offset_bottom = 300
 	home.pressed.connect(func() -> void:
 		AudioManager.play_click()
 		if camera:
 			camera.recenter()
 	)
 	root.add_child(home)
-	var quests_b := UIKit.gold_button("!", 52)
-	quests_b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	quests_b.offset_left = -70
-	quests_b.offset_top = 172
-	quests_b.offset_right = -12
-	quests_b.offset_bottom = 220
-	quests_b.pressed.connect(_open_quests)
-	root.add_child(quests_b)
 	modal = Control.new()
 	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal.visible = false

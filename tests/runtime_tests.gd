@@ -746,6 +746,12 @@ func _run() -> void:
 	home_cam.recenter(false)
 	home_cam._process(1.0)
 	_check(home_cam.focus.distance_to(home_cam.home_focus) < 0.2 and absf(home_cam.distance - 20.0) < 0.5, "Animated recenter eases back to the keep")
+	home_cam.focus = Vector3.ZERO
+	home_cam._pan_by_screen_delta(Vector2(100, 0))
+	var drag_focus := home_cam.focus
+	_check(drag_focus.length() > 0.1, "Camera drag helper pans the world focus")
+	home_cam._process(0.08)
+	_check(home_cam.focus.distance_to(drag_focus) > 0.001, "Camera pan keeps moving with inertial glide")
 	home_cam.double_tap_recenter = true
 	home_cam.focus = Vector3(5, 0, 5)
 	home_cam._last_tap_ms = Time.get_ticks_msec()

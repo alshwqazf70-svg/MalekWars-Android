@@ -24,6 +24,7 @@ var _pan_vel := Vector3.ZERO
 var _recenter_t := 0.0
 var _last_tap_ms := 0
 var _last_tap_pos := Vector2.ZERO
+var _tap_generation := 0
 signal world_tapped(point: Vector3)
 
 
@@ -44,6 +45,8 @@ func set_home(p: Vector3, dist := -1.0) -> void:
 
 
 func recenter(instant := false) -> void:
+	_tap_generation += 1
+	_last_tap_ms = 0
 	_pan_vel = Vector3.ZERO
 	if instant:
 		focus = home_focus
@@ -132,8 +135,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _touches.size() == 1 and _moved < 18.0 and consume_taps:
 				_emit_tap(st.position)
 			_touches.erase(st.index)
-			if _touches.is_empty():
+			if _touches.size() == 1:
+				var remaining: Array = _touches.values()
+				_last = remaining[0]
+				_moved = 18.0
+				_dragging = true
+				_pinch = 0.0
+			elif _touches.is_empty():
 				_dragging = false
+				_pinch = 0.0
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
@@ -142,6 +152,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_touches[sd.index] = sd.position
 		if _touches.size() >= 2:
 			_recenter_t = 0.0
+			_tap_generation += 1
+			_last_tap_ms = 0
 			_pan_vel = Vector3.ZERO
 			var d := _touch_dist()
 			if _pinch > 0.0:
@@ -149,19 +161,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pinch = d
 			_apply()
 		elif _dragging:
-			_recenter_t = 0.0
 			var delta: Vector2 = sd.position - _last
-			_moved += delta.length()
 			_last = sd.position
-			var right := global_transform.basis.x
-			var fwd := global_transform.basis.z
-			right.y = 0
-			fwd.y = 0
-			right = right.normalized()
-			fwd = fwd.normalized()
-			var pan := -right * delta.x * pan_scale * (distance / 24.0) - fwd * delta.y * pan_scale * (distance / 24.0)
-			_pan_vel = pan * 48.0
-			set_focus_clamped(focus + pan)
+			_pan_by_screen_delta(delta)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -184,19 +186,29 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _moved < 18.0 and consume_taps:
 					_emit_tap(mb.position)
 				_dragging = false
-		elif event is InputEventMouseMotion and _dragging and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and _dragging and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		var mm := event as InputEventMouseMotion
-		_recenter_t = 0.0
-		_moved += mm.relative.length()
-		var right := global_transform.basis.x
-		var fwd := global_transform.basis.z
-		right.y = 0
-		fwd.y = 0
-		right = right.normalized()
-		fwd = fwd.normalized()
-		var pan := -right * mm.relative.x * pan_scale * (distance / 24.0) - fwd * mm.relative.y * pan_scale * (distance / 24.0)
-		_pan_vel = pan * 48.0
-		set_focus_clamped(focus + pan)
+		_pan_by_screen_delta(mm.relative)
+		get_viewport().set_input_as_handled()
+
+
+func _pan_by_screen_delta(delta: Vector2) -> void:
+	if delta.length_squared() <= 0.0:
+		return
+	_recenter_t = 0.0
+	_tap_generation += 1
+	_last_tap_ms = 0
+	_moved += delta.length()
+	var right := global_transform.basis.x
+	var fwd := global_transform.basis.z
+	right.y = 0.0
+	fwd.y = 0.0
+	right = right.normalized()
+	fwd = fwd.normalized()
+	var pan := -right * delta.x * pan_scale * (distance / 24.0) - fwd * delta.y * pan_scale * (distance / 24.0)
+	_pan_vel = pan * 48.0
+	set_focus_clamped(focus + pan)
 
 
 func _touch_dist() -> float:
@@ -207,13 +219,34 @@ func _touch_dist() -> float:
 
 
 func _emit_tap(screen: Vector2) -> void:
+	if not double_tap_recenter:
+		_emit_world_tap(screen)
+		return
 	var now := Time.get_ticks_msec()
-	if double_tap_recenter and now - _last_tap_ms <= 320 and _last_tap_pos.distance_to(screen) <= 52.0:
+	if _last_tap_ms > 0 and now - _last_tap_ms <= 320 and _last_tap_pos.distance_to(screen) <= 52.0:
+		_tap_generation += 1
 		_last_tap_ms = 0
 		recenter()
 		return
 	_last_tap_ms = now
 	_last_tap_pos = screen
+	_tap_generation += 1
+	var generation := _tap_generation
+	var tree := get_tree()
+	if tree:
+		tree.create_timer(0.32).timeout.connect(_emit_delayed_tap.bind(screen, generation))
+	else:
+		_emit_world_tap(screen)
+
+
+func _emit_delayed_tap(screen: Vector2, generation: int) -> void:
+	if generation != _tap_generation:
+		return
+	_last_tap_ms = 0
+	_emit_world_tap(screen)
+
+
+func _emit_world_tap(screen: Vector2) -> void:
 	var origin := project_ray_origin(screen)
 	var dir := project_ray_normal(screen)
 	if absf(dir.y) < 0.001:
