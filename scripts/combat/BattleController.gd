@@ -464,7 +464,11 @@ func boss_phase_changed(boss: UnitActor, phase: int) -> void:
 func _burst(caster: UnitActor, color: Color, kind := "aoe") -> void:
 	if caster == null or world_root == null:
 		return
-	MeshFactory.spawn_skill_burst(world_root, caster.global_position, color, kind)
+	var facing := -caster.global_transform.basis.z
+	facing.y = 0.0
+	if facing.length() < 0.05:
+		facing = Vector3.RIGHT
+	MeshFactory.spawn_skill_burst(world_root, caster.global_position, color, kind, facing.normalized())
 
 
 func _launch_projectile(kind: String, team: int, damage: float, target: UnitActor, origin: Vector3) -> void:
