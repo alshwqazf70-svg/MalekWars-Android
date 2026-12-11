@@ -168,17 +168,22 @@ func _run() -> void:
 	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
 	siege_gate_visual.free()
 
-	# A destroyed gate must leave one persistent, readable timber-and-iron wreckage field.
+	# Exercise the real UnitActor death path: it must hide the intact mesh before
+	# BattleController receives the signal and leaves exactly one wreckage field.
 	var breach_controller := BattleController.new()
 	var breach_world := Node3D.new()
 	breach_controller.world_root = breach_world
 	add_child(breach_world)
 	var breach_gate := UnitActor.new()
 	breach_gate.setup_structure("gate", 100.0, "gate")
+	breach_gate.died.connect(breach_controller._on_died)
 	breach_world.add_child(breach_gate)
-	breach_controller._on_died(breach_gate)
+	var gate_visual := breach_gate.find_child("structure_visual", false, false) as Node3D
+	_check(gate_visual != null and gate_visual.visible, "Gate starts with intact visual visible")
+	breach_gate.take_damage(101.0)
 	var wreckage := breach_world.find_child("gate_debris", true, false)
-	_check(breach_controller.gate_breached and wreckage != null, "Gate breach spawns persistent debris")
+	_check(gate_visual != null and not gate_visual.visible, "Real gate death hides intact structure mesh")
+	_check(breach_controller.gate_breached and wreckage != null, "Gate death signal opens gate and spawns persistent debris")
 	_check(wreckage != null and wreckage.get_child_count() >= 10, "Gate wreckage contains timber, iron and rubble pieces")
 	breach_controller._on_died(breach_gate)
 	var wreckage_count := 0
@@ -188,23 +193,49 @@ func _run() -> void:
 	_check(wreckage_count == 1, "Gate breach debris spawns only once")
 	var wall_actor := UnitActor.new()
 	wall_actor.setup_structure("wall_north", 80.0, "walls")
+	wall_actor.died.connect(breach_controller._on_died)
 	breach_world.add_child(wall_actor)
+	var north_visual := wall_actor.find_child("structure_visual", false, false) as Node3D
+	wall_actor.take_damage(81.0)
+	var north_wreck := breach_world.find_child("wall_debris", true, false)
+	_check(north_visual != null and not north_visual.visible, "Real north-wall death hides intact wall mesh")
+	_check(breach_controller.wall_north_breached and north_wreck != null, "North wall death opens its flank and spawns masonry")
+	_check(north_wreck != null and north_wreck.get_child_count() >= 8, "Wall wreckage has fallen blocks and a merlon")
 	breach_controller._on_died(wall_actor)
-	var wall_wreck := breach_world.find_child("wall_debris", true, false)
-	_check(breach_controller.wall_north_breached and wall_wreck != null, "North wall collapse spawns persistent masonry")
-	_check(wall_wreck != null and wall_wreck.get_child_count() >= 8, "Wall wreckage has fallen blocks and a merlon")
-	breach_controller._on_died(wall_actor)
-	var wall_count := 0
+	var north_count := 0
 	for wall_child in breach_world.get_children():
 		if str(wall_child.name) == "wall_debris":
-			wall_count += 1
-	_check(wall_count == 1, "Wall collapse debris spawns only once")
+			north_count += 1
+	_check(north_count == 1, "North wall collapse debris spawns only once")
+	var south_wall := UnitActor.new()
+	south_wall.setup_structure("wall_south", 80.0, "walls")
+	south_wall.died.connect(breach_controller._on_died)
+	breach_world.add_child(south_wall)
+	var south_visual := south_wall.find_child("structure_visual", false, false) as Node3D
+	south_wall.take_damage(81.0)
+	_check(south_visual != null and not south_visual.visible, "Real south-wall death hides intact wall mesh")
+	_check(breach_controller.wall_south_breached, "South wall breach is tracked independently from north")
+	var total_wall_wrecks := 0
+	for wall_child in breach_world.get_children():
+		if str(wall_child.name) == "wall_debris":
+			total_wall_wrecks += 1
+	_check(total_wall_wrecks == 2, "North and south wall segments each retain their own wreckage")
 	var tower_actor := UnitActor.new()
 	tower_actor.setup_structure("watchtower_north", 80.0, "watchtower")
+	tower_actor.died.connect(breach_controller._on_died)
 	breach_world.add_child(tower_actor)
-	breach_controller._on_died(tower_actor)
+	var tower_visual := tower_actor.find_child("structure_visual", false, false) as Node3D
+	tower_actor.take_damage(81.0)
 	var tower_wreck := breach_world.find_child("tower_debris", true, false)
+	_check(tower_visual != null and not tower_visual.visible, "Real watchtower death hides intact tower mesh")
 	_check(tower_wreck != null and tower_wreck.get_child_count() >= 6, "Watchtower collapse leaves shaft, roof and rubble")
+	breach_controller._on_died(tower_actor)
+	var tower_count := 0
+	for tower_child in breach_world.get_children():
+		if str(tower_child.name) == "tower_debris":
+			tower_count += 1
+	_check(tower_count == 1, "Watchtower wreckage is not duplicated by repeated death notifications")
+	# A destroyed flank must be traversable while the opposing intact segment still blocks.
 	var flank_runner := UnitActor.new()
 	flank_runner.team = 0
 	flank_runner.role = "infantry"
@@ -212,16 +243,14 @@ func _run() -> void:
 	flank_runner.position = Vector3(3.35, 0, -4.8)
 	breach_world.add_child(flank_runner)
 	breach_controller.gate_breached = true
-	breach_controller.wall_north_breached = true
-	_check(not breach_controller.navigate_unit(flank_runner, Vector3(8, 0, -4.8), 0.5), "Collapsed north wall no longer blocks the flank")
-	breach_controller.wall_south_breached = false
+	_check(not breach_controller.navigate_unit(flank_runner, Vector3(8, 0, -4.8), 0.5), "Collapsed north wall releases the north route to normal movement")
 	var south_runner := UnitActor.new()
 	south_runner.team = 0
 	south_runner.role = "infantry"
 	south_runner.move_speed = 3.0
 	south_runner.position = Vector3(3.35, 0, 4.8)
 	breach_world.add_child(south_runner)
-	_check(breach_controller.navigate_unit(south_runner, Vector3(8, 0, 4.8), 0.5) and south_runner.global_position.x <= 3.36, "Intact south wall is still held from the outer face")
+	_check(breach_controller.navigate_unit(south_runner, Vector3(8, 0, 4.8), 0.5) and south_runner.global_position.x <= 3.36, "Intact south wall continues to block its outer face")
 	breach_world.free()
 	breach_controller.free()
 	for p in ArtMaterials.all_texture_paths():
