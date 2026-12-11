@@ -27,33 +27,46 @@ func _ready() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.clip_contents = false
 	UIKit.apply(root)
 	layer.add_child(root)
 	var panel := UIKit.panel()
-	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	panel.offset_left = 12
 	panel.offset_right = -12
-	panel.offset_top = -188
+	panel.offset_top = -252
 	panel.offset_bottom = -8
+	panel.z_index = 10
 	root.add_child(panel)
-	var v := UIKit.vbox(6)
+	var v := UIKit.vbox(8)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.add_child(v)
 	var head := UIKit.label(Loc.t("app_title"), 18, UIKit.GOLD)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(head)
 	body = UIKit.label(Loc.t(KEYS[0]), 15)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(body)
 	var row := UIKit.hbox(10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical = Control.SIZE_SHRINK_END
 	var skip := UIKit.gold_button(Loc.t("skip"), 150)
 	skip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIKit.bind_tap(skip, _finish)
+	skip.mouse_filter = Control.MOUSE_FILTER_STOP
+	skip.disabled = false
+	skip.pressed.connect(_finish)
 	row.add_child(skip)
 	var nxt := UIKit.gold_button(Loc.t("continue"), 170)
 	nxt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UIKit.bind_tap(nxt, _next)
+	nxt.mouse_filter = Control.MOUSE_FILTER_STOP
+	nxt.disabled = false
+	nxt.pressed.connect(_next)
 	row.add_child(nxt)
 	v.add_child(row)
 
