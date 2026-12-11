@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" path="res://tests/capture_kingdom_preview.gd" id="1"]
 
-[node name="CaptureKingdomPreview" type="Control]
+[node name="CaptureKingdomPreview" type="Control"]
 script = ExtResource("1")
