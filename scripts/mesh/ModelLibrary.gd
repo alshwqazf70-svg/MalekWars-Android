@@ -79,10 +79,14 @@ static func instance_horse() -> Node3D:
 	horse.name = "horse_visual"
 	var ap := find_anim(horse)
 	if ap:
-		for clip in ["Idle", "Rest_Pose"]:
-			if ap.has_animation(clip):
-				ap.play(clip)
-				break
+		var idle_clip := idle_animation_name(ap)
+		if idle_clip == "":
+			for clip in ["idle", "Idle", "Rest_Pose"]:
+				if ap.has_animation(clip):
+					idle_clip = clip
+					break
+		if idle_clip != "":
+			ap.play(idle_clip)
 	return horse
 
 
