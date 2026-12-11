@@ -149,7 +149,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-52, 38, 0)
 	light.light_color = Color(1.0, 0.93, 0.78) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
-	light.light_energy = 1.55 if biome != "cave" else 0.75
+	light.light_energy = 1.12 if biome != "cave" else 0.62
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -162,14 +162,14 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-10, 12, -8)
 	fill.light_color = Color(0.55, 0.70, 0.95)
-	fill.light_energy = 0.48
+	fill.light_energy = 0.20
 	fill.omni_range = 56
 	fill.shadow_enabled = false
 	parent.add_child(fill)
 	var bounce := OmniLight3D.new()
 	bounce.position = Vector3(0, 8, 6)
 	bounce.light_color = Color(0.95, 0.88, 0.70)
-	bounce.light_energy = 0.32
+	bounce.light_energy = 0.12
 	bounce.omni_range = 42
 	parent.add_child(bounce)
 	var env := WorldEnvironment.new()
@@ -187,17 +187,17 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
-	e.ambient_light_energy = 0.72
+	e.ambient_light_energy = 0.56
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 1.05
+	e.tonemap_exposure = 0.92
 	e.fog_enabled = true
 	e.fog_light_color = sky_top.lerp(ground_col, 0.25)
-	e.fog_density = 0.012 if biome in ["forest", "cave"] else 0.0045
+	e.fog_density = 0.009 if biome in ["forest", "cave"] else 0.0032
 	e.fog_aerial_perspective = 0.35
 	if quality != "low":
 		e.glow_enabled = true
-		e.glow_intensity = 0.22
-		e.glow_bloom = 0.08
+		e.glow_intensity = 0.14
+		e.glow_bloom = 0.035
 		e.glow_hdr_threshold = 1.15
 	# SSAO is Forward+/Mobile only. This project ships gl_compatibility.
 	env.environment = e

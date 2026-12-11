@@ -320,7 +320,7 @@ func _die() -> void:
 	var death_clip := _anim_clip("death")
 	if anim and death_clip != "":
 		anim.play(death_clip)
-	_play_rider_animation("death")
+		_play_rider_animation("death")
 	else:
 		rotation_degrees.z = 82
 	if hp_bar:
