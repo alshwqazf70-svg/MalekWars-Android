@@ -7,6 +7,7 @@ const TEAL_DEEP := Color(0.05, 0.14, 0.15, 0.94)
 const BURG := Color(0.42, 0.12, 0.18)
 const CREAM := Color(0.96, 0.91, 0.78)
 const INK := Color(0.10, 0.08, 0.06)
+const TOUCH_MIN := 56.0
 
 static var _theme: Theme
 
@@ -59,7 +60,7 @@ static func apply(root: Control) -> void:
 static func gold_button(text: String, min_w := 200) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(min_w, 56)
+	b.custom_minimum_size = Vector2(maxf(float(min_w), TOUCH_MIN), TOUCH_MIN)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_STOP
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -79,7 +80,7 @@ static func bind_tap(b: BaseButton, cb: Callable) -> void:
 static func icon_button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(64, 60)
+	b.custom_minimum_size = Vector2(72, 64)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_STOP
 	b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS

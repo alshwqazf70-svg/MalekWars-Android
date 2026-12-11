@@ -46,6 +46,8 @@ func _ready() -> void:
 	camera.fov = 34.0
 	camera.bounds = Rect2(-20, -18, 40, 36)
 	camera.focus = Vector3(0, 0, 1.5)
+	camera.set_home(camera.focus, camera.distance)
+	camera.double_tap_recenter = true
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
 	_build_hud()
@@ -328,6 +330,18 @@ func _build_hud() -> void:
 			camera.rotate_by(25)
 	)
 	root.add_child(rot)
+	var home := UIKit.gold_button("⌂", 52)
+	home.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	home.offset_left = -70
+	home.offset_top = 226
+	home.offset_right = -12
+	home.offset_bottom = 274
+	home.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		if camera:
+			camera.recenter()
+	)
+	root.add_child(home)
 	var quests_b := UIKit.gold_button("!", 52)
 	quests_b.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	quests_b.offset_left = -70
@@ -598,6 +612,18 @@ func _open_settings() -> void:
 	var mus := UIKit.gold_button("%s: %s" % [Loc.t("music"), Loc.t("on") if mus_on else Loc.t("off")])
 	mus.pressed.connect(_toggle_music)
 	v.add_child(mus)
+	var fps_on: bool = bool(GameState.settings.get("show_fps", true))
+	var fps := UIKit.gold_button("%s: %s" % [Loc.t("show_fps"), Loc.t("on") if fps_on else Loc.t("off")])
+	fps.pressed.connect(_toggle_fps)
+	v.add_child(fps)
+	var rec := UIKit.gold_button(Loc.t("recenter"))
+	rec.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		if camera:
+			camera.recenter()
+		modal.visible = false
+	)
+	v.add_child(rec)
 
 
 func _on_upgrade_building(id: String) -> void:
@@ -691,6 +717,12 @@ func _toggle_music() -> void:
 	GameState.settings["music"] = not bool(GameState.settings.get("music", true))
 	SaveSystem.save_game()
 	AudioManager.apply_music()
+	_open_settings()
+
+
+func _toggle_fps() -> void:
+	GameState.settings["show_fps"] = not bool(GameState.settings.get("show_fps", true))
+	SaveSystem.save_game()
 	_open_settings()
 
 

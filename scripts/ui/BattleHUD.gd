@@ -42,6 +42,13 @@ func setup(c: BattleController) -> void:
 			App.go_kingdom()
 	)
 	hb.add_child(back)
+	var rec := UIKit.gold_button("⌂", 56)
+	rec.pressed.connect(func() -> void:
+		AudioManager.play_click()
+		if ctrl and ctrl.camera:
+			ctrl.camera.recenter()
+	)
+	hb.add_child(rec)
 	top = UIKit.label("", 16)
 	top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(top)

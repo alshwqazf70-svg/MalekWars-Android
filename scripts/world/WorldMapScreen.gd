@@ -64,6 +64,8 @@ func _ready() -> void:
 	camera.yaw = 40.0
 	camera.fov = 40.0
 	camera.bounds = Rect2(-44, -36, 88, 72)
+	camera.set_home(Vector3.ZERO, camera.distance)
+	camera.double_tap_recenter = true
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
 	_hud()
@@ -89,6 +91,18 @@ func _hud() -> void:
 	back.offset_bottom = 126
 	UIKit.bind_tap(back, _go_kingdom)
 	root.add_child(back)
+	var rec := UIKit.gold_button("⌂", 56)
+	rec.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	rec.offset_left = -70
+	rec.offset_top = 70
+	rec.offset_right = -12
+	rec.offset_bottom = 126
+	UIKit.bind_tap(rec, func() -> void:
+		AudioManager.play_click()
+		if camera:
+			camera.recenter()
+	)
+	root.add_child(rec)
 	var nav := NavBar.new()
 	nav.tab_selected.connect(func(id: String) -> void:
 		if not App.navigate(id):

@@ -734,6 +734,65 @@ func _run() -> void:
 	pool_world.queue_free()
 	pool_ctrl.free()
 
+	var home_cam := IsoCamera.new()
+	add_child(home_cam)
+	home_cam.set_home(Vector3(2, 0, 3), 20.0)
+	home_cam.focus = Vector3(10, 0, 10)
+	home_cam.distance = 40.0
+	home_cam.recenter(true)
+	_check(home_cam.focus.is_equal_approx(Vector3(2, 0, 3)) and is_equal_approx(home_cam.distance, 20.0), "Instant recenter restores the camera home pose")
+	home_cam.focus = Vector3(8, 0, -4)
+	home_cam.distance = 36.0
+	home_cam.recenter(false)
+	home_cam._process(1.0)
+	_check(home_cam.focus.distance_to(home_cam.home_focus) < 0.2 and absf(home_cam.distance - 20.0) < 0.5, "Animated recenter eases back to the keep")
+	home_cam.double_tap_recenter = true
+	home_cam.focus = Vector3(5, 0, 5)
+	home_cam._last_tap_ms = Time.get_ticks_msec()
+	home_cam._last_tap_pos = Vector2(10, 10)
+	home_cam._emit_tap(Vector2(14, 12))
+	_check(home_cam._recenter_t > 0.0, "Double-tap recenters the kingdom camera")
+	home_cam.double_tap_recenter = false
+	home_cam._recenter_t = 0.0
+	home_cam.focus = Vector3(5, 0, 5)
+	home_cam._last_tap_ms = Time.get_ticks_msec()
+	home_cam._last_tap_pos = Vector2(10, 10)
+	home_cam._emit_tap(Vector2(14, 12))
+	_check(is_equal_approx(home_cam._recenter_t, 0.0), "Battle taps do not steal the army move with a recenter")
+	home_cam.queue_free()
+	var touch_btn := UIKit.gold_button("x", 40)
+	_check(touch_btn.custom_minimum_size.x >= 56.0 and touch_btn.custom_minimum_size.y >= 56.0, "Gold buttons keep a 56px touch target")
+	touch_btn.free()
+	var icon_btn := UIKit.icon_button("!")
+	_check(icon_btn.custom_minimum_size.y >= 56.0, "Nav icons keep a thumb-sized hit area")
+	icon_btn.free()
+	var meter := App.overlay.get_node_or_null("PerformanceMeter")
+	_check(meter != null, "App overlay hosts the FPS / quality meter")
+	var q_saved := str(GameState.settings.get("quality", "med"))
+	var fps_saved: bool = bool(GameState.settings.get("show_fps", true))
+	GameState.settings["quality"] = "low"
+	App._apply_quality()
+	_check(Engine.max_fps == 30 and get_tree().root.msaa_3d == Viewport.MSAA_DISABLED, "Low quality caps FPS and turns off MSAA")
+	_check(is_equal_approx(get_tree().root.scaling_3d_scale, 0.75), "Low quality downscales the 3D viewport")
+	GameState.settings["quality"] = "med"
+	App._apply_quality()
+	_check(Engine.max_fps == 45 and get_tree().root.msaa_3d == Viewport.MSAA_2X, "Medium quality uses 45 FPS and 2x MSAA")
+	_check(is_equal_approx(get_tree().root.scaling_3d_scale, 0.9), "Medium quality slightly downscales 3D")
+	GameState.settings["quality"] = "high"
+	App._apply_quality()
+	_check(Engine.max_fps == 60 and get_tree().root.msaa_3d == Viewport.MSAA_2X, "High quality allows 60 FPS with MSAA")
+	_check(is_equal_approx(get_tree().root.scaling_3d_scale, 1.0), "High quality keeps full 3D resolution")
+	GameState.settings["show_fps"] = false
+	if meter:
+		meter._process(0.0)
+		_check(not meter.visible, "Settings can hide the FPS meter")
+		GameState.settings["show_fps"] = true
+		meter._process(0.0)
+		_check(meter.visible, "FPS meter is on for device profiling")
+	GameState.settings["quality"] = q_saved
+	GameState.settings["show_fps"] = fps_saved
+	App._apply_quality()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:

@@ -16,7 +16,14 @@ var _moved := 0.0
 var _pinch := 0.0
 var _touches: Dictionary = {}
 var consume_taps := true
+var double_tap_recenter := false
 var _shake := 0.0
+var home_focus := Vector3.ZERO
+var home_distance := 26.0
+var _pan_vel := Vector3.ZERO
+var _recenter_t := 0.0
+var _last_tap_ms := 0
+var _last_tap_pos := Vector2.ZERO
 signal world_tapped(point: Vector3)
 
 
@@ -26,7 +33,25 @@ func _ready() -> void:
 	near = 0.2
 	far = 220.0
 	current = true
+	if home_distance <= 0.01:
+		home_distance = distance
 	_apply()
+
+
+func set_home(p: Vector3, dist := -1.0) -> void:
+	home_focus = Vector3(p.x, 0.0, p.z)
+	home_distance = dist if dist > 0.0 else distance
+
+
+func recenter(instant := false) -> void:
+	_pan_vel = Vector3.ZERO
+	if instant:
+		focus = home_focus
+		distance = home_distance
+		_recenter_t = 0.0
+		_apply()
+		return
+	_recenter_t = 0.55
 
 
 func punch(amount := 0.32) -> void:
@@ -34,10 +59,26 @@ func punch(amount := 0.32) -> void:
 
 
 func _process(delta: float) -> void:
-	if _shake <= 0.0:
-		return
-	_shake = maxf(0.0, _shake - delta * 3.2)
-	_apply()
+	var dirty := false
+	if _recenter_t > 0.0:
+		_recenter_t = maxf(0.0, _recenter_t - delta)
+		var w := clampf(delta * 7.2, 0.0, 1.0)
+		focus = focus.lerp(home_focus, w)
+		distance = lerpf(distance, home_distance, w)
+		if focus.distance_to(home_focus) < 0.08 and absf(distance - home_distance) < 0.2:
+			focus = home_focus
+			distance = home_distance
+			_recenter_t = 0.0
+		dirty = true
+	elif _pan_vel.length() > 0.04:
+		set_focus_clamped(focus + _pan_vel * delta)
+		_pan_vel *= exp(-delta * 7.4)
+		dirty = false
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta * 3.2)
+		dirty = true
+	if dirty:
+		_apply()
 
 
 func _apply() -> void:
@@ -100,12 +141,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_touches[sd.index] = sd.position
 		if _touches.size() >= 2:
+			_recenter_t = 0.0
+			_pan_vel = Vector3.ZERO
 			var d := _touch_dist()
 			if _pinch > 0.0:
 				distance = clampf(distance * (_pinch / maxf(d, 1.0)), min_distance, max_distance)
 			_pinch = d
 			_apply()
 		elif _dragging:
+			_recenter_t = 0.0
 			var delta: Vector2 = sd.position - _last
 			_moved += delta.length()
 			_last = sd.position
@@ -115,16 +159,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			fwd.y = 0
 			right = right.normalized()
 			fwd = fwd.normalized()
-			set_focus_clamped(focus - right * delta.x * pan_scale * (distance / 24.0) - fwd * delta.y * pan_scale * (distance / 24.0))
+			var pan := -right * delta.x * pan_scale * (distance / 24.0) - fwd * delta.y * pan_scale * (distance / 24.0)
+			_pan_vel = pan * 48.0
+			set_focus_clamped(focus + pan)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if _gui_blocks(mb.position):
 			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_recenter_t = 0.0
 			distance = clampf(distance - 1.6, min_distance, max_distance)
 			_apply()
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_recenter_t = 0.0
 			distance = clampf(distance + 1.6, min_distance, max_distance)
 			_apply()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
@@ -136,8 +184,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _moved < 18.0 and consume_taps:
 					_emit_tap(mb.position)
 				_dragging = false
-	elif event is InputEventMouseMotion and _dragging and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		elif event is InputEventMouseMotion and _dragging and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		var mm := event as InputEventMouseMotion
+		_recenter_t = 0.0
 		_moved += mm.relative.length()
 		var right := global_transform.basis.x
 		var fwd := global_transform.basis.z
@@ -145,7 +194,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		fwd.y = 0
 		right = right.normalized()
 		fwd = fwd.normalized()
-		set_focus_clamped(focus - right * mm.relative.x * pan_scale * (distance / 24.0) - fwd * mm.relative.y * pan_scale * (distance / 24.0))
+		var pan := -right * mm.relative.x * pan_scale * (distance / 24.0) - fwd * mm.relative.y * pan_scale * (distance / 24.0)
+		_pan_vel = pan * 48.0
+		set_focus_clamped(focus + pan)
 
 
 func _touch_dist() -> float:
@@ -156,6 +207,13 @@ func _touch_dist() -> float:
 
 
 func _emit_tap(screen: Vector2) -> void:
+	var now := Time.get_ticks_msec()
+	if double_tap_recenter and now - _last_tap_ms <= 320 and _last_tap_pos.distance_to(screen) <= 52.0:
+		_last_tap_ms = 0
+		recenter()
+		return
+	_last_tap_ms = now
+	_last_tap_pos = screen
 	var origin := project_ray_origin(screen)
 	var dir := project_ray_normal(screen)
 	if absf(dir.y) < 0.001:

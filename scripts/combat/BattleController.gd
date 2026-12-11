@@ -76,6 +76,8 @@ func _ready() -> void:
 	camera.distance = 24.0
 	camera.bounds = Rect2(-16, -12, 32, 24)
 	camera.focus = Vector3(0, 0, 0)
+	camera.set_home(camera.focus, camera.distance)
+	camera.double_tap_recenter = false
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
 	_spawn_side(spawn_plan_player, 0, Vector3(-8, 0, 0), deploy_heroes)

@@ -67,7 +67,7 @@ func reset_new_game() -> void:
 	occupied = {"home": true}
 	marches = []
 	army_away = {}
-	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true}
+	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": true}
 	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 	heal_frac = 0.0
 	last_tick_unix = Time.get_unix_time_from_system()

@@ -6,7 +6,7 @@ signal tab_selected(id: String)
 
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	offset_top = -78
+	offset_top = -92
 	offset_bottom = 0
 	mouse_filter = Control.MOUSE_FILTER_STOP
 

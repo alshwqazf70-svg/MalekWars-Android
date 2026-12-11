@@ -20,12 +20,12 @@ Google Drive folder `مجلد بلا عنوان` holds seven Google Play Store s
 | Units | `assets/models/malek/*.glb` via `ModelLibrary.instance_unit` | Organic loft + atlas, 8 clips |
 | Fallback humans | `CharacterFactory.gd` + `AnimFactory.gd` | Capsule/box kits when GLB missing |
 | Cavalry | Malek `rider`/`knight`/`hero_faris` primary; CC0 horse fallback | |
-| Camera | `scripts/camera/IsoCamera.gd` | Perspective FOV 42, pinch, bounds |
+| Camera | `scripts/camera/IsoCamera.gd` | Perspective FOV 42, pan/pinch/zoom, inertia, home recenter |
 | Combat | `BattleController.gd`, `UnitActor.gd`, `Projectile.gd` | Formations, climb, towers |
 | Kingdom | `KingdomController.gd` | Slots, wanderers, HUD |
 | Preview | `preview/kingdom3d.html`, `gallery3d.html` | Same GLBs as APK |
 
-Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. MSAA 2x + anisotropic 2 in `project.godot`.
+Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. `App._apply_quality` now also sets FPS cap, MSAA, 3D scale, and MeshFactory quality. Anisotropic 2 remains the project default.
 
 Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 
@@ -73,7 +73,7 @@ Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 **C — characters (this pass):** denser faces (neck, cheeks, lids, brows, pupils, nostrils) plus gorget/faulds/mail coif, together with articulated bracers, elbow/knee cops and shin plates. 8-bone rig and clip names kept. Still procedural, not sculpted production art.  
 **D — combat VFX (reviewed + hardened):** `CombatVfx` drives layered skill bursts by kind (aoe pillars, heal wisps, shield dome, buff orbit, charge streak), melee slash arcs, hit sparks, death motes, magic/arrow/boulder bolts with trails, pooled projectiles, and a short camera punch. Follow-up audit verifies the cone's actual apex axis against Godot's generated mesh, aligns the projectile visual with its initial target heading, replaces per-spawn child scans/mesh/material creation in projectile trails with a bounded per-parent reusable trail pool (14 med / 28 high; none on low), and preserves a projectile's last heading if its target dies. Runtime tests cover quality budgets, trail reuse, arrow direction, lost targets, and the 28-projectile pool cap. Unshaded/emissive only — no extra lights. Device FPS still unmeasured.  
 **E — siege (this pass):** gate, north/south wall segments and watchtowers hide their intact structure mesh on the real `UnitActor._die()` path, then leave persistent named debris with bounded tween-based tumble, bounce, dust, shock ring and crater. Each wall flank has independent breach state; the open flank releases movement while an intact flank continues to block. Runtime tests exercise real damage/death signals, visual hiding, independent wall state and one-time wreckage. CI also captures post-collapse north wall, south wall and watchtower screenshots. Full rigid-body debris physics remains out of scope for GLES; device FPS and on-device visual review remain outstanding.  
-**F — camera/UI/quality:** pan/pinch/zoom and a quality selector exist. Device FPS profiling remains.
+**F — camera/UI/quality (this pass):** pan/pinch/zoom stay. Cameras remember a home pose (double-tap recenter on kingdom/world; battle uses a home button so army taps are not stolen). Gold/nav buttons are ≥56px. Quality now drives FPS cap, MSAA, 3D scale, and MeshFactory. An on-screen FPS/quality meter lives on `App` overlay (`show_fps`, default on) for device profiling.
 
 ## What this diagnosis is not
 
