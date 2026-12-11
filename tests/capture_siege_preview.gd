@@ -47,6 +47,15 @@ func _capture_siege_views() -> void:
 
 
 func _capture_combat_vfx_previews(battle: BattleController, output_dir: String) -> void:
+	# Clear the combat actors and HUD only for the isolated VFX review frames.
+	if battle.hud != null:
+		battle.hud.visible = false
+	for world_child in battle.world_root.get_children():
+		if world_child is UnitActor:
+			world_child.visible = false
+	battle.camera.distance = 14.0
+	battle.camera.focus = Vector3(0, 0, 0)
+	battle.camera._apply()
 	var kinds := ["aoe", "heal", "shield", "buff", "charge"]
 	var colors := [
 		Color(1.0, 0.48, 0.12),
@@ -80,15 +89,6 @@ func _capture_combat_vfx_previews(battle: BattleController, output_dir: String) 
 		push_error("Failed to save combat impact preview: %s" % impact_error)
 		get_tree().quit(1)
 		return
-	# Clear the combat actors and HUD only for the isolated VFX review frames.
-	if battle.hud != null:
-		battle.hud.visible = false
-	for world_child in battle.world_root.get_children():
-		if world_child is UnitActor:
-			world_child.visible = false
-	battle.camera.distance = 14.0
-	battle.camera.focus = Vector3(0, 0, 0)
-	battle.camera._apply()
 	var projectile_root := Node3D.new()
 	battle.world_root.add_child(projectile_root)
 	var projectile_kinds := ["arrow", "magic", "boulder"]
