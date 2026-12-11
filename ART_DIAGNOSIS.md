@@ -88,3 +88,8 @@ The first kingdom composition pass adds two modular CC0 stone watchtowers flanki
 ## Phase G — Castle visual pass (awaiting validation)
 
 The main castle gains four corner towers at level 1 with a coordinated warm-red, blue, teal and terracotta palette, reduced pale-stone tinting, two recessed keep windows, stone sills and a timber lintel. Kingdom-only lighting is lowered to protect stone highlights and preserve material contrast; other biomes are unchanged. Runtime assertions cover the four tower roofs and stricter exposure/key-light bounds. Review the new CI kingdom screenshot before accepting the visual change.
+
+
+## Phase G — Gate torch detail and validation correction
+
+The prior runtime failure was a false negative in the castle roof counter: Godot auto-suffixes repeated child names. The scanner now counts the roof-name prefix and independently asserts two named entrance torches. Torch lights remain disabled by the existing Low-quality branch. Awaiting CI runtime and screenshot validation.

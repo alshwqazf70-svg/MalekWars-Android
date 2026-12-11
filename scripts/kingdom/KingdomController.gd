@@ -107,6 +107,13 @@ func _build_city_frame() -> void:
 		world.add_child(gate_tower)
 	for x in [-2.8, 2.8]:
 		ModelLibrary.add_piece(world, "flag-wide", Vector3(x, 0, half_z - 0.5), 0, 1.25)
+	# Warm, low-intensity gate torches add a readable entrance focal point.
+	# Their lights are already quality-gated inside MeshFactory.make_torch().
+	for side in [-1.0, 1.0]:
+		var torch := MeshFactory.make_torch()
+		torch.name = "KingdomGateTorchLeft" if side < 0.0 else "KingdomGateTorchRight"
+		torch.position = Vector3(side * 4.0, 0.0, half_z - 1.0)
+		world.add_child(torch)
 	# Inner keep walls remain as a second defensive courtyard ring.
 	var inner_h := 1.35 + 0.1 * float(wall_lv)
 	for ang in [0.0, 90.0, 180.0, 270.0]:

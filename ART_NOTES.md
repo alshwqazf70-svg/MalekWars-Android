@@ -108,3 +108,10 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 - Runtime tests now assert four castle tower roofs and the tighter kingdom lighting/exposure bounds. This is a readability/composition pass on existing CC0 and authored assets; not yet a final visual sign-off.
 
 - CI validation requested after the castle silhouette and kingdom exposure pass; visual sign-off remains pending the resulting in-engine screenshot.
+
+
+## Phase G — Gate focal point and test correction
+
+- Corrected the castle roof regression scanner to count Godot's auto-suffixed duplicate child names (for example, `castle_tower_roof2`), rather than matching only the first exact name. The previous CI failure was isolated to this overly strict test name check; the model generation, GLB validation, import, unit and scene tests passed.
+- Added two named gate torches at the entrance. Their OmniLights remain quality-gated by the existing `MeshFactory.make_torch()` implementation, so Low quality retains the geometry without extra dynamic lights.
+- Added a runtime assertion for both gate torches. No APK build or merge.
