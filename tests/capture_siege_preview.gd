@@ -48,6 +48,9 @@ func _capture_siege_views() -> void:
 			return
 	await _capture_combat_vfx_previews(battle, output_dir)
 	print("SIEGE_VISUAL_PREVIEWS_CAPTURED")
+	battle.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().quit(0)
 
 
