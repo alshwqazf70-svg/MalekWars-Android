@@ -30,6 +30,16 @@ func _initialize() -> void:
 		var faris_skeleton := ModelLibrary.find_skel(faris_model)
 		failed += _ok(faris_skeleton != null and faris_skeleton.find_bone("horse") >= 0, "hero Faris has a horse skeleton")
 		faris_model.free()
+	var mounted_cavalry := MeshFactory.make_unit("rider", 0, false)
+	failed += _ok(mounted_cavalry != null and str(mounted_cavalry.get_meta("malek_source", "")) == "cc0_rigged_horse", "cavalry uses the external animated warhorse")
+	if mounted_cavalry:
+		var horse_skeleton := ModelLibrary.find_skel(mounted_cavalry)
+		failed += _ok(horse_skeleton != null and horse_skeleton.find_bone("spine_4") >= 0, "warhorse spine mount bone exists")
+		failed += _ok(mounted_cavalry.find_child("rider_mount", true, false) != null, "rider is attached to animated horse skeleton")
+		failed += _ok(mounted_cavalry.find_child("rider_visual", true, false) != null, "mounted cavalry has a separate rider model")
+		var horse_anim := ModelLibrary.find_anim(mounted_cavalry)
+		failed += _ok(horse_anim != null and horse_anim.get_animation_list().size() >= 12, "warhorse animation library imports")
+		mounted_cavalry.free()
 	# Load gameplay scripts directly: PackedScene loading alone can hide dependency parse failures.
 	for script_path in [
 		"res://scripts/combat/BattleController.gd",
