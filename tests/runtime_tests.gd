@@ -581,7 +581,15 @@ func _run() -> void:
 	bolt.launch("arrow", 0, 8.0, null, Vector3(0, 1, 0))
 	_check(bolt_vis != null and bolt_vis.get_instance_id() == visual_id and arrow_visual.visible and not magic_visual.visible, "Switching projectile kind reuses its visual container")
 	var arrow_tip := arrow_visual.get_node_or_null("tip") as MeshInstance3D if arrow_visual else null
-	_check(arrow_tip != null and arrow_tip.transform.basis.y.dot(Vector3.FORWARD) > 0.99, "Arrowhead apex points along the projectile's forward -Z axis")
+	var arrow_cone := arrow_tip.mesh as CylinderMesh if arrow_tip else null
+	var cone_arrays := arrow_cone.get_mesh_arrays() if arrow_cone else []
+	var cone_vertices: PackedVector3Array = cone_arrays[Mesh.ARRAY_VERTEX] if not cone_arrays.is_empty() else PackedVector3Array()
+	var cone_apex := Vector3.ZERO
+	for vertex in cone_vertices:
+		if Vector2(vertex.x, vertex.z).length() < 0.001 and absf(vertex.y) > absf(cone_apex.y):
+			cone_apex = vertex
+	var world_apex_direction := arrow_tip.transform.basis * cone_apex.normalized() if arrow_tip and cone_apex.length() > 0.001 else Vector3.ZERO
+	_check(arrow_tip != null and world_apex_direction.dot(Vector3.FORWARD) > 0.99, "Arrowhead's actual cone apex points along the projectile's forward -Z axis")
 	bolt.launch("boulder", 0, 18.0, null, Vector3(0, 1, 0))
 	_check(boulder_visual != null and boulder_visual.visible and bolt_vis.get_instance_id() == visual_id, "Boulder projectile switches visuals without rebuilding meshes")
 	bolt.queue_free()
@@ -591,6 +599,7 @@ func _run() -> void:
 	var continuing_bolt := Projectile.new()
 	add_child(continuing_bolt)
 	continuing_bolt.launch("arrow", 0, 8.0, lost_target, Vector3.ZERO)
+	_check(continuing_bolt.global_transform.basis.z.dot(continuing_bolt.velocity.normalized()) < -0.99, "Projectile visual faces its initialized target heading")
 	lost_target.alive = false
 	var before_lost_target_step := continuing_bolt.global_position
 	continuing_bolt._process(0.016)
