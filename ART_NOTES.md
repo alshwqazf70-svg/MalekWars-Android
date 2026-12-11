@@ -90,3 +90,11 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 - Quality profiles are exercised in runtime tests: low = 30 FPS cap / MSAA off / 0.75 3D scale; medium = 45 FPS / 2x MSAA / 0.9 scale; high = 60 FPS / 2x MSAA / full scale. The Arabic FPS/quality meter defaults on and can be toggled from kingdom settings.
 - CI run #292 passed asset validation, Godot import, unit tests, scene tests, runtime integration (including kingdom lighting and home-camera framing), main-scene boot, siege and kingdom screenshot capture, and Pages preview deployment. Android APK export was intentionally skipped on this branch.
 - Visual review led to a kingdom-only lighting pass: directional key energy 0.86, ambient energy 0.40, fill/bounce 0.11/0.07, tonemap exposure 0.88, and reduced glow; the kingdom ground/sky palette is darker. A comparison of the in-engine CI screenshots showed mean luminance falling from 0.692 to 0.673 and the share of pixels above 0.90 falling from 24.3% to 20.0%. Stone detail is more readable, though the scene remains intentionally bright and still needs real-device review.
+
+
+## Phase G — Kingdom art pass (first integration)
+
+- Added two tier-2 Kenney-kit modular stone watchtowers flanking the main settlement gate. They use the existing CC0 Castle Kit modules assembled by `ModelLibrary.building("watchtower", 4, quality)`, scaled to fit the gate frontage and gated by the existing quality density.
+- Added two full skinned Malek shield-infantry GLB guards at the gate entrance. These reuse the authored troop model and idle clip rather than introducing new procedural character meshes or third-party character art.
+- Added runtime scene assertions for exactly two gate watchtowers and two authored gate guards. The main gameplay systems, building IDs, tap targets, and battle scenes are unchanged.
+- This is the first visual integration pass, not a final art sign-off. CI screenshot review and Android-device performance validation remain required.

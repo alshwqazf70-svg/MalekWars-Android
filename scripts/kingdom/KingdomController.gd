@@ -97,6 +97,14 @@ func _build_city_frame() -> void:
 	ModelLibrary.add_piece(world, "gate", Vector3(0, 0.05, half_z + 0.18), 0, 1.8)
 	ModelLibrary.add_piece(world, "metal-gate", Vector3(0, 0.08, half_z + 0.08), 0, 1.55)
 	ModelLibrary.add_piece(world, "stairs-stone", Vector3(0, 0, half_z + 1.0), 0, 1.5)
+	# Two authored modular watchtowers flank the main gate, giving the outer
+	# settlement a stronger medieval silhouette instead of a bare palisade line.
+	for side in [-1.0, 1.0]:
+		var gate_tower := ModelLibrary.building("watchtower", 4, GameState.quality())
+		gate_tower.name = "GateWatchtowerLeft" if side < 0.0 else "GateWatchtowerRight"
+		gate_tower.position = Vector3(side * 5.1, 0, half_z - 0.1)
+		gate_tower.scale *= 0.78
+		world.add_child(gate_tower)
 	for x in [-2.8, 2.8]:
 		ModelLibrary.add_piece(world, "flag-wide", Vector3(x, 0, half_z - 0.5), 0, 1.25)
 	# Inner keep walls remain as a second defensive courtyard ring.
@@ -187,6 +195,18 @@ func _spawn_wanderers() -> void:
 		worker.position = worker_spots[worker_index]
 		world.add_child(worker)
 		wanderers.append({"n": worker, "t": worker.position + Vector3(1.2, 0, 0.8), "bob": rng.randf() * TAU, "still": false})
+	# Authored armored guards make the entrance feel inhabited and showcase the
+	# same skinned Malek troop models used by the battle scenes.
+	for side in [-1.0, 1.0]:
+		var guard_root := Node3D.new()
+		guard_root.name = "KingdomGateGuardLeft" if side < 0.0 else "KingdomGateGuardRight"
+		var guard_model := MeshFactory.make_unit("shield", 0, false)
+		guard_model.scale = Vector3.ONE * 0.78
+		guard_root.add_child(guard_model)
+		guard_root.position = Vector3(side * 2.65, 0, 17.1)
+		guard_root.rotation_degrees.y = 180.0
+		world.add_child(guard_root)
+		wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": true})
 
 
 func _make_worker(index: int) -> Node3D:

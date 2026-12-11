@@ -26,12 +26,18 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 		"barrel": 0,
 		"crate": 0,
 		"building_roads": 0,
+		"gate_watchtowers": 0,
+		"gate_guards": 0,
 		"giant_road": false,
 	}
 	var stack: Array[Node] = [root]
 	while not stack.is_empty():
 		var node: Node = stack.pop_back()
 		var node_name := str(node.name)
+		if node_name.begins_with("GateWatchtower"):
+			art["gate_watchtowers"] = int(art["gate_watchtowers"]) + 1
+		elif node_name.begins_with("KingdomGateGuard"):
+			art["gate_guards"] = int(art["gate_guards"]) + 1
 		if node_name == "hills":
 			art["hills"] = true
 		elif node_name == "kingdom_pond":
@@ -301,6 +307,8 @@ func _run() -> void:
 	_check(int(art.get("barrel", 0)) >= 1, "Kingdom scene contains a barrel")
 	_check(int(art.get("crate", 0)) >= 1, "Kingdom scene contains a crate")
 	_check(int(art.get("building_roads", 0)) >= 8, "Kingdom scene has plaza-to-building dirt roads")
+	_check(int(art.get("gate_watchtowers", 0)) == 2, "Kingdom entrance has two modular stone watchtowers")
+	_check(int(art.get("gate_guards", 0)) == 2, "Kingdom entrance has two authored armored guards")
 	_check(not bool(art.get("giant_road", false)), "Kingdom scene has no full-length dirt plane over the hills")
 	kingdom_scene.free()
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
