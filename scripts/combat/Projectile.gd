@@ -36,7 +36,10 @@ func launch(p_kind: String, p_team: int, p_damage: float, p_target: UnitActor, o
 	if is_instance_valid(target) and target.alive:
 		var initial_aim := target.global_position + Vector3(0, 0.8, 0) - origin
 		if initial_aim.length() > 0.05:
-			velocity = initial_aim.normalized() * (12.5 if kind == "boulder" else 18.0)
+			var initial_direction := initial_aim.normalized()
+			velocity = initial_direction * (12.5 if kind == "boulder" else 18.0)
+			if absf(initial_direction.dot(Vector3.UP)) < 0.98:
+				look_at(global_position + initial_direction, Vector3.UP)
 
 
 func _ready() -> void:
@@ -75,7 +78,7 @@ func _build_arrow_visual() -> void:
 	cone.height = 0.18
 	tip.mesh = cone
 	tip.position.z = -0.37
-	tip.rotation_degrees.x = -90.0
+	tip.rotation_degrees.x = 90.0
 	tip.material_override = MeshFactory.mat(Color(0.72, 0.76, 0.82), 0.62, 0.28)
 	arrow.add_child(tip)
 	for side in [-1.0, 1.0]:
