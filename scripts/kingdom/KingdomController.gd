@@ -40,10 +40,12 @@ func _ready() -> void:
 	_place_buildings()
 	_spawn_wanderers()
 	camera = IsoCamera.new()
-	camera.distance = 24.0
-	camera.height_ratio = 0.92
+	# Start far enough back to frame the keep and its surrounding settlement,
+	# while keeping the home pose close enough for readable building silhouettes.
+	camera.distance = 32.0
+	camera.height_ratio = 1.0
 	camera.yaw = 42.0
-	camera.fov = 34.0
+	camera.fov = 38.0
 	camera.bounds = Rect2(-20, -18, 40, 36)
 	camera.focus = Vector3(0, 0, 1.5)
 	camera.set_home(camera.focus, camera.distance)
