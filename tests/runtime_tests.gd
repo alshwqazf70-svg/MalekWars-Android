@@ -302,7 +302,7 @@ func _run() -> void:
 	_check(kingdom_scene != null, "kingdom.tscn loads")
 	add_child(kingdom_scene)
 	var kingdom_camera := kingdom_scene.get("camera") as IsoCamera
-	_check(kingdom_camera != null and kingdom_camera.home_distance >= 30.0, "Kingdom home camera frames the keep and settlement")	
+	_check(kingdom_camera != null and kingdom_camera.home_distance >= 24.0 and kingdom_camera.home_distance < 30.0, "Starter home camera frames the keep and king more closely")	
 	var kingdom_env: WorldEnvironment
 	var kingdom_sun: DirectionalLight3D
 	var kingdom_nodes: Array[Node] = [kingdom_scene]

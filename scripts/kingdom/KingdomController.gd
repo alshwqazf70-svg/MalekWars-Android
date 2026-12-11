@@ -55,9 +55,9 @@ func _ready() -> void:
 	camera.double_tap_recenter = true
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
-	_build_hud()
 	if not TutorialDirector.step_changed.is_connected(_on_tutorial_step_changed):
 		TutorialDirector.step_changed.connect(_on_tutorial_step_changed)
+	_build_hud()
 	if App.pending_tab != "":
 		var tab := App.pending_tab
 		App.pending_tab = ""
@@ -94,7 +94,7 @@ func _build_city_frame() -> void:
 		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(-4.0, 0, 6.0), 90.0, 1.8)
 		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(4.0, 0, 6.0), 90.0, 1.8)
 		var cart := MeshFactory.make_cart()
-		cart.name = "starter_supply_cart"
+		cart.name = "cart"
 		cart.position = Vector3(-4.0, 0, 3.4)
 		city_frame_root.add_child(cart)
 		var well := MeshFactory.make_well()
