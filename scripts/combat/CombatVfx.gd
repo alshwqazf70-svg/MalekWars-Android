@@ -143,6 +143,7 @@ static func melee_hit(parent: Node3D, from: Vector3, to: Vector3, color: Color) 
 	var slash := MeshInstance3D.new()
 	slash.mesh = _make_slash_arc(1.12, 0.14, 20)
 	slash.position = mid
+	parent.add_child(slash)
 	var facing := to - from
 	facing.y = 0.0
 	if facing.length() > 0.04:
@@ -151,7 +152,6 @@ static func melee_hit(parent: Node3D, from: Vector3, to: Vector3, color: Color) 
 	var sm := _fx_mat(Color(color.r, color.g, color.b, 0.94), 2.8)
 	slash.material_override = sm
 	slash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(slash)
 	_fade(parent, slash, sm, 0.2, Vector3(1.3, 1.3, 1.0))
 	_spray(parent, to + Vector3(0, 0.9, 0), color, maxi(4, _budget() - 2))
 
