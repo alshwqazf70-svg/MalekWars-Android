@@ -54,3 +54,12 @@ Original / CC0 only. No claim of visual parity with any commercial game.
 `python3 tools/check_assets.py` → `ASSET_VALIDATION_PASSED` after regen.
 
 Headless Godot tests are unchanged in API; run in CI (no local Godot binary here).
+
+
+## Phase D — combat VFX hardening (2026-12-11)
+
+- Arrow cone tip is oriented toward local -Z, matching Godot's projectile look_at forward axis.
+- Projectile trails now use a per-parent bounded pool (14 nodes at medium, 28 at high; disabled at low). Each trail reuses its SphereMesh and StandardMaterial3D; no full get_children() scan or new mesh/material per trail spawn.
+- A projectile initializes its heading from a live target. If that target dies or is freed in flight, the projectile continues along its last valid heading; a projectile launched without a usable target retires instead of freezing.
+- Runtime coverage checks low/medium/high budgets, trail reuse across arrow→boulder, arrowhead forward orientation, dead-target continuation, orphan retirement, and the 28-node pool cap / unique references.
+- These are code/runtime checks, not device FPS measurements. Android device profiling remains outstanding.
