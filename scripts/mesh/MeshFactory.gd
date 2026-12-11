@@ -849,8 +849,8 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 		add_box(root, Vector3(0, 3.15, 0), Vector3(1.5, 1.0, 1.5), GOLD.darkened(0.25), Vector3.ZERO, 0.35)
 
 
-static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe") -> void:
-	CombatVfx.skill_burst(parent, pos, color, kind)
+static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe", direction := Vector3.RIGHT) -> void:
+	CombatVfx.skill_burst(parent, pos, color, kind, direction)
 
 
 static func spawn_boulder_impact(parent: Node3D, pos: Vector3) -> void:
