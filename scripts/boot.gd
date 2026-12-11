@@ -46,7 +46,6 @@ func _ready() -> void:
 func _load_real() -> void:
 	var packs := [
 		"res://scenes/title.tscn",
-		"res://scenes/intro.tscn",
 		"res://scenes/name_kingdom.tscn",
 		"res://scenes/kingdom.tscn",
 		"res://scenes/battle.tscn",
@@ -68,9 +67,12 @@ func _load_real() -> void:
 
 
 func _route() -> void:
+	# The cinematic intro is intentionally removed from the startup flow.
+	# Keep legacy saves compatible while routing new players straight to setup/gameplay.
 	if not GameState.intro_seen:
-		App.go_intro()
-	elif not GameState.kingdom_named:
+		GameState.intro_seen = true
+		SaveSystem.save_game()
+	if not GameState.kingdom_named:
 		App.go_name()
 	else:
 		App.go_title()
