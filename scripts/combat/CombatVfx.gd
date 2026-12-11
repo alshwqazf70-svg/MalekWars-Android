@@ -219,30 +219,62 @@ static func trail_interval() -> float:
 
 
 static func trail_ghost(parent: Node3D, pos: Vector3, kind: String) -> void:
-	if parent == null or _quality() == "low":
+	if parent == null:
 		return
-	var trail_cap := 28 if _quality() == "high" else 14
-	var active_trails := 0
-	for child in parent.get_children():
-		if child.is_in_group("combat_vfx_trail"):
-			active_trails += 1
-	if active_trails >= trail_cap:
+	var quality := _quality()
+	if quality == "low":
 		return
+	var trail_cap := 28 if quality == "high" else 14
+	var pool: Array = parent.get_meta("combat_vfx_trail_pool", [])
+	# Remove freed references in place; never scan the parent's full child list.
+	for i in range(pool.size() - 1, -1, -1):
+		if not is_instance_valid(pool[i]):
+			pool.remove_at(i)
+	var mi: MeshInstance3D = null
+	for candidate in pool:
+		var trail := candidate as MeshInstance3D
+		if is_instance_valid(trail) and not bool(trail.get_meta("combat_vfx_trail_busy", false)):
+			mi = trail
+			break
+	if mi == null:
+		if pool.size() >= trail_cap:
+			return
+		var sphere := SphereMesh.new()
+		var material := _fx_mat(Color(0.72, 0.52, 0.22, 0.42), 1.8)
+		mi = _mesh(parent, sphere, pos, material)
+		mi.add_to_group("combat_vfx_trail")
+		mi.set_meta("combat_vfx_trail_busy", false)
+		pool.append(mi)
+		parent.set_meta("combat_vfx_trail_pool", pool)
 	var col := Color(0.72, 0.52, 0.22, 0.42)
-	var r := 0.06
+	var radius := 0.06
 	if kind == "magic":
 		col = Color(0.45, 0.72, 1.0, 0.55)
-		r = 0.09
+		radius = 0.09
 	elif kind == "boulder":
 		col = Color(1.0, 0.55, 0.18, 0.5)
-		r = 0.14
-	var sph := SphereMesh.new()
-	sph.radius = r
-	sph.height = r * 2.0
-	var mat := _fx_mat(col, 1.8)
-	var mi := _mesh(parent, sph, pos, mat)
-	mi.add_to_group("combat_vfx_trail")
-	_fade(parent, mi, mat, 0.22, Vector3(0.15, 0.15, 0.15))
+		radius = 0.14
+	var sphere_mesh := mi.mesh as SphereMesh
+	sphere_mesh.radius = radius
+	sphere_mesh.height = radius * 2.0
+	var mat := mi.material_override as StandardMaterial3D
+	mat.albedo_color = col
+	mat.emission = Color(col.r, col.g, col.b)
+	mat.emission_energy_multiplier = 1.8
+	mi.position = pos
+	mi.scale = Vector3.ONE
+	mi.visible = true
+	mi.set_meta("combat_vfx_trail_busy", true)
+	var tw := mi.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3(0.15, 0.15, 0.15), 0.22)
+	tw.tween_property(mat, "albedo_color", Color(col.r, col.g, col.b, 0.0), 0.22)
+	tw.set_parallel(false)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(mi):
+			mi.visible = false
+			mi.set_meta("combat_vfx_trail_busy", false)
+	)
 
 
 static func projectile_impact(parent: Node3D, pos: Vector3, kind: String) -> void:
