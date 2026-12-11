@@ -289,7 +289,8 @@ func _process(delta: float) -> void:
 			w["t"] = Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7))
 		elif n.position.distance_to(dest) > 0.15:
 			var p := Vector3(dest.x, n.position.y, dest.z)
-			if n.position.distance_to(p) > 0.1:
+			var face := p - n.position
+			if face.length() > 0.1 and absf(face.normalized().dot(Vector3.UP)) <= 0.98:
 				n.look_at(p, Vector3.UP)
 
 

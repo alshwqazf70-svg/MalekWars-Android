@@ -157,16 +157,19 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		light.shadow_bias = 0.04
 		light.shadow_normal_bias = 1.2
 	parent.add_child(light)
-	var fill := DirectionalLight3D.new()
-	fill.rotation_degrees = Vector3(-18, -130, 0)
+	# gl_compatibility (Android) only shades one directional light. Extra fill
+	# must be omni or it is silently dropped and can confuse light sorting.
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-10, 12, -8)
 	fill.light_color = Color(0.55, 0.70, 0.95)
-	fill.light_energy = 0.38
+	fill.light_energy = 0.48
+	fill.omni_range = 56
 	fill.shadow_enabled = false
 	parent.add_child(fill)
 	var bounce := OmniLight3D.new()
 	bounce.position = Vector3(0, 8, 6)
 	bounce.light_color = Color(0.95, 0.88, 0.70)
-	bounce.light_energy = 0.28
+	bounce.light_energy = 0.32
 	bounce.omni_range = 42
 	parent.add_child(bounce)
 	var env := WorldEnvironment.new()
@@ -196,10 +199,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		e.glow_intensity = 0.22
 		e.glow_bloom = 0.08
 		e.glow_hdr_threshold = 1.15
-	if quality == "high":
-		e.ssao_enabled = true
-		e.ssao_radius = 1.4
-		e.ssao_intensity = 1.1
+	# SSAO is Forward+/Mobile only. This project ships gl_compatibility.
 	env.environment = e
 	parent.add_child(env)
 

@@ -169,7 +169,8 @@ func _show(i: int) -> void:
 		return
 	index = posmod(i, entries.size())
 	for c in stage.get_children():
-		c.queue_free()
+		stage.remove_child(c)
+		c.free()
 	var e: Dictionary = entries[index]
 	var file_hint := ""
 	if e["kind"] == "unit":
@@ -193,8 +194,10 @@ func _show(i: int) -> void:
 			stage.add_child(old)
 			n.position = Vector3(1.6, 0, 0)
 		var ap := ModelLibrary.find_anim(n)
-		if ap and (ap.has_animation("idle") or ap.has_animation("malek/idle")):
-			ap.play("idle" if ap.has_animation("idle") else "malek/idle")
+		if ap:
+			var idle := ModelLibrary.idle_animation_name(ap)
+			if idle != "":
+				ap.play(idle)
 		dist = 6.5
 		focus = Vector3(0, 1.1, 0)
 	_orbit()
