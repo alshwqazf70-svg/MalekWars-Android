@@ -47,13 +47,13 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["gate_torches"] = int(art["gate_torches"]) + 1
 		if node_name.begins_with("village_house_"):
 			art["village_houses"] = int(art["village_houses"]) + 1
-		if node_name == "village_fence":
+		if node_name.begins_with("village_fence"):
 			art["village_fences"] = int(art["village_fences"]) + 1
 		if node_name == "village_garden":
 			art["village_gardens"] = int(art["village_gardens"]) + 1
 		if node_name == "kingdom_orchard_tree":
 			art["orchard_trees"] = int(art["orchard_trees"]) + 1
-		if node_name == "village_flower_bed":
+		if node_name.begins_with("village_flower_bed"):
 			art["flower_beds"] = int(art["flower_beds"]) + 1
 		if node_name.begins_with("GateWatchtower"):
 			art["gate_watchtowers"] = int(art["gate_watchtowers"]) + 1
@@ -335,6 +335,16 @@ func _run() -> void:
 	_check(kingdom_scene.find_child("KingdomHero_malik", true, false) != null, "King Malik stands beside the keep from the first minute")
 	_check(kingdom_scene.find_child("KingdomGateGuardLeft", true, false) == null, "No gate guards are spawned in the opening camp")
 	_check(kingdom_scene.find_child("KingdomWorker_0", true, false) != null and kingdom_scene.find_child("KingdomWorker_1", true, false) != null, "The opening camp has two builder workers")
+	TutorialDirector.notify_opened("castle")
+	var after_keep_open: Dictionary = kingdom_scene.get("visuals")
+	_check(after_keep_open.has("farm") and not after_keep_open.has("barracks"), "Opening the keep reveals only the first farm plot")
+	_check(GameState.start_upgrade("farm"), "First farm construction can be started from the opening state")
+	var farm_site: Node = after_keep_open.get("farm")
+	_check(farm_site != null and farm_site.find_child("scaffold", true, false) != null, "Starting the farm displays its construction scaffold")
+	kingdom_scene.call("_process", 10.0)
+	kingdom_scene.call("_process", 10.0)
+	var first_builder := kingdom_scene.find_child("KingdomWorker_0", true, false) as Node3D
+	_check(first_builder != null and first_builder.position.distance_to(Vector3(-13, 0, -5)) < 2.5, "A builder walks from the keep camp to the active farm site")
 	kingdom_scene.free()
 	# The developed settlement must still receive the full environment and defenses.
 	GameState.tutorial_done = true
