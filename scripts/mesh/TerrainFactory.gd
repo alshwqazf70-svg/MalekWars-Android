@@ -112,26 +112,7 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 	p.subdivide_depth = 4 if quality == "low" else 10
 	root_mi.mesh = p
 	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;
-uniform vec4 water_color : source_color = vec4(0.10, 0.42, 0.62, 0.84);
-void vertex() {
-	float t = TIME;
-	VERTEX.y += sin(t * 1.35 + VERTEX.x * 2.4) * 0.045
-		+ sin(t * 0.85 + VERTEX.z * 1.9) * 0.032
-		+ sin(t * 2.05 + VERTEX.x * 0.7 + VERTEX.z * 0.9) * 0.012;
-}
-void fragment() {
-	float sparkle = 0.04 * sin(TIME * 0.7 + UV.x * 16.0 + UV.y * 11.0);
-	ALBEDO = water_color.rgb + vec3(sparkle);
-	ALPHA = water_color.a;
-	ROUGHNESS = 0.08;
-	METALLIC = 0.16;
-	EMISSION = water_color.rgb * 0.20;
-	SPECULAR = 0.65;
-}
-"""
+	sh.code = "shader_type spatial;\nrender_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;\nuniform vec4 water_color : source_color = vec4(0.10, 0.42, 0.62, 0.84);\nvoid vertex() {\n\tVERTEX.y += sin(TIME * 1.35 + VERTEX.x * 2.4) * 0.045 + sin(TIME * 0.85 + VERTEX.z * 1.9) * 0.032;\n}\nvoid fragment() {\n\tALBEDO = water_color.rgb;\n\tALPHA = water_color.a;\n\tROUGHNESS = 0.08;\n\tMETALLIC = 0.16;\n\tEMISSION = water_color.rgb * 0.20;\n}\n"
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	root_mi.material_override = sm
@@ -155,7 +136,7 @@ void fragment() {
 	return root_mi
 
 
-static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color, skip_disks: Array = []) -> void:
+static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color, skip_disks: Array = Array()) -> void:
 	var n := 22
 	if quality == "med":
 		n = 52

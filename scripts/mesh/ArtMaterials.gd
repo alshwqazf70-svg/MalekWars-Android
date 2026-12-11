@@ -90,20 +90,7 @@ static func ground_splat(quality := "med") -> Material:
 		_cache[key] = fallback
 		return fallback
 	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode specular_schlick_ggx, cull_back;
-uniform sampler2D grass_tex : source_color, filter_linear, repeat_enable;
-uniform sampler2D dirt_tex : source_color, filter_linear, repeat_enable;
-uniform vec3 grass_tint : source_color = vec3(0.86, 0.92, 0.78);
-void fragment() {
-	vec3 g = texture(grass_tex, UV).rgb * grass_tint;
-	vec3 d = texture(dirt_tex, UV * 1.35).rgb;
-	float dirt_w = clamp((COLOR.r - COLOR.g) * 6.5, 0.0, 1.0);
-	ALBEDO = mix(g, d, dirt_w) * mix(vec3(1.0), COLOR.rgb, 0.28);
-	ROUGHNESS = mix(0.96, 0.88, dirt_w);
-}
-"""
+	sh.code = "shader_type spatial;\nrender_mode specular_schlick_ggx, cull_back;\nuniform sampler2D grass_tex : source_color;\nuniform sampler2D dirt_tex : source_color;\nuniform vec3 grass_tint : source_color = vec3(0.86, 0.92, 0.78);\nvoid fragment() {\n\tvec3 g = texture(grass_tex, UV).rgb * grass_tint;\n\tvec3 d = texture(dirt_tex, UV * 1.35).rgb;\n\tfloat dirt_w = clamp((COLOR.r - COLOR.g) * 6.5, 0.0, 1.0);\n\tALBEDO = mix(g, d, dirt_w) * mix(vec3(1.0), COLOR.rgb, 0.28);\n\tROUGHNESS = mix(0.96, 0.88, dirt_w);\n}\n"
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	sm.set_shader_parameter("grass_tex", grass_tex)
