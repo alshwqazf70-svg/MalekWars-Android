@@ -96,7 +96,7 @@ jobs:
           set -euo pipefail
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 180 res://tests/runtime_harness.tscn 2>&1 | tee runtime-tests.log
           grep -q "RUNTIME_SCENE_TESTS_PASSED" runtime-tests.log
-          if grep -E "SCRIPT ERROR|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource" runtime-tests.log; then
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource" runtime-tests.log; then
             exit 1
           fi
       - name: Load main scene
@@ -109,7 +109,7 @@ jobs:
           grep -q "INITIAL_SCENE_READY: res://scenes/name_kingdom.tscn" boot.log
           grep -q "NAME_KINGDOM_UI_READY" boot.log
           grep -Eq "(NAME_KINGDOM_UI_READY|TITLE_MENU_UI_READY)" boot.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
             echo "Godot boot reported script/parse errors"
             exit 1
           fi
@@ -119,6 +119,7 @@ jobs:
           mkdir -p build
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_siege_preview.tscn 2>&1 | tee siege-preview.log
           grep -q "SIEGE_VISUAL_PREVIEWS_CAPTURED" siege-preview.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error" siege-preview.log; then exit 1; fi
           test -s build/siege-battle-preview.png
           test -s build/siege-breach-preview.png
           test -s build/siege-wall_north-collapse-preview.png
@@ -149,6 +150,7 @@ jobs:
           mkdir -p build
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_kingdom_preview.tscn 2>&1 | tee kingdom-preview.log
           grep -q "KINGDOM_VISUAL_PREVIEW_CAPTURED" kingdom-preview.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error" kingdom-preview.log; then exit 1; fi
           grep -q "KINGDOM_SCENE_ART" runtime-tests.log || true
           test -s build/kingdom-scene-preview.png
       - name: Upload in-game kingdom screenshot
