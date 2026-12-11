@@ -589,6 +589,7 @@ func _run() -> void:
 		if Vector2(vertex.x, vertex.z).length() < 0.001 and absf(vertex.y) > absf(cone_apex.y):
 			cone_apex = vertex
 	var world_apex_direction := arrow_tip.transform.basis * cone_apex.normalized() if arrow_tip and cone_apex.length() > 0.001 else Vector3.ZERO
+	print("ARROW_APEX_DEBUG vertices=", cone_vertices.size(), " apex=", cone_apex, " tip_basis_y=", arrow_tip.transform.basis.y if arrow_tip else Vector3.ZERO, " world_apex=", world_apex_direction, " forward=", Vector3.FORWARD)
 	_check(arrow_tip != null and world_apex_direction.dot(Vector3.FORWARD) > 0.99, "Arrowhead's actual cone apex points along the projectile's forward -Z axis")
 	bolt.launch("boulder", 0, 18.0, null, Vector3(0, 1, 0))
 	_check(boulder_visual != null and boulder_visual.visible and bolt_vis.get_instance_id() == visual_id, "Boulder projectile switches visuals without rebuilding meshes")
