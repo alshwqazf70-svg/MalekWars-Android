@@ -167,6 +167,27 @@ func _run() -> void:
 	var siege_gate_visual := MeshFactory.make_siege_gate()
 	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
 	siege_gate_visual.free()
+
+	# A destroyed gate must leave one persistent, readable timber-and-iron wreckage field.
+	var breach_controller := BattleController.new()
+	var breach_world := Node3D.new()
+	add_child(breach_controller)
+	breach_controller.world_root = breach_world
+	breach_controller.add_child(breach_world)
+	var breach_gate := UnitActor.new()
+	breach_gate.setup_structure("gate", 100.0, "gate")
+	breach_world.add_child(breach_gate)
+	breach_controller._on_died(breach_gate)
+	var wreckage := breach_world.find_child("gate_debris", true, false)
+	_check(breach_controller.gate_breached and wreckage != null, "Gate breach spawns persistent debris")
+	_check(wreckage != null and wreckage.get_child_count() >= 10, "Gate wreckage contains timber, iron and rubble pieces")
+	breach_controller._on_died(breach_gate)
+	var wreckage_count := 0
+	for breach_child in breach_world.get_children():
+		if str(breach_child.name) == "gate_debris":
+			wreckage_count += 1
+	_check(wreckage_count == 1, "Gate breach debris spawns only once")
+	breach_controller.queue_free()
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
 	_check(ArtMaterials.ground_splat("med") != null, "Ground splat material builds")
