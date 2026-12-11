@@ -106,3 +106,5 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 - Reduced the pale stone tint on curtain walls, gatehouse, tower crowns and keep; added two recessed facade windows, projecting stone sills and a timber lintel to break up the keep's broad flat facade.
 - Kingdom lighting was reduced independently of other biomes: key light 0.68, ambient 0.32, fill/bounce 0.075/0.045, tonemap exposure 0.76, lower glow. Non-kingdom lighting is unchanged.
 - Runtime tests now assert four castle tower roofs and the tighter kingdom lighting/exposure bounds. This is a readability/composition pass on existing CC0 and authored assets; not yet a final visual sign-off.
+
+- CI validation requested after the castle silhouette and kingdom exposure pass; visual sign-off remains pending the resulting in-engine screenshot.
