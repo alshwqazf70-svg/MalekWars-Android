@@ -69,10 +69,16 @@ jobs:
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd 2>&1 | tee unit-tests.log
           grep -q "ALL_TESTS_PASSED" unit-tests.log
           if grep -E "SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log; then exit 1; fi
+      - name: Install virtual display and software OpenGL
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
       - name: Run scene tests
         run: |
           set -euo pipefail
-          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_scenes.gd 2>&1 | tee scene-tests.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_scenes.gd 2>&1 | tee scene-tests.log
           # grep returns 1 when there are no failures; guard it so pipefail does not
           # turn a clean test run into a failed GitHub Actions step.
           if grep -nE "FAIL |SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log > scene-test-errors.log; then
@@ -84,12 +90,7 @@ jobs:
             tail -n 60 scene-tests.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           fi
-          if grep -E "SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log; then exit 1; fi
-      - name: Install virtual display and software OpenGL
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log; then exit 1; fi
       - name: Run runtime integration tests
         run: |
           set -euo pipefail
@@ -105,8 +106,8 @@ jobs:
           cat boot.log
           grep -q "BOOT_RESOURCES_READY" boot.log
           grep -q "BOOT_SAVE_READY" boot.log
-          grep -Eq "INITIAL_SCENE_READY: res://scenes/(name_kingdom|title)\\.tscn" boot.log
-          grep -Eq "INITIAL_SCENE_READY: res://scenes/(name_kingdom|title)\\.tscn" boot.log
+          grep -q "INITIAL_SCENE_READY: res://scenes/name_kingdom.tscn" boot.log
+          grep -q "NAME_KINGDOM_UI_READY" boot.log
           grep -Eq "(NAME_KINGDOM_UI_READY|TITLE_MENU_UI_READY)" boot.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
             echo "Godot boot reported script/parse errors"
