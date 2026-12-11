@@ -163,6 +163,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 				parent.add_child(hedge)
 		_dress_kingdom_life(parent, quality, rng)
 		_build_village_hamlets(parent, quality, rng)
+		_dress_kingdom_orchard(parent, quality, rng)
 
 	# Kingdom water is required even on low quality; meadow/forest keep the extra pond off low.
 	if biome == "kingdom" or (biome in ["meadow", "forest"] and quality != "low"):
@@ -384,3 +385,25 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 		for step in range(4):
 			var stone := MeshFactory.add_box(home, Vector3(0.0, 0.045, 2.75 + float(step) * 0.48), Vector3(0.52, 0.09, 0.34), Color(0.52, 0.49, 0.42))
 			stone.rotation_degrees.y = rng.randf_range(-8.0, 8.0)
+
+
+static func _dress_kingdom_orchard(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# A compact orchard and flower verge give the outer grassland a second
+	# visual layer beyond the town walls without expensive foliage systems.
+	var count := 1 if quality == "low" else (2 if quality == "med" else 3)
+	var orchard_center := Vector3(26.0, 0, 14.0)
+	for i in count:
+		var tree := MeshFactory.make_tree("meadow", rng)
+		tree.name = "kingdom_orchard_tree"
+		tree.scale = Vector3.ONE * (0.82 + float(i) * 0.08)
+		tree.position = orchard_center + Vector3(float(i % 2) * 2.8 - 1.4, 0, float(i / 2) * 2.8 - 1.0)
+		parent.add_child(tree)
+	for i in (2 if quality == "low" else 5):
+		var bed := Node3D.new()
+		bed.name = "village_flower_bed"
+		bed.position = Vector3(-25.0 + float(i) * 1.3, 0.02, 13.5 + float(i % 2) * 1.1)
+		parent.add_child(bed)
+		MeshFactory.add_box(bed, Vector3.ZERO, Vector3(0.92, 0.08, 0.62), Color(0.34, 0.25, 0.16))
+		for j in 4:
+			var bloom := MeshFactory.add_sphere(bed, Vector3(-0.30 + float(j) * 0.20, 0.18, 0.0), 0.09, [Color(0.82, 0.32, 0.28), Color(0.92, 0.72, 0.30), Color(0.78, 0.72, 0.84), Color(0.94, 0.84, 0.62)][(i + j) % 4])
+			bloom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

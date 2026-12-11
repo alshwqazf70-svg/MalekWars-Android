@@ -33,6 +33,8 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 		"village_houses": 0,
 		"village_fences": 0,
 		"village_gardens": 0,
+		"orchard_trees": 0,
+		"flower_beds": 0,
 		"giant_road": false,
 	}
 	var stack: Array[Node] = [root]
@@ -49,6 +51,10 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["village_fences"] = int(art["village_fences"]) + 1
 		if node_name == "village_garden":
 			art["village_gardens"] = int(art["village_gardens"]) + 1
+		if node_name == "kingdom_orchard_tree":
+			art["orchard_trees"] = int(art["orchard_trees"]) + 1
+		if node_name == "village_flower_bed":
+			art["flower_beds"] = int(art["flower_beds"]) + 1
 		if node_name.begins_with("GateWatchtower"):
 			art["gate_watchtowers"] = int(art["gate_watchtowers"]) + 1
 		elif node_name.begins_with("KingdomGateGuard"):
@@ -328,6 +334,8 @@ func _run() -> void:
 	_check(int(art.get("village_houses", 0)) >= 2, "Kingdom outskirts contain quality-scaled village cottages")
 	_check(int(art.get("village_fences", 0)) >= 8, "Village cottages have fenced yards")
 	_check(int(art.get("village_gardens", 0)) >= 2, "Village cottages have kitchen gardens")
+	_check(int(art.get("orchard_trees", 0)) >= 1, "Kingdom outskirts contain a small orchard")
+	_check(int(art.get("flower_beds", 0)) >= 2, "Village lanes have planted flower beds")
 	_check(int(art.get("gate_watchtowers", 0)) == 2, "Kingdom entrance has two modular stone watchtowers")
 	_check(int(art.get("gate_guards", 0)) == 2, "Kingdom entrance has two authored armored guards")
 	_check(not bool(art.get("giant_road", false)), "Kingdom scene has no full-length dirt plane over the hills")
@@ -335,6 +343,12 @@ func _run() -> void:
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
 		var building_node := MeshFactory.make_building(building_id, 3)
 		_check(building_node != null and building_node.get_child_count() > 0, "Building model builds: " + building_id)
+		if building_id == "barracks":
+			_check(building_node.find_child("barracks_training_target", true, false) != null, "Barracks has visible training targets")
+		if building_id == "farm":
+			_check(building_node.find_child("farm_hay_bale", true, false) != null, "Farm has stored hay bales")
+		if building_id == "workshop":
+			_check(building_node.find_child("workshop_anvil", true, false) != null, "Workshop has a smithing anvil")
 		building_node.free()
 	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0, "New game starts castle-only")
 	_check(GameState.army_count("swordsman") == 0, "New game begins without a trained garrison")

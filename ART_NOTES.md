@@ -124,3 +124,10 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 - Added a quality-scaled hamlet ring beyond the settlement palisade: 2 cottages on Low, 4 on Medium, 6 on High. Each is a distinct warm-plaster / stone-base home with a colored tiled roof, recessed door, warm windows, chimney, timber porch, fenced yard, small kitchen garden and stepping-stone path.
 - Cottage geometry uses the existing Compatibility-safe MeshFactory primitives and cached ArtMaterials; no new external assets, shaders, particles or dynamic lights. Higher quality adds a small woodpile and barrel accent.
 - Runtime kingdom-art scanner now asserts houses, fence rails and garden plots are present. This expands the settlement beyond the central radial plaza without altering building slots, save data or public gameplay APIs.
+
+
+## Phase H — Building identity props and outer environment
+
+- Added role-specific static details to core buildings: barracks training dummies, farm hay storage, lumber log stacks, quarry ore crates, mine timber supports and ore cart, warehouse crates/barrel, academy lectern/books, hospital cot/cross, workshop anvil/hammer and training-ground targets.
+- Added a small outer orchard and flower beds on the village verge. These use existing procedural meshes and no particles/dynamic lights.
+- Runtime smoke tests now check representative building identity props and orchard/flower dressing. The existing building levels, upgrade logic and building footprint APIs are unchanged.

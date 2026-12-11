@@ -214,6 +214,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		pole.position = Vector3(1.55, 0, -1.35)
 		pole.scale = Vector3(0.72, 0.72, 0.72)
 		root.add_child(pole)
+	_add_building_identity_details(root, id, tier, quality)
 	_tier_dress(root, id, tier, dense)
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
 	if id == "castle":
@@ -611,3 +612,78 @@ static func find_skel(n: Node) -> Skeleton3D:
 static func _loop_clips(_n: Node) -> void:
 	# Imported GLB clips are read-only. UnitActor / gallery replay idle when the player stops.
 	pass
+
+
+static func _add_building_identity_details(root: Node3D, id: String, tier: int, quality: String) -> void:
+	# Readable, low-poly silhouettes identify each economic/military building at gameplay zoom.
+	match id:
+		"barracks":
+			for side in [-1.0, 1.0]:
+				var post := MeshFactory.add_cyl(root, Vector3(side * 1.55, 0.92, 1.48), 0.07, 1.84, MeshFactory.WOOD)
+				post.name = "barracks_training_post"
+				var target := MeshFactory.add_cyl(root, Vector3(side * 1.55, 1.45, 1.49), 0.42, 0.10, Color(0.72, 0.62, 0.46), Vector3(90, 0, 0))
+				target.name = "barracks_training_target"
+				MeshFactory.add_sphere(root, Vector3(side * 1.55, 1.45, 1.56), 0.13, Color(0.62, 0.16, 0.13))
+		"farm":
+			for i in 3:
+				var bale := MeshFactory.add_box(root, Vector3(-1.48 + float(i) * 0.48, 0.28, -1.42), Vector3(0.40, 0.48, 0.38), Color(0.72, 0.57, 0.28))
+				bale.name = "farm_hay_bale"
+			MeshFactory.add_box(root, Vector3(1.42, 0.20, 1.38), Vector3(0.78, 0.28, 0.34), Color(0.36, 0.25, 0.15))
+		"lumber":
+			for i in 3:
+				var log := MeshFactory.add_cyl(root, Vector3(1.35, 0.18 + float(i) * 0.18, 1.05), 0.14, 1.05, Color(0.42, 0.27, 0.14), Vector3(0, 0, 90))
+				log.name = "lumber_log_stack"
+			MeshFactory.add_box(root, Vector3(-1.5, 0.48, -1.25), Vector3(0.72, 0.12, 0.52), Color(0.34, 0.22, 0.12))
+		"quarry":
+			for i in 3:
+				var ore := MeshFactory.add_box(root, Vector3(-1.35 + float(i) * 0.48, 0.22, -1.28), Vector3(0.28, 0.32, 0.28), Color(0.55, 0.60, 0.66), Vector3(0, float(i) * 23.0, 0), 0.28)
+				ore.name = "quarry_ore_crate"
+			MeshFactory.add_box(root, Vector3(1.42, 0.35, 1.35), Vector3(0.78, 0.12, 0.12), Color(0.34, 0.23, 0.13))
+		"iron_mine", "gold_mine":
+			var timber := Color(0.36, 0.23, 0.13)
+			for side in [-1.0, 1.0]:
+				MeshFactory.add_cyl(root, Vector3(side * 1.28, 1.0, -1.15), 0.08, 2.0, timber)
+			MeshFactory.add_box(root, Vector3(0, 1.92, -1.15), Vector3(2.72, 0.14, 0.16), timber)
+			var cart := MeshFactory.make_cart()
+			cart.name = "mine_ore_cart"
+			cart.position = Vector3(0.95, 0, 1.35)
+			cart.scale = Vector3(0.48, 0.48, 0.48)
+			root.add_child(cart)
+		"warehouse":
+			for i in 3:
+				var crate := MeshFactory.make_crate()
+				crate.name = "warehouse_crate"
+				crate.position = Vector3(-1.25 + float(i) * 0.82, 0, 1.35)
+				crate.scale = Vector3.ONE * (0.72 + float(i % 2) * 0.12)
+				root.add_child(crate)
+			var barrel := MeshFactory.make_barrel()
+			barrel.name = "warehouse_barrel"
+			barrel.position = Vector3(1.35, 0, -1.25)
+			root.add_child(barrel)
+		"academy":
+			var plinth := MeshFactory.add_box(root, Vector3(1.38, 0.22, 1.25), Vector3(0.86, 0.44, 0.72), Color(0.48, 0.38, 0.26))
+			plinth.name = "academy_lectern"
+			MeshFactory.add_box(root, Vector3(1.38, 0.48, 1.25), Vector3(0.62, 0.08, 0.52), Color(0.22, 0.14, 0.08))
+			MeshFactory.add_box(root, Vector3(1.38, 0.60, 1.25), Vector3(0.46, 0.06, 0.36), Color(0.62, 0.18, 0.14))
+		"hospital":
+			var cot := MeshFactory.add_box(root, Vector3(1.35, 0.42, 1.12), Vector3(1.10, 0.16, 0.58), Color(0.76, 0.70, 0.58))
+			cot.name = "hospital_cot"
+			MeshFactory.add_box(root, Vector3(1.35, 0.58, 1.12), Vector3(0.82, 0.12, 0.46), Color(0.72, 0.78, 0.72))
+			MeshFactory.add_box(root, Vector3(1.35, 0.92, 1.42), Vector3(0.16, 0.58, 0.08), Color(0.72, 0.12, 0.12))
+			MeshFactory.add_box(root, Vector3(1.35, 0.92, 1.42), Vector3(0.46, 0.16, 0.08), Color(0.72, 0.12, 0.12))
+		"workshop":
+			var anvil := MeshFactory.add_box(root, Vector3(-1.25, 0.72, 1.28), Vector3(0.72, 0.20, 0.38), Color(0.34, 0.37, 0.40), Vector3.ZERO, 0.62)
+			anvil.name = "workshop_anvil"
+			MeshFactory.add_box(root, Vector3(-1.25, 0.42, 1.28), Vector3(0.34, 0.48, 0.34), Color(0.30, 0.20, 0.12))
+			MeshFactory.add_cyl(root, Vector3(-0.65, 0.72, 1.3), 0.045, 0.82, Color(0.30, 0.20, 0.12), Vector3(0, 0, -25))
+		"training_grounds":
+			for side in [-1.0, 1.0]:
+				var target := MeshFactory.add_cyl(root, Vector3(side * 1.2, 1.1, -0.35), 0.48, 0.08, Color(0.72, 0.62, 0.46), Vector3(90, 0, 0))
+				target.name = "training_ground_target"
+				MeshFactory.add_sphere(root, Vector3(side * 1.2, 1.1, -0.42), 0.14, Color(0.62, 0.16, 0.13))
+	if quality == "high" and tier >= 2 and id in ["barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "workshop"]:
+		var marker := MeshFactory.make_barrel()
+		marker.name = "building_supply_barrel"
+		marker.position = Vector3(-1.55, 0, 1.45)
+		marker.scale = Vector3.ONE * 0.72
+		root.add_child(marker)

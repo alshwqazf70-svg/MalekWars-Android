@@ -98,3 +98,8 @@ The prior runtime failure was a false negative in the castle roof counter: Godot
 ## Phase H — Village outskirts
 
 The kingdom environment now includes quality-scaled cottage hamlets beyond the palisade (2/4/6 on Low/Medium/High), with varied roof colors, warm windows, chimneys, fenced yards, kitchen gardens, wood storage and stepping-stone paths. The new scene elements are Compatibility-safe static meshes and do not add dynamic lights or particles. Runtime tests count houses, fences and gardens. Final visual acceptance remains subject to the fresh in-engine screenshot.
+
+
+## Phase H — Building and environment identity
+
+Distinctive props now communicate each building's function at a glance (training targets, hay, lumber, ore, storage, study, healing and smithing). A small orchard and flower beds add secondary landscape detail. These are static Compatibility-safe meshes and do not alter progression, save data or gameplay APIs. Runtime assertions cover representative props and landscape elements; visual approval remains pending fresh screenshots.
