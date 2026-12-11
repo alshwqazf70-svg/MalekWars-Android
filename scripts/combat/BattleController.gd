@@ -23,6 +23,7 @@ var hud: BattleHUD
 var rally := Vector3(-6, 0, 0)
 var rally_flag: Node3D
 var gate_breached: bool = false
+var gate_debris_spawned: bool = false
 var tower_cooldowns: Dictionary = {}
 var obstacle_waypoints: Dictionary = {}
 
@@ -76,6 +77,7 @@ func _ready() -> void:
 	var eh: Array = st.get("enemy_heroes", [])
 	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
 	gate_breached = false
+	gate_debris_spawned = false
 	tower_cooldowns.clear()
 	_spawn_siege_defenses()
 	initial_player = player_units.size()
@@ -505,6 +507,11 @@ func _on_died(u: UnitActor) -> void:
 	if u.is_structure and u.def_id == "gate":
 		gate_breached = true
 		_burst(u, Color(0.95, 0.55, 0.18))
+		if not gate_debris_spawned and world_root != null:
+			gate_debris_spawned = true
+			var wreckage := MeshFactory.make_gate_debris()
+			wreckage.global_position = u.global_position
+			world_root.add_child(wreckage)
 	if u.team == 0 and not u.is_hero:
 		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + 1
 
