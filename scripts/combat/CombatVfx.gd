@@ -131,23 +131,42 @@ static func boulder_impact(parent: Node3D, pos: Vector3) -> void:
 static func melee_hit(parent: Node3D, from: Vector3, to: Vector3, color: Color) -> void:
 	if parent == null:
 		return
-	var mid := from.lerp(to, 0.62) + Vector3(0, 0.95, 0)
+	var mid := from.lerp(to, 0.62) + Vector3(0, 0.98, 0)
 	var slash := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.08, 0.04, 1.35)
-	slash.mesh = box
+	slash.mesh = _make_slash_arc(1.12, 0.14, 20)
 	slash.position = mid
 	var facing := to - from
 	facing.y = 0.0
 	if facing.length() > 0.04:
 		slash.look_at(mid + facing, Vector3.UP)
-	slash.rotation_degrees.z = 28.0
-	var sm := _fx_mat(Color(color.r, color.g, color.b, 0.92), 2.6)
+	slash.rotation_degrees.z = 22.0
+	var sm := _fx_mat(Color(color.r, color.g, color.b, 0.94), 2.8)
 	slash.material_override = sm
 	slash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(slash)
-	_fade(parent, slash, sm, 0.18, Vector3(0.2, 0.2, 1.6))
+	_fade(parent, slash, sm, 0.2, Vector3(1.3, 1.3, 1.0))
 	_spray(parent, to + Vector3(0, 0.9, 0), color, maxi(4, _budget() - 2))
+
+
+static func _make_slash_arc(radius: float, width: float, segments: int) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var inner := maxf(0.05, radius - width)
+	for i in range(segments):
+		var a0 := lerpf(-1.12, 1.12, float(i) / float(segments))
+		var a1 := lerpf(-1.12, 1.12, float(i + 1) / float(segments))
+		var outer0 := Vector3(cos(a0) * radius, sin(a0) * radius, 0)
+		var inner0 := Vector3(cos(a0) * inner, sin(a0) * inner, 0)
+		var outer1 := Vector3(cos(a1) * radius, sin(a1) * radius, 0)
+		var inner1 := Vector3(cos(a1) * inner, sin(a1) * inner, 0)
+		surface.add_vertex(outer0)
+		surface.add_vertex(inner0)
+		surface.add_vertex(outer1)
+		surface.add_vertex(inner0)
+		surface.add_vertex(inner1)
+		surface.add_vertex(outer1)
+	surface.generate_normals()
+	return surface.commit()
 
 
 static func unit_hit(unit: Node3D) -> void:
@@ -181,8 +200,22 @@ static func death_burst(parent: Node3D, pos: Vector3, team: int) -> void:
 	_shock_ring(parent, pos, col, 3.4)
 
 
+static func trail_interval() -> float:
+	var q := _quality()
+	if q == "low":
+		return 1000.0
+	return 0.045 if q == "high" else 0.085
+
+
 static func trail_ghost(parent: Node3D, pos: Vector3, kind: String) -> void:
 	if parent == null or _quality() == "low":
+		return
+	var trail_cap := 28 if _quality() == "high" else 14
+	var active_trails := 0
+	for child in parent.get_children():
+		if child.is_in_group("combat_vfx_trail"):
+			active_trails += 1
+	if active_trails >= trail_cap:
 		return
 	var col := Color(0.72, 0.52, 0.22, 0.42)
 	var r := 0.06
@@ -197,6 +230,7 @@ static func trail_ghost(parent: Node3D, pos: Vector3, kind: String) -> void:
 	sph.height = r * 2.0
 	var mat := _fx_mat(col, 1.8)
 	var mi := _mesh(parent, sph, pos, mat)
+	mi.add_to_group("combat_vfx_trail")
 	_fade(parent, mi, mat, 0.22, Vector3(0.15, 0.15, 0.15))
 
 
@@ -226,17 +260,18 @@ static func projectile_impact(parent: Node3D, pos: Vector3, kind: String) -> voi
 
 static func _shock_ring(parent: Node3D, pos: Vector3, color: Color, grow: float) -> void:
 	var mi := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.55
-	cyl.bottom_radius = 0.55
-	cyl.height = 0.06
-	mi.mesh = cyl
-	mi.position = pos + Vector3(0, 0.05, 0)
-	var m := _fx_mat(Color(color.r, color.g, color.b, 0.7), 2.2)
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.48
+	torus.outer_radius = 0.62
+	torus.rings = 10
+	torus.ring_segments = 24
+	mi.mesh = torus
+	mi.position = pos + Vector3(0, 0.075, 0)
+	var m := _fx_mat(Color(color.r, color.g, color.b, 0.78), 2.5)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
-	_fade(parent, mi, m, 0.48, Vector3(grow, 1.0, grow))
+	_fade(parent, mi, m, 0.54, Vector3(grow, 1.0, grow))
 
 
 static func _core_flash(parent: Node3D, pos: Vector3, color: Color) -> void:
