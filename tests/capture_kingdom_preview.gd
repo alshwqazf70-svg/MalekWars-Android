@@ -36,7 +36,7 @@ func _capture() -> void:
 
 	var title_screen := load("res://scenes/title.tscn").instantiate()
 	add_child(title_screen)
-	await get_tree().process_frame
+	await get_tree().create_timer(0.8).timeout
 	await get_tree().process_frame
 	var title_buttons: Array[Button] = []
 	_collect_buttons(title_screen, title_buttons)
