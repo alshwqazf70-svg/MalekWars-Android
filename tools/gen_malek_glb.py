@@ -210,8 +210,15 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         True,
         True,
     )
+    # Defined nostril wings and dark inset nostrils give the nose a readable underside.
     for side in (-1, 1):
-        skin.ellipsoid((cx + side * 0.011, cy + 0.012, nz + 0.036), 0.007, 0.005, 0.006, 4, 6, HD, S, 1.0)
+        skin.ellipsoid((cx + side * 0.014, cy + 0.002, nz + 0.030), 0.010, 0.007, 0.009, 5, 7, HD, S, 1.0)
+    nostrils = Mesh("nostrils", (0.22, 0.12, 0.10), 0.0, 0.9, "iron")
+    for side in (-1, 1):
+        nostrils.ellipsoid((cx + side * 0.014, cy - 0.002, nz + 0.037), 0.0045, 0.0035, 0.0028, 4, 6, HD, S, 1.0)
+    # A subtle philtrum and a shaped chin keep the lower face from reading as a sphere.
+    skin.capsule((cx, cy - ry * 0.18, cz + rz * 0.61), (cx, cy - ry * 0.31, cz + rz * 0.60), 0.0035, 0.003, 5, 3, HD, S, 1.0, 1.0)
+    skin.ellipsoid((cx, cy - ry * 0.73, cz + rz * 0.25), rx * 0.43, ry * 0.19, rz * 0.55, 6, 9, HD, S, 0.98)
     # Ears with a shallow inner bowl.
     for side in (-1, 1):
         skin.ellipsoid((cx + side * (rx + 0.012), cy + 0.018, cz - 0.004), 0.016, 0.034, 0.012, 6, 8, HD, S, 1.0)
@@ -238,7 +245,23 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         inner = (cx + side * rx * 0.16, cy + ry * 0.38, cz + rz * 0.80)
         outer = (cx + side * rx * 0.64, cy + ry * 0.42, cz + rz * 0.58)
         brow.beam_rect(inner, outer, 0.014, 0.009, HD, S, 1.0)
-    extra = [eye, iris, pupil, lids, catch, brow]
+    # Curved upper/lower eyelid rims and a restrained lower orbital crease.
+    for side in (-1, 1):
+        ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 0.74
+        lids.tube_points(
+            [(ex - 0.027, ey + 0.005, ez + 0.006), (ex - 0.014, ey + 0.018, ez + 0.010),
+             (ex, ey + 0.021, ez + 0.011), (ex + 0.014, ey + 0.017, ez + 0.010),
+             (ex + 0.027, ey + 0.004, ez + 0.006)],
+            [0.004, 0.005, 0.005, 0.005, 0.004], 6, HD, S, 1.0, 1.0)
+        lids.tube_points(
+            [(ex - 0.024, ey - 0.010, ez + 0.006), (ex, ey - 0.016, ez + 0.009),
+             (ex + 0.024, ey - 0.010, ez + 0.006)],
+            [0.003, 0.004, 0.003], 6, HD, S, 1.0, 1.0)
+        brow.tube_points(
+            [(ex - 0.030, ey + 0.037, ez - 0.004), (ex - 0.014, ey + 0.047, ez + 0.001),
+             (ex + 0.008, ey + 0.048, ez + 0.001), (ex + 0.030, ey + 0.035, ez - 0.004)],
+            [0.006, 0.008, 0.008, 0.005], 7, HD, S, 1.0, 1.0)
+    extra = [eye, iris, pupil, lids, catch, brow, nostrils]
     if kit.get("beard"):
         beard = Mesh("beard", brow_c, 0.0, 0.85, "fur")
         beard.loft_rings(
@@ -254,6 +277,11 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
             True,
         )
         beard.capsule((cx - 0.022, cy - ry * 0.22, cz + rz * 0.52), (cx + 0.022, cy - ry * 0.22, cz + rz * 0.52), 0.008, 0.008, 6, 3, HD, S, 1, 1)
+        # Split moustache wings frame the mouth instead of hiding the lips.
+        for side in (-1, 1):
+            beard.capsule((cx + side * 0.004, cy - ry * 0.27, cz + rz * 0.61),
+                          (cx + side * 0.030, cy - ry * 0.23, cz + rz * 0.58),
+                          0.009, 0.005, 7, 3, HD, S, 1.0, 1.0)
         extra.append(beard)
     return extra
 
@@ -727,6 +755,14 @@ def add_armor_accents(al, ar, ll, lr, kit):
     leather = Mesh("armor_straps", (0.22, 0.14, 0.08), 0.04, 0.78, "leather")
     for arm, bone in ((al, AL), (ar, AR)):
         ax, ay, az = arm
+        # Layered shoulder cops follow the same animated arm joint, with inset rivets.
+        if kit.get("pauldrons") or kit.get("plate"):
+            accents.ellipsoid((ax, ay + 0.015, az + 0.015), 0.092 if kit.get("heavy") else 0.078,
+                              0.062, 0.086, 9, 12, bone, S, 0.90)
+            accents.ellipsoid((ax, ay + 0.030, az + 0.025), 0.068, 0.042, 0.073, 8, 10, bone, S, 0.96)
+            for side in (-1, 1):
+                accents.ellipsoid((ax + side * 0.045, ay + 0.020, az + 0.080),
+                                  0.008, 0.008, 0.006, 4, 6, bone, S, 0.96)
         # Elbow cops and forearm vambraces sit over the animated arm bones.
         accents.ellipsoid((ax, ay - 0.17, az + 0.035), 0.068, 0.052, 0.072, 8, 10, bone, S, 0.92)
         accents.capsule((ax, ay - 0.22, az + 0.045), (ax, ay - 0.34, az + 0.05), 0.052, 0.040, 9, 5, bone, S, 0.9, 1.0)
@@ -735,11 +771,42 @@ def add_armor_accents(al, ar, ll, lr, kit):
     if kit.get("greaves"):
         for leg, bone in ((ll, LL), (lr, LR)):
             x, y, z = leg
-            # Raised knee cops and a narrow shin plate improve the leg silhouette.
+            # Raised, double-layer knee cops and a front ridge make plate readable at distance.
+            accents.ellipsoid((x, y - 0.19, z + 0.052), 0.071, 0.074, 0.041, 8, 10, bone, H, 0.94)
+            accents.ellipsoid((x, y - 0.19, z + 0.079), 0.046, 0.048, 0.018, 7, 9, bone, H, 0.98)
             accents.ellipsoid((x, y - 0.19, z + 0.052), 0.064, 0.068, 0.035, 8, 10, bone, H, 0.94)
             accents.capsule((x, y - 0.23, z + 0.035), (x, y - 0.36, z + 0.025), 0.045, 0.034, 8, 5, bone, H, 0.88, 1.0)
             accents.torus((x, y - 0.37, z + 0.02), (0, 1, 0), 0.048, 0.007, 10, 5, bone, H, 0.9)
     return [m for m in (accents, leather) if m.idx]
+
+
+def add_niqab(hdx, hdy, hdz, kit):
+    """A face veil with a real eye slit; the eyes remain visible from gameplay angles."""
+    cx, cy, cz = hdx, hdy + 0.10, hdz
+    veil_color = kit.get("niqab_c", (0.08, 0.13, 0.16))
+    veil = Mesh("niqab", veil_color, 0.02, 0.92, "cloth3")
+    front = cz + 0.132
+    # Two narrow bands define the eye opening; the lower panel covers nose, mouth and chin.
+    veil.capsule((cx - 0.092, cy + 0.058, front), (cx + 0.092, cy + 0.058, front), 0.012, 0.012, 8, 3, HD, S, 1.0, 1.0)
+    veil.capsule((cx - 0.090, cy - 0.010, front + 0.002), (cx + 0.090, cy - 0.010, front + 0.002), 0.010, 0.010, 8, 3, HD, S, 1.0, 1.0)
+    veil.loft_rings(
+        [
+            (cx, cy - 0.035, front - 0.018, 0.090, 0.020, 1.0, 0.0),
+            (cx, cy - 0.095, front - 0.012, 0.086, 0.024, 1.0, 0.5),
+            (cx, cy - 0.145, front - 0.018, 0.070, 0.022, 1.0, 1.0),
+        ],
+        12, HD, S, False, True,
+    )
+    # Side drapes descend beside the jaw and merge into the shoulder line.
+    for side in (-1, 1):
+        veil.tube_points(
+            [(cx + side * 0.090, cy + 0.050, cz + 0.080),
+             (cx + side * 0.105, cy - 0.020, cz + 0.055),
+             (cx + side * 0.125, cy - 0.135, cz + 0.015),
+             (cx + side * 0.145, cy - 0.285, cz - 0.035)],
+            [0.018, 0.022, 0.025, 0.030], 8, HD, S, 1.0, 0.75,
+        )
+    return veil
 
 
 def build_human_meshes(kit, bones):
@@ -855,6 +922,8 @@ def build_human_meshes(kit, bones):
     out.extend(extra_head)
     out.extend(add_hair(hdx, hdy, hdz, kit))
     out.extend(add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c))
+    if kit.get("niqab"):
+        out.append(add_niqab(hdx, hdy, hdz, kit))
 
     arms = Mesh("arms", armor_c if kit.get("armor_kind") != "robe" else cloth_c, 0.25 if kit.get("plate") else 0.08, 0.5, "leather" if kit.get("armor_kind") == "leather" else "steel")
     if kit.get("armor_kind") == "robe":
@@ -1051,6 +1120,8 @@ KITS = {
         cloth_tile="white",
         cape_tile="white",
         gem_c=(0.3, 0.75, 0.7),
+        niqab=True,
+        niqab_c=(0.08, 0.14, 0.16),
     ),
     "hero_wardun": dict(
         armor=(0.40, 0.42, 0.48),
