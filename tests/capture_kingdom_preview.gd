@@ -29,4 +29,7 @@ func _capture() -> void:
 		get_tree().quit(1)
 		return
 	print("KINGDOM_VISUAL_PREVIEW_CAPTURED")
+	kingdom.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().quit(0)
