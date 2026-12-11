@@ -46,7 +46,7 @@ Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 3. **Kingdom still reads as a plaza + radial props.** Hills exist outside the town disk; inside is flattened. No kingdom pond. Straight dirt plane sits on top of the height splat. Few inhabited props (barrels, carts, market stalls).
 4. **Water** is a Compatibility shader on meadow/forest only — kingdom biome skips it.
 5. **Cavalry** Malek horse is equine-forward but still generated; front silhouette is weaker than side/quarter.
-6. **Siege destruction:** gate breach and climbing are gameplay-true. The Phase B follow-up now spawns a persistent timber/iron/rubble wreckage field when the gate falls; full wall collapse, debris physics and impact dust remain future work.
+6. **Siege destruction:** gate, walls and watchtowers now leave persistent wreckage with a bounce tumble and dust. Collapsed wall segments open that flank. Rigid-body pile physics is still not used (GLES).
 7. **CPU `preview/shots` are untextured Lambert** — they under-sell atlas materials. In-engine / HTML 3D is the truthful view.
 
 ## Performance / compatibility
@@ -72,7 +72,7 @@ Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 **B — castle/buildings:** L1 castle is a squat keep + two gate towers; L7 adds rear towers, a second keep storey, flag and yard props. Farm is a barn. Scaffold + builder appear while `busy`.  
 **C — characters (this pass):** denser faces (neck, cheeks, lids, brows, pupils, nostrils) plus gorget/faulds/mail coif, together with articulated bracers, elbow/knee cops and shin plates. 8-bone rig and clip names kept. Still procedural, not sculpted production art.  
 **D — combat VFX (reviewed + hardened):** `CombatVfx` drives layered skill bursts by kind (aoe pillars, heal wisps, shield dome, buff orbit, charge streak), melee slash arcs, hit sparks, death motes, magic/arrow/boulder bolts with trails, pooled projectiles, and a short camera punch. Follow-up audit verifies the cone's actual apex axis against Godot's generated mesh, aligns the projectile visual with its initial target heading, replaces per-spawn child scans/mesh/material creation in projectile trails with a bounded per-parent reusable trail pool (14 med / 28 high; none on low), and preserves a projectile's last heading if its target dies. Runtime tests cover quality budgets, trail reuse, arrow direction, lost targets, and the 28-projectile pool cap. Unshaded/emissive only — no extra lights. Device FPS still unmeasured.  
-**E — siege:** gate destruction leaves persistent timber/iron/rubble meshes. Full wall collapse remains future work.  
+**E — siege (this pass):** gate, wall and watchtower deaths hide the intact mesh, spawn persistent wreckage, tumble the pieces with bounce, and kick dust/shock. A collapsed north/south wall opens that flank; the other segment still blocks. Full rigid-body debris physics remains out of scope for GLES.  
 **F — camera/UI/quality:** pan/pinch/zoom and a quality selector exist. Device FPS profiling remains.
 
 ## What this diagnosis is not

@@ -24,6 +24,11 @@ var rally := Vector3(-6, 0, 0)
 var rally_flag: Node3D
 var gate_breached: bool = false
 var gate_debris_spawned: bool = false
+var wall_north_breached: bool = false
+var wall_south_breached: bool = false
+var wall_north_debris_spawned: bool = false
+var wall_south_debris_spawned: bool = false
+var tower_debris_ids: Dictionary = {}
 var tower_cooldowns: Dictionary = {}
 var obstacle_waypoints: Dictionary = {}
 var _proj_pool: Array = []
@@ -79,6 +84,11 @@ func _ready() -> void:
 	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
 	gate_breached = false
 	gate_debris_spawned = false
+	wall_north_breached = false
+	wall_south_breached = false
+	wall_north_debris_spawned = false
+	wall_south_debris_spawned = false
+	tower_debris_ids.clear()
 	tower_cooldowns.clear()
 	_spawn_siege_defenses()
 	initial_player = player_units.size()
@@ -312,12 +322,14 @@ func navigate_unit(unit: UnitActor, destination: Vector3, delta: float) -> bool:
 		_move_actor_toward(unit, Vector3(3.35, 0, 0), delta)
 		return true
 	if destination.x > 3.7 and destination.x < 5.4 and absf(destination.z) > 3.0:
-		# Attack an intact wall segment from its outer face; do not walk through it.
-		_move_actor_toward(unit, Vector3(3.35, 0, destination.z), delta)
-		return true
+		if not _wall_open(destination.z):
+			# Attack an intact wall segment from its outer face; do not walk through it.
+			_move_actor_toward(unit, Vector3(3.35, 0, destination.z), delta)
+			return true
 	if unit.global_position.x < 5.0 and destination.x > 5.0 and absf(unit.global_position.z) > 0.8:
-		_move_actor_toward(unit, Vector3(unit.global_position.x, 0, 0), delta)
-		return true
+		if not _wall_open(unit.global_position.z):
+			_move_actor_toward(unit, Vector3(unit.global_position.x, 0, 0), delta)
+			return true
 	return false
 
 
@@ -537,17 +549,55 @@ func _on_tap(point: Vector3) -> void:
 		u.set_rally(rally)
 
 
+func _wall_open(z: float) -> bool:
+	if z < 0.0:
+		return wall_north_breached
+	return wall_south_breached
+
+
+func _spawn_structure_wreckage(u: UnitActor, factory_id: String) -> Node3D:
+	if world_root == null or u == null:
+		return null
+	var wreckage: Node3D
+	if factory_id == "gate":
+		wreckage = MeshFactory.make_gate_debris()
+	elif factory_id == "tower":
+		wreckage = MeshFactory.make_tower_debris()
+	else:
+		wreckage = MeshFactory.make_wall_debris()
+	wreckage.global_position = u.global_position
+	world_root.add_child(wreckage)
+	CombatVfx.structure_collapse(world_root, u.global_position, factory_id)
+	CombatVfx.tumble_debris(wreckage)
+	if camera:
+		camera.punch(0.38 if factory_id == "gate" else 0.28)
+	return wreckage
+
+
 func _on_died(u: UnitActor) -> void:
 	if u == null:
 		return
 	if u.is_structure and u.def_id == "gate":
 		gate_breached = true
-		_burst(u, Color(0.95, 0.55, 0.18))
-		if not gate_debris_spawned and world_root != null:
+		_burst(u, Color(0.95, 0.55, 0.18), "aoe")
+		if not gate_debris_spawned:
 			gate_debris_spawned = true
-			var wreckage := MeshFactory.make_gate_debris()
-			wreckage.global_position = u.global_position
-			world_root.add_child(wreckage)
+			_spawn_structure_wreckage(u, "gate")
+	elif u.is_structure and u.def_id == "wall_north":
+		wall_north_breached = true
+		if not wall_north_debris_spawned:
+			wall_north_debris_spawned = true
+			_spawn_structure_wreckage(u, "wall")
+	elif u.is_structure and u.def_id == "wall_south":
+		wall_south_breached = true
+		if not wall_south_debris_spawned:
+			wall_south_debris_spawned = true
+			_spawn_structure_wreckage(u, "wall")
+	elif u.is_structure and str(u.def_id).begins_with("watchtower"):
+		var tower_key := str(u.def_id)
+		if not bool(tower_debris_ids.get(tower_key, false)):
+			tower_debris_ids[tower_key] = true
+			_spawn_structure_wreckage(u, "tower")
 	if u.team == 0 and not u.is_hero:
 		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + 1
 

@@ -432,3 +432,40 @@ static func _pillars(parent: Node3D, pos: Vector3, color: Color) -> void:
 		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.72), 2.0)
 		var mi := _mesh(parent, cyl, pos + Vector3(cos(a) * 0.9, 0.85, sin(a) * 0.9), mat)
 		_fade(parent, mi, mat, 0.45, Vector3(0.2, 2.2, 0.2), Vector3(0, 0.6, 0))
+
+
+static func structure_collapse(parent: Node3D, pos: Vector3, kind: String) -> void:
+	if parent == null:
+		return
+	var dust := Color(0.55, 0.46, 0.34, 0.7)
+	_shock_ring(parent, pos, Color(0.72, 0.58, 0.32), 6.2 if kind == "tower" else 5.0)
+	_spray(parent, pos + Vector3(0, 0.7, 0), Color(0.82, 0.68, 0.42, 0.9), _budget())
+	var puff_n := 3 if _quality() == "low" else 6
+	for i in range(puff_n):
+		var a := TAU * float(i) / float(puff_n)
+		var sph := SphereMesh.new()
+		sph.radius = 0.22 if kind == "tower" else 0.18
+		sph.height = sph.radius * 2.0
+		var mat := _fx_mat(dust, 0.0)
+		var mi := _mesh(parent, sph, pos + Vector3(cos(a) * 0.4, 0.22, sin(a) * 0.4), mat)
+		_fade(parent, mi, mat, 0.85, Vector3(2.6, 1.8, 2.6), Vector3(cos(a) * 0.8, 0.7, sin(a) * 0.8))
+	_crater(parent, pos)
+
+
+static func tumble_debris(root: Node3D) -> void:
+	if root == null or not root.is_inside_tree():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 331907
+	for child in root.get_children():
+		if not (child is Node3D):
+			continue
+		var n := child as Node3D
+		var rest := n.position
+		n.position = rest + Vector3(rng.randf_range(-0.12, 0.12), rng.randf_range(0.9, 2.2), rng.randf_range(-0.12, 0.12))
+		var rest_rot := n.rotation_degrees
+		n.rotation_degrees = rest_rot + Vector3(rng.randf_range(-40.0, 40.0), 0.0, rng.randf_range(-25.0, 25.0))
+		var tw := root.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(n, "position", rest, 0.55).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(n, "rotation_degrees", rest_rot, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

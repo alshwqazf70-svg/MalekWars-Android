@@ -333,14 +333,23 @@ func _die() -> void:
 	alive = false
 	state = ST_DEAD
 	hp = 0
+	if hp_bar:
+		hp_bar.visible = false
+	if is_structure:
+		var vis := find_child("structure_visual", false, false)
+		if vis:
+			vis.visible = false
+		died.emit(self)
+		var tw := create_tween()
+		tw.tween_interval(0.08)
+		tw.tween_callback(queue_free)
+		return
 	var death_clip := _anim_clip("death")
 	if anim and death_clip != "":
 		anim.play(death_clip)
 		_play_rider_animation("death")
 	else:
 		rotation_degrees.z = 82
-	if hp_bar:
-		hp_bar.visible = false
 	died.emit(self)
 	var host := get_parent()
 	if host is Node3D:

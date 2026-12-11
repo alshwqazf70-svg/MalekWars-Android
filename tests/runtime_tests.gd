@@ -186,6 +186,42 @@ func _run() -> void:
 		if str(breach_child.name) == "gate_debris":
 			wreckage_count += 1
 	_check(wreckage_count == 1, "Gate breach debris spawns only once")
+	var wall_actor := UnitActor.new()
+	wall_actor.setup_structure("wall_north", 80.0, "walls")
+	breach_world.add_child(wall_actor)
+	breach_controller._on_died(wall_actor)
+	var wall_wreck := breach_world.find_child("wall_debris", true, false)
+	_check(breach_controller.wall_north_breached and wall_wreck != null, "North wall collapse spawns persistent masonry")
+	_check(wall_wreck != null and wall_wreck.get_child_count() >= 8, "Wall wreckage has fallen blocks and a merlon")
+	breach_controller._on_died(wall_actor)
+	var wall_count := 0
+	for wall_child in breach_world.get_children():
+		if str(wall_child.name) == "wall_debris":
+			wall_count += 1
+	_check(wall_count == 1, "Wall collapse debris spawns only once")
+	var tower_actor := UnitActor.new()
+	tower_actor.setup_structure("watchtower_north", 80.0, "watchtower")
+	breach_world.add_child(tower_actor)
+	breach_controller._on_died(tower_actor)
+	var tower_wreck := breach_world.find_child("tower_debris", true, false)
+	_check(tower_wreck != null and tower_wreck.get_child_count() >= 6, "Watchtower collapse leaves shaft, roof and rubble")
+	var flank_runner := UnitActor.new()
+	flank_runner.team = 0
+	flank_runner.role = "infantry"
+	flank_runner.move_speed = 3.0
+	flank_runner.position = Vector3(3.35, 0, -4.8)
+	breach_world.add_child(flank_runner)
+	breach_controller.gate_breached = true
+	breach_controller.wall_north_breached = true
+	_check(not breach_controller.navigate_unit(flank_runner, Vector3(8, 0, -4.8), 0.5), "Collapsed north wall no longer blocks the flank")
+	breach_controller.wall_south_breached = false
+	var south_runner := UnitActor.new()
+	south_runner.team = 0
+	south_runner.role = "infantry"
+	south_runner.move_speed = 3.0
+	south_runner.position = Vector3(3.35, 0, 4.8)
+	breach_world.add_child(south_runner)
+	_check(breach_controller.navigate_unit(south_runner, Vector3(8, 0, 4.8), 0.5) and south_runner.global_position.x <= 3.36, "Intact south wall is still held from the outer face")
 	breach_world.free()
 	breach_controller.free()
 	for p in ArtMaterials.all_texture_paths():

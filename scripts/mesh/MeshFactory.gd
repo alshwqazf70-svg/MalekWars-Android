@@ -176,6 +176,48 @@ static func make_gate_debris() -> Node3D:
 	return root
 
 
+static func make_wall_debris() -> Node3D:
+	var root := Node3D.new()
+	root.name = "wall_debris"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 772411
+	var n := 7 if _quality == "low" else (12 if _quality == "med" else 16)
+	for i in range(n):
+		var offset := Vector3(rng.randf_range(-1.35, 1.35), 0.06 + rng.randf_range(0.0, 0.16), rng.randf_range(-0.55, 0.55))
+		var chunk: MeshInstance3D
+		match i % 3:
+			0:
+				chunk = add_box(root, offset, Vector3(rng.randf_range(0.35, 0.72), rng.randf_range(0.16, 0.32), rng.randf_range(0.22, 0.38)), STONE)
+				chunk.material_override = ArtMaterials.stone(Color(0.78, 0.74, 0.64), _quality)
+			1:
+				chunk = add_box(root, offset, Vector3(0.28, 0.36, 0.22), STONE.darkened(0.08))
+			_:
+				chunk = add_sphere(root, offset, rng.randf_range(0.09, 0.16), STONE.darkened(0.12))
+		chunk.rotation_degrees = Vector3(rng.randf_range(-40.0, 40.0), rng.randf_range(-70.0, 70.0), rng.randf_range(-25.0, 25.0))
+	var merlon := add_box(root, Vector3(-0.85, 0.18, 0.12), Vector3(0.32, 0.38, 0.40), STONE)
+	merlon.rotation_degrees = Vector3(18, -22, 8)
+	var beam := add_box(root, Vector3(0.55, 0.10, -0.08), Vector3(1.15, 0.10, 0.12), WOOD)
+	beam.rotation_degrees = Vector3(0, 16, 12)
+	return root
+
+
+static func make_tower_debris() -> Node3D:
+	var root := Node3D.new()
+	root.name = "tower_debris"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 219033
+	for i in range(5 if _quality == "low" else 8):
+		var offset := Vector3(rng.randf_range(-0.85, 0.85), 0.08 + rng.randf_range(0.0, 0.2), rng.randf_range(-0.85, 0.85))
+		var drum := add_cyl(root, offset, rng.randf_range(0.16, 0.28), rng.randf_range(0.22, 0.55), STONE)
+		drum.rotation_degrees = Vector3(rng.randf_range(-50.0, 50.0), rng.randf_range(-80.0, 80.0), rng.randf_range(-20.0, 20.0))
+	var roof := add_cone(root, Vector3(0.45, 0.22, -0.35), 0.42, 0.55, ROOF)
+	roof.rotation_degrees = Vector3(72, 18, 8)
+	var pole := add_cyl(root, Vector3(-0.55, 0.18, 0.4), 0.035, 0.85, WOOD)
+	pole.rotation_degrees = Vector3(0, 0, 58)
+	add_box(root, Vector3(0.1, 0.06, 0.2), Vector3(0.55, 0.08, 0.28), STONE.darkened(0.1))
+	return root
+
+
 static func make_ground(size: Vector2, color: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var p := PlaneMesh.new()
