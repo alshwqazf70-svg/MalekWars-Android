@@ -6,8 +6,11 @@ extends RefCounted
 
 
 static func _quality() -> String:
-	if GameState:
-		return GameState.quality()
+	var main_loop := Engine.get_main_loop()
+	if main_loop is SceneTree:
+		var state := (main_loop as SceneTree).root.get_node_or_null("GameState")
+		if state != null and state.has_method("quality"):
+			return str(state.call("quality"))
 	return "med"
 
 
