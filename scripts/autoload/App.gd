@@ -122,6 +122,23 @@ func go_results_then_kingdom(result: Dictionary) -> void:
 	_change(KINGDOM)
 
 
+# Used only by boot.gd: initial routing must not depend on a fade tween.
+# This avoids a startup deadlock before the first interactive screen appears.
+func open_initial_scene(path: String) -> void:
+	var err := get_tree().change_scene_to_file(path)
+	if err != OK:
+		push_error("Initial scene change failed (%s): %s" % [path, error_string(err)])
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var current := get_tree().current_scene
+	if current == null:
+		push_error("Initial scene did not become current: %s" % path)
+		return
+	Loc.apply_tree(current)
+	print("INITIAL_SCENE_READY: ", current.scene_file_path)
+
+
 func _change(path: String) -> void:
 	await _fade_to(1.0)
 	get_tree().change_scene_to_file(path)
