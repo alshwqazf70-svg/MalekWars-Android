@@ -15,7 +15,7 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	var cols: Array = []
 	var pts: Array = []
 	var grass := Color(0.30, 0.52, 0.22)
-		var dirt := Color(0.58, 0.36, 0.20)
+	var dirt := Color(0.58, 0.36, 0.20)
 	# Seeded multi-scale noise replaces repeating sine-wave hills with broad landforms.
 	var macro_noise := FastNoiseLite.new()
 	macro_noise.seed = 7319 if biome == "kingdom" else 1847
@@ -93,14 +93,14 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 
 static func _tri(st: SurfaceTool, pts: Array, cols: Array, a: int, b: int, c: int) -> void:
 	st.set_color(cols[a])
-		st.set_uv(Vector2(pts[a].x * 0.22, pts[a].z * 0.22))
-		st.add_vertex(pts[a])
-		st.set_color(cols[b])
-		st.set_uv(Vector2(pts[b].x * 0.22, pts[b].z * 0.22))
-		st.add_vertex(pts[b])
-		st.set_color(cols[c])
-		st.set_uv(Vector2(pts[c].x * 0.22, pts[c].z * 0.22))
-		st.add_vertex(pts[c])
+	st.set_uv(Vector2(pts[a].x * 0.22, pts[a].z * 0.22))
+	st.add_vertex(pts[a])
+	st.set_color(cols[b])
+	st.set_uv(Vector2(pts[b].x * 0.22, pts[b].z * 0.22))
+	st.add_vertex(pts[b])
+	st.set_color(cols[c])
+	st.set_uv(Vector2(pts[c].x * 0.22, pts[c].z * 0.22))
+	st.add_vertex(pts[c])
 
 
 static func make_water(size: Vector2, quality: String) -> MeshInstance3D:

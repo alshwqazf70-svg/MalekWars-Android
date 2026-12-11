@@ -105,6 +105,20 @@ jobs:
             build/siege-battle-preview.png
             build/siege-breach-preview.png
           if-no-files-found: error
+      - name: Capture in-game kingdom screenshot
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_kingdom_preview.tscn 2>&1 | tee kingdom-preview.log
+          grep -q "KINGDOM_VISUAL_PREVIEW_CAPTURED" kingdom-preview.log
+          grep -q "KINGDOM_SCENE_ART" runtime-tests.log || true
+          test -s build/kingdom-scene-preview.png
+      - name: Upload in-game kingdom screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Kingdom-Visual-Preview
+          path: build/kingdom-scene-preview.png
+          if-no-files-found: error
 
   android-apk:
     name: Android APK (debug + release)

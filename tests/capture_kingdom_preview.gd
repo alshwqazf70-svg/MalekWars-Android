@@ -20,10 +20,10 @@ func _capture() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().create_timer(0.6).timeout
-	var output_dir := ProjectSettings.globalize_path("res://preview/shots")
+	var output_dir := ProjectSettings.globalize_path("res://build")
 	DirAccess.make_dir_recursive_absolute(output_dir)
 	var image := get_viewport().get_texture().get_image()
-	var err := image.save_png(output_dir.path_join("kingdom_after_iso.png"))
+	var err := image.save_png(output_dir.path_join("kingdom-scene-preview.png"))
 	if err != OK:
 		push_error("Failed to save kingdom preview: %s" % err)
 		get_tree().quit(1)
