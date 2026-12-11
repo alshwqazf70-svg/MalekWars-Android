@@ -72,6 +72,7 @@ func _build_arrow_visual() -> void:
 	shaft.material_override = MeshFactory.mat(Color(0.48, 0.29, 0.12), 0.02, 0.78)
 	arrow.add_child(shaft)
 	var tip := MeshInstance3D.new()
+	tip.name = "tip"
 	var cone := CylinderMesh.new()
 	cone.top_radius = 0.0
 	cone.bottom_radius = 0.052
