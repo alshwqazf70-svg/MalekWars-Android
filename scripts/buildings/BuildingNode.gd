@@ -5,11 +5,11 @@ var building_id: String = ""
 var level: int = 0
 
 
-func configure(id: String, lv: int, busy: bool) -> void:
+func configure(id: String, lv: int, busy: bool, starter_mode := false) -> void:
 	building_id = id
 	level = lv
 	set_meta("building_id", id)
-	var vis := MeshFactory.make_building(id, lv)
+	var vis := ModelLibrary.starter_keep() if starter_mode and id == "castle" else MeshFactory.make_building(id, lv)
 	add_child(vis)
 	if busy:
 		var sc := MeshFactory.make_scaffold()
