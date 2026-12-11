@@ -569,8 +569,11 @@ func _spawn_structure_wreckage(u: UnitActor, factory_id: String) -> Node3D:
 		wreckage = MeshFactory.make_wall_debris()
 	# Each fortification segment keeps its own wreckage node and identity.
 	wreckage.name = "%s_debris" % str(u.def_id)
-	wreckage.global_position = u.global_position
+	# Add the node before assigning its world transform. Reading or writing a
+	# global transform while the new node is outside the SceneTree is invalid
+	# and used to place destroyed fortifications' debris at the world origin.
 	world_root.add_child(wreckage)
+	wreckage.global_transform = u.global_transform
 	CombatVfx.structure_collapse(world_root, u.global_position, factory_id)
 	CombatVfx.tumble_debris(wreckage)
 	if camera:
