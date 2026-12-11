@@ -40,7 +40,9 @@ func _ready() -> void:
 	await _load_real()
 	App.setup()
 	SaveSystem.load_game()
-	_route()
+	await _route()
+	var active_scene := get_tree().current_scene
+	print("BOOT_ROUTE_COMPLETED: ", active_scene.scene_file_path if active_scene else "NO_CURRENT_SCENE")
 
 
 func _load_real() -> void:
@@ -73,6 +75,6 @@ func _route() -> void:
 		GameState.intro_seen = true
 		SaveSystem.save_game()
 	if not GameState.kingdom_named:
-		App.go_name()
+		await App._change(App.NAME_KINGDOM)
 	else:
-		App.go_title()
+		await App._change(App.TITLE)
