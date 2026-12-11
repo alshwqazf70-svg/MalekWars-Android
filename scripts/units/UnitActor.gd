@@ -55,6 +55,17 @@ signal struck(unit: UnitActor, amount: float)
 signal unit_flashed(unit: UnitActor)
 
 
+func _catalog_heroes() -> Dictionary:
+	var main_loop := Engine.get_main_loop()
+	if main_loop is SceneTree:
+		var catalog := (main_loop as SceneTree).root.get_node_or_null("Catalog")
+		if catalog != null:
+			var heroes = catalog.get("heroes")
+			if heroes is Dictionary:
+				return heroes
+	return {}
+
+
 func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGenerator) -> void:
 	def_id = p_id
 	team = p_team
@@ -68,8 +79,10 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	attack_range = float(stats.get("range", 1.3))
 	visual_kind = str(stats.get("visual", p_id))
 	is_hero = bool(stats.get("is_hero", false))
-	if is_hero and not visual_kind.begins_with("hero_") and Catalog.heroes.has(p_id):
-		visual_kind = str(Catalog.heroes[p_id].get("visual", "hero_%s" % p_id))
+	var heroes := _catalog_heroes()
+	if is_hero and not visual_kind.begins_with("hero_") and heroes.has(p_id):
+		var hero_data: Dictionary = heroes.get(p_id, {})
+		visual_kind = str(hero_data.get("visual", "hero_%s" % p_id))
 	is_boss = bool(stats.get("is_boss", false))
 	is_structure = false
 	skill = stats.get("skill", {})
