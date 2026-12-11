@@ -32,4 +32,8 @@ func _capture() -> void:
 	kingdom.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
+	ModelLibrary._cache.clear()
+	ArtMaterials._cache.clear()
+	MeshFactory._mats.clear()
+	await get_tree().process_frame
 	get_tree().quit(0)
