@@ -919,6 +919,15 @@ func _run() -> void:
 	GameState.settings["show_fps"] = fps_saved
 	App._apply_quality()
 
+	# Release test-created nodes and static model/material caches before exit.
+	for child in get_children():
+		child.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ModelLibrary._cache.clear()
+	ArtMaterials._cache.clear()
+	MeshFactory._mats.clear()
+	await get_tree().process_frame
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
