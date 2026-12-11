@@ -36,17 +36,19 @@ input{width:100%;padding:10px;font-size:16px;border-radius:8px;border:1px solid 
 <section id="boot" class="screen active"><div class="section-title">التشغيل</div><p>جاري تحميل المشاهد والخطوط…</p><div style="height:10px;background:#d9ae55;width:72%;border-radius:6px"></div><button class="action" onclick="show('intro')">متابعة المعاينة</button><a href="kingdom3d.html"><button class="action">مشاهدة المملكة كاملة ثلاثية الأبعاد</button></a><a href="gallery3d.html"><button class="action">معرض النماذج ثلاثي الأبعاد</button></a><a href="siege-preview.html"><button class="action">معاينة الحصار من داخل اللعبة</button></a></section>
 <section id="intro" class="screen"><div class="section-title">المقدمة</div><img class="shot" src="img/castle.jpg" alt="قلعة مالك وورز"><div class="card"><p>بعد سقوط حصن النور تفرّق الحراس. أنت تعيد راية العدل فوق الأسوار.</p></div><button class="action" onclick="show('name')">متابعة</button><button class="action" onclick="show('name')">تخطي</button></section>
 <section id="name" class="screen" data-screen="name_kingdom"><div class="section-title">اسم مملكتك</div><input id="kname" value="مملكة المالك"><button class="action" onclick="named()">تأكيد</button></section>
-<section id="kingdom" class="screen" data-tab="kingdom"><div class="section-title">مملكتك <span class="sub" id="tut">المس القلعة ثم ابنِ المزرعة</span></div>
-<div class="kingdom">
-<button class="building castle" data-building="القلعة" onclick="detail('القلعة','مستوى 1 — ترفع حد المباني. الترقية إلى 2 تفتح الأكاديمية والعالم.')">🏰<br>القلعة</button>
-<button class="building b1" data-building="الثكنة" onclick="detail('الثكنات','مقفلة حتى بناء المزرعة.')">🏯<br>الثكنة</button>
-<button class="building b2" data-building="الأكاديمية" onclick="detail('الأكاديمية','تتطلب القلعة 2.')">📚<br>أكاديمية</button>
-<button class="building b3" data-building="المزرعة" onclick="detail('المزرعة','بناء حقيقي بمدة. الطعام يُنتج بعد الاكتمال.')">🌾<br>المزرعة</button>
-<button class="building b4" data-building="المستشفى" onclick="detail('المستشفى','يعالج الجرحى بعد الثكنات.')">🏥<br>مستشفى</button>
+<section id="kingdom" class="screen" data-tab="kingdom"><div class="section-title">مملكتك <span class="sub" id="tut">نفس نماذج التطبيق ثلاثية الأبعاد</span></div>
+<iframe id="kingdom3dframe" class="shot" title="المملكة ثلاثية الأبعاد" style="height:48vh;min-height:280px;border:1px solid #76613b;border-radius:14px;width:100%;background:#203226"></iframe>
+<p class="note">هذه هي ملفات GLB نفسها داخل التطبيق. الواجهة أدناه تصميم HUD فقط وليست بديلاً عن الرسوم.</p>
+<div class="cards" style="margin-top:10px">
+<div class="card"><h3>القلعة</h3><p>مركز المملكة — نفس نموذج المعرض واللعبة.</p><a href="kingdom3d.html"><button class="action">فتح المملكة 3D</button></a></div>
+<div class="card"><h3>المعرض</h3><p>جنود ومبانٍ من models/malek</p><a href="gallery3d.html"><button class="action">معرض النماذج</button></a></div>
 </div>
-<div class="note">معاينة تصميمية تفاعلية — ليست معركة أو حفظاً فعلياً</div></section>
+</section>
 <section id="world" class="screen"><div class="section-title">خريطة العالم</div><div class="kingdom" style="background:radial-gradient(#435b43,#273b36)"><div style="position:absolute;left:14%;top:22%;font-size:40px">🏰</div><div style="position:absolute;right:16%;top:36%;font-size:34px">⛰️</div><div style="position:absolute;left:42%;bottom:18%;font-size:32px">🌲</div></div><button class="action" onclick="detail('مسيرة','اختيار القوات وحساب زمن الوصول. القوات تُخصم من الحامية حتى العودة.')">إرسال مسيرة</button></section>
-<section id="army" class="screen"><div class="section-title">الجيش</div><img class="shot" src="img/units.jpg" alt="وحدات مالك وورز"><div class="cards"><div class="card"><h3>سياف ×4</h3><p>مشاة — لا يُضافون قبل انتهاء التدريب</p><button class="action" onclick="detail('تدريب','+5 سيافين. المدة حقيقية في التطبيق.')">تدريب +5</button></div><div class="card"><h3>رامق</h3><p>رماة</p></div><div class="card"><h3>فارس</h3><p>فرسان</p></div><div class="card"><h3>منجنيق</h3><p>حصار</p></div></div></section>
+<section id="army" class="screen"><div class="section-title">الجيش</div>
+<p class="note">الوحدات أدناه بطاقات واجهة. الشكل ثلاثي الأبعاد هو نفس ملفات models/malek داخل التطبيق.</p>
+<a href="gallery3d.html"><button class="action">فتح معرض النماذج 3D</button></a>
+<div class="cards"><div class="card"><h3>سياف ×4</h3><p>مشاة — لا يُضافون قبل انتهاء التدريب</p><button class="action" onclick="detail('تدريب','+5 سيافين. المدة حقيقية في التطبيق.')">تدريب +5</button></div><div class="card"><h3>رامق</h3><p>رماة</p></div><div class="card"><h3>فارس</h3><p>فرسان</p></div><div class="card"><h3>منجنيق</h3><p>حصار</p></div></div></section>
 <section id="heroes" class="screen" data-tab="heroes"><div class="section-title">الأبطال</div><div class="card"><h3>الملك الناصر</h3><p>مفتوح من البداية. مهارة: نداء الملك. العتاد محفوظ.</p><button class="action" onclick="detail('الملك الناصر','تطوير المهارة يستهلك ذهباً وطعاماً حتى المستوى 5.')">تفاصيل</button></div><div class="card lock"><h3>ليلى السهم</h3><p>تُفتح بعد أول نصر في الحملة — ليست بقلعة 2 فقط.</p></div></section>
 <section id="campaign" class="screen"><div class="section-title">الحملة</div><div class="card"><h3>أول أمر</h3><p>خصوم: قطاع طرق. المكافأة مرة واحدة عند أول فوز.</p><button class="action" onclick="show('battle')">تفاصيل المرحلة</button></div></section>
 <section id="battle" class="screen"><div class="section-title">شاشة المعركة (تصميم)</div><div class="kingdom" style="background:linear-gradient(#3a4a32,#1b241c)"><div style="position:absolute;left:12%;top:40%">🛡️🛡️</div><div style="position:absolute;right:12%;top:38%">🗡️🗡️</div></div><button class="action" onclick="detail('نتيجة','النصر يمنح نجوماً ومكافأة أول مرور. الهزيمة لا تمنح موارد.')">عرض النتيجة</button><button class="action" onclick="show('campaign')">رجوع</button></section>
@@ -63,10 +65,15 @@ input{width:100%;padding:10px;font-size:16px;border-radius:8px;border:1px solid 
 <div id="overlay" class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modalhead"><span id="mtitle">التفاصيل</span><button class="close" onclick="closeModal()">إغلاق ✕</button></div><div id="mbody"></div></div></div>
 </main>
 <script>
+function loadKingdomFrame(){
+  const f=document.getElementById('kingdom3dframe');
+  if(f && !f.getAttribute('src')) f.src='kingdom3d.html?embed=1';
+}
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.getAttribute('data-tab')===id));
+  if(id==='kingdom') loadKingdomFrame();
 }
 function named(){document.getElementById('hdr').textContent=document.getElementById('kname').value+' — معاينة';show('kingdom')}
 function detail(t,b){document.getElementById('mtitle').textContent=t;document.getElementById('mbody').innerHTML='<p>'+b+'</p><button class="close" onclick="closeModal()">إغلاق</button>';document.getElementById('overlay').classList.add('show')}
