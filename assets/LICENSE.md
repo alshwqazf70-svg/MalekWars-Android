@@ -25,3 +25,14 @@ Do not claim packs that are not in this folder.
 ## Preview vendor
 
 `preview/vendor/three/` is three.js r160 (MIT) for the offline HTML GLB gallery. It is not used by the Godot APK.
+
+
+## Third-party CC0 animated horse
+
+- Source repository: https://github.com/Mesh2Motion/mesh2motion-assets
+- Source file: `rigs/horse/horse-animations.glb`
+- License: CC0 1.0 Universal, as declared by the source repository root `LICENSE`.
+- Included at `assets/models/external/horse_animations.glb` and mirrored for the web gallery.
+- The selected GLB contains a skinned horse mesh, a 56-joint skeleton, embedded texture data, and 14 animation clips.
+- This is a standalone horse asset for evaluation and integration; it does not yet replace the mounted cavalry visuals in gameplay.
+- The source repository contains a separate `3d-models/CC-SA` folder. That folder is not included; only the horse GLB under `rigs/horse/` is used.

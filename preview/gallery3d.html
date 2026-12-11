@@ -102,6 +102,7 @@ const catalog = [
   {id:'archer', title:'رامق', kind:'unit'},
   {id:'crossbow', title:'نشّاب', kind:'unit'},
   {id:'rider', title:'فارس خفيف', kind:'unit'},
+  {id:'horse_animations', title:'حصان حرب — هيكل عظمي وحركات كاملة', kind:'external_unit', path:'models/external/horse_animations.glb'},
   {id:'mage', title:'ساحر', kind:'unit'},
   {id:'hero_malik', title:'الملك الناصر', kind:'unit'},
   {id:'hero_layla', title:'ليلى السهم', kind:'unit'},
@@ -360,7 +361,13 @@ async function show(i){
     return addModel(gltf,url,x,y,z,ry);
   };
   try {
-    if(item.kind==='unit'){
+    if(item.kind==='external_unit'){
+      const url = item.path;
+      const gltf = await loadGLB(url);
+      if(!addModel(gltf,url)) return;
+      controls.target.set(0,1.1,0);
+      camera.position.set(4.2,2.4,5.2);
+    } else if(item.kind==='unit'){
       const url = M+item.id+'.glb';
       const gltf = await loadGLB(url);
       if(!addModel(gltf,url)) return;
@@ -400,7 +407,7 @@ async function show(i){
   } catch(err){
     if(token!==requestToken) return;
     console.error(err);
-    const url=err.url || (item.kind==='unit'?M+item.id+'.glb':item.id);
+    const url=err.url || (item.kind==='unit'?M+item.id+'.glb':(item.kind==='external_unit'?item.path:item.id));
     setStatus(false,'فشل تحميل النموذج الحقيقي: '+url+'\\nلم يُستبدل بمجسم بديل.');
   }
   if(token===requestToken){

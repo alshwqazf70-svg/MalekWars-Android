@@ -88,12 +88,42 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     if preview.is_file():
         check(hashlib.sha256(game.read_bytes()).digest() == hashlib.sha256(preview.read_bytes()).digest(), f"{name}: game and preview copies identical")
 
+def validate_external_horse() -> None:
+    game = ROOT / "assets/models/external/horse_animations.glb"
+    preview = ROOT / "preview/models/external/horse_animations.glb"
+    for p in (game, preview):
+        check(p.is_file(), f"external horse: exists {p.relative_to(ROOT)}")
+    if not game.is_file():
+        return
+    try:
+        doc, _binary = parse_glb(game)
+        check(True, "external horse: valid GLB v2")
+    except Exception as exc:
+        check(False, f"external horse: invalid GLB: {exc}")
+        return
+    primitives = [pr for mesh in doc.get("meshes", []) for pr in mesh.get("primitives", [])]
+    skins = doc.get("skins", [])
+    clips = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
+    check(bool(primitives), "external horse: mesh primitives present")
+    check(bool(skins), "external horse: skin present")
+    joint_count = len(skins[0].get("joints", [])) if skins else 0
+    check(joint_count >= 50, f"external horse: skeletal joint count {joint_count} >= 50")
+    required = {"idle", "walk", "run", "trot", "rear", "death"}
+    check(required.issubset(clips), "external horse: idle, walk, run, trot, rear and death clips present")
+    check(len(clips) >= 12, f"external horse: animation clip count {len(clips)} >= 12")
+    check(bool(doc.get("images")) and bool(doc.get("textures")), "external horse: embedded texture image")
+    if preview.is_file():
+        check(hashlib.sha256(game.read_bytes()).digest() == hashlib.sha256(preview.read_bytes()).digest(),
+              "external horse: game and preview copies identical")
+
+
 def main() -> int:
     game = ROOT / "assets/models/malek"
     preview = ROOT / "preview/models/malek"
     required = ["knight", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "catapult", "ballista", "ram", "trebuchet", "archer", "swordsman", "spearman", "shield", "crossbow", "rider", "mage", "bandit", "wolf", "spider", "giant", "dragon"]
     for name in required:
         validate_model(name, game / f"{name}.glb", preview / f"{name}.glb", name not in {"catapult","ballista","ram","trebuchet"}, True)
+    validate_external_horse()
     model_library = (ROOT / "scripts/mesh/ModelLibrary.gd").read_text(encoding="utf-8")
     check("CURATED_UNITS" not in model_library and "kaykit_" not in model_library.lower(),
           "runtime uses authored Malek GLBs without KayKit troop overrides")
