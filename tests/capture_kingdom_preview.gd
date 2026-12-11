@@ -6,8 +6,54 @@ func _ready() -> void:
 
 func _capture() -> void:
 	App.setup()
+	Fonts.ensure()
 	GameState.reset_new_game()
 	GameState.settings["quality"] = "med"
+	var output_dir := ProjectSettings.globalize_path("res://build")
+	DirAccess.make_dir_recursive_absolute(output_dir)
+
+	# Capture the actual first-run and title UI, and assert every visible button
+	# is connected before the 3D title background starts building.
+	var name_screen := load("res://scenes/name_kingdom.tscn").instantiate()
+	add_child(name_screen)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var name_buttons: Array[Button] = []
+	_collect_buttons(name_screen, name_buttons)
+	if name_buttons.is_empty() or not _all_buttons_connected(name_buttons):
+		push_error("First-run kingdom naming screen has missing or unwired buttons")
+		get_tree().quit(1)
+		return
+	var name_image := get_viewport().get_texture().get_image()
+	var name_error := name_image.save_png(output_dir.path_join("startup-name-screen.png"))
+	if name_error != OK:
+		push_error("Failed to save first-run screen preview: %s" % name_error)
+		get_tree().quit(1)
+		return
+	name_screen.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	var title_screen := load("res://scenes/title.tscn").instantiate()
+	add_child(title_screen)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var title_buttons: Array[Button] = []
+	_collect_buttons(title_screen, title_buttons)
+	if title_buttons.size() < 3 or not _all_buttons_connected(title_buttons):
+		push_error("Title screen has missing or unwired primary/quality buttons")
+		get_tree().quit(1)
+		return
+	var title_image := get_viewport().get_texture().get_image()
+	var title_error := title_image.save_png(output_dir.path_join("startup-title-screen.png"))
+	if title_error != OK:
+		push_error("Failed to save title screen preview: %s" % title_error)
+		get_tree().quit(1)
+		return
+	title_screen.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
 	var kingdom: Node3D = load("res://scenes/kingdom.tscn").instantiate() as Node3D
 	if kingdom == null:
 		push_error("Could not instantiate kingdom.tscn")
@@ -20,8 +66,6 @@ func _capture() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().create_timer(0.6).timeout
-	var output_dir := ProjectSettings.globalize_path("res://build")
-	DirAccess.make_dir_recursive_absolute(output_dir)
 	var image := get_viewport().get_texture().get_image()
 	var err := image.save_png(output_dir.path_join("kingdom-scene-preview.png"))
 	if err != OK:
@@ -37,3 +81,17 @@ func _capture() -> void:
 	MeshFactory._mats.clear()
 	await get_tree().process_frame
 	get_tree().quit(0)
+
+
+func _collect_buttons(node: Node, out: Array[Button]) -> void:
+	if node is Button:
+		out.append(node as Button)
+	for child in node.get_children():
+		_collect_buttons(child, out)
+
+
+func _all_buttons_connected(buttons: Array[Button]) -> bool:
+	for button in buttons:
+		if button.pressed.get_connections().is_empty():
+			return false
+	return true
