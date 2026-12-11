@@ -913,6 +913,55 @@ static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color) -> voi
 	)
 
 
+static func spawn_boulder_impact(parent: Node3D, pos: Vector3) -> void:
+	if parent == null:
+		return
+	# A brief ground shock ring plus fading dust puffs; kept unlit and shadow-free for mobile.
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.34
+	ring_mesh.outer_radius = 0.58
+	ring.mesh = ring_mesh
+	ring.rotation_degrees.x = 90.0
+	ring.position = pos + Vector3(0, 0.07, 0)
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.albedo_color = Color(0.48, 0.39, 0.28, 0.68)
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material_override = ring_mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(ring)
+	var ring_tween := parent.create_tween()
+	ring_tween.set_parallel(true)
+	ring_tween.tween_property(ring, "scale", Vector3(4.2, 4.2, 4.2), 0.48)
+	ring_tween.tween_property(ring_mat, "albedo_color", Color(0.48, 0.39, 0.28, 0.0), 0.48)
+	ring_tween.set_parallel(false)
+	ring_tween.tween_callback(ring.queue_free)
+	var puff_count := 3 if _quality == "low" else (4 if _quality == "med" else 6)
+	for i in range(puff_count):
+		var angle := TAU * float(i) / float(puff_count)
+		var puff := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.16
+		sphere.height = 0.32
+		puff.mesh = sphere
+		puff.position = pos + Vector3(cos(angle) * 0.42, 0.16, sin(angle) * 0.42)
+		var dust_mat := StandardMaterial3D.new()
+		dust_mat.albedo_color = Color(0.48, 0.40, 0.31, 0.52)
+		dust_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dust_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		puff.material_override = dust_mat
+		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(puff)
+		var puff_tween := parent.create_tween()
+		puff_tween.set_parallel(true)
+		puff_tween.tween_property(puff, "position", puff.position + Vector3(cos(angle) * 0.55, 0.38, sin(angle) * 0.55), 0.62)
+		puff_tween.tween_property(puff, "scale", Vector3(2.0, 1.45, 2.0), 0.62)
+		puff_tween.tween_property(dust_mat, "albedo_color", Color(0.48, 0.40, 0.31, 0.0), 0.62)
+		puff_tween.set_parallel(false)
+		puff_tween.tween_callback(puff.queue_free)
+
+
 static func make_hp_bar() -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var b := BoxMesh.new()
