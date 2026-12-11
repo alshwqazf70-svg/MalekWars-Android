@@ -41,6 +41,11 @@ func _capture_siege_views() -> void:
 		push_error("Failed to save siege breach preview: %s" % breach_error)
 		get_tree().quit(1)
 		return
+	for collapse_id in ["wall_north", "wall_south", "watchtower_north"]:
+		var collapse_ok := await _capture_structure_collapse(battle, collapse_id, output_dir)
+		if not collapse_ok:
+			get_tree().quit(1)
+			return
 	await _capture_combat_vfx_previews(battle, output_dir)
 	print("SIEGE_VISUAL_PREVIEWS_CAPTURED")
 	get_tree().quit(0)
@@ -109,3 +114,23 @@ func _capture_combat_vfx_previews(battle: BattleController, output_dir: String) 
 	if projectile_error != OK:
 		push_error("Failed to save projectile VFX preview: %s" % projectile_error)
 		get_tree().quit(1)
+
+
+func _capture_structure_collapse(battle: BattleController, structure_id: String, output_dir: String) -> bool:
+	var target: UnitActor = null
+	for structure in battle.enemy_units:
+		if is_instance_valid(structure) and structure.is_structure and structure.def_id == structure_id and structure.alive:
+			target = structure
+			break
+	if target == null:
+		push_error("Missing siege structure for collapse capture: %s" % structure_id)
+		return false
+	target.take_damage(target.max_hp + 1.0)
+	await get_tree().create_timer(1.15).timeout
+	var image := get_viewport().get_texture().get_image()
+	var file_name := "siege-%s-collapse-preview.png" % structure_id
+	var error := image.save_png(output_dir.path_join(file_name))
+	if error != OK:
+		push_error("Failed to save %s: %s" % [file_name, error])
+		return false
+	return true
