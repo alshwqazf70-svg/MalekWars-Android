@@ -105,7 +105,7 @@ jobs:
           cat boot.log
           grep -q "BOOT_RESOURCES_READY" boot.log
           grep -q "BOOT_SAVE_READY" boot.log
-          grep -q "INITIAL_SCENE_READY: res://scenes/(name_kingdom|title)" boot.log
+          grep -Eq "INITIAL_SCENE_READY: res://scenes/(name_kingdom|title)\\.tscn" boot.log
           grep -E "BOOT_ROUTE_COMPLETED: res://scenes/(name_kingdom|title)\\.tscn" boot.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
             echo "Godot boot reported script/parse errors"
