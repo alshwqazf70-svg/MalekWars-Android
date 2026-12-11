@@ -115,3 +115,5 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 - Corrected the castle roof regression scanner to count Godot's auto-suffixed duplicate child names (for example, `castle_tower_roof2`), rather than matching only the first exact name. The previous CI failure was isolated to this overly strict test name check; the model generation, GLB validation, import, unit and scene tests passed.
 - Added two named gate torches at the entrance. Their OmniLights remain quality-gated by the existing `MeshFactory.make_torch()` implementation, so Low quality retains the geometry without extra dynamic lights.
 - Added a runtime assertion for both gate torches. No APK build or merge.
+
+- CI validation queued for the roof-name scanner correction and gate torch scene additions; final acceptance remains conditional on runtime tests and a fresh kingdom screenshot.
