@@ -140,7 +140,7 @@ func _run() -> void:
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
 	_check(ArtMaterials.ground_splat("med") != null, "Ground splat material builds")
 	GameState.settings["quality"] = "med"
-	var kingdom_scene := load("res://scenes/kingdom.tscn").instantiate()
+	var kingdom_scene: Node = load("res://scenes/kingdom.tscn").instantiate()
 	_check(kingdom_scene != null, "kingdom.tscn loads")
 	add_child(kingdom_scene)
 	var art := _scan_kingdom_art(kingdom_scene)

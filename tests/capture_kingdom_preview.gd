@@ -8,7 +8,7 @@ func _capture() -> void:
 	App.setup()
 	GameState.reset_new_game()
 	GameState.settings["quality"] = "med"
-	var kingdom := load("res://scenes/kingdom.tscn").instantiate() as Node3D
+	var kingdom: Node3D = load("res://scenes/kingdom.tscn").instantiate() as Node3D
 	if kingdom == null:
 		push_error("Could not instantiate kingdom.tscn")
 		get_tree().quit(1)

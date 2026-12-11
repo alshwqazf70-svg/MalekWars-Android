@@ -18,7 +18,7 @@ func _initialize() -> void:
 	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/dirt_path.jpg"), "dirt albedo")
 	failed += _ok(ArtMaterials.ground_splat("med") != null, "ground splat material")
-	var kingdom := load("res://scenes/kingdom.tscn").instantiate()
+	var kingdom: Node = load("res://scenes/kingdom.tscn").instantiate()
 	root.add_child(kingdom)
 	var names := PackedStringArray()
 	var plaza_uses_stone := false
