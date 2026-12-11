@@ -79,3 +79,5 @@ func _impact(primary: UnitActor) -> void:
 		hit_any = true
 	if not hit_any and is_instance_valid(primary) and primary.alive:
 		primary.take_damage(damage)
+	if root is Node3D:
+		MeshFactory.spawn_boulder_impact(root as Node3D, global_position)
