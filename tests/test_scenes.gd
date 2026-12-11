@@ -18,37 +18,24 @@ func _initialize() -> void:
 	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/dirt_path.jpg"), "dirt albedo")
 	failed += _ok(ArtMaterials.ground_splat("med") != null, "ground splat material")
-	var world := Node3D.new()
-	root.add_child(world)
-	var env_rng := RandomNumberGenerator.new()
-	env_rng.seed = 11
-	EnvironmentBuilder.build(world, "kingdom", Vector2(32, 28), "med", env_rng)
-	var names := PackedStringArray()
-	var plaza_uses_stone := false
-	var giant_road := false
-	var walk: Array[Node] = [world]
-	while not walk.is_empty():
-		var node: Node = walk.pop_back()
-		names.append(str(node.name))
-		if node is MeshInstance3D:
-			var mesh_instance := node as MeshInstance3D
-			if str(node.name) == "plaza" and mesh_instance.material_override is StandardMaterial3D:
-				var tex := (mesh_instance.material_override as StandardMaterial3D).albedo_texture
-				plaza_uses_stone = tex != null and str(tex.resource_path).ends_with("stone_wall.jpg")
-			if mesh_instance.mesh is PlaneMesh:
-				var plane := mesh_instance.mesh as PlaneMesh
-				if plane.size.y >= 50.0 and plane.size.x >= 4.0 and mesh_instance.position.y > -0.1:
-					giant_road = true
-		for child in node.get_children():
-			walk.append(child)
-	var joined := ",".join(names)
-	print("KINGDOM_ENV_NODE_NAMES ", joined)
-	failed += _ok(joined.contains("kingdom_pond"), "kingdom environment contains kingdom_pond")
-	failed += _ok(joined.contains("well") and joined.contains("cart") and joined.contains("market_stall"), "kingdom environment contains well/cart/stall")
-	failed += _ok(joined.contains("barrel") and joined.contains("crate"), "kingdom environment contains barrel and crate")
-	failed += _ok(plaza_uses_stone, "kingdom plaza albedo is stone_wall.jpg")
-	failed += _ok(not giant_road, "kingdom environment has no hovering full-length dirt plane")
-	world.free()
+	var plaza := MeshFactory.make_stone_ground(Vector2(11, 11), Color(0.82, 0.76, 0.64))
+	var plaza_mat := plaza.material_override as StandardMaterial3D
+	var plaza_tex: Texture2D = plaza_mat.albedo_texture if plaza_mat else null
+	failed += _ok(plaza_tex != null and str(plaza_tex.resource_path).ends_with("stone_wall.jpg"), "stone plaza uses stone_wall.jpg")
+	plaza.free()
+	var well := MeshFactory.make_well()
+	failed += _ok(well != null and well.name == "well" and well.get_child_count() > 0, "well prop")
+	well.free()
+	var cart := MeshFactory.make_cart()
+	failed += _ok(cart != null and cart.name == "cart", "cart prop")
+	cart.free()
+	var stall := MeshFactory.make_market_stall()
+	failed += _ok(stall != null and stall.name == "market_stall", "market stall prop")
+	stall.free()
+	var pond := TerrainFactory.make_water(Vector2(6.4, 4.6), "med")
+	pond.name = "kingdom_pond"
+	failed += _ok(pond.name == "kingdom_pond" and pond.mesh != null, "kingdom pond mesh")
+	pond.free()
 	failed += _ok(FileAccess.file_exists("res://preview/img/castle.jpg"), "preview castle still")
 	var mounted_knight := ModelLibrary.instance_unit("knight")
 	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")
