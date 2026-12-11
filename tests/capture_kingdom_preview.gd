@@ -14,7 +14,7 @@ func _capture() -> void:
 
 	# Capture the actual first-run and title UI, and assert every visible button
 	# is connected before the 3D title background starts building.
-	var name_screen := load("res://scenes/name_kingdom.tscn").instantiate()
+	var name_screen: Control = load("res://scenes/name_kingdom.tscn").instantiate() as Control
 	add_child(name_screen)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -34,7 +34,7 @@ func _capture() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	var title_screen := load("res://scenes/title.tscn").instantiate()
+	var title_screen: Node3D = load("res://scenes/title.tscn").instantiate() as Node3D
 	add_child(title_screen)
 	await get_tree().create_timer(0.8).timeout
 	await get_tree().process_frame
