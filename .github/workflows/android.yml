@@ -51,8 +51,13 @@ jobs:
           cat import1.log
           echo "----- import pass 2 (exit $IMP) -----"
           cat import.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log import.log; then
+          # First import often prints Failed loading resource while .godot is created.
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" import1.log import.log; then
             echo "Godot import reported script/parse errors"
+            exit 1
+          fi
+          if grep -E "Failed loading resource" import.log; then
+            echo "Godot second import still failed to load a resource"
             exit 1
           fi
       - name: Run unit tests
