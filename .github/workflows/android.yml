@@ -75,6 +75,9 @@ jobs:
         run: |
           set -euo pipefail
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_scenes.gd 2>&1 | tee scene-tests.log
+          grep -nE "FAIL |SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log | head -40 | while IFS= read -r line; do
+            echo "::error::$line"
+          done
           grep -q "SCENE_TESTS_PASSED" scene-tests.log
           if grep -E "SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log; then exit 1; fi
       - name: Install virtual display and software OpenGL

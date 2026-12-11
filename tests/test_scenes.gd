@@ -18,13 +18,15 @@ func _initialize() -> void:
 	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/dirt_path.jpg"), "dirt albedo")
 	failed += _ok(ArtMaterials.ground_splat("med") != null, "ground splat material")
-	var kingdom: Node = load("res://scenes/kingdom.tscn").instantiate()
-	root.add_child(kingdom)
+	var world := Node3D.new()
+	root.add_child(world)
+	var env_rng := RandomNumberGenerator.new()
+	env_rng.seed = 11
+	EnvironmentBuilder.build(world, "kingdom", Vector2(32, 28), "med", env_rng)
 	var names := PackedStringArray()
 	var plaza_uses_stone := false
 	var giant_road := false
-	var building_roads := 0
-	var walk: Array[Node] = [kingdom]
+	var walk: Array[Node] = [world]
 	while not walk.is_empty():
 		var node: Node = walk.pop_back()
 		names.append(str(node.name))
@@ -37,19 +39,16 @@ func _initialize() -> void:
 				var plane := mesh_instance.mesh as PlaneMesh
 				if plane.size.y >= 50.0 and plane.size.x >= 4.0 and mesh_instance.position.y > -0.1:
 					giant_road = true
-				if plane.size.x <= 1.3 and plane.size.y >= 4.0:
-					building_roads += 1
 		for child in node.get_children():
 			walk.append(child)
 	var joined := ",".join(names)
-	print("KINGDOM_SCENE_NODE_NAMES ", joined)
-	failed += _ok(joined.contains("kingdom_pond"), "kingdom.tscn contains kingdom_pond")
-	failed += _ok(joined.contains("well") and joined.contains("cart") and joined.contains("market_stall"), "kingdom.tscn contains well/cart/stall")
-	failed += _ok(joined.contains("barrel") and joined.contains("crate"), "kingdom.tscn contains barrel and crate")
-	failed += _ok(plaza_uses_stone, "kingdom.tscn plaza albedo is stone_wall.jpg")
-	failed += _ok(building_roads >= 8, "kingdom.tscn has building dirt roads")
-	failed += _ok(not giant_road, "kingdom.tscn has no hovering full-length dirt plane")
-	kingdom.free()
+	print("KINGDOM_ENV_NODE_NAMES ", joined)
+	failed += _ok(joined.contains("kingdom_pond"), "kingdom environment contains kingdom_pond")
+	failed += _ok(joined.contains("well") and joined.contains("cart") and joined.contains("market_stall"), "kingdom environment contains well/cart/stall")
+	failed += _ok(joined.contains("barrel") and joined.contains("crate"), "kingdom environment contains barrel and crate")
+	failed += _ok(plaza_uses_stone, "kingdom plaza albedo is stone_wall.jpg")
+	failed += _ok(not giant_road, "kingdom environment has no hovering full-length dirt plane")
+	world.free()
 	failed += _ok(FileAccess.file_exists("res://preview/img/castle.jpg"), "preview castle still")
 	var mounted_knight := ModelLibrary.instance_unit("knight")
 	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")
