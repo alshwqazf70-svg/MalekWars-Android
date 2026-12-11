@@ -74,16 +74,29 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		tree_n = 10 if quality == "low" else (24 if quality == "med" else 34)
 	if biome in ["desert", "cave", "fortress"]:
 		tree_n = mini(tree_n, 6)
+	var unique := 2 if quality == "low" else 4
+	var placed := 0
+	var mm_xforms: Array = []
 	for i in tree_n:
-		var t: Node3D = MeshFactory.make_tree(biome if biome != "kingdom" else "meadow", rng)
 		var ang := rng.randf() * TAU
 		var rad := rng.randf_range(19.5, 26.0) if biome == "kingdom" else 8.0 + rng.randf() * (mini(half.x, half.y) - 10.0)
-		t.position = Vector3(cos(ang) * rad, 0, sin(ang) * rad)
-		if biome == "kingdom" and (absf(t.position.x) > half.x - 2.0 or absf(t.position.z) > half.y - 2.0):
+		var pos := Vector3(cos(ang) * rad, 0, sin(ang) * rad)
+		if biome == "kingdom" and (absf(pos.x) > half.x - 2.0 or absf(pos.z) > half.y - 2.0):
 			continue
-		if biome != "kingdom" and t.position.length() < 7.0:
+		if biome != "kingdom" and pos.length() < 7.0:
 			continue
-		parent.add_child(t)
+		if placed < unique:
+			var t: Node3D = MeshFactory.make_tree(biome if biome != "kingdom" else "meadow", rng)
+			t.position = pos
+			parent.add_child(t)
+		else:
+			var xf := Transform3D.IDENTITY
+			xf.origin = pos
+			xf.basis = Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * rng.randf_range(0.85, 1.35))
+			mm_xforms.append(xf)
+		placed += 1
+	if mm_xforms.size() > 0:
+		MeshFactory.scatter_tree_multimesh(parent, mm_xforms, biome if biome != "kingdom" else "meadow")
 	var rocks := 10 if quality != "low" else 4
 	for i in rocks:
 		var r := MeshFactory.make_rock(rng)

@@ -68,8 +68,13 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var c := grass
 			var mottling := detail_noise.get_noise_2d(px * 1.8, pz * 1.8) * 0.055 + macro_noise.get_noise_2d(px * 0.55, pz * 0.55) * 0.035
 			c = Color(clampf(grass.r + mottling, 0.0, 1.0), clampf(grass.g + mottling, 0.0, 1.0), clampf(grass.b + mottling * 0.6, 0.0, 1.0))
-			if absf(px) < 2.4 and biome in ["kingdom", "meadow", "forest"]:
-				c = dirt
+			if biome in ["kingdom", "meadow", "forest"]:
+				var straight := absf(px) < 2.4
+				# Curved noise-driven road from the gate (south) toward the world edge.
+				var bend := sin(pz * 0.085) * 2.8 + detail * 1.35
+				var curved := absf(px - bend) < 2.0 and pz > -2.0
+				if straight or curved:
+					c = dirt
 			cols.append(c)
 	var stride := res + 1
 	for z in range(res):
@@ -99,22 +104,49 @@ static func _tri(st: SurfaceTool, pts: Array, cols: Array, a: int, b: int, c: in
 
 
 static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
+	var root_mi := MeshInstance3D.new()
 	var p := PlaneMesh.new()
 	p.size = size
-	mi.mesh = p
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.08, 0.46, 0.82, 0.88)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.metallic = 0.22
-	m.roughness = 0.10
-	m.emission_enabled = true
-	m.emission = Color(0.05, 0.22, 0.38)
-	m.emission_energy_multiplier = 0.35
-	if quality == "low":
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	mi.material_override = m
-	return mi
+	p.subdivide_width = 3 if quality == "low" else 8
+	p.subdivide_depth = 3 if quality == "low" else 8
+	root_mi.mesh = p
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;
+uniform vec4 water_color : source_color = vec4(0.08, 0.46, 0.82, 0.82);
+void vertex() {
+	VERTEX.y += sin(TIME * 1.4 + VERTEX.x * 2.2) * 0.04 + sin(TIME * 0.9 + VERTEX.z * 1.7) * 0.03;
+}
+void fragment() {
+	ALBEDO = water_color.rgb;
+	ALPHA = water_color.a;
+	ROUGHNESS = 0.12;
+	METALLIC = 0.22;
+	EMISSION = water_color.rgb * 0.18;
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	root_mi.material_override = sm
+	# Soft foam ring as a child torus-ish scaled torus of quads.
+	var foam := MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = minf(size.x, size.y) * 0.42
+	ring.outer_radius = minf(size.x, size.y) * 0.50
+	ring.rings = 10 if quality == "low" else 16
+	ring.ring_segments = 6
+	foam.mesh = ring
+	foam.rotation_degrees = Vector3(90, 0, 0)
+	foam.position = Vector3(0, 0.02, 0)
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.85, 0.92, 0.95, 0.35)
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	foam.material_override = fm
+	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root_mi.add_child(foam)
+	return root_mi
 
 
 static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color) -> void:

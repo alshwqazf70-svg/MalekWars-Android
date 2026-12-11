@@ -62,7 +62,11 @@ static func dirt(tint: Color, quality := "med") -> StandardMaterial3D:
 
 
 static func metal(tint: Color, quality := "med") -> StandardMaterial3D:
-	return make(METAL_TEX, tint, 0.55, 0.42, 1.6, quality)
+	# metal_armor.jpg supplies brushed breakup without a normal map (stdlib/GLES3 safe).
+	var m := make(METAL_TEX, tint, 0.55, 0.42, 1.6, quality)
+	m.uv1_offset = Vector3(0.07, 0.13, 0.0)
+	m.roughness = 0.38
+	return m
 
 
 static func cloth(tint: Color, quality := "med") -> StandardMaterial3D:

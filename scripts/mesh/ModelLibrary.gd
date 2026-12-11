@@ -60,6 +60,7 @@ static func instance_unit(visual: String) -> Node3D:
 	if packed == null:
 		return null
 	var n := packed.instantiate() as Node3D
+	_tune_imported_materials(n)
 	_loop_clips(n)
 	var ap := find_anim(n)
 	if ap:
@@ -99,6 +100,10 @@ static func add_piece(parent: Node3D, id: String, pos: Vector3, rot_y := 0.0, sc
 	if not is_equal_approx(scl, 1.0):
 		n.scale = Vector3.ONE * scl
 	if id.begins_with("flag") or id.begins_with("tree"):
+		if id.begins_with("tree"):
+			n.name = "tree"
+		else:
+			n.name = "flag"
 		n.set_script(preload("res://scripts/mesh/WindSway.gd"))
 	parent.add_child(n)
 	return n
@@ -418,6 +423,31 @@ static func _mine(root: Node3D, gold: bool, dense: bool) -> void:
 		var nugget := MeshFactory.add_box(root, p, Vector3(0.22, 0.16, 0.22), ore, Vector3.ZERO, 0.45 if gold else 0.25)
 		if gold:
 			nugget.material_override = MeshFactory.mat(ore, 0.55, 0.32, Color(0.8, 0.55, 0.12))
+
+
+static func _tune_imported_materials(n: Node) -> void:
+	# GLBs already carry the atlas. Only enable vertex-color albedo when the
+	# mesh actually has COLOR_0; otherwise it would wash the atlas to white.
+	var meshes := n.find_children("*", "MeshInstance3D", true, false)
+	for item in meshes:
+		var mi := item as MeshInstance3D
+		var mat := mi.material_override as StandardMaterial3D
+		if mat == null and mi.get_active_material(0) is StandardMaterial3D:
+			mat = mi.get_active_material(0) as StandardMaterial3D
+		if mat == null:
+			continue
+		var has_color := false
+		if mi.mesh and mi.mesh.get_surface_count() > 0:
+			var arrays := mi.mesh.surface_get_arrays(0)
+			if arrays.size() > Mesh.ARRAY_COLOR:
+				var cols = arrays[Mesh.ARRAY_COLOR]
+				has_color = cols != null and cols.size() > 0
+		mat.vertex_color_use_as_albedo = has_color
+		if mat.metallic > 0.45 and mat.albedo_texture == null:
+			var tex := ArtMaterials.texture(ArtMaterials.METAL_TEX)
+			if tex:
+				mat.albedo_texture = tex
+				mat.uv1_scale = Vector3(1.6, 1.6, 1.6)
 
 
 static func _packed(path: String) -> PackedScene:

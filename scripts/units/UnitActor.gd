@@ -52,6 +52,7 @@ var rider_anim: AnimationPlayer
 
 signal died(unit: UnitActor)
 signal struck(unit: UnitActor, amount: float)
+signal unit_flashed(unit: UnitActor)
 
 
 func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGenerator) -> void:
@@ -326,10 +327,56 @@ func _die() -> void:
 	if hp_bar:
 		hp_bar.visible = false
 	died.emit(self)
+	var sink := position.y - 0.72
 	var tw := create_tween()
-	tw.tween_interval(1.05)
-	tw.tween_property(self, "scale", Vector3(0.01, 0.01, 0.01), 0.35)
+	tw.set_parallel(true)
+	tw.tween_property(self, "position:y", sink, 1.2)
+	_fade_albedo(1.2)
+	tw.set_parallel(false)
 	tw.tween_callback(queue_free)
+
+
+func _squash_flash() -> void:
+	unit_flashed.emit(self)
+	var tw := create_tween()
+	tw.tween_property(self, "scale", base_scale * Vector3(1.12, 0.88, 1.12), 0.06)
+	tw.tween_property(self, "scale", base_scale, 0.08)
+	_pulse_white(0.12)
+
+
+func _pulse_white(sec: float) -> void:
+	var mats: Array = []
+	for item in find_children("*", "MeshInstance3D", true, false):
+		var mi := item as MeshInstance3D
+		var mat := mi.material_override as StandardMaterial3D
+		if mat == null:
+			continue
+		mats.append([mat, mat.albedo_color])
+		mat.albedo_color = Color(1, 1, 1, mat.albedo_color.a)
+	var tw := create_tween()
+	tw.tween_interval(sec)
+	tw.tween_callback(func() -> void:
+		for pair in mats:
+			var mat2: StandardMaterial3D = pair[0]
+			if is_instance_valid(mat2):
+				mat2.albedo_color = pair[1]
+	)
+
+
+func _fade_albedo(sec: float) -> void:
+	for item in find_children("*", "MeshInstance3D", true, false):
+		var mi := item as MeshInstance3D
+		var src := mi.material_override
+		if src == null:
+			src = mi.get_active_material(0)
+		if src == null:
+			continue
+		var mat := src.duplicate() as StandardMaterial3D
+		if mat == null:
+			continue
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mi.material_override = mat
+		create_tween().tween_property(mat, "albedo_color:a", 0.0, sec)
 
 
 func can_attack() -> bool:
@@ -340,6 +387,7 @@ func begin_attack() -> void:
 	attack_timer = attack_cd
 	attack_pulse = 1.0
 	state = ST_ATTACK
+	_squash_flash()
 
 
 func play_clip(clip: String) -> void:

@@ -140,7 +140,7 @@ TILE = {
 }
 
 
-def build_atlas(size: int = 512) -> bytes:
+def build_atlas(size: int = 1024) -> bytes:
     rgb = bytearray(size * size * 3)
     ts = size // 4
 
@@ -159,18 +159,31 @@ def build_atlas(size: int = 512) -> bytes:
                 r, g, b = fn(u, v, i, j)
                 put(x0 + i, y0 + j, r, g, b)
 
+    def ao_mul(u, v):
+        edge = min(u, v, 1.0 - u, 1.0 - v)
+        cavity = 0.88 + 0.12 * fbm(u * 7.0, v * 7.0)
+        return (0.70 + 0.30 * min(1.0, edge * 5.5)) * cavity
+
     def skin(u, v, i, j):
         n = fbm(u * 18, v * 18) * 0.12
         veins = 0.04 * noise2(u * 40, v * 12)
-        return 210 + n * 40, 155 + n * 25, 118 + n * 20 - veins * 30
+        # Soft nose-bridge / brow shadow in the skin tile for close-up faces.
+        d = math.hypot(u - 0.5, (v - 0.36) * 1.15)
+        bridge = max(0.0, 0.24 - d) / 0.24 * 32.0
+        r = 210 + n * 40 - bridge
+        g = 155 + n * 25 - bridge * 0.85
+        b = 118 + n * 20 - veins * 30 - bridge * 0.7
+        return r, g, b
 
     def steel(u, v, i, j):
-        scratch = abs(math.sin(u * 40 + v * 2)) * 18
-        n = fbm(u * 12, v * 28, 5) * 40
+        brush = math.sin(v * 92.0) * 10.0 + math.sin(u * 5.0 + v * 54.0) * 5.0
+        scratch = abs(math.sin(u * 40 + v * 2)) * 12
+        n = fbm(u * 12, v * 28, 5) * 28
         rivet = 0
         if (i % 32) < 3 and (j % 32) < 3:
             rivet = 30
-        c = 150 + n + scratch + rivet
+        ao = ao_mul(u, v)
+        c = (150 + n + scratch + rivet + brush) * ao
         return c, c + 2, c + 6
 
     def gold(u, v, i, j):
@@ -184,7 +197,8 @@ def build_atlas(size: int = 512) -> bytes:
     def cloth(base, u, v, i, j):
         weave = (1 if ((i // 3) + (j // 3)) % 2 == 0 else 0) * 14
         n = fbm(u * 8, v * 8) * 20
-        return base[0] + weave + n, base[1] + weave + n, base[2] + weave * 0.5 + n
+        ao = ao_mul(u, v)
+        return (base[0] + weave + n) * ao, (base[1] + weave + n) * ao, (base[2] + weave * 0.5 + n) * ao
 
     def wood(u, v, i, j):
         grain = math.sin(u * 28 + fbm(u * 4, v * 2) * 6) * 22
@@ -205,14 +219,16 @@ def build_atlas(size: int = 512) -> bytes:
 
     def mail(u, v, i, j):
         rings = 90 + 70 * abs(math.sin(i * 0.9) * math.sin(j * 0.9))
-        return rings, rings + 4, rings + 8
+        ao = ao_mul(u, v)
+        return rings * ao, (rings + 4) * ao, (rings + 8) * ao
 
     def scale(u, v, i, j):
         row = j // 8
         col = (i + (4 if row % 2 else 0)) // 10
         edge = 1 if (i + row * 3) % 10 < 2 or j % 8 < 2 else 0
         c = 70 + (col % 3) * 12 - edge * 25
-        return c + 20, c + 8, c
+        ao = ao_mul(u, v)
+        return (c + 20) * ao, (c + 8) * ao, c * ao
 
     def white(u, v, i, j):
         n = fbm(u * 9, v * 9) * 18
@@ -265,18 +281,38 @@ class Mesh:
         self.joints: list[int] = []
         self.weights: list[float] = []
 
-    def _jw(self, bone: int, parent: int, blend: float):
-        b = max(0.0, min(1.0, blend))
+    def _jw(self, bone: int, parent: int, blend: float, extra=None):
+        # Up to 4 normalized influences in JOINTS_0 / WEIGHTS_0 (VEC4).
+        items = []
+        b = max(0.0, min(1.0, float(blend)))
         if parent < 0 or b >= 0.999:
-            return (bone, 0, 0, 0), (1.0, 0.0, 0.0, 0.0)
-        return (bone, parent, 0, 0), (b, 1.0 - b, 0.0, 0.0)
+            items.append((int(bone), 1.0))
+        else:
+            items.append((int(bone), b))
+            items.append((int(parent), 1.0 - b))
+        if extra:
+            for pair in extra:
+                j, w = int(pair[0]), float(pair[1])
+                if j >= 0 and w > 1e-5:
+                    items.append((j, w))
+        merged: dict[int, float] = {}
+        for j, w in items:
+            merged[j] = merged.get(j, 0.0) + w
+        pairs = sorted(merged.items(), key=lambda kv: -kv[1])[:4]
+        tot = sum(w for _, w in pairs) or 1.0
+        joints = [0, 0, 0, 0]
+        weights = [0.0, 0.0, 0.0, 0.0]
+        for i, (j, w) in enumerate(pairs):
+            joints[i] = j
+            weights[i] = w / tot
+        return tuple(joints), tuple(weights)
 
-    def vert(self, p, n, uv, bone, parent=-1, blend=1.0) -> int:
+    def vert(self, p, n, uv, bone, parent=-1, blend=1.0, extra=None) -> int:
         i = len(self.pos) // 3
         self.pos.extend(p)
         self.norm.extend(n)
         self.uv.extend(uv)
-        j, w = self._jw(bone, parent, blend)
+        j, w = self._jw(bone, parent, blend, extra)
         self.joints.extend(j)
         self.weights.extend(w)
         return i
@@ -344,7 +380,7 @@ class Mesh:
             for j in range(segs):
                 self.tri(cidx, base + j, base + (j + 1) % segs)
 
-    def capsule(self, a, b, ra, rb, segs, rings, bone, parent=-1, blend0=0.25, blend1=1.0, flatten=1.0):
+    def capsule(self, a, b, ra, rb, segs, rings, bone, parent=-1, blend0=0.25, blend1=1.0, flatten=1.0, extra=None):
         ax, b1, b2 = basis_from(vsub(b, a))
         length = vlen(vsub(b, a))
         start = len(self.pos) // 3
@@ -375,7 +411,7 @@ class Mesh:
                 offset = vadd(vmul(b1, math.cos(ang) * r), vmul(b2, math.sin(ang) * r * flatten))
                 p = vadd(center, offset)
                 uv = tile_uv(self.tile, j / segs, v)
-                self.vert(p, offset, uv, bone, parent, blend)
+                self.vert(p, offset, uv, bone, parent, blend, extra)
         for ri in range(total):
             for j in range(segs):
                 jn = (j + 1) % segs
@@ -385,7 +421,7 @@ class Mesh:
                 d0 = start + (ri + 1) * segs + j
                 self.quad(a0, b0, c0, d0)
 
-    def ellipsoid(self, c, rx, ry, rz, lat, lon, bone, parent=-1, blend=1.0, squash_y=0.0):
+    def ellipsoid(self, c, rx, ry, rz, lat, lon, bone, parent=-1, blend=1.0, squash_y=0.0, extra=None):
         start = len(self.pos) // 3
         for i in range(lat + 1):
             v = i / lat
@@ -400,7 +436,7 @@ class Mesh:
                     y *= 1.0 + squash_y
                 p = (c[0] + x, c[1] + y, c[2] + z)
                 n = vnorm((x / max(rx, 1e-6), y / max(ry, 1e-6), z / max(rz, 1e-6)))
-                self.vert(p, n, tile_uv(self.tile, u, v), bone, parent, blend)
+                self.vert(p, n, tile_uv(self.tile, u, v), bone, parent, blend, extra)
         for i in range(lat):
             for j in range(lon):
                 jn = (j + 1) % lon
@@ -538,22 +574,59 @@ class Mesh:
         self.quad(ia[3], ia[2], ia[1], ia[0])
         self.quad(ib[0], ib[1], ib[2], ib[3])
 
-    def blade(self, origin, direction, length, width, thick, bone, parent=-1):
+    def blade(self, origin, direction, length, width, thick, bone, parent=-1, curve=0.0):
+        """Flattened diamond blade: 8-vertex spine/edge profile, thickness ~0 at the tip, fuller groove."""
         d = vnorm(direction)
         _, b1, b2 = basis_from(d)
-        segs = 8
-        pts = []
-        rads = []
-        for i in range(segs):
-            t = i / (segs - 1)
-            w = width * (1.0 - t * 0.92)
-            th = thick * (1.0 - t * 0.85)
-            pts.append(vadd(origin, vmul(d, t * length)))
-            rads.append(max(w, th) * 0.5)
-        # diamond-ish via ellipsoid-unfriendly tube; extra cross section by flattening later
-        self.tube_points(pts, rads, 8, bone, parent, 1.0, 1.0)
-        # flatten Z of last added verts roughly by shrinking along b2
-        # skip flatten — width already in radius
+        stations = 8
+        start = len(self.pos) // 3
+        ring_n = 8
+        for i in range(stations):
+            t = i / (stations - 1)
+            # Width stays readable until the last third, then pinches to a point.
+            wt = width * 0.5 * (1.0 - t ** 1.25)
+            th = thick * 0.5 * ((1.0 - t) ** 1.45)
+            if i == stations - 1:
+                wt = max(0.0012, width * 0.018)
+                th = max(0.0006, thick * 0.02)
+            along = vadd(origin, vmul(d, t * length))
+            along = vadd(along, vmul(b1, curve * t * t))
+            fw = wt * 0.20
+            fth = th * 0.38
+            # Left edge, upper face, fuller dip, upper face, right edge, then the underside.
+            profile = (
+                (-wt, 0.0),
+                (-wt * 0.32, th),
+                (0.0, fth),
+                (wt * 0.32, th),
+                (wt, 0.0),
+                (wt * 0.32, -th),
+                (0.0, -fth),
+                (-wt * 0.32, -th),
+            )
+            for k, (px, py) in enumerate(profile):
+                p = vadd(along, vadd(vmul(b1, px), vmul(b2, py)))
+                uv = tile_uv(self.tile, k / max(1, ring_n - 1), t)
+                self.vert(p, (0, 1, 0), uv, bone, parent, 1.0)
+        for i in range(stations - 1):
+            for k in range(ring_n):
+                kn = (k + 1) % ring_n
+                a0 = start + i * ring_n + k
+                b0 = start + i * ring_n + kn
+                c0 = start + (i + 1) * ring_n + kn
+                d0 = start + (i + 1) * ring_n + k
+                self.quad(a0, b0, c0, d0)
+        # Sharp tip cap.
+        tip = vadd(origin, vmul(d, length))
+        tip = vadd(tip, vmul(b1, curve))
+        tidx = self.vert(tip, d, tile_uv(self.tile, 0.5, 1.0), bone, parent, 1.0)
+        base = start + (stations - 1) * ring_n
+        for k in range(ring_n):
+            self.tri(tidx, base + k, base + (k + 1) % ring_n)
+        # Ricasso / forte cap at the guard.
+        gidx = self.vert(origin, vmul(d, -1.0), tile_uv(self.tile, 0.5, 0.0), bone, parent, 1.0)
+        for k in range(ring_n):
+            self.tri(gidx, start + (k + 1) % ring_n, start + k)
 
     def hemisphere(self, c, r, nvec, lat, lon, bone, parent=-1, blend=1.0):
         nvec = vnorm(nvec)

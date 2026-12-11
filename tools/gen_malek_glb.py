@@ -56,7 +56,16 @@ def rot_ch(node, keys):
     return {"node": node, "path": "rotation", "times": times, "values": values}
 
 
+def vec3_ch(node, path, keys):
+    times = [k[0] for k in keys]
+    values = []
+    for k in keys:
+        values.extend(k[1])
+    return {"node": node, "path": path, "times": times, "values": values}
+
+
 def human_anims():
+    hips_rest = (0.0, 0.42, 0.0)
     return [
         {
             "name": "idle",
@@ -65,6 +74,7 @@ def human_anims():
                 rot_ch(5, [(0, (6, 0, -6)), (0.8, (10, 0, -4)), (1.6, (6, 0, -6))]),
                 rot_ch(3, [(0, (0, 0, 0)), (0.8, (3, 6, 0)), (1.6, (0, 0, 0))]),
                 rot_ch(2, [(0, (0, 0, 0)), (0.8, (2, 0, 0)), (1.6, (0, 0, 0))]),
+                vec3_ch(2, "scale", [(0, (1, 1, 1)), (0.8, (1.02, 1.035, 1.02)), (1.6, (1, 1, 1))]),
             ],
         },
         {
@@ -74,6 +84,14 @@ def human_anims():
                 rot_ch(8, [(0, (28, 0, 0)), (0.5, (-28, 0, 0)), (1.0, (28, 0, 0))]),
                 rot_ch(4, [(0, (20, 0, 8)), (0.5, (-20, 0, 8)), (1.0, (20, 0, 8))]),
                 rot_ch(5, [(0, (-20, 0, -8)), (0.5, (20, 0, -8)), (1.0, (-20, 0, -8))]),
+                rot_ch(1, [(0, (0, 0, 5)), (0.5, (0, 0, -5)), (1.0, (0, 0, 5))]),
+                vec3_ch(1, "translation", [
+                    (0, hips_rest),
+                    (0.25, (0.0, 0.455, 0.0)),
+                    (0.5, hips_rest),
+                    (0.75, (0.0, 0.455, 0.0)),
+                    (1.0, hips_rest),
+                ]),
             ],
         },
         {
@@ -83,21 +101,29 @@ def human_anims():
                 rot_ch(8, [(0, (42, 0, 0)), (0.28, (-42, 0, 0)), (0.55, (42, 0, 0))]),
                 rot_ch(4, [(0, (30, 0, 8)), (0.28, (-30, 0, 8)), (0.55, (30, 0, 8))]),
                 rot_ch(5, [(0, (-30, 0, -8)), (0.28, (30, 0, -8)), (0.55, (-30, 0, -8))]),
+                rot_ch(1, [(0, (0, 0, 7)), (0.28, (0, 0, -7)), (0.55, (0, 0, 7))]),
+                vec3_ch(1, "translation", [
+                    (0, hips_rest),
+                    (0.14, (0.0, 0.48, 0.0)),
+                    (0.28, hips_rest),
+                    (0.41, (0.0, 0.48, 0.0)),
+                    (0.55, hips_rest),
+                ]),
             ],
         },
         {
             "name": "attack",
             "channels": [
-                rot_ch(5, [(0, (20, 0, -10)), (0.12, (-95, 10, -20)), (0.45, (10, 0, -8))]),
-                rot_ch(6, [(0, (0, 0, 0)), (0.12, (-40, 0, 0)), (0.45, (0, 0, 0))]),
-                rot_ch(2, [(0, (0, 0, 0)), (0.12, (12, 18, 0)), (0.45, (0, 0, 0))]),
+                rot_ch(5, [(0, (20, 0, -10)), (0.06, (42, 8, 6)), (0.16, (-95, 10, -20)), (0.28, (-110, 6, -16)), (0.45, (10, 0, -8))]),
+                rot_ch(6, [(0, (0, 0, 0)), (0.06, (12, 0, 0)), (0.16, (-40, 0, 0)), (0.28, (-48, 0, 0)), (0.45, (0, 0, 0))]),
+                rot_ch(2, [(0, (0, 0, 0)), (0.06, (-6, -8, 0)), (0.16, (12, 18, 0)), (0.28, (16, 14, 0)), (0.45, (0, 0, 0))]),
             ],
         },
         {
             "name": "defend",
             "channels": [
-                rot_ch(4, [(0, (10, 0, 8)), (0.2, (-25, 0, 35)), (0.6, (-10, 0, 20))]),
-                rot_ch(3, [(0, (0, 0, 0)), (0.2, (8, 0, 0)), (0.6, (4, 0, 0))]),
+                rot_ch(4, [(0, (10, 0, 8)), (0.08, (18, 0, -6)), (0.22, (-25, 0, 35)), (0.36, (-32, 0, 40)), (0.6, (-10, 0, 20))]),
+                rot_ch(3, [(0, (0, 0, 0)), (0.08, (-4, 0, 0)), (0.22, (8, 0, 0)), (0.36, (10, 0, 0)), (0.6, (4, 0, 0))]),
             ],
         },
         {
@@ -110,9 +136,9 @@ def human_anims():
         {
             "name": "death",
             "channels": [
-                rot_ch(2, [(0, (0, 0, 0)), (0.8, (0, 0, 70))]),
-                rot_ch(7, [(0, (0, 0, 0)), (0.8, (20, 0, 10))]),
-                rot_ch(8, [(0, (0, 0, 0)), (0.8, (-10, 0, -8))]),
+                rot_ch(2, [(0, (0, 0, 0)), (0.18, (0, 0, 22)), (0.4, (0, 0, 52)), (0.62, (0, 0, 70)), (0.8, (0, 0, 78))]),
+                rot_ch(7, [(0, (0, 0, 0)), (0.4, (12, 0, 6)), (0.8, (20, 0, 10))]),
+                rot_ch(8, [(0, (0, 0, 0)), (0.4, (-6, 0, -4)), (0.8, (-10, 0, -8))]),
             ],
         },
         {
@@ -156,7 +182,9 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         (cx, cy - ry * 0.55, cz + 0.02, rx * 0.72, rz * 0.62, 0.94, 0.15),  # jaw
         (cx, cy - ry * 0.22, cz + 0.03, rx * 0.90, rz * 0.82, 0.96, 0.35),  # mouth
         (cx, cy + ry * 0.05, cz + 0.02, rx * 0.98, rz * 0.92, 0.98, 0.5),  # nose
-        (cx, cy + ry * 0.35, cz + 0.00, rx * 1.00, rz * 0.95, 1.0, 0.7),  # brow
+        # Integrated brow ridge: slightly wider and pushed forward, not a separate capsule.
+        (cx, cy + ry * 0.32, cz + 0.018, rx * 1.04, rz * 0.90, 1.0, 0.66),
+        (cx, cy + ry * 0.42, cz + 0.006, rx * 1.02, rz * 0.96, 1.0, 0.74),
         (cx, cy + ry * 0.70, cz - 0.01, rx * 0.88, rz * 0.85, 1.0, 0.88),
         (cx, cy + ry * 0.98, cz - 0.01, rx * 0.35, rz * 0.34, 1.0, 1.0),
     ]
@@ -177,11 +205,14 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     )
     eye = Mesh("eyes", (0.93, 0.93, 0.95), 0.0, 0.35, "white")
     iris = Mesh("iris", kit.get("eye", (0.22, 0.18, 0.12)), 0.05, 0.4, "gem")
+    outline = Mesh("eye_line", (0.07, 0.05, 0.04), 0.0, 0.55, "iron")
+    catch = Mesh("catchlight", (1.0, 1.0, 1.0), 0.0, 0.2, "white")
     for side in (-1, 1):
-        ex, ey, ez = cx + side * rx * 0.42, cy + ry * 0.20, cz + rz * 0.70
-        eye.ellipsoid((ex, ey, ez), 0.022, 0.018, 0.016, 6, 8, HD, S, 1.0)
-        iris.ellipsoid((ex, ey, ez + 0.012), 0.011, 0.011, 0.007, 5, 6, HD, S, 1.0)
-        skin.capsule((ex - 0.022, ey + 0.022, ez + 0.004), (ex + 0.022, ey + 0.020, ez + 0.004), 0.007, 0.006, 6, 3, HD, S, 1, 1)
+        ex, ey, ez = cx + side * rx * 0.42, cy + ry * 0.18, cz + rz * 0.72
+        eye.ellipsoid((ex, ey, ez), 0.028, 0.022, 0.018, 6, 8, HD, S, 1.0)
+        outline.torus((ex, ey, ez + 0.004), (0, 0, 1), 0.027, 0.004, 10, 6, HD, S, 1.0)
+        iris.ellipsoid((ex, ey, ez + 0.014), 0.013, 0.013, 0.008, 5, 6, HD, S, 1.0)
+        catch.beam_rect((ex - 0.006, ey + 0.008, ez + 0.022), (ex + 0.006, ey + 0.008, ez + 0.022), 0.007, 0.004, HD, S, 1.0)
     # ears
     for side in (-1, 1):
         skin.ellipsoid((cx + side * (rx + 0.01), cy + 0.02, cz), 0.018, 0.032, 0.012, 6, 8, HD, S, 1.0)
@@ -201,8 +232,8 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
             True,
             True,
         )
-        return [eye, iris, beard]
-    return [eye, iris]
+        return [eye, iris, outline, catch, beard]
+    return [eye, iris, outline, catch]
 
 
 def add_hair(hdx, hdy, hdz, kit):
@@ -401,9 +432,10 @@ def add_arms(armor: Mesh, al, ar, kit, bone_l=AL, bone_r=AR, parent=S):
         shoulder = (ax, ay + 0.02, az)
         elbow = (ax, ay - 0.16, az + 0.02)
         wrist = (ax, ay - 0.34, az + 0.04)
-        armor.ellipsoid(shoulder, r * 1.55, r * 1.25, r * 1.4, 8, 12, bone, parent, 0.55)
-        armor.capsule(shoulder, elbow, r * 1.2, r * 0.95, 12, 7, bone, parent, 0.55, 0.95, 0.62)
-        armor.capsule(elbow, wrist, r * 0.92, r * 0.68, 12, 7, bone, parent, 0.95, 1.0, 0.58)
+        extra = ((H, 0.12),)
+        armor.ellipsoid(shoulder, r * 1.55, r * 1.25, r * 1.4, 8, 12, bone, parent, 0.55, extra=extra)
+        armor.capsule(shoulder, elbow, r * 1.2, r * 0.95, 12, 7, bone, parent, 0.55, 0.88, 0.62, extra=extra)
+        armor.capsule(elbow, wrist, r * 0.92, r * 0.68, 12, 7, bone, parent, 0.88, 1.0, 0.58, extra=((H, 0.06),))
         # hand / glove
         armor.ellipsoid(wrist, r * 0.85, r * 0.55, r * 1.1, 6, 8, bone, -1, 1.0)
         # thumb + fingers (stylized, not boxes)
@@ -424,8 +456,9 @@ def add_legs(pants: Mesh, metal: Mesh | None, ll, lr, kit):
         hip = (x, y + 0.02, z)
         knee = (x, y - 0.20, z + 0.02)
         ankle = (x, y - 0.38, z)
-        pants.capsule(hip, knee, r * 1.28, r * 0.95, 12, 7, bone, H, 0.4, 0.9, 0.72)
-        pants.capsule(knee, ankle, r * 0.92, r * 0.68, 12, 7, bone, H, 0.9, 1.0, 0.7)
+        extra = ((S, 0.10),)
+        pants.capsule(hip, knee, r * 1.28, r * 0.95, 12, 7, bone, H, 0.4, 0.82, 0.72, extra=extra)
+        pants.capsule(knee, ankle, r * 0.92, r * 0.68, 12, 7, bone, H, 0.82, 1.0, 0.7, extra=((S, 0.05),))
         boot_m = metal if kit.get("greaves") and metal is not None else pants
         boot_m.ellipsoid((x, y - 0.42, z + 0.05), 0.052, 0.038, 0.11, 7, 10, bone, H, 1.0)
         if kit.get("greaves") and metal is not None:
@@ -496,14 +529,9 @@ def add_weapon(wp, kit, metal_c):
         metal.capsule((wx - 0.09, wy, wz + 0.11), (wx + 0.09, wy, wz + 0.11), 0.016, 0.016, 8, 3, WP, AR, 1, 1)
         metal.ellipsoid((wx, wy, wz - 0.03), 0.024, 0.024, 0.024, 6, 8, WP, AR, 1)
         if wk == "scimitar":
-            pts, rads = [], []
-            for i in range(10):
-                t = i / 9
-                pts.append((wx + t * t * 0.14, wy, wz + 0.12 + t * 0.70))
-                rads.append(0.02 * (1 - t * 0.88))
-            metal.tube_points(pts, rads, 8, WP, AR, 1, 1)
+            metal.blade((wx, wy, wz + 0.12), (0.16, 0.0, 0.70), 0.72, 0.055, 0.012, WP, AR, curve=0.14)
         else:
-            metal.capsule((wx, wy, wz + 0.12), (wx, wy, wz + 0.82), 0.028, 0.006, 8, 8, WP, AR, 1, 1)
+            metal.blade((wx, wy, wz + 0.12), (0.0, 0.0, 1.0), 0.70, 0.048, 0.011, WP, AR)
         extra = [metal, leather]
     elif wk == "spear":
         wood.capsule((wx, wy, wz - 0.15), (wx, wy, wz + 0.95), 0.016, 0.014, 8, 8, WP, AR, 1, 1)
@@ -547,7 +575,7 @@ def add_weapon(wp, kit, metal_c):
         extra = [wood, gem]
     elif wk == "dagger":
         leather.capsule((wx, wy, wz), (wx, wy, wz + 0.08), 0.014, 0.012, 8, 3, WP, AR, 1, 1)
-        metal.capsule((wx, wy, wz + 0.08), (wx, wy, wz + 0.32), 0.016, 0.006, 8, 5, WP, AR, 1, 1)
+        metal.blade((wx, wy, wz + 0.08), (0.0, 0.0, 1.0), 0.26, 0.032, 0.008, WP, AR)
         extra = [metal, leather]
     elif wk == "mace":
         wood.capsule((wx, wy, wz - 0.05), (wx, wy, wz + 0.42), 0.02, 0.018, 8, 6, WP, AR, 1, 1)
@@ -1509,9 +1537,10 @@ def siege_trebuchet():
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    atlas_hi = build_atlas(1024)
     atlas = build_atlas(512)
-    ATLAS_PATH.write_bytes(atlas)
-    print("atlas", ATLAS_PATH, len(atlas))
+    ATLAS_PATH.write_bytes(atlas_hi)
+    print("atlas", ATLAS_PATH, len(atlas_hi), "glb_embed", len(atlas))
     for name, kit in KITS.items():
         bones = human_bones()
         meshes = build_human_meshes(kit, bones)

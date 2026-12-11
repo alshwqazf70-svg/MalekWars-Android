@@ -83,7 +83,7 @@ static func add_capsule(parent: Node3D, pos: Vector3, radius: float, height: flo
 	mi.mesh = capsule
 	mi.position = pos
 	mi.material_override = mat(color, metallic, 0.78)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
 	return mi
 
@@ -185,6 +185,8 @@ static func make_humanoid(kind: String, team_color: Color, scale := 1.0, is_hero
 
 
 static func make_cavalry(kind: String, team_color: Color, is_hero := false) -> Node3D:
+	# FALLBACK only. Primary cavalry is rider.glb / knight.glb / hero_faris.glb
+	# (baked rider). Never mix the CC0 external horse with a scaled swordsman.
 	var root := Node3D.new()
 	root.name = "rig"
 	var horse := Color(0.14, 0.10, 0.08) if kind != "hero_faris" else Color(0.82, 0.78, 0.68)
@@ -393,12 +395,16 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 			id = "tree-small"
 		var n := ModelLibrary.instance_kenney(id)
 		if n:
+			var wrap := Node3D.new()
+			wrap.name = "tree"
 			var s := 1.15 + rng.randf() * 0.7
 			n.scale = Vector3(s, s, s)
 			n.rotation_degrees.y = rng.randf() * 360.0
-			n.set_script(preload("res://scripts/mesh/WindSway.gd"))
-			return n
+			wrap.add_child(n)
+			wrap.set_script(preload("res://scripts/mesh/WindSway.gd"))
+			return wrap
 	var root := Node3D.new()
+	root.name = "tree"
 	var trunk_h := 1.3 + rng.randf() * 1.2
 	add_cyl(root, Vector3(0, trunk_h * 0.5, 0), 0.13 + rng.randf() * 0.06, trunk_h, WOOD.darkened(0.12))
 	var leaf := Color(0.16, 0.40, 0.16)
@@ -411,30 +417,100 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 		return root
 	elif biome == "forest":
 		leaf = Color(0.08, 0.26, 0.10)
-	# Layered crown silhouette: multiple offset canopies, branch forks and leaf clusters.
-	var crown := 0.72 + rng.randf() * 0.28
+	var crown_r := 0.72 + rng.randf() * 0.28
 	add_cyl(root, Vector3(0, trunk_h * 0.55, 0), 0.15, trunk_h * 0.90, WOOD.darkened(0.16))
-	for side in [-1.0, 1.0]:
-		var branch := add_cyl(root, Vector3(side * 0.28, trunk_h * 0.78, 0), 0.055, trunk_h * 0.48, WOOD.darkened(0.12), Vector3(0, 0, side * 28.0))
-		branch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_sphere(root, Vector3(0, trunk_h + 0.35, 0), crown, leaf)
-	add_sphere(root, Vector3(0.42, trunk_h + 0.18, 0.08), crown * 0.66, leaf.lightened(0.07))
-	add_sphere(root, Vector3(-0.38, trunk_h + 0.20, -0.12), crown * 0.62, leaf.darkened(0.08))
+	var crown := Node3D.new()
+	crown.name = "crown"
+	crown.position = Vector3(0, trunk_h, 0)
+	root.add_child(crown)
+	var blobs: Array = [
+		[Vector3(0, 0.35, 0), crown_r, leaf],
+		[Vector3(0.42, 0.18, 0.08), crown_r * 0.66, leaf.lightened(0.07)],
+		[Vector3(-0.38, 0.20, -0.12), crown_r * 0.62, leaf.darkened(0.08)],
+	]
 	if _quality != "low":
-		add_sphere(root, Vector3(0.08, trunk_h + 0.70, -0.10), crown * 0.52, leaf.lightened(0.12))
-		add_sphere(root, Vector3(-0.12, trunk_h + 0.10, 0.38), crown * 0.50, leaf.darkened(0.12))
-		for i in range(5):
-			var a := float(i) * TAU / 5.0
-			add_sphere(root, Vector3(cos(a) * 0.52, trunk_h + 0.32 + sin(a * 2.0) * 0.14, sin(a) * 0.46), 0.13, leaf.lightened(0.10))
+		blobs.append([Vector3(0.08, 0.70, -0.10), crown_r * 0.52, leaf.lightened(0.12)])
+	var canopy := MeshInstance3D.new()
+	canopy.mesh = _merged_canopy_mesh(blobs)
+	canopy.material_override = mat(leaf, 0.0, 0.92)
+	canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	crown.add_child(canopy)
+	crown.set_script(preload("res://scripts/mesh/WindSway.gd"))
 	return root
+
+
+static func _merged_canopy_mesh(blobs: Array) -> ArrayMesh:
+	# One ArrayMesh from overlapping UV-sphere blobs — one draw call per tree crown.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lat := 6 if _quality == "low" else 8
+	var lon := 8 if _quality == "low" else 10
+	for blob in blobs:
+		var c: Vector3 = blob[0]
+		var r: float = blob[1]
+		var col: Color = blob[2]
+		for i in range(lat):
+			var v0 := float(i) / float(lat)
+			var v1 := float(i + 1) / float(lat)
+			var phi0 := v0 * PI
+			var phi1 := v1 * PI
+			for j in range(lon):
+				var u0 := float(j) / float(lon)
+				var u1 := float(j + 1) / float(lon)
+				var th0 := u0 * TAU
+				var th1 := u1 * TAU
+				var p00 := c + Vector3(r * sin(phi0) * cos(th0), r * cos(phi0), r * sin(phi0) * sin(th0))
+				var p10 := c + Vector3(r * sin(phi0) * cos(th1), r * cos(phi0), r * sin(phi0) * sin(th1))
+				var p01 := c + Vector3(r * sin(phi1) * cos(th0), r * cos(phi1), r * sin(phi1) * sin(th0))
+				var p11 := c + Vector3(r * sin(phi1) * cos(th1), r * cos(phi1), r * sin(phi1) * sin(th1))
+				st.set_color(col)
+				st.add_vertex(p00)
+				st.set_color(col)
+				st.add_vertex(p10)
+				st.set_color(col)
+				st.add_vertex(p11)
+				st.set_color(col)
+				st.add_vertex(p00)
+				st.set_color(col)
+				st.add_vertex(p11)
+				st.set_color(col)
+				st.add_vertex(p01)
+	st.generate_normals()
+	return st.commit()
+
+
+static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String) -> void:
+	# Repeated distant trees share one canopy ArrayMesh (grass MultiMesh pattern).
+	var leaf := Color(0.16, 0.40, 0.16)
+	if biome == "snow":
+		leaf = Color(0.82, 0.86, 0.88)
+	elif biome == "forest":
+		leaf = Color(0.08, 0.26, 0.10)
+	var blobs: Array = [
+		[Vector3(0, 1.65, 0), 0.78, leaf],
+		[Vector3(0.38, 1.48, 0.1), 0.52, leaf.lightened(0.08)],
+		[Vector3(-0.34, 1.50, -0.08), 0.5, leaf.darkened(0.08)],
+	]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _merged_canopy_mesh(blobs)
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+	var inst := MultiMeshInstance3D.new()
+	inst.multimesh = mm
+	inst.material_override = mat(leaf, 0.0, 0.92)
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(inst)
 
 
 static func make_grass_tuft(color: Color = Color(0.20, 0.42, 0.14)) -> Node3D:
 	var root := Node3D.new()
-	root.name = "tree_grass"
+	root.name = "crown_grass"
 	add_box(root, Vector3(-0.10, 0.20, 0), Vector3(0.09, 0.40, 0.07), color, Vector3(0, 0, -22))
 	add_box(root, Vector3(0.08, 0.22, 0.02), Vector3(0.09, 0.44, 0.07), color.lightened(0.08), Vector3(0, 0, 18))
 	add_box(root, Vector3(0, 0.16, -0.08), Vector3(0.08, 0.32, 0.07), color.darkened(0.08), Vector3(18, 0, 0))
+	root.name = "crown_grass"
 	root.set_script(preload("res://scripts/mesh/WindSway.gd"))
 	return root
 
@@ -623,14 +699,20 @@ static func make_building(id: String, level: int) -> Node3D:
 			add_box(root, Vector3(0, 0.7, 0), Vector3(1.6, 1.4, 1.6), STONE)
 	# foundation plaza
 	add_box(root, Vector3(0, 0.02, 0), Vector3(3.0, 0.04, 3.0), Color(0.40, 0.36, 0.30))
+	_dress_fallback_building(root)
 	return root
 
 
 static func _hall(root: Node3D, wall: Color, roof: Color, tier: int) -> void:
 	add_box(root, Vector3(0, 0.85, 0), Vector3(2.6, 1.7, 2.0), wall)
+	add_box(root, Vector3(0, 1.72, 0), Vector3(2.72, 0.10, 2.12), wall.lightened(0.16))
 	add_prism(root, Vector3(0, 1.95, 0), Vector3(2.95, 0.85, 2.2), roof)
 	add_box(root, Vector3(0, 0.7, 1.05), Vector3(0.7, 1.2, 0.12), WOOD)
 	add_box(root, Vector3(0, 1.15, 1.02), Vector3(0.28, 0.38, 0.08), Color(0.12, 0.22, 0.32))
+	if _quality != "low":
+		_window_pane(root, Vector3(-0.7, 1.15, 1.01), Vector2(0.28, 0.36))
+		_window_pane(root, Vector3(0.7, 1.15, 1.01), Vector2(0.28, 0.36))
+		_chimney_smoke(root, Vector3(0.85, 2.35, -0.2))
 	if tier >= 2:
 		add_box(root, Vector3(1.85, 0.75, 0), Vector3(1.25, 1.4, 1.5), wall.darkened(0.05))
 		add_prism(root, Vector3(1.85, 1.65, 0), Vector3(1.5, 0.65, 1.7), roof)
@@ -646,6 +728,7 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 	var roof := Color(0.42, 0.14, 0.12)
 	add_box(root, Vector3(0, 0.08, 0), Vector3(5.2, 0.16, 5.2), Color(0.45, 0.38, 0.28))
 	add_box(root, Vector3(0, 1.15, 0), Vector3(3.8, 2.2, 3.8), stone, Vector3.ZERO, 0.06)
+	add_box(root, Vector3(0, 2.28, 0), Vector3(3.98, 0.12, 3.98), cream)
 	add_prism(root, Vector3(0, 2.55, 0), Vector3(4.1, 1.15, 4.1), roof)
 	# corner towers with conical caps
 	for xz in [Vector2(-1.85, -1.85), Vector2(1.85, -1.85), Vector2(-1.85, 1.85), Vector2(1.85, 1.85)]:
@@ -730,6 +813,29 @@ static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color) -> voi
 		if is_instance_valid(glow):
 			glow.queue_free()
 	)
+	# Ground crater decal (atlas iron tile look, alpha fade).
+	var crater := MeshInstance3D.new()
+	var cq := QuadMesh.new()
+	cq.size = Vector2(1.6, 1.6)
+	crater.mesh = cq
+	crater.rotation_degrees = Vector3(-90, 0, 0)
+	crater.position = pos + Vector3(0, 0.03, 0)
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.18, 0.16, 0.16, 0.35)
+	cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var iron := ArtMaterials.texture(ArtMaterials.METAL_TEX)
+	if iron:
+		cm.albedo_texture = iron
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	crater.material_override = cm
+	crater.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(crater)
+	var ctw := parent.create_tween()
+	ctw.tween_property(cm, "albedo_color", Color(0.18, 0.16, 0.16, 0.0), 4.0)
+	ctw.tween_callback(func() -> void:
+		if is_instance_valid(crater):
+			crater.queue_free()
+	)
 
 
 static func make_hp_bar() -> MeshInstance3D:
@@ -764,6 +870,88 @@ static func make_torch() -> Node3D:
 		light.shadow_enabled = false
 		n.add_child(light)
 	return n
+
+
+static func _window_pane(root: Node3D, pos: Vector3, size: Vector2) -> void:
+	add_box(root, pos, Vector3(size.x, size.y, 0.04), Color(0.10, 0.08, 0.06))
+	var pane := add_box(root, pos + Vector3(0, 0, 0.03), Vector3(size.x * 0.72, size.y * 0.72, 0.02), Color(1.0, 0.78, 0.42), Vector3.ZERO, 0.0)
+	pane.material_override = mat(Color(1.0, 0.72, 0.35), 0.0, 0.35, Color(1.0, 0.55, 0.18))
+
+
+static func _chimney_smoke(root: Node3D, pos: Vector3) -> void:
+	# Three stacked quads, alpha fade. No GPU particles.
+	var smoke := Node3D.new()
+	smoke.position = pos
+	root.add_child(smoke)
+	for i in 3:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.28 + float(i) * 0.08, 0.34)
+		mi.mesh = q
+		mi.position = Vector3(0, 0.22 + float(i) * 0.28, 0)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.72, 0.72, 0.74, 0.28 - float(i) * 0.07)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		smoke.add_child(mi)
+
+
+static func _dress_fallback_building(root: Node3D) -> void:
+	# Merge sibling MeshInstance3D sharing one material into one ArrayMesh.
+	# Documented merge: SurfaceTool concatenates surfaces per albedo key.
+	if _quality == "low":
+		return
+	var groups: Dictionary = {}
+	for child in root.get_children():
+		if not (child is MeshInstance3D):
+			continue
+		var mi := child as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var key := str(mi.material_override)
+		if not groups.has(key):
+			groups[key] = []
+		(groups[key] as Array).append(mi)
+	for key in groups:
+		var list: Array = groups[key]
+		if list.size() < 3:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var mat_ref: Material = (list[0] as MeshInstance3D).material_override
+		for item in list:
+			var mi2 := item as MeshInstance3D
+			st.append_from(mi2.mesh, 0, mi2.transform)
+			mi2.queue_free()
+		st.generate_normals()
+		var merged := MeshInstance3D.new()
+		merged.mesh = st.commit()
+		merged.material_override = mat_ref
+		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(merged)
+
+
+static func make_unit_impostor(visual: String, team: int) -> Node3D:
+	var root := Node3D.new()
+	root.name = "impostor_" + visual
+	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.10, 0.42, 0.55)
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.48, 1.05)
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.albedo_color = fill
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.roughness = 1.0
+	mi.material_override = m
+	mi.position = Vector3(0, 0.52, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	add_box(root, Vector3(0, 0.82, 0.01), Vector3(0.18, 0.16, 0.04), fill.lightened(0.2))
+	return root
 
 
 static func make_crop_patch(rng: RandomNumberGenerator) -> Node3D:
@@ -823,16 +1011,25 @@ static func make_count_badge(n: int, fill: Color) -> Node3D:
 
 static func make_troop_blob(count: int, team: int, visual: String) -> Node3D:
 	var root := Node3D.new()
-	var cap := 9
+	# Hero-rank full units (5–9) plus impostor cards for the rest. Keep the badge.
+	var heroes := 5
 	if _quality == "high":
-		cap = 16
+		heroes = 9
 	elif _quality == "low":
-		cap = 5
-	var shown := mini(maxi(count, 1), cap)
-	var cols := maxi(2, int(ceil(sqrt(float(shown)))))
+		heroes = 5
+	var full := mini(maxi(count, 1), heroes)
+	var max_visible := 14
+	var cards := mini(maxi(count - full, 0), max_visible - full)
+	var shown := full + cards
+	var cols := maxi(2, int(ceil(sqrt(float(maxi(shown, 1))))))
 	for i in shown:
-		var u := make_unit(visual, team, false)
-		u.scale = Vector3(0.48, 0.48, 0.48)
+		var u: Node3D
+		if i < full:
+			u = make_unit(visual, team, false)
+			u.scale = Vector3(0.48, 0.48, 0.48)
+		else:
+			u = make_unit_impostor(visual, team)
+			u.scale = Vector3(0.42, 0.42, 0.42)
 		var cx := float(i % cols) - float(cols - 1) * 0.5
 		var cz := float(int(i / cols)) - float(cols - 1) * 0.5
 		u.position = Vector3(cx * 0.40, 0, cz * 0.40)

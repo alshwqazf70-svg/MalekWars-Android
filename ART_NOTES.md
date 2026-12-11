@@ -1,0 +1,49 @@
+# Malek Wars art pipeline notes
+
+Original / CC0 only. No claim of visual parity with any commercial game.
+
+## P0
+
+1. **Blade** — `Mesh.blade()` is a flattened diamond (8-vertex spine/edge rings, thickness ~0 at the tip, fuller groove). Sword / scimitar / dagger no longer use round capsules.
+2. **WindSway** — Flags still yaw+roll. Procedural trees sway a `crown` child only. Kenney trees yaw in place so the trunk stays planted. No per-frame allocation.
+3. **Clips** — Walk/run add hips bob + slight roll. Attack/defend have anticipation + overshoot (≤5 keys). Death eases out. Idle breathes the chest/spine scale. Mirrored in `AnimFactory.gd` and `human_anims()`.
+
+## P1
+
+4. **Skinning** — `_jw` fills up to 4 normalized influences. Shoulder / elbow / knee rings add a small hips/spine weight to cut candy-wrapping. Extra forearm/shin bones were deferred so existing clip node indices stay valid.
+5. **Faces** — Brow ridge is in the head loft. Larger eyes, dark outline torus, 1-pixel catchlight. Skin atlas tile has a soft nose-bridge shadow.
+6. **Atlas** — `atlas.png` is 1024 (256px tiles) with baked AO on cloth/mail/scale and brushed steel. GLBs still embed a 512 atlas so APK growth stays well under 8 MB.
+7. **Materials** — Imported GLBs enable vertex-color albedo only when COLOR_0 exists. Metal fallbacks use `metal_armor.jpg` UV breakup, no normal maps.
+8. **Cavalry** — Primary path is `rider.glb` / `knight.glb` / `hero_faris.glb` (baked rider). `make_cavalry` is fallback only. No external horse + scaled swordsman mix.
+
+## P2
+
+9. **Roads** — Hills splat dirt on the straight `|px|<2.4` band and a noise-bent road from the gate toward the map edge.
+10. **Water** — Subdivided plane, Compatibility spatial shader (two sines). Foam ring child. Terrain-height foam mask deferred (needs a height sample at scatter time).
+11. **Trees** — Procedural canopy is one ArrayMesh of 3–4 blobs. Distant kingdom trees are a MultiMesh. A few unique Kenney/procedural trees remain nearby. Low quality still uses only a couple of unique instances (no extra draw-call spike).
+12. **Buildings** — Fallback hall/keep get cornice trim, warm window panes at med+, chimney smoke as 3 alpha quads. Sibling MeshInstance3Ds sharing a material merge via SurfaceTool.
+13. **Shadows** — Capsules/spheres/buildings/trees cast at med+; low stays off.
+
+## P3
+
+14–15. **Troop blobs** — 5–9 full units (quality gated) plus impostor billboard cards. Cap 14 visible. Distance LOD inside `make_unit` was deferred; blobs are the mass case.
+16. **Merge** — `_dress_fallback_building` concatenates static box meshes per material.
+
+## P4
+
+17. **Attack** — Spine squash/stretch (~120 ms) and `unit_flashed` + white albedo pulse on `begin_attack`.
+18. **Death** — Fall clip + 60% sink + albedo alpha fade over 1.2 s.
+19. **Skill crater** — Iron-tinted decal quad, alpha 0.35, fades in 4 s beside the existing burst.
+
+## Deferred on purpose
+
+- 14-bone twist helpers (would require regenerating every clip index).
+- Per-unit camera-distance impostors in `UnitActor`.
+- Foam only where terrain height < 0.15 (needs a shared height field).
+- Merging Kenney GLB interiors (different materials / imported meshes).
+
+## Verify
+
+`python3 tools/check_assets.py` → `ASSET_VALIDATION_PASSED` after regen.
+
+Headless Godot tests are unchanged in API; run in CI (no local Godot binary here).
