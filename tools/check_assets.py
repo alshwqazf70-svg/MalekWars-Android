@@ -61,13 +61,15 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     check(bool(primitives), f"{name}: has mesh primitives")
     minimum_vertices = 500 if name in {"wolf", "spider", "giant", "dragon"} else 800
     check(vertices >= minimum_vertices, f"{name}: vertex count {vertices} >= {minimum_vertices}")
-    mesh_names = {str(m.get("name", "")).lower() for m in meshes}
+    # The GLB writer intentionally packs all skinned parts into one mesh primitive;
+    # semantic part names are preserved as material names, not mesh names.
+    material_parts = {str(m.get("name", "")).lower().removesuffix("_mat") for m in doc.get("materials", [])}
     if name in {"hero_malik", "hero_wardun", "swordsman", "shield"}:
         required_character_parts = {"nostrils", "gorget", "faulds", "articulated_armor"}
-        check(required_character_parts.issubset(mesh_names),
+        check(required_character_parts.issubset(material_parts),
               f"{name}: facial and articulated plate details present")
     if name == "hero_zahra":
-        check("niqab" in mesh_names, "hero_zahra: eye-slit niqab mesh present")
+        check("niqab" in material_parts, "hero_zahra: eye-slit niqab material present")
     human_models = {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami",
                     "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"}
     if name in human_models:
