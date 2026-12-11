@@ -83,3 +83,8 @@ It is not a claim that Malek Wars matches a commercial original. It is a map of 
 ## Phase G — Kingdom art integration (in progress)
 
 The first kingdom composition pass adds two modular CC0 stone watchtowers flanking the outer gate and two authored skinned Malek shield-infantry guards at the entrance. Runtime assertions count both landmark types in the actual instantiated kingdom scene. This strengthens the gate silhouette and adds full authored character silhouettes without replacing existing building slots or gameplay systems. Awaiting CI import/runtime tests and screenshot review; no APK was built.
+
+
+## Phase G — Castle visual pass (awaiting validation)
+
+The main castle gains four corner towers at level 1 with a coordinated warm-red, blue, teal and terracotta palette, reduced pale-stone tinting, two recessed keep windows, stone sills and a timber lintel. Kingdom-only lighting is lowered to protect stone highlights and preserve material contrast; other biomes are unchanged. Runtime assertions cover the four tower roofs and stricter exposure/key-light bounds. Review the new CI kingdom screenshot before accepting the visual change.

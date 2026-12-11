@@ -98,3 +98,11 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 - Added two full skinned Malek shield-infantry GLB guards at the gate entrance. These reuse the authored troop model and idle clip rather than introducing new procedural character meshes or third-party character art.
 - Added runtime scene assertions for exactly two gate watchtowers and two authored gate guards. The main gameplay systems, building IDs, tap targets, and battle scenes are unchanged.
 - This is the first visual integration pass, not a final art sign-off. CI screenshot review and Android-device performance validation remain required.
+
+
+## Phase G — Castle silhouette and exposure pass
+
+- The main keep now has four corner towers at every tier (previously two at tier 1), with a coordinated terracotta / blue / teal / warm-red roof palette. Tower roofs are explicitly named and counted by the runtime scene test.
+- Reduced the pale stone tint on curtain walls, gatehouse, tower crowns and keep; added two recessed facade windows, projecting stone sills and a timber lintel to break up the keep's broad flat facade.
+- Kingdom lighting was reduced independently of other biomes: key light 0.68, ambient 0.32, fill/bounce 0.075/0.045, tonemap exposure 0.76, lower glow. Non-kingdom lighting is unchanged.
+- Runtime tests now assert four castle tower roofs and the tighter kingdom lighting/exposure bounds. This is a readability/composition pass on existing CC0 and authored assets; not yet a final visual sign-off.
