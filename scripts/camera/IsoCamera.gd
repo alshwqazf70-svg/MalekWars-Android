@@ -16,6 +16,7 @@ var _moved := 0.0
 var _pinch := 0.0
 var _touches: Dictionary = {}
 var consume_taps := true
+var _shake := 0.0
 signal world_tapped(point: Vector3)
 
 
@@ -28,11 +29,25 @@ func _ready() -> void:
 	_apply()
 
 
+func punch(amount := 0.32) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func _process(delta: float) -> void:
+	if _shake <= 0.0:
+		return
+	_shake = maxf(0.0, _shake - delta * 3.2)
+	_apply()
+
+
 func _apply() -> void:
 	var d := distance
 	var h := d * height_ratio
 	var rad := deg_to_rad(yaw)
-	position = focus + Vector3(sin(rad) * d * 0.72, h, cos(rad) * d * 0.72)
+	var jitter := Vector3.ZERO
+	if _shake > 0.01:
+		jitter = Vector3(randf_range(-1.0, 1.0), randf_range(-0.35, 0.35), randf_range(-1.0, 1.0)) * _shake * 0.28
+	position = focus + Vector3(sin(rad) * d * 0.72, h, cos(rad) * d * 0.72) + jitter
 	var look := focus + Vector3(0, 0.4, 0)
 	if position.distance_to(look) > 0.05:
 		look_at(look, Vector3.UP)

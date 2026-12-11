@@ -284,10 +284,12 @@ func take_damage(amount: float) -> void:
 		amount -= use
 	if amount <= 0.0:
 		_refresh_bar()
+		CombatVfx.unit_hit(self)
 		return
 	hp -= amount
 	_refresh_bar()
 	struck.emit(self, amount)
+	CombatVfx.unit_hit(self)
 	if anim and alive:
 		var hurt := _anim_clip("hurt")
 		if hurt != "":
@@ -327,6 +329,9 @@ func _die() -> void:
 	if hp_bar:
 		hp_bar.visible = false
 	died.emit(self)
+	var host := get_parent()
+	if host is Node3D:
+		CombatVfx.death_burst(host as Node3D, global_position, team)
 	var sink := position.y - 0.72
 	var tw := create_tween()
 	tw.set_parallel(true)

@@ -119,6 +119,7 @@ func _initialize() -> void:
 	for script_path in [
 		"res://scripts/combat/BattleController.gd",
 		"res://scripts/combat/Projectile.gd",
+		"res://scripts/combat/CombatVfx.gd",
 		"res://scripts/ai/UnitBrain.gd",
 		"res://scripts/ai/BossBrain.gd",
 		"res://scripts/units/UnitActor.gd",

@@ -71,7 +71,7 @@ Last green CI: run `48787336523` (headless, Pages, debug+release APK).
 **A — foundation (working tree, game scene path):** `ArtMaterials.ground_splat`; plaza via `MeshFactory.make_stone_ground` + `stone_wall.jpg`; `TerrainFactory.make_water` when `biome == "kingdom"` (`kingdom_pond`); `_dress_kingdom_life` well/cart/stalls/barrels/crates. Tests instantiate `res://scenes/kingdom.tscn`. HTML `kingdom3d.html` uses the same coordinates.  
 **B — castle/buildings:** L1 castle is a squat keep + two gate towers; L7 adds rear towers, a second keep storey, flag and yard props. Farm is a barn. Scaffold + builder appear while `busy`.  
 **C — characters (this pass):** denser faces (neck, cheeks, lids, brows, pupils, nostrils) plus gorget/faulds/mail coif, together with articulated bracers, elbow/knee cops and shin plates. 8-bone rig and clip names kept. Still procedural, not sculpted production art.  
-**D — combat VFX:** hit flash, skill bursts and projectile visuals exist. Catapult/trebuchet boulders trigger a short ground shock ring and fading dust puffs. Projectile pooling and device FPS remain.  
+**D — combat VFX (this pass):** `CombatVfx` drives layered skill bursts by kind (aoe pillars, heal wisps, shield dome, buff orbit, charge streak), melee slash arcs, hit sparks, death motes, magic/arrow/boulder bolts with trails, pooled projectiles, and a short camera punch. Unshaded/emissive only — no extra lights. Device FPS still unmeasured.  
 **E — siege:** gate destruction leaves persistent timber/iron/rubble meshes. Full wall collapse remains future work.  
 **F — camera/UI/quality:** pan/pinch/zoom and a quality selector exist. Device FPS profiling remains.
 

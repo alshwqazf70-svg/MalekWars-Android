@@ -26,6 +26,7 @@ var gate_breached: bool = false
 var gate_debris_spawned: bool = false
 var tower_cooldowns: Dictionary = {}
 var obstacle_waypoints: Dictionary = {}
+var _proj_pool: Array = []
 
 signal battle_over(result: Dictionary)
 
@@ -273,13 +274,7 @@ func _tick_defense_towers(delta: float) -> void:
 		if target_unit == null:
 			tower_cooldowns[tower_key] = 0.0
 			continue
-		var bolt := Projectile.new()
-		bolt.kind = "arrow"
-		bolt.team = 1
-		bolt.damage = 17.0
-		bolt.target = target_unit
-		world_root.add_child(bolt)
-		bolt.global_position = tower.global_position + Vector3(0, 2.8, 0)
+		_launch_projectile("arrow", 1, 17.0, target_unit, tower.global_position + Vector3(0, 2.8, 0))
 		tower_cooldowns[tower_key] = 2.35
 
 
@@ -387,15 +382,13 @@ func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
 	if attacker.def_id == "ballista":
 		dmg *= 1.22
 	if attacker.attack_range > 2.2:
-		var p := Projectile.new()
-		p.kind = "magic" if attacker.role == "magic" else ("boulder" if attacker.def_id in ["catapult", "trebuchet"] else "arrow")
-		p.team = attacker.team
-		p.damage = dmg
-		p.target = defender
-		world_root.add_child(p)
-		p.global_position = attacker.global_position + Vector3(0, 1.1, 0)
+		var kind := "magic" if attacker.role == "magic" else ("boulder" if attacker.def_id in ["catapult", "trebuchet"] else "arrow")
+		_launch_projectile(kind, attacker.team, dmg, defender, attacker.global_position + Vector3(0, 1.1, 0))
 	else:
 		defender.take_damage(dmg)
+		if world_root:
+			var slash_col := Color(0.95, 0.82, 0.35) if attacker.team == 0 else Color(0.95, 0.32, 0.18)
+			CombatVfx.melee_hit(world_root, attacker.global_position, defender.global_position, slash_col)
 		AudioManager.play_hit()
 
 
@@ -422,30 +415,33 @@ func cast_skill(caster: UnitActor) -> void:
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
 					u.buff_atk = float(sk.get("atk_mul", 1.25)) * pmul
 					u.buff_time = float(sk.get("duration", 6))
-			_burst(caster, Color(0.95, 0.78, 0.22))
+			_burst(caster, Color(0.95, 0.78, 0.22), "buff")
 		"heal":
 			for u in _allies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
 					u.heal(u.max_hp * float(sk.get("power", 0.2)) * pmul)
-			_burst(caster, Color(0.28, 0.85, 0.42))
+			_burst(caster, Color(0.28, 0.85, 0.42), "heal")
 		"shield":
 			for u in _allies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
 					u.shield = u.max_hp * float(sk.get("power", 0.3)) * pmul
 					u.play_clip("defend")
-			_burst(caster, Color(0.35, 0.62, 1.0))
+			_burst(caster, Color(0.35, 0.62, 1.0), "shield")
 		"charge":
 			if caster.target and is_instance_valid(caster.target):
 				caster.global_position = caster.global_position.move_toward(caster.target.global_position, 2.4)
 				caster.target.take_damage(caster.atk * float(sk.get("power", 1.8)) * pmul)
-			_burst(caster, Color(0.95, 0.35, 0.18))
+			_burst(caster, Color(0.95, 0.35, 0.18), "charge")
 		_:
 			for u in _enemies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
 					u.take_damage(caster.atk * float(sk.get("power", 1.5)) * pmul)
-			_burst(caster, Color(1.0, 0.55, 0.15))
+			_burst(caster, Color(1.0, 0.55, 0.15), "aoe")
 	AudioManager.play_skill()
-	hud.flash_skill(caster)
+	if hud:
+		hud.flash_skill(caster)
+	if camera:
+		camera.punch(0.42 if kind == "aoe" else 0.28)
 
 
 func boss_phase_changed(boss: UnitActor, phase: int) -> void:
@@ -465,10 +461,35 @@ func boss_phase_changed(boss: UnitActor, phase: int) -> void:
 	AudioManager.play_skill()
 
 
-func _burst(caster: UnitActor, color: Color) -> void:
+func _burst(caster: UnitActor, color: Color, kind := "aoe") -> void:
 	if caster == null or world_root == null:
 		return
-	MeshFactory.spawn_skill_burst(world_root, caster.global_position, color)
+	MeshFactory.spawn_skill_burst(world_root, caster.global_position, color, kind)
+
+
+func _launch_projectile(kind: String, team: int, damage: float, target: UnitActor, origin: Vector3) -> void:
+	if world_root == null:
+		return
+	var p: Projectile
+	if _proj_pool.is_empty():
+		p = Projectile.new()
+		p.recycler = Callable(self, "_recycle_projectile")
+	else:
+		p = _proj_pool.pop_back() as Projectile
+	if p.get_parent() != world_root:
+		if p.get_parent() != null:
+			p.get_parent().remove_child(p)
+		world_root.add_child(p)
+	p.launch(kind, team, damage, target, origin)
+
+
+func _recycle_projectile(p: Projectile) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	if _proj_pool.size() < 28:
+		_proj_pool.append(p)
+	else:
+		p.queue_free()
 
 
 func player_cast(hero_id: String) -> void:

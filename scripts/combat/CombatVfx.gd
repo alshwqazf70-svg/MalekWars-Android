@@ -1,0 +1,344 @@
+class_name CombatVfx
+extends RefCounted
+
+## Compatibility-safe combat spectacle: unshaded emissive meshes + tweens.
+## No extra Omni lights. Counts drop on low quality.
+
+
+static func _quality() -> String:
+	if GameState:
+		return GameState.quality()
+	return "med"
+
+
+static func _budget() -> int:
+	var q := _quality()
+	if q == "low":
+		return 4
+	if q == "high":
+		return 12
+	return 8
+
+
+static func _fx_mat(color: Color, energy := 1.6) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.emission_enabled = energy > 0.05
+	if m.emission_enabled:
+		m.emission = Color(color.r, color.g, color.b)
+		m.emission_energy_multiplier = energy
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+static func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+static func _fade(parent: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, sec: float, scale_to: Vector3, rise := Vector3.ZERO) -> void:
+	if parent == null or mi == null:
+		return
+	var tw := parent.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(mi, "scale", scale_to, sec)
+	if rise != Vector3.ZERO:
+		tw.tween_property(mi, "position", mi.position + rise, sec)
+	var faded := Color(mat.albedo_color.r, mat.albedo_color.g, mat.albedo_color.b, 0.0)
+	tw.tween_property(mat, "albedo_color", faded, sec)
+	tw.set_parallel(false)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(mi):
+			mi.queue_free()
+	)
+
+
+static func skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe") -> void:
+	if parent == null:
+		return
+	_shock_ring(parent, pos, color, 9.2 if kind == "aoe" else 6.4)
+	_core_flash(parent, pos + Vector3(0, 1.05, 0), color)
+	match kind:
+		"heal":
+			_rising_wisps(parent, pos, color)
+			_soft_dome(parent, pos, color, 1.15)
+		"shield":
+			_soft_dome(parent, pos, color, 1.55)
+			_shock_ring(parent, pos + Vector3(0, 0.55, 0), color.lightened(0.2), 4.2)
+		"buff":
+			_orbit_motes(parent, pos, color)
+			_rising_wisps(parent, pos, color)
+		"charge":
+			_dash_streak(parent, pos, color)
+			_spray(parent, pos + Vector3(0, 0.7, 0), color, _budget())
+		_:
+			_pillars(parent, pos, color)
+			_crater(parent, pos)
+			_spray(parent, pos + Vector3(0, 0.85, 0), color, _budget() + 2)
+
+
+static func boulder_impact(parent: Node3D, pos: Vector3) -> void:
+	if parent == null:
+		return
+	var ring := MeshInstance3D.new()
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.34
+	ring_mesh.outer_radius = 0.62
+	ring.mesh = ring_mesh
+	ring.position = pos + Vector3(0, 0.07, 0)
+	var ring_mat := _fx_mat(Color(0.92, 0.62, 0.22, 0.78), 2.1)
+	ring.material_override = ring_mat
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(ring)
+	_fade(parent, ring, ring_mat, 0.52, Vector3(5.4, 1.2, 5.4))
+	var inner := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.18
+	cyl.bottom_radius = 0.55
+	cyl.height = 0.08
+	inner.mesh = cyl
+	inner.position = pos + Vector3(0, 0.05, 0)
+	var inner_mat := _fx_mat(Color(1.0, 0.78, 0.28, 0.7), 2.4)
+	inner.material_override = inner_mat
+	inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(inner)
+	_fade(parent, inner, inner_mat, 0.28, Vector3(3.6, 1.0, 3.6))
+	var puff_count := 3 if _quality() == "low" else (5 if _quality() == "med" else 8)
+	for i in range(puff_count):
+		var angle := TAU * float(i) / float(puff_count)
+		var puff := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.18
+		sphere.height = 0.36
+		puff.mesh = sphere
+		puff.position = pos + Vector3(cos(angle) * 0.46, 0.18, sin(angle) * 0.46)
+		var dust_mat := _fx_mat(Color(0.52, 0.42, 0.30, 0.58), 0.0)
+		puff.material_override = dust_mat
+		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(puff)
+		_fade(parent, puff, dust_mat, 0.7, Vector3(2.4, 1.7, 2.4), Vector3(cos(angle) * 0.7, 0.55, sin(angle) * 0.7))
+	_spray(parent, pos + Vector3(0, 0.4, 0), Color(0.95, 0.55, 0.18, 0.9), _budget())
+	_crater(parent, pos)
+
+
+static func melee_hit(parent: Node3D, from: Vector3, to: Vector3, color: Color) -> void:
+	if parent == null:
+		return
+	var mid := from.lerp(to, 0.62) + Vector3(0, 0.95, 0)
+	var slash := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.08, 0.04, 1.35)
+	slash.mesh = box
+	slash.position = mid
+	var facing := to - from
+	facing.y = 0.0
+	if facing.length() > 0.04:
+		slash.look_at(mid + facing, Vector3.UP)
+	slash.rotation_degrees.z = 28.0
+	var sm := _fx_mat(Color(color.r, color.g, color.b, 0.92), 2.6)
+	slash.material_override = sm
+	slash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(slash)
+	_fade(parent, slash, sm, 0.18, Vector3(0.2, 0.2, 1.6))
+	_spray(parent, to + Vector3(0, 0.9, 0), color, maxi(4, _budget() - 2))
+
+
+static func unit_hit(unit: Node3D) -> void:
+	if unit == null or not unit.is_inside_tree():
+		return
+	var parent := unit.get_parent()
+	if not (parent is Node3D):
+		return
+	var col := Color(1.0, 0.72, 0.28, 0.9)
+	if unit is UnitActor and (unit as UnitActor).team != 0:
+		col = Color(0.95, 0.28, 0.18, 0.9)
+	_spray(parent as Node3D, unit.global_position + Vector3(0, 0.95, 0), col, maxi(3, _budget() - 4))
+	var flash := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.22
+	sph.height = 0.44
+	flash.mesh = sph
+	flash.position = unit.global_position + Vector3(0, 1.0, 0)
+	var fm := _fx_mat(Color(1.0, 0.92, 0.75, 0.55), 2.8)
+	flash.material_override = fm
+	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(parent as Node3D).add_child(flash)
+	_fade(parent as Node3D, flash, fm, 0.16, Vector3(2.2, 2.2, 2.2))
+
+
+static func death_burst(parent: Node3D, pos: Vector3, team: int) -> void:
+	if parent == null:
+		return
+	var col := Color(0.18, 0.62, 0.58, 0.85) if team == 0 else Color(0.72, 0.14, 0.12, 0.85)
+	_spray(parent, pos + Vector3(0, 0.8, 0), col, _budget())
+	_shock_ring(parent, pos, col, 3.4)
+
+
+static func trail_ghost(parent: Node3D, pos: Vector3, kind: String) -> void:
+	if parent == null or _quality() == "low":
+		return
+	var col := Color(0.72, 0.52, 0.22, 0.42)
+	var r := 0.06
+	if kind == "magic":
+		col = Color(0.45, 0.72, 1.0, 0.55)
+		r = 0.09
+	elif kind == "boulder":
+		col = Color(1.0, 0.55, 0.18, 0.5)
+		r = 0.14
+	var sph := SphereMesh.new()
+	sph.radius = r
+	sph.height = r * 2.0
+	var mat := _fx_mat(col, 1.8)
+	var mi := _mesh(parent, sph, pos, mat)
+	_fade(parent, mi, mat, 0.22, Vector3(0.15, 0.15, 0.15))
+
+
+static func projectile_impact(parent: Node3D, pos: Vector3, kind: String) -> void:
+	if parent == null:
+		return
+	if kind == "boulder":
+		boulder_impact(parent, pos)
+		return
+	if kind == "magic":
+		_shock_ring(parent, pos, Color(0.45, 0.75, 1.0), 3.8)
+		_core_flash(parent, pos + Vector3(0, 0.7, 0), Color(0.55, 0.82, 1.0))
+		_spray(parent, pos + Vector3(0, 0.8, 0), Color(0.5, 0.8, 1.0, 0.95), _budget())
+		return
+	_spray(parent, pos + Vector3(0, 0.85, 0), Color(0.95, 0.82, 0.35, 0.9), maxi(3, _budget() - 3))
+	var spark := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.05, 0.05, 0.42)
+	spark.mesh = box
+	spark.position = pos + Vector3(0, 0.9, 0)
+	var sm := _fx_mat(Color(1.0, 0.92, 0.55, 0.9), 2.4)
+	spark.material_override = sm
+	spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(spark)
+	_fade(parent, spark, sm, 0.14, Vector3(0.2, 0.2, 1.8))
+
+
+static func _shock_ring(parent: Node3D, pos: Vector3, color: Color, grow: float) -> void:
+	var mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.55
+	cyl.bottom_radius = 0.55
+	cyl.height = 0.06
+	mi.mesh = cyl
+	mi.position = pos + Vector3(0, 0.05, 0)
+	var m := _fx_mat(Color(color.r, color.g, color.b, 0.7), 2.2)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	_fade(parent, mi, m, 0.48, Vector3(grow, 1.0, grow))
+
+
+static func _core_flash(parent: Node3D, pos: Vector3, color: Color) -> void:
+	var glow := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.32
+	sph.height = 0.64
+	glow.mesh = sph
+	glow.position = pos
+	var m := _fx_mat(Color(color.r, color.g, color.b, 0.85), 2.8)
+	glow.material_override = m
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(glow)
+	_fade(parent, glow, m, 0.38, Vector3(2.8, 2.8, 2.8), Vector3(0, 0.35, 0))
+
+
+static func _crater(parent: Node3D, pos: Vector3) -> void:
+	var crater := MeshInstance3D.new()
+	var cq := QuadMesh.new()
+	cq.size = Vector2(1.85, 1.85)
+	crater.mesh = cq
+	crater.rotation_degrees = Vector3(-90, 0, 0)
+	crater.position = pos + Vector3(0, 0.03, 0)
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.16, 0.13, 0.11, 0.42)
+	cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var iron := ArtMaterials.texture(ArtMaterials.METAL_TEX)
+	if iron:
+		cm.albedo_texture = iron
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	crater.material_override = cm
+	crater.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(crater)
+	var ctw := parent.create_tween()
+	ctw.tween_property(cm, "albedo_color", Color(0.16, 0.13, 0.11, 0.0), 3.6)
+	ctw.tween_callback(func() -> void:
+		if is_instance_valid(crater):
+			crater.queue_free()
+	)
+
+
+static func _spray(parent: Node3D, pos: Vector3, color: Color, count: int) -> void:
+	for i in range(count):
+		var a := TAU * float(i) / float(maxi(1, count)) + float(i) * 0.17
+		var sph := SphereMesh.new()
+		sph.radius = 0.055
+		sph.height = 0.11
+		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.92), 2.0)
+		var mi := _mesh(parent, sph, pos, mat)
+		var fly := Vector3(cos(a) * 0.85, 0.35 + float(i % 3) * 0.18, sin(a) * 0.85)
+		_fade(parent, mi, mat, 0.34, Vector3(0.15, 0.15, 0.15), fly)
+
+
+static func _rising_wisps(parent: Node3D, pos: Vector3, color: Color) -> void:
+	var n := _budget()
+	for i in range(n):
+		var a := TAU * float(i) / float(n)
+		var sph := SphereMesh.new()
+		sph.radius = 0.07
+		sph.height = 0.14
+		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.8), 1.8)
+		var mi := _mesh(parent, sph, pos + Vector3(cos(a) * 0.45, 0.2, sin(a) * 0.45), mat)
+		_fade(parent, mi, mat, 0.85, Vector3(0.2, 1.6, 0.2), Vector3(0, 1.8, 0))
+
+
+static func _soft_dome(parent: Node3D, pos: Vector3, color: Color, size: float) -> void:
+	var sph := SphereMesh.new()
+	sph.radius = 0.85
+	sph.height = 1.7
+	var mat := _fx_mat(Color(color.r, color.g, color.b, 0.38), 1.4)
+	var mi := _mesh(parent, sph, pos + Vector3(0, 0.9, 0), mat)
+	_fade(parent, mi, mat, 0.7, Vector3(size, size, size))
+
+
+static func _orbit_motes(parent: Node3D, pos: Vector3, color: Color) -> void:
+	var n := maxi(5, _budget())
+	for i in range(n):
+		var a := TAU * float(i) / float(n)
+		var sph := SphereMesh.new()
+		sph.radius = 0.06
+		sph.height = 0.12
+		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.9), 2.2)
+		var mi := _mesh(parent, sph, pos + Vector3(cos(a) * 0.7, 1.1, sin(a) * 0.7), mat)
+		_fade(parent, mi, mat, 0.55, Vector3(0.2, 0.2, 0.2), Vector3(-sin(a) * 0.5, 0.4, cos(a) * 0.5))
+
+
+static func _dash_streak(parent: Node3D, pos: Vector3, color: Color) -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(0.22, 0.12, 2.4)
+	var mat := _fx_mat(Color(color.r, color.g, color.b, 0.88), 2.5)
+	var mi := _mesh(parent, box, pos + Vector3(0.8, 0.9, 0), mat)
+	_fade(parent, mi, mat, 0.28, Vector3(0.2, 0.2, 1.5), Vector3(1.4, 0, 0))
+
+
+static func _pillars(parent: Node3D, pos: Vector3, color: Color) -> void:
+	var n := 5 if _quality() == "low" else 8
+	for i in range(n):
+		var a := TAU * float(i) / float(n)
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.04
+		cyl.bottom_radius = 0.09
+		cyl.height = 1.6
+		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.72), 2.0)
+		var mi := _mesh(parent, cyl, pos + Vector3(cos(a) * 0.9, 0.85, sin(a) * 0.9), mat)
+		_fade(parent, mi, mat, 0.45, Vector3(0.2, 2.2, 0.2), Vector3(0, 0.6, 0))

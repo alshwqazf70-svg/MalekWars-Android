@@ -849,117 +849,12 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 		add_box(root, Vector3(0, 3.15, 0), Vector3(1.5, 1.0, 1.5), GOLD.darkened(0.25), Vector3.ZERO, 0.35)
 
 
-static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color) -> void:
-	if parent == null:
-		return
-	var mi := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.55
-	cyl.bottom_radius = 0.55
-	cyl.height = 0.07
-	mi.mesh = cyl
-	mi.position = pos + Vector3(0, 0.06, 0)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(color.r, color.g, color.b, 0.62)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.emission_enabled = true
-	m.emission = color
-	m.emission_energy_multiplier = 2.2
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mi.material_override = m
-	parent.add_child(mi)
-	var glow := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 0.28
-	sph.height = 0.56
-	glow.mesh = sph
-	glow.position = pos + Vector3(0, 1.0, 0)
-	glow.material_override = m
-	parent.add_child(glow)
-	var tw := parent.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(mi, "scale", Vector3(7.5, 1.0, 7.5), 0.42)
-	tw.tween_property(glow, "scale", Vector3(2.4, 2.4, 2.4), 0.42)
-	tw.tween_property(m, "albedo_color", Color(color.r, color.g, color.b, 0.0), 0.42)
-	tw.set_parallel(false)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(mi):
-			mi.queue_free()
-		if is_instance_valid(glow):
-			glow.queue_free()
-	)
-	# Ground crater decal (atlas iron tile look, alpha fade).
-	var crater := MeshInstance3D.new()
-	var cq := QuadMesh.new()
-	cq.size = Vector2(1.6, 1.6)
-	crater.mesh = cq
-	crater.rotation_degrees = Vector3(-90, 0, 0)
-	crater.position = pos + Vector3(0, 0.03, 0)
-	var cm := StandardMaterial3D.new()
-	cm.albedo_color = Color(0.18, 0.16, 0.16, 0.35)
-	cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var iron := ArtMaterials.texture(ArtMaterials.METAL_TEX)
-	if iron:
-		cm.albedo_texture = iron
-	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	crater.material_override = cm
-	crater.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(crater)
-	var ctw := parent.create_tween()
-	ctw.tween_property(cm, "albedo_color", Color(0.18, 0.16, 0.16, 0.0), 4.0)
-	ctw.tween_callback(func() -> void:
-		if is_instance_valid(crater):
-			crater.queue_free()
-	)
+static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe") -> void:
+	CombatVfx.skill_burst(parent, pos, color, kind)
 
 
 static func spawn_boulder_impact(parent: Node3D, pos: Vector3) -> void:
-	if parent == null:
-		return
-	# A brief ground shock ring plus fading dust puffs; kept unlit and shadow-free for mobile.
-	var ring := MeshInstance3D.new()
-	var ring_mesh := TorusMesh.new()
-	ring_mesh.inner_radius = 0.34
-	ring_mesh.outer_radius = 0.58
-	ring.mesh = ring_mesh
-	# TorusMesh lies in the XZ ground plane by default.
-	ring.position = pos + Vector3(0, 0.07, 0)
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = Color(0.48, 0.39, 0.28, 0.68)
-	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring.material_override = ring_mat
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(ring)
-	var ring_tween := parent.create_tween()
-	ring_tween.set_parallel(true)
-	ring_tween.tween_property(ring, "scale", Vector3(4.2, 4.2, 4.2), 0.48)
-	ring_tween.tween_property(ring_mat, "albedo_color", Color(0.48, 0.39, 0.28, 0.0), 0.48)
-	ring_tween.set_parallel(false)
-	ring_tween.tween_callback(ring.queue_free)
-	var puff_count := 3 if _quality == "low" else (4 if _quality == "med" else 6)
-	for i in range(puff_count):
-		var angle := TAU * float(i) / float(puff_count)
-		var puff := MeshInstance3D.new()
-		var sphere := SphereMesh.new()
-		sphere.radius = 0.16
-		sphere.height = 0.32
-		puff.mesh = sphere
-		puff.position = pos + Vector3(cos(angle) * 0.42, 0.16, sin(angle) * 0.42)
-		var dust_mat := StandardMaterial3D.new()
-		dust_mat.albedo_color = Color(0.48, 0.40, 0.31, 0.52)
-		dust_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		dust_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		puff.material_override = dust_mat
-		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(puff)
-		var puff_tween := parent.create_tween()
-		puff_tween.set_parallel(true)
-		puff_tween.tween_property(puff, "position", puff.position + Vector3(cos(angle) * 0.55, 0.38, sin(angle) * 0.55), 0.62)
-		puff_tween.tween_property(puff, "scale", Vector3(2.0, 1.45, 2.0), 0.62)
-		puff_tween.tween_property(dust_mat, "albedo_color", Color(0.48, 0.40, 0.31, 0.0), 0.62)
-		puff_tween.set_parallel(false)
-		puff_tween.tween_callback(puff.queue_free)
+	CombatVfx.boulder_impact(parent, pos)
 
 
 static func make_hp_bar() -> MeshInstance3D:

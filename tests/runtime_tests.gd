@@ -515,6 +515,40 @@ func _run() -> void:
 	MeshFactory.spawn_boulder_impact(impact_probe, Vector3.ZERO)
 	_check(impact_probe.get_child_count() >= 4, "Catapult impact creates a ground shock ring and dust puffs")
 	impact_probe.queue_free()
+	var aoe_probe := Node3D.new()
+	add_child(aoe_probe)
+	MeshFactory.spawn_skill_burst(aoe_probe, Vector3.ZERO, Color(1.0, 0.55, 0.15), "aoe")
+	_check(aoe_probe.get_child_count() >= 10, "AOE skill burst layers ring, pillars, sparks and crater")
+	aoe_probe.queue_free()
+	var heal_probe := Node3D.new()
+	add_child(heal_probe)
+	MeshFactory.spawn_skill_burst(heal_probe, Vector3.ZERO, Color(0.28, 0.85, 0.42), "heal")
+	_check(heal_probe.get_child_count() >= 6, "Heal skill burst uses rising wisps instead of a crater")
+	heal_probe.queue_free()
+	var bolt := Projectile.new()
+	add_child(bolt)
+	bolt.launch("magic", 0, 12.0, null, Vector3(0, 1, 0))
+	var bolt_vis := bolt.find_child("bolt", true, false)
+	_check(bolt_vis != null and bolt_vis.get_child_count() >= 2, "Magic projectile has a glowing core and halo")
+	bolt.queue_free()
+	var pool_world := Node3D.new()
+	add_child(pool_world)
+	var pool_ctrl := BattleController.new()
+	pool_ctrl.world_root = pool_world
+	var dummy_target := UnitActor.new()
+	dummy_target.team = 1
+	pool_world.add_child(dummy_target)
+	dummy_target.position = Vector3(4, 0, 0)
+	pool_ctrl._launch_projectile("arrow", 0, 8.0, dummy_target, Vector3(0, 1, 0))
+	var launched := 0
+	for child in pool_world.get_children():
+		if child is Projectile:
+			launched += 1
+			(child as Projectile).set_process(false)
+			(child as Projectile).recycler = Callable()
+	_check(launched >= 1, "Battle controller fires pooled tracking projectiles")
+	pool_world.queue_free()
+	pool_ctrl.free()
 
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
