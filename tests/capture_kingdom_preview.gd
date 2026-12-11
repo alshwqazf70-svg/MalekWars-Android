@@ -3,6 +3,7 @@ extends Control
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	size = get_viewport_rect().size
 	call_deferred("_capture")
 
 
@@ -19,6 +20,7 @@ func _capture() -> void:
 	var name_screen: Control = load("res://scenes/name_kingdom.tscn").instantiate() as Control
 	add_child(name_screen)
 	name_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	name_screen.size = get_viewport_rect().size
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var name_buttons: Array[Button] = []
