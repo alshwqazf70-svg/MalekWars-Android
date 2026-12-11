@@ -58,7 +58,7 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 
 ## Phase D — combat VFX hardening (2026-12-11)
 
-- Arrow cone orientation is verified against the generated CylinderMesh vertex data: Godot's cone apex is on its local -Y end, and the +90° X rotation points that apex along projectile -Z. The projectile also faces its initialized target heading immediately at launch.
+- Arrow cone orientation is verified against the generated CylinderMesh vertex data: Godot's cone apex is on its local -Y end, and the -90° X rotation points that apex along projectile -Z. The projectile also faces its initialized target heading immediately at launch.
 - Projectile trails now use a per-parent bounded pool (14 nodes at medium, 28 at high; disabled at low). Each trail reuses its SphereMesh and StandardMaterial3D; no full get_children() scan or new mesh/material per trail spawn.
 - A projectile initializes its heading from a live target. If that target dies or is freed in flight, the projectile continues along its last valid heading; a projectile launched without a usable target retires instead of freezing.
 - Runtime coverage checks low/medium/high budgets, trail reuse across arrow→boulder, arrowhead forward orientation, dead-target continuation, orphan retirement, and the 28-node pool cap / unique references.
