@@ -68,6 +68,6 @@ func _route() -> void:
 		GameState.intro_seen = true
 		SaveSystem.save_game()
 	if not GameState.kingdom_named:
-		await App._change(App.NAME_KINGDOM)
+		await App.open_initial_scene(App.NAME_KINGDOM)
 	else:
-		await App._change(App.TITLE)
+		await App.open_initial_scene(App.TITLE)
