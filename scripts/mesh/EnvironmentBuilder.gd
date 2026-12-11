@@ -406,7 +406,7 @@ static func _dress_kingdom_orchard(parent: Node3D, quality: String, rng: RandomN
 		parent.add_child(tree)
 	for i in (2 if quality == "low" else 5):
 		var bed := Node3D.new()
-		bed.name = "village_flower_bed"
+		bed.name = "village_flower_bed_%02d" % i
 		bed.position = Vector3(-25.0 + float(i) * 1.3, 0.02, 13.5 + float(i % 2) * 1.1)
 		parent.add_child(bed)
 		MeshFactory.add_box(bed, Vector3.ZERO, Vector3(0.92, 0.08, 0.62), Color(0.34, 0.25, 0.16))

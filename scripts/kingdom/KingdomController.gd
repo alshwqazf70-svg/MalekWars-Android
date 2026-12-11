@@ -74,13 +74,17 @@ func _is_starter_mode() -> bool:
 
 
 func _on_tutorial_step_changed() -> void:
+	var was_starter := starter_visuals_active
 	var now_starter := _is_starter_mode()
-	if starter_visuals_active and not now_starter:
+	if was_starter and not now_starter:
 		EnvironmentBuilder.add_kingdom_settlement_dressing(world, GameState.quality(), rng)
 	starter_visuals_active = now_starter
 	_build_city_frame()
 	_rebuild_buildings()
-	_spawn_wanderers()
+	# Keep Malik and the builders in place between tutorial steps; repopulate only
+	# when the kingdom grows out of the starter camp and gains its garrison.
+	if was_starter != now_starter:
+		_spawn_wanderers()
 
 
 func _build_city_frame() -> void:
