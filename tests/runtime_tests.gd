@@ -201,6 +201,7 @@ func _run() -> void:
 	_check(north_visual != null and not north_visual.visible, "Real north-wall death hides intact wall mesh")
 	_check(breach_controller.wall_north_breached and north_wreck != null, "North wall death opens its flank and spawns masonry")
 	_check(north_wreck != null and north_wreck.get_child_count() >= 8, "Wall wreckage has fallen blocks and a merlon")
+	_check(north_wreck != null and north_wreck.find_child("twisted_wall_iron_tie", true, false) != null, "Wall wreckage retains bent iron reinforcement")
 	breach_controller._on_died(wall_actor)
 	var north_count := 0
 	for wall_child in breach_world.get_children():
@@ -229,6 +230,7 @@ func _run() -> void:
 	var tower_wreck := breach_world.find_child("tower_debris", true, false)
 	_check(tower_visual != null and not tower_visual.visible, "Real watchtower death hides intact tower mesh")
 	_check(tower_wreck != null and tower_wreck.get_child_count() >= 6, "Watchtower collapse leaves shaft, roof and rubble")
+	_check(tower_wreck != null and tower_wreck.find_child("fallen_tower_roof", true, false) != null and tower_wreck.find_child("splintered_balcony_rail", true, false) != null, "Tower wreckage preserves roof and broken balcony silhouette")
 	breach_controller._on_died(tower_actor)
 	var tower_count := 0
 	for tower_child in breach_world.get_children():
