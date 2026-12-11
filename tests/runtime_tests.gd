@@ -544,6 +544,30 @@ func _run() -> void:
 	camera_probe._process(0.1)
 	_check(camera_probe._shake < 0.4, "Camera shake decays smoothly after the punch")
 	camera_probe.queue_free()
+	var saved_quality := str(GameState.settings.get("quality", "med"))
+	GameState.settings["quality"] = "low"
+	_check(CombatVfx._budget() == 4 and CombatVfx.trail_interval() >= 1.0, "Low quality uses the smallest VFX and disables projectile trails")
+	var low_trail_probe := Node3D.new()
+	add_child(low_trail_probe)
+	CombatVfx.trail_ghost(low_trail_probe, Vector3.ZERO, "arrow")
+	_check(low_trail_probe.get_child_count() == 0, "Low quality does not allocate trail meshes")
+	low_trail_probe.queue_free()
+	GameState.settings["quality"] = "med"
+	_check(CombatVfx._budget() == 8 and is_equal_approx(CombatVfx.trail_interval(), 0.085), "Medium quality uses the balanced VFX budget")
+	var trail_probe := Node3D.new()
+	add_child(trail_probe)
+	CombatVfx.trail_ghost(trail_probe, Vector3.ZERO, "arrow")
+	var pooled_trail := trail_probe.get_child(0) as MeshInstance3D
+	var pooled_trail_id := pooled_trail.get_instance_id() if pooled_trail else 0
+	await get_tree().create_timer(0.26).timeout
+	CombatVfx.trail_ghost(trail_probe, Vector3.ONE, "boulder")
+	_check(trail_probe.get_child_count() == 1 and pooled_trail != null and pooled_trail.get_instance_id() == pooled_trail_id, "Projectile trail reuses its mesh and material after fade")
+	_check(pooled_trail != null and is_equal_approx((pooled_trail.mesh as SphereMesh).radius, 0.14), "Reused trail updates its shape for boulder projectiles")
+	trail_probe.queue_free()
+	GameState.settings["quality"] = "high"
+	_check(CombatVfx._budget() == 12 and is_equal_approx(CombatVfx.trail_interval(), 0.045), "High quality enables the richer VFX budget")
+	GameState.settings["quality"] = saved_quality
+
 	var bolt := Projectile.new()
 	add_child(bolt)
 	bolt.launch("magic", 0, 12.0, null, Vector3(0, 1, 0))
@@ -556,9 +580,28 @@ func _run() -> void:
 	_check(magic_visual != null and magic_visual.visible and arrow_visual != null and not arrow_visual.visible, "Magic projectile selects only its own visual")
 	bolt.launch("arrow", 0, 8.0, null, Vector3(0, 1, 0))
 	_check(bolt_vis != null and bolt_vis.get_instance_id() == visual_id and arrow_visual.visible and not magic_visual.visible, "Switching projectile kind reuses its visual container")
+	var arrow_tip := arrow_visual.get_node_or_null("tip") as MeshInstance3D if arrow_visual else null
+	_check(arrow_tip != null and arrow_tip.transform.basis.y.dot(Vector3.FORWARD) > 0.99, "Arrowhead apex points along the projectile's forward -Z axis")
 	bolt.launch("boulder", 0, 18.0, null, Vector3(0, 1, 0))
 	_check(boulder_visual != null and boulder_visual.visible and bolt_vis.get_instance_id() == visual_id, "Boulder projectile switches visuals without rebuilding meshes")
 	bolt.queue_free()
+	var lost_target := UnitActor.new()
+	add_child(lost_target)
+	lost_target.global_position = Vector3(10, 0, 0)
+	var continuing_bolt := Projectile.new()
+	add_child(continuing_bolt)
+	continuing_bolt.launch("arrow", 0, 8.0, lost_target, Vector3.ZERO)
+	lost_target.alive = false
+	var before_lost_target_step := continuing_bolt.global_position
+	continuing_bolt._process(0.016)
+	_check(continuing_bolt.velocity.length() > 0.0 and continuing_bolt.global_position != before_lost_target_step, "Projectile continues on its last heading when the target dies")
+	continuing_bolt.queue_free()
+	var orphan_bolt := Projectile.new()
+	add_child(orphan_bolt)
+	orphan_bolt.launch("arrow", 0, 8.0, null, Vector3.ZERO)
+	orphan_bolt._process(0.016)
+	_check(orphan_bolt.in_pool and not orphan_bolt.visible, "Projectile without a target retires instead of remaining motionless")
+	lost_target.queue_free()
 	var pool_world := Node3D.new()
 	add_child(pool_world)
 	var pool_ctrl := BattleController.new()
@@ -591,6 +634,17 @@ func _run() -> void:
 	if reused:
 		reused.set_process(false)
 		reused.recycler = Callable()
+	for i in range(29):
+		var overflow_projectile := Projectile.new()
+		pool_world.add_child(overflow_projectile)
+		overflow_projectile.in_pool = true
+		overflow_projectile.recycler = Callable(pool_ctrl, "_recycle_projectile")
+		pool_ctrl._recycle_projectile(overflow_projectile)
+	_check(pool_ctrl._proj_pool.size() == 28, "Projectile recycler enforces its hard 28-node pool cap")
+	var unique_pool_ids: Dictionary = {}
+	for pooled_item in pool_ctrl._proj_pool:
+		unique_pool_ids[(pooled_item as Projectile).get_instance_id()] = true
+	_check(unique_pool_ids.size() == pool_ctrl._proj_pool.size(), "Projectile pool never stores duplicate node references")
 	pool_world.queue_free()
 	pool_ctrl.free()
 
