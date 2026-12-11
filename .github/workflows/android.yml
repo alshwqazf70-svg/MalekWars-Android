@@ -115,6 +115,13 @@ jobs:
           grep -q "SIEGE_VISUAL_PREVIEWS_CAPTURED" siege-preview.log
           test -s build/siege-battle-preview.png
           test -s build/siege-breach-preview.png
+          test -s build/combat-vfx-aoe.png
+          test -s build/combat-vfx-heal.png
+          test -s build/combat-vfx-shield.png
+          test -s build/combat-vfx-buff.png
+          test -s build/combat-vfx-charge.png
+          test -s build/combat-vfx-impact.png
+          test -s build/combat-vfx-projectiles.png
       - name: Upload in-game siege screenshots
         uses: actions/upload-artifact@v4
         with:
@@ -122,6 +129,7 @@ jobs:
           path: |
             build/siege-battle-preview.png
             build/siege-breach-preview.png
+            build/combat-vfx-*.png
           if-no-files-found: error
       - name: Capture in-game kingdom screenshot
         run: |
