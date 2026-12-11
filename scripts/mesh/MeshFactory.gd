@@ -367,17 +367,20 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 			siege.scale = Vector3(1.15, 1.15, 1.15)
 			return siege
 		return make_catapult(col)
-	if visual in ["knight", "rider", "hero_faris"]:
-		var mounted := make_mounted_cavalry(visual, col, is_hero)
-		if mounted:
-			mounted.set_meta("malek_source", "cc0_rigged_horse")
-			return mounted
+	# Primary cavalry language: authored Malek GLBs with a baked rider
+	# (rider.glb / knight.glb / hero_faris.glb). The CC0 external horse is
+	# fallback only — never mixed on top of a Malek mount.
 	var glb := ModelLibrary.instance_unit(visual)
 	if glb:
 		glb.set_meta("malek_source", "glb")
 		if is_hero and visual != "hero_faris":
 			glb.scale = Vector3(1.12, 1.12, 1.12)
 		return glb
+	if visual in ["knight", "rider", "hero_faris"]:
+		var mounted := make_mounted_cavalry(visual, col, is_hero)
+		if mounted:
+			mounted.set_meta("malek_source", "cc0_rigged_horse")
+			return mounted
 	var fb: Node3D
 	if visual in ["knight", "rider", "hero_faris"]:
 		fb = make_cavalry(visual, col, is_hero)

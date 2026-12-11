@@ -428,20 +428,27 @@ static func _mine(root: Node3D, gold: bool, dense: bool) -> void:
 static func _tune_imported_materials(n: Node) -> void:
 	# GLBs already carry the atlas. Only enable vertex-color albedo when the
 	# mesh actually has COLOR_0; otherwise it would wash the atlas to white.
+	if n == null:
+		return
 	var meshes := n.find_children("*", "MeshInstance3D", true, false)
 	for item in meshes:
 		var mi := item as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
 		var mat := mi.material_override as StandardMaterial3D
-		if mat == null and mi.get_active_material(0) is StandardMaterial3D:
-			mat = mi.get_active_material(0) as StandardMaterial3D
+		if mat == null:
+			var active := mi.get_active_material(0)
+			if active is StandardMaterial3D:
+				mat = active as StandardMaterial3D
 		if mat == null:
 			continue
 		var has_color := false
-		if mi.mesh and mi.mesh.get_surface_count() > 0:
+		if mi.mesh.get_surface_count() > 0:
 			var arrays := mi.mesh.surface_get_arrays(0)
-			if arrays.size() > Mesh.ARRAY_COLOR:
+			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] != null:
 				var cols = arrays[Mesh.ARRAY_COLOR]
-				has_color = cols != null and cols.size() > 0
+				if cols is PackedColorArray:
+					has_color = (cols as PackedColorArray).size() > 0
 		mat.vertex_color_use_as_albedo = has_color
 		if mat.metallic > 0.45 and mat.albedo_texture == null:
 			var tex := ArtMaterials.texture(ArtMaterials.METAL_TEX)

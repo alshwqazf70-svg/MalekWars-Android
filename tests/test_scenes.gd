@@ -31,19 +31,25 @@ func _initialize() -> void:
 		failed += _ok(faris_skeleton != null and faris_skeleton.find_bone("horse") >= 0, "hero Faris has a horse skeleton")
 		faris_model.free()
 	var mounted_cavalry := MeshFactory.make_unit("rider", 0, false)
-	failed += _ok(mounted_cavalry != null and str(mounted_cavalry.get_meta("malek_source", "")) == "cc0_rigged_horse", "cavalry uses the external animated warhorse")
+	failed += _ok(mounted_cavalry != null and str(mounted_cavalry.get_meta("malek_source", "")) == "glb", "cavalry uses authored Malek GLB as primary")
 	if mounted_cavalry:
-		var horse_skeleton := ModelLibrary.find_skel(mounted_cavalry)
+		var malek_skel := ModelLibrary.find_skel(mounted_cavalry)
+		failed += _ok(malek_skel != null and malek_skel.find_bone("horse") >= 0, "authored rider GLB has a horse bone")
+		mounted_cavalry.free()
+	var fallback_mount := MeshFactory.make_mounted_cavalry("rider", Color(0.16, 0.44, 0.52), false)
+	failed += _ok(fallback_mount != null, "CC0 warhorse remains available as cavalry fallback")
+	if fallback_mount:
+		var horse_skeleton := ModelLibrary.find_skel(fallback_mount)
 		failed += _ok(horse_skeleton != null and horse_skeleton.find_bone("spine_4") >= 0, "warhorse spine mount bone exists")
-		failed += _ok(mounted_cavalry.find_child("rider_mount", true, false) != null, "rider is attached to animated horse skeleton")
-		var rider_visual := mounted_cavalry.find_child("rider_visual", true, false)
-		failed += _ok(rider_visual != null, "mounted cavalry has a separate rider model")
+		failed += _ok(fallback_mount.find_child("rider_mount", true, false) != null, "fallback rider is attached to animated horse skeleton")
+		var rider_visual := fallback_mount.find_child("rider_visual", true, false)
+		failed += _ok(rider_visual != null, "fallback mounted cavalry has a separate rider model")
 		if rider_visual:
 			var rider_skeleton := ModelLibrary.find_skel(rider_visual)
 			failed += _ok(rider_skeleton == null or rider_skeleton.find_bone("horse") < 0, "mounted rider is not a nested horse model")
-		var horse_anim := ModelLibrary.find_anim(mounted_cavalry)
+		var horse_anim := ModelLibrary.find_anim(fallback_mount)
 		failed += _ok(horse_anim != null and horse_anim.get_animation_list().size() > 0, "warhorse animation library imports")
-		mounted_cavalry.free()
+		fallback_mount.free()
 	# Load gameplay scripts directly: PackedScene loading alone can hide dependency parse failures.
 	for script_path in [
 		"res://scripts/combat/BattleController.gd",
