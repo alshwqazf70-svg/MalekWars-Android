@@ -274,6 +274,11 @@ func _run() -> void:
 	var kingdom_scene: Node = load("res://scenes/kingdom.tscn").instantiate()
 	_check(kingdom_scene != null, "kingdom.tscn loads")
 	add_child(kingdom_scene)
+	var kingdom_env := kingdom_scene.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	var kingdom_sun := kingdom_scene.find_child("DirectionalLight3D", true, false) as DirectionalLight3D
+	_check(kingdom_env != null and kingdom_env.environment != null, "Kingdom scene has a configured WorldEnvironment")
+	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.ambient_light_energy <= 0.42, "Kingdom ambient lighting stays below the overexposure threshold")
+	_check(kingdom_sun != null and kingdom_sun.light_energy <= 0.9, "Kingdom key light is balanced for readable stone detail")	
 	var art := _scan_kingdom_art(kingdom_scene)
 	print("KINGDOM_SCENE_ART ", art)
 	_check(bool(art.get("hills", false)), "Kingdom scene has height mesh named hills")
