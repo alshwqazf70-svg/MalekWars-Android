@@ -123,6 +123,24 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 				var z := -half.y + 4.0 + float(i) * (half.y * 2.0 - 8.0) / 11.0
 				var curb := MeshFactory.add_box(parent, Vector3(side * 2.22, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
 				curb.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
+	if biome == "kingdom":
+		for z in [-14.0, -7.0, 7.0, 14.0]:
+			for x in [-2.7, 2.7]:
+				var banner := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
+				banner.position = Vector3(x, 0, z)
+				banner.scale = Vector3(0.85, 0.85, 0.85)
+				parent.add_child(banner)
+		for p in [Vector3(5.2, 0, 5.2), Vector3(-5.2, 0, 5.2), Vector3(5.2, 0, -5.2), Vector3(-5.2, 0, -5.2)]:
+			var torch := MeshFactory.make_torch()
+			torch.position = p
+			parent.add_child(torch)
+		if quality != "low":
+			for i in 6:
+				var hedge := MeshFactory.make_hedge()
+				var ang := float(i) * TAU / 6.0
+				hedge.position = Vector3(cos(ang) * 16.5, 0, sin(ang) * 14.5)
+				hedge.rotation_degrees.y = rad_to_deg(ang) + 90.0
+				parent.add_child(hedge)
 
 	if biome in ["meadow", "forest"] and quality != "low":
 		var pond := TerrainFactory.make_water(Vector2(5.5, 3.6), quality)

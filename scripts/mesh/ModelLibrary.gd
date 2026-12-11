@@ -101,6 +101,11 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 			_barracks(root, tier, dense)
 		"farm":
 			_farm(root, tier, dense)
+			var crop_rng := RandomNumberGenerator.new()
+			crop_rng.randomize()
+			var crops := MeshFactory.make_crop_patch(crop_rng)
+			crops.position = Vector3(0.2, 0, 1.35)
+			root.add_child(crops)
 		"lumber":
 			_lumber(root, tier, dense)
 		"quarry":
@@ -175,6 +180,13 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 			add_piece(root, "flag-wide", Vector3(0, 2.2, 0))
 		_:
 			_stack(root, ["tower-square-base", "tower-square-mid", "tower-square-roof"], 1)
+	if id not in ["walls", "training_grounds", "castle"]:
+		var pad := MeshFactory.add_box(root, Vector3(0, 0.015, 0), Vector3(3.6, 0.05, 3.6), Color(0.40, 0.36, 0.30))
+		pad.material_override = ArtMaterials.stone(Color(0.82, 0.76, 0.64), quality)
+		var pole := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
+		pole.position = Vector3(1.55, 0, -1.35)
+		pole.scale = Vector3(0.72, 0.72, 0.72)
+		root.add_child(pole)
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
 	if id == "castle":
 		lv_scale *= 1.35
@@ -328,6 +340,8 @@ static func _barracks(root: Node3D, tier: int, dense: bool) -> void:
 		add_piece(root, "siege-ram", Vector3(1.6, 0, 1.1), -30, 0.8)
 		add_piece(root, "siege-ballista", Vector3(0.5, 0, -1.25), 25, 0.62)
 		add_piece(root, "flag-pennant", Vector3(1.35, 2.6, -0.2), 0, 0.8)
+		MeshFactory.add_cyl(root, Vector3(0.2, 0.7, 1.35), 0.07, 1.4, MeshFactory.WOOD)
+		MeshFactory.add_box(root, Vector3(0.2, 1.15, 1.42), Vector3(0.55, 0.7, 0.12), Color(0.42, 0.28, 0.14))
 
 
 static func _farm(root: Node3D, tier: int, dense: bool) -> void:
@@ -377,6 +391,11 @@ static func _mine(root: Node3D, gold: bool, dense: bool) -> void:
 	if dense:
 		add_piece(root, "rocks-small", Vector3(1.0, 0, -0.6))
 		add_piece(root, "rocks-small", Vector3(-1.2, 0, 0.6), -20, 0.6)
+	var ore := MeshFactory.GOLD if gold else Color(0.55, 0.58, 0.64)
+	for p in [Vector3(0.55, 0.18, 0.55), Vector3(0.85, 0.14, 0.15), Vector3(0.25, 0.12, 0.85)]:
+		var nugget := MeshFactory.add_box(root, p, Vector3(0.22, 0.16, 0.22), ore, Vector3.ZERO, 0.45 if gold else 0.25)
+		if gold:
+			nugget.material_override = MeshFactory.mat(ore, 0.55, 0.32, Color(0.8, 0.55, 0.12))
 
 
 static func _packed(path: String) -> PackedScene:

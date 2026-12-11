@@ -666,11 +666,12 @@ def build_human_meshes(kit, bones):
         tab = Mesh("tabard", cloth_c, 0.02, 0.8, kit.get("cloth_tile", "cloth"))
         tab.loft_rings(
             [
-                (sx, sy + 0.24, sz + 0.02, 0.19, 0.14, 0.9, 0.1),
-                (sx, sy + 0.06, sz + 0.03, 0.18, 0.13, 0.82, 0.45),
-                (sx, hy + 0.02, sz + 0.02, 0.16, 0.12, 0.65, 1.0),
+                (sx, sy + 0.26, sz + 0.04, 0.205, 0.155, 0.9, 0.08),
+                (sx, sy + 0.08, sz + 0.05, 0.195, 0.145, 0.82, 0.4),
+                (sx, hy + 0.00, sz + 0.04, 0.175, 0.13, 0.7, 0.72),
+                (sx, hy - 0.10, sz + 0.03, 0.155, 0.11, 0.55, 1.0),
             ],
-            12,
+            14,
             S,
             H,
             False,
@@ -774,6 +775,8 @@ KITS = {
         helm="hood",
         weapon="bow",
         quiver=True,
+        cape=True,
+        cape_c=(0.12, 0.38, 0.22),
         hair="short",
         armor_kind="leather",
         cloth_tile="cloth",

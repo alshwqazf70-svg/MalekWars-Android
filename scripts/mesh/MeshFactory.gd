@@ -712,7 +712,36 @@ static func make_flag(color: Color) -> Node3D:
 static func make_torch() -> Node3D:
 	var n := Node3D.new()
 	add_cyl(n, Vector3(0, 0.55, 0), 0.04, 1.1, WOOD)
-	add_sphere(n, Vector3(0, 1.15, 0), 0.10, Color(1.0, 0.45, 0.08))
+	var flame := add_sphere(n, Vector3(0, 1.15, 0), 0.10, Color(1.0, 0.45, 0.08))
+	flame.material_override = mat(Color(1.0, 0.55, 0.12), 0.0, 0.35, Color(1.0, 0.42, 0.08))
+	if _quality != "low":
+		var light := OmniLight3D.new()
+		light.position = Vector3(0, 1.2, 0)
+		light.light_color = Color(1.0, 0.62, 0.28)
+		light.light_energy = 1.15
+		light.omni_range = 7.5
+		light.shadow_enabled = false
+		n.add_child(light)
+	return n
+
+
+static func make_crop_patch(rng: RandomNumberGenerator) -> Node3D:
+	var n := Node3D.new()
+	n.name = "crops"
+	var soil := add_box(n, Vector3(0, 0.03, 0), Vector3(2.4, 0.06, 2.2), Color(0.36, 0.26, 0.14))
+	soil.material_override = ArtMaterials.dirt(Color(0.62, 0.48, 0.28), _quality)
+	for row in 4:
+		for col in 3:
+			var g := Color(0.18 + rng.randf() * 0.10, 0.48 + rng.randf() * 0.12, 0.14)
+			add_box(n, Vector3(-0.7 + float(col) * 0.7, 0.16, -0.75 + float(row) * 0.5), Vector3(0.42, 0.28, 0.28), g)
+	return n
+
+
+static func make_hedge() -> Node3D:
+	var n := Node3D.new()
+	add_box(n, Vector3(0, 0.28, 0), Vector3(1.4, 0.55, 0.32), Color(0.16, 0.38, 0.14))
+	add_sphere(n, Vector3(-0.45, 0.48, 0), 0.22, Color(0.18, 0.42, 0.16))
+	add_sphere(n, Vector3(0.45, 0.50, 0.04), 0.24, Color(0.14, 0.36, 0.12))
 	return n
 
 

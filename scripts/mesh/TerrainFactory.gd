@@ -106,8 +106,11 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.08, 0.46, 0.82, 0.88)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.metallic = 0.18
-	m.roughness = 0.12
+	m.metallic = 0.22
+	m.roughness = 0.10
+	m.emission_enabled = true
+	m.emission = Color(0.05, 0.22, 0.38)
+	m.emission_energy_multiplier = 0.35
 	if quality == "low":
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	mi.material_override = m
