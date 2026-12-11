@@ -13,7 +13,7 @@ func _initialize() -> void:
 	if err != OK:
 		ff.data = FileAccess.get_file_as_bytes("res://assets/fonts/NotoSansArabic-Regular.ttf")
 	failed += _ok(err == OK or ff.data.size() > 1000, "arabic font loads")
-	failed += _ok(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")), "touch emulates mouse clicks")
+	failed += _ok(not bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")), "native touch input preserves multi-touch gestures")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/stone_wall.jpg"), "stone albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/dirt_path.jpg"), "dirt albedo")

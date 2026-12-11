@@ -567,6 +567,8 @@ func _spawn_structure_wreckage(u: UnitActor, factory_id: String) -> Node3D:
 		wreckage = MeshFactory.make_tower_debris()
 	else:
 		wreckage = MeshFactory.make_wall_debris()
+	# Each fortification segment keeps its own wreckage node and identity.
+	wreckage.name = "%s_debris" % str(u.def_id)
 	wreckage.global_position = u.global_position
 	world_root.add_child(wreckage)
 	CombatVfx.structure_collapse(world_root, u.global_position, factory_id)

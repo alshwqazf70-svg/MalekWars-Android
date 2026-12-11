@@ -197,7 +197,7 @@ func _run() -> void:
 	breach_world.add_child(wall_actor)
 	var north_visual := wall_actor.find_child("structure_visual", false, false) as Node3D
 	wall_actor.take_damage(81.0)
-	var north_wreck := breach_world.find_child("wall_debris", true, false)
+	var north_wreck := breach_world.find_child("wall_north_debris", true, false)
 	_check(north_visual != null and not north_visual.visible, "Real north-wall death hides intact wall mesh")
 	_check(breach_controller.wall_north_breached and north_wreck != null, "North wall death opens its flank and spawns masonry")
 	_check(north_wreck != null and north_wreck.get_child_count() >= 8, "Wall wreckage has fallen blocks and a merlon")
@@ -205,7 +205,7 @@ func _run() -> void:
 	breach_controller._on_died(wall_actor)
 	var north_count := 0
 	for wall_child in breach_world.get_children():
-		if str(wall_child.name) == "wall_debris":
+		if str(wall_child.name) == "wall_north_debris":
 			north_count += 1
 	_check(north_count == 1, "North wall collapse debris spawns only once")
 	var south_wall := UnitActor.new()
@@ -213,28 +213,21 @@ func _run() -> void:
 	south_wall.died.connect(breach_controller._on_died)
 	breach_world.add_child(south_wall)
 	var south_visual := south_wall.find_child("structure_visual", false, false) as Node3D
-	south_wall.take_damage(81.0)
-	_check(south_visual != null and not south_visual.visible, "Real south-wall death hides intact wall mesh")
-	_check(breach_controller.wall_south_breached, "South wall breach is tracked independently from north")
-	var total_wall_wrecks := 0
-	for wall_child in breach_world.get_children():
-		if str(wall_child.name) == "wall_debris":
-			total_wall_wrecks += 1
-	_check(total_wall_wrecks == 2, "North and south wall segments each retain their own wreckage")
+	_check(south_visual != null and south_visual.visible, "South wall remains intact after north wall collapse")
 	var tower_actor := UnitActor.new()
 	tower_actor.setup_structure("watchtower_north", 80.0, "watchtower")
 	tower_actor.died.connect(breach_controller._on_died)
 	breach_world.add_child(tower_actor)
 	var tower_visual := tower_actor.find_child("structure_visual", false, false) as Node3D
 	tower_actor.take_damage(81.0)
-	var tower_wreck := breach_world.find_child("tower_debris", true, false)
+	var tower_wreck := breach_world.find_child("watchtower_north_debris", true, false)
 	_check(tower_visual != null and not tower_visual.visible, "Real watchtower death hides intact tower mesh")
 	_check(tower_wreck != null and tower_wreck.get_child_count() >= 6, "Watchtower collapse leaves shaft, roof and rubble")
 	_check(tower_wreck != null and tower_wreck.find_child("fallen_tower_roof", true, false) != null and tower_wreck.find_child("splintered_balcony_rail", true, false) != null, "Tower wreckage preserves roof and broken balcony silhouette")
 	breach_controller._on_died(tower_actor)
 	var tower_count := 0
 	for tower_child in breach_world.get_children():
-		if str(tower_child.name) == "tower_debris":
+		if str(tower_child.name) == "watchtower_north_debris":
 			tower_count += 1
 	_check(tower_count == 1, "Watchtower wreckage is not duplicated by repeated death notifications")
 	var south_tower := UnitActor.new()
@@ -244,10 +237,10 @@ func _run() -> void:
 	south_tower.take_damage(81.0)
 	var total_tower_wrecks := 0
 	for tower_child in breach_world.get_children():
-		if str(tower_child.name) == "tower_debris":
+		if str(tower_child.name).begins_with("watchtower_") and str(tower_child.name).ends_with("_debris"):
 			total_tower_wrecks += 1
 	_check(total_tower_wrecks == 2, "North and south watchtowers collapse independently")
-	# A destroyed flank must be traversable while the opposing intact segment still blocks.
+	# Test the still-intact south wall before applying its lethal damage.
 	var flank_runner := UnitActor.new()
 	flank_runner.team = 0
 	flank_runner.role = "infantry"
@@ -263,6 +256,15 @@ func _run() -> void:
 	south_runner.position = Vector3(3.35, 0, 4.8)
 	breach_world.add_child(south_runner)
 	_check(breach_controller.navigate_unit(south_runner, Vector3(8, 0, 4.8), 0.5) and south_runner.global_position.x <= 3.36, "Intact south wall continues to block its outer face")
+	_check(south_visual != null and south_visual.visible and not breach_controller.wall_south_breached, "South wall remains a live obstruction until separately destroyed")
+	south_wall.take_damage(81.0)
+	_check(south_visual != null and not south_visual.visible, "Real south-wall death hides intact wall mesh")
+	_check(breach_controller.wall_south_breached, "South wall breach is tracked independently from north")
+	var total_wall_wrecks := 0
+	for wall_child in breach_world.get_children():
+		if str(wall_child.name).begins_with("wall_") and str(wall_child.name).ends_with("_debris"):
+			total_wall_wrecks += 1
+	_check(total_wall_wrecks == 2, "North and south wall segments each retain their own wreckage")
 	breach_world.free()
 	breach_controller.free()
 	for p in ArtMaterials.all_texture_paths():
@@ -752,6 +754,25 @@ func _run() -> void:
 	_check(drag_focus.length() > 0.1, "Camera drag helper pans the world focus")
 	home_cam._process(0.08)
 	_check(home_cam.focus.distance_to(drag_focus) > 0.001, "Camera pan keeps moving with inertial glide")
+	var pinch_cam := IsoCamera.new()
+	add_child(pinch_cam)
+	var pinch_start := pinch_cam.distance
+	var finger_a := InputEventScreenTouch.new()
+	finger_a.index = 0
+	finger_a.position = Vector2(300, 300)
+	finger_a.pressed = true
+	pinch_cam._unhandled_input(finger_a)
+	var finger_b := InputEventScreenTouch.new()
+	finger_b.index = 1
+	finger_b.position = Vector2(400, 300)
+	finger_b.pressed = true
+	pinch_cam._unhandled_input(finger_b)
+	var pinch_drag := InputEventScreenDrag.new()
+	pinch_drag.index = 1
+	pinch_drag.position = Vector2(450, 300)
+	pinch_cam._unhandled_input(pinch_drag)
+	_check(pinch_cam.distance < pinch_start, "Native two-finger pinch zooms the camera in")
+	pinch_cam.free()
 	home_cam.double_tap_recenter = true
 	home_cam.focus = Vector3(5, 0, 5)
 	home_cam._last_tap_ms = Time.get_ticks_msec()
