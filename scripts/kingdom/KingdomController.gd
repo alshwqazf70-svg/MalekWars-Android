@@ -21,6 +21,8 @@ const SLOTS := {
 
 var camera: IsoCamera
 var world: Node3D
+var city_frame_root: Node3D
+var starter_visuals_active := false
 var visuals: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var hud: CanvasLayer
@@ -33,16 +35,17 @@ var wanderers: Array = []
 func _ready() -> void:
 	rng.randomize()
 	MeshFactory.set_quality(GameState.quality())
+	starter_visuals_active = _is_starter_mode()
 	world = Node3D.new()
+	world.name = "KingdomWorld"
 	add_child(world)
-	EnvironmentBuilder.build(world, "kingdom", Vector2(32, 28), GameState.quality(), rng)
+	EnvironmentBuilder.build(world, "kingdom", Vector2(32, 28), GameState.quality(), rng, starter_visuals_active)
 	_build_city_frame()
 	_place_buildings()
 	_spawn_wanderers()
 	camera = IsoCamera.new()
-	# Start far enough back to frame the keep and its surrounding settlement,
-	# while keeping the home pose close enough for readable building silhouettes.
-	camera.distance = 32.0
+	# The opening view is closer: the keep, Malik and the first build plot must read clearly.
+	camera.distance = 25.0 if starter_visuals_active else 32.0
 	camera.height_ratio = 1.0
 	camera.yaw = 42.0
 	camera.fov = 38.0
@@ -53,6 +56,8 @@ func _ready() -> void:
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
 	_build_hud()
+	if not TutorialDirector.step_changed.is_connected(_on_tutorial_step_changed):
+		TutorialDirector.step_changed.connect(_on_tutorial_step_changed)
 	if App.pending_tab != "":
 		var tab := App.pending_tab
 		App.pending_tab = ""
@@ -64,10 +69,45 @@ func _ready() -> void:
 		App.last_result = {}
 
 
+func _is_starter_mode() -> bool:
+	return TutorialDirector.is_active() and GameState.tutorial_step < 4
+
+
+func _on_tutorial_step_changed() -> void:
+	var now_starter := _is_starter_mode()
+	if starter_visuals_active and not now_starter:
+		EnvironmentBuilder.add_kingdom_settlement_dressing(world, GameState.quality(), rng)
+	starter_visuals_active = now_starter
+	_build_city_frame()
+	_rebuild_buildings()
+	_spawn_wanderers()
+
+
 func _build_city_frame() -> void:
+	if is_instance_valid(city_frame_root):
+		city_frame_root.queue_free()
+	city_frame_root = Node3D.new()
+	city_frame_root.name = "KingdomCityFrame"
+	world.add_child(city_frame_root)
+	if _is_starter_mode():
+		# A frontier camp, not a finished walled city: a few timber rails frame the keep.
+		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(-4.0, 0, 6.0), 90.0, 1.8)
+		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(4.0, 0, 6.0), 90.0, 1.8)
+		var cart := MeshFactory.make_cart()
+		cart.name = "starter_supply_cart"
+		cart.position = Vector3(-4.0, 0, 3.4)
+		city_frame_root.add_child(cart)
+		var well := MeshFactory.make_well()
+		well.position = Vector3(4.2, 0, 3.6)
+		city_frame_root.add_child(well)
+		if GameState.tutorial_step >= 1 or GameState.building_level("farm") > 0:
+			var farm_road := MeshFactory.make_road(14.0, 1.05)
+			farm_road.name = "starter_farm_road"
+			farm_road.position = Vector3(-6.4, 0.025, -2.3)
+			farm_road.rotation.y = atan2(-13.0, -5.0)
+			city_frame_root.add_child(farm_road)
+		return
 	var wall_lv := maxi(1, GameState.building_level("walls"))
-	# The outer settlement uses a bright wooden palisade, matching the reference game's
-	# readable early-kingdom silhouette. The inner keep remains stone for visual hierarchy.
 	var step := 2.0 if GameState.quality() != "low" else 3.0
 	var half_x := 17.8
 	var half_z := 15.6
@@ -77,52 +117,46 @@ func _build_city_frame() -> void:
 		var x := -half_x + float(i) * step
 		if absf(x) < 2.3:
 			continue
-		ModelLibrary.add_piece(world, "wall-narrow-wood", Vector3(x, 0, half_z), 0, step)
-		ModelLibrary.add_piece(world, "wall-narrow-wood", Vector3(x, 0, -half_z), 180, step)
+		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(x, 0, half_z), 0, step)
+		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(x, 0, -half_z), 180, step)
 	for i in range(x_count + 1):
 		var z := -half_z + float(i) * step
-		ModelLibrary.add_piece(world, "wall-narrow-wood", Vector3(half_x, 0, z), 90, step)
-		ModelLibrary.add_piece(world, "wall-narrow-wood", Vector3(-half_x, 0, z), -90, step)
+		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(half_x, 0, z), 90, step)
+		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(-half_x, 0, z), -90, step)
 	for corner in [Vector3(-half_x, 0, -half_z), Vector3(half_x, 0, -half_z), Vector3(-half_x, 0, half_z), Vector3(half_x, 0, half_z)]:
 		var tower := ModelLibrary.instance_kenney("wall-corner-half-tower")
 		if tower:
 			tower.position = corner
 			tower.scale = Vector3.ONE * (1.45 if GameState.quality() != "low" else 1.25)
-			world.add_child(tower)
+			city_frame_root.add_child(tower)
 	var gatehouse := ModelLibrary.instance_kenney("wall-doorway")
 	if gatehouse:
 		gatehouse.position = Vector3(0, 0, half_z)
 		gatehouse.scale = Vector3(2.2, 1.8, 1.8)
-		world.add_child(gatehouse)
-	ModelLibrary.add_piece(world, "gate", Vector3(0, 0.05, half_z + 0.18), 0, 1.8)
-	ModelLibrary.add_piece(world, "metal-gate", Vector3(0, 0.08, half_z + 0.08), 0, 1.55)
-	ModelLibrary.add_piece(world, "stairs-stone", Vector3(0, 0, half_z + 1.0), 0, 1.5)
-	# Two authored modular watchtowers flank the main gate, giving the outer
-	# settlement a stronger medieval silhouette instead of a bare palisade line.
+		city_frame_root.add_child(gatehouse)
+	ModelLibrary.add_piece(city_frame_root, "gate", Vector3(0, 0.05, half_z + 0.18), 0, 1.8)
+	ModelLibrary.add_piece(city_frame_root, "metal-gate", Vector3(0, 0.08, half_z + 0.08), 0, 1.55)
+	ModelLibrary.add_piece(city_frame_root, "stairs-stone", Vector3(0, 0, half_z + 1.0), 0, 1.5)
 	for side in [-1.0, 1.0]:
 		var gate_tower := ModelLibrary.building("watchtower", 4, GameState.quality())
 		gate_tower.name = "GateWatchtowerLeft" if side < 0.0 else "GateWatchtowerRight"
 		gate_tower.position = Vector3(side * 5.1, 0, half_z - 0.1)
 		gate_tower.scale *= 0.78
-		world.add_child(gate_tower)
+		city_frame_root.add_child(gate_tower)
 	for x in [-2.8, 2.8]:
-		ModelLibrary.add_piece(world, "flag-wide", Vector3(x, 0, half_z - 0.5), 0, 1.25)
-	# Warm, low-intensity gate torches add a readable entrance focal point.
-	# Their lights are already quality-gated inside MeshFactory.make_torch().
+		ModelLibrary.add_piece(city_frame_root, "flag-wide", Vector3(x, 0, half_z - 0.5), 0, 1.25)
 	for side in [-1.0, 1.0]:
 		var torch := MeshFactory.make_torch()
 		torch.name = "KingdomGateTorchLeft" if side < 0.0 else "KingdomGateTorchRight"
 		torch.position = Vector3(side * 4.0, 0.0, half_z - 1.0)
-		world.add_child(torch)
-	# Inner keep walls remain as a second defensive courtyard ring.
+		city_frame_root.add_child(torch)
 	var inner_h := 1.35 + 0.1 * float(wall_lv)
 	for ang in [0.0, 90.0, 180.0, 270.0]:
 		var w := MeshFactory.make_wall_segment(inner_h, 7.2)
 		var rad := deg_to_rad(ang)
 		w.position = Vector3(sin(rad) * 5.4, 0, cos(rad) * 5.4)
 		w.rotation_degrees.y = ang
-		world.add_child(w)
-	# paths from plaza to buildings
+		city_frame_root.add_child(w)
 	for id in SLOTS.keys():
 		if id == "castle":
 			continue
@@ -132,8 +166,21 @@ func _build_city_frame() -> void:
 		road.position = Vector3(mid.x, 0.025, mid.z)
 		var yaw := atan2(dest.x, dest.z)
 		road.rotation.y = yaw
-		world.add_child(road)
+		city_frame_root.add_child(road)
 
+
+func _building_visible(id: String) -> bool:
+	if GameState.building_level(id) > 0 or GameState.building_busy(id):
+		return true
+	if id == "castle":
+		return true
+	if not _is_starter_mode():
+		return true
+	if id == "farm":
+		return GameState.tutorial_step >= 1
+	if id == "barracks":
+		return GameState.tutorial_step >= 3
+	return false
 
 func _place_buildings() -> void:
 	for id in SLOTS.keys():
@@ -143,9 +190,13 @@ func _place_buildings() -> void:
 func _spawn_building(id: String) -> void:
 	if visuals.has(id) and is_instance_valid(visuals[id]):
 		visuals[id].queue_free()
+	visuals.erase(id)
+	if not _building_visible(id):
+		return
 	var lv := GameState.building_level(id)
 	var busy := GameState.building_busy(id)
 	var vis := BuildingNode.new()
+	vis.name = "KingdomBuilding_%s" % id
 	vis.configure(id, lv, busy)
 	vis.position = SLOTS[id]
 	world.add_child(vis)
@@ -174,47 +225,57 @@ func _spawn_wanderers() -> void:
 		world.add_child(blob)
 		wanderers.append({"n": blob, "t": blob.position, "bob": rng.randf() * TAU, "still": true})
 		i += 1
-	# Show unlocked named heroes beside the Hero Hall, using their actual
-	# authored GLBs. Faris is a mounted cavalry hero; the GLB includes horse + rider.
+	# Malik is the first and only hero on the opening screen. He stands beside
+	# the keep as the player's ruler; later heroes appear only after the Hero Hall exists.
 	var hero_spots := [Vector3(8.0, 0, 8.4), Vector3(10.2, 0, 8.4), Vector3(12.4, 0, 8.4), Vector3(8.0, 0, 10.8), Vector3(10.2, 0, 10.8), Vector3(12.4, 0, 10.8)]
 	var hero_index := 0
 	for hero_id in GameState.unlocked_hero_ids():
+		if starter_visuals_active and str(hero_id) != "malik":
+			continue
+		if not starter_visuals_active and GameState.building_level("hero_hall") <= 0 and str(hero_id) != "malik":
+			continue
 		var hero_def: Dictionary = Catalog.heroes.get(str(hero_id), {})
 		var hero_visual := str(hero_def.get("visual", "hero_%s" % str(hero_id)))
 		var hero_model := MeshFactory.make_unit(hero_visual, 0, true)
 		var hero_root := Node3D.new()
 		hero_root.name = "KingdomHero_%s" % str(hero_id)
 		hero_root.add_child(hero_model)
-		hero_root.position = hero_spots[hero_index % hero_spots.size()]
-		var hero_label := MeshFactory.make_nameplate(str(hero_def.get("name_ar", hero_id)))
+		if starter_visuals_active and str(hero_id) == "malik":
+			hero_root.position = Vector3(2.8, 0, 3.2)
+			hero_root.rotation_degrees.y = -35.0
+		else:
+			hero_root.position = hero_spots[hero_index % hero_spots.size()]
+		var label_text := "الملك مالك" if str(hero_id) == "malik" else str(hero_def.get("name_ar", hero_id))
+		var hero_label := MeshFactory.make_nameplate(label_text)
 		hero_label.position = Vector3(0, 2.55 if hero_visual == "hero_faris" else 2.05, 0)
 		hero_root.add_child(hero_label)
 		world.add_child(hero_root)
 		wanderers.append({"n": hero_root, "t": hero_root.position, "bob": rng.randf() * TAU, "still": true})
 		hero_index += 1
 
-
-	# A small crew is present from the first visit. Workers are civilian
-	# townfolk, not combat units, and remain visible as the kingdom is rebuilt.
-	var worker_spots := [Vector3(-11.0, 0, -3.0), Vector3(-7.0, 0, -6.5), Vector3(-12.5, 0, -8.0)]
+	# Two builders form the tiny starting crew. When the farm enters construction,
+	# they walk from the keep's camp to the farm scaffold instead of roaming the map.
+	var worker_spots := [Vector3(-4.8, 0, 4.2), Vector3(-6.2, 0, 5.4)] if starter_visuals_active else [Vector3(-11.0, 0, -3.0), Vector3(-7.0, 0, -6.5), Vector3(-12.5, 0, -8.0)]
 	for worker_index in worker_spots.size():
 		var worker := _make_worker(worker_index)
 		worker.position = worker_spots[worker_index]
 		world.add_child(worker)
-		wanderers.append({"n": worker, "t": worker.position + Vector3(1.2, 0, 0.8), "bob": rng.randf() * TAU, "still": false})
-	# Authored armored guards make the entrance feel inhabited and showcase the
-	# same skinned Malek troop models used by the battle scenes.
-	for side in [-1.0, 1.0]:
-		var guard_root := Node3D.new()
-		guard_root.name = "KingdomGateGuardLeft" if side < 0.0 else "KingdomGateGuardRight"
-		var guard_model := MeshFactory.make_unit("shield", 0, false)
-		guard_model.scale = Vector3.ONE * 0.78
-		guard_root.add_child(guard_model)
-		guard_root.position = Vector3(side * 2.65, 0, 17.1)
-		guard_root.rotation_degrees.y = 180.0
-		world.add_child(guard_root)
-		wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": true})
+		var home := worker.position
+		var target := SLOTS["farm"] + Vector3(-1.0 if worker_index == 0 else 1.0, 0, 0.8)
+		wanderers.append({"n": worker, "t": home + Vector3(0.7, 0, 0.3), "home": home, "target": target, "worker": true, "index": worker_index, "bob": rng.randf() * TAU, "still": false})
 
+	# Entrance guards are part of the established kingdom, not its first minute.
+	if not starter_visuals_active:
+		for side in [-1.0, 1.0]:
+			var guard_root := Node3D.new()
+			guard_root.name = "KingdomGateGuardLeft" if side < 0.0 else "KingdomGateGuardRight"
+			var guard_model := MeshFactory.make_unit("shield", 0, false)
+			guard_model.scale = Vector3.ONE * 0.78
+			guard_root.add_child(guard_model)
+			guard_root.position = Vector3(side * 2.65, 0, 17.1)
+			guard_root.rotation_degrees.y = 180.0
+			world.add_child(guard_root)
+			wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": true})
 
 func _make_worker(index: int) -> Node3D:
 	var root := Node3D.new()
@@ -317,7 +378,14 @@ func _process(delta: float) -> void:
 		if bool(w.get("still", false)):
 			continue
 		if n.position.distance_to(dest) < 0.2:
-			w["t"] = Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7))
+			if bool(w.get("worker", false)):
+				if GameState.building_busy("farm"):
+					w["t"] = SLOTS["farm"] + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.1, 1.1))
+				else:
+					var home: Vector3 = w.get("home", n.position)
+					w["t"] = home + Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-0.8, 0.8))
+			else:
+				w["t"] = Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7))
 		elif n.position.distance_to(dest) > 0.15:
 			var p := Vector3(dest.x, n.position.y, dest.z)
 			var face := p - n.position

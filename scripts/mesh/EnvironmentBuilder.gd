@@ -2,7 +2,7 @@ class_name EnvironmentBuilder
 extends RefCounted
 
 
-static func build(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator) -> void:
+static func build(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, starter_mode := false) -> void:
 	MeshFactory.set_quality(quality)
 	var ground_col := Color(0.27, 0.42, 0.22)
 	var sky_top := Color(0.45, 0.62, 0.78)
@@ -137,13 +137,13 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		if biome == "kingdom" and shrub.position.length() < 18.0:
 			continue
 		parent.add_child(shrub)
-	if biome in ["kingdom", "meadow", "forest"]:
+	if biome in ["kingdom", "meadow", "forest"] and not (biome == "kingdom" and starter_mode):
 		for side in [-1.0, 1.0]:
 			for i in range(12):
 				var z := -half.y + 4.0 + float(i) * (half.y * 2.0 - 8.0) / 11.0
 				var curb := MeshFactory.add_box(parent, Vector3(side * 2.22, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
 				curb.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
-	if biome == "kingdom":
+	if biome == "kingdom" and not starter_mode:
 		for z in [-14.0, -7.0, 7.0, 14.0]:
 			for x in [-2.7, 2.7]:
 				var banner := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
@@ -232,6 +232,12 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	env.environment = e
 	parent.add_child(env)
 
+
+
+static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	_dress_kingdom_life(parent, quality, rng)
+	_build_village_hamlets(parent, quality, rng)
+	_dress_kingdom_orchard(parent, quality, rng)
 
 
 static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, ground_col: Color) -> void:
