@@ -42,13 +42,17 @@ func _initialize() -> void:
 	failed += _ok(pond.name == "kingdom_pond" and pond.mesh != null, "kingdom pond mesh")
 	pond.free()
 	var scaffold := MeshFactory.make_scaffold()
+	root.add_child(scaffold)
 	failed += _ok(scaffold != null and scaffold.name == "scaffold" and scaffold.get_child_count() >= 8, "scaffold has posts, decks and braces")
 	scaffold.free()
 	var builder := MeshFactory.make_builder()
+	root.add_child(builder)
 	failed += _ok(builder != null and builder.name == "builder" and builder.get_child_count() > 0, "builder worker mesh")
 	builder.free()
 	var castle_l1 := ModelLibrary.building("castle", 1, "med")
 	var castle_l7 := ModelLibrary.building("castle", 7, "med")
+	root.add_child(castle_l1)
+	root.add_child(castle_l7)
 	failed += _ok(_mesh_count(castle_l1) > 0 and _mesh_count(castle_l7) > _mesh_count(castle_l1), "castle L7 has more architecture than L1")
 	if castle_l1:
 		castle_l1.free()
@@ -57,6 +61,9 @@ func _initialize() -> void:
 	var farm_l1 := ModelLibrary.building("farm", 1, "med")
 	var farm_l7 := ModelLibrary.building("farm", 7, "med")
 	var barracks_l1 := ModelLibrary.building("barracks", 1, "med")
+	root.add_child(farm_l1)
+	root.add_child(farm_l7)
+	root.add_child(barracks_l1)
 	failed += _ok(_mesh_count(farm_l7) > _mesh_count(farm_l1), "farm L7 grows beyond L1 barn")
 	failed += _ok(_mesh_count(farm_l1) != _mesh_count(barracks_l1), "farm and barracks silhouettes differ at L1")
 	if farm_l1:
@@ -69,6 +76,7 @@ func _initialize() -> void:
 	failed += _ok(building_script != null, "BuildingNode script compiles")
 	if building_script:
 		var busy_plot: Node3D = building_script.new() as Node3D
+		root.add_child(busy_plot)
 		busy_plot.configure("farm", 0, true)
 		failed += _ok(busy_plot.find_child("scaffold", true, false) != null, "busy plot shows scaffold")
 		failed += _ok(busy_plot.find_child("builder", true, false) != null, "busy plot shows a builder")
