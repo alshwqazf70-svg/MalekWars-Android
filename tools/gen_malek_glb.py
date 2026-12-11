@@ -625,6 +625,31 @@ def add_armor_detail_meshes(sx, sy, sz, kit):
     crest.capsule((sx, sy - 0.005, sz + 0.164), (sx, sy + 0.075, sz + 0.174), 0.006, 0.006, 6, 3, S, H, 0.95, 1.0)
     return [trim, crest]
 
+def add_armor_accents(al, ar, ll, lr, kit):
+    """Add small, readable articulated armor pieces without changing the rig."""
+    if not kit.get("plate") and not kit.get("greaves"):
+        return []
+    metal_c = kit["metal"]
+    tile = "gold" if kit.get("royal") else "steel"
+    accents = Mesh("articulated_armor", metal_c, 0.78, 0.28, tile)
+    leather = Mesh("armor_straps", (0.22, 0.14, 0.08), 0.04, 0.78, "leather")
+    for arm, bone in ((al, AL), (ar, AR)):
+        ax, ay, az = arm
+        # Elbow cops and forearm vambraces sit over the animated arm bones.
+        accents.ellipsoid((ax, ay - 0.17, az + 0.035), 0.068, 0.052, 0.072, 8, 10, bone, S, 0.92)
+        accents.capsule((ax, ay - 0.22, az + 0.045), (ax, ay - 0.34, az + 0.05), 0.052, 0.040, 9, 5, bone, S, 0.9, 1.0)
+        accents.torus((ax, ay - 0.32, az + 0.05), (0, 1, 0), 0.052, 0.008, 10, 5, bone, S, 0.92)
+        leather.capsule((ax, ay - 0.25, az + 0.04), (ax, ay - 0.27, az + 0.04), 0.058, 0.052, 7, 4, bone, S, 0.55, 0.7)
+    if kit.get("greaves"):
+        for leg, bone in ((ll, LL), (lr, LR)):
+            x, y, z = leg
+            # Raised knee cops and a narrow shin plate improve the leg silhouette.
+            accents.ellipsoid((x, y - 0.19, z + 0.052), 0.064, 0.068, 0.035, 8, 10, bone, H, 0.94)
+            accents.capsule((x, y - 0.23, z + 0.035), (x, y - 0.36, z + 0.025), 0.045, 0.034, 8, 5, bone, H, 0.88, 1.0)
+            accents.torus((x, y - 0.37, z + 0.02), (0, 1, 0), 0.048, 0.007, 10, 5, bone, H, 0.9)
+    return [m for m in (accents, leather) if m.idx]
+
+
 def build_human_meshes(kit, bones):
     hx, hy, hz = _wp(bones, H)
     sx, sy, sz = _wp(bones, S)
