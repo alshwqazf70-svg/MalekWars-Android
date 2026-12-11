@@ -37,35 +37,28 @@ func _ready() -> void:
 	bar.show_percentage = false
 	v.add_child(bar)
 	await get_tree().process_frame
+	print("BOOT_START")
 	await _load_real()
 	App.setup()
+	print("BOOT_APP_READY")
 	SaveSystem.load_game()
+	print("BOOT_SAVE_READY named=", GameState.kingdom_named)
 	await _route()
 	var active_scene := get_tree().current_scene
 	print("BOOT_ROUTE_COMPLETED: ", active_scene.scene_file_path if active_scene else "NO_CURRENT_SCENE")
 
 
 func _load_real() -> void:
-	var packs := [
-		"res://scenes/title.tscn",
-		"res://scenes/name_kingdom.tscn",
-		"res://scenes/kingdom.tscn",
-		"res://scenes/battle.tscn",
-		"res://scenes/campaign.tscn",
-		"res://scenes/world_map.tscn",
-		"res://scenes/gallery.tscn",
-		"res://assets/fonts/NotoSansArabic-Regular.ttf",
-		"res://assets/fonts/NotoSansArabic-Bold.ttf",
-	]
-	var n := packs.size()
-	for i in n:
-		status.text = Loc.t("loading")
-		bar.value = 100.0 * float(i) / float(n)
-		var res = load(packs[i])
-		if res == null:
-			push_warning("تعذر تحميل %s" % packs[i])
-		await get_tree().process_frame
+	# Do not synchronously load every game scene during startup.
+	# Scenes are loaded on demand when the player opens them.
+	status.text = Loc.t("loading")
+	bar.value = 20
+	await get_tree().process_frame
+	Fonts.ensure()
+	bar.value = 70
+	await get_tree().process_frame
 	bar.value = 100
+	print("BOOT_RESOURCES_READY")
 
 
 func _route() -> void:
