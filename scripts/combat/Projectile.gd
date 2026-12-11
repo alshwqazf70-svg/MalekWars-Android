@@ -79,7 +79,7 @@ func _build_arrow_visual() -> void:
 	cone.height = 0.18
 	tip.mesh = cone
 	tip.position.z = -0.37
-	tip.rotation_degrees.x = 90.0
+	tip.rotation_degrees.x = -90.0
 	tip.material_override = MeshFactory.mat(Color(0.72, 0.76, 0.82), 0.62, 0.28)
 	arrow.add_child(tip)
 	for side in [-1.0, 1.0]:
