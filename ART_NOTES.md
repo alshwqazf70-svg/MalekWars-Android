@@ -63,3 +63,12 @@ Headless Godot tests are unchanged in API; run in CI (no local Godot binary here
 - A projectile initializes its heading from a live target. If that target dies or is freed in flight, the projectile continues along its last valid heading; a projectile launched without a usable target retires instead of freezing.
 - Runtime coverage checks low/medium/high budgets, trail reuse across arrow→boulder, arrowhead forward orientation, dead-target continuation, orphan retirement, and the 28-node pool cap / unique references.
 - These are code/runtime checks, not device FPS measurements. Android device profiling remains outstanding.
+
+
+## Phase E — siege collapse verification (2026-12-11)
+
+- Structure death is tested through `UnitActor.take_damage()` → `_die()` → `died` signal → `BattleController._on_died()`, not only by calling the controller callback directly.
+- Regression assertions verify that gate, north/south wall, and watchtower intact visuals are hidden; each wall segment owns independent breach state; and repeated death notifications do not duplicate a segment's wreckage.
+- CI capture now saves in-engine screenshots after the north wall, south wall, and north watchtower collapse, in addition to the gate breach and combat VFX views.
+- Wall movement assertions distinguish a released north flank from an intact south flank. They test the siege navigation gate/hold decision; full device pathfinding and physical troop movement still require visual/device playtesting.
+- Debris remains deterministic, low-cost mesh fragments animated by tweens. No rigid-body pile simulation or extra lights are introduced.
