@@ -61,6 +61,20 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     check(bool(primitives), f"{name}: has mesh primitives")
     minimum_vertices = 500 if name in {"wolf", "spider", "giant", "dragon"} else 800
     check(vertices >= minimum_vertices, f"{name}: vertex count {vertices} >= {minimum_vertices}")
+    mesh_names = {str(m.get("name", "")).lower() for m in meshes}
+    if name in {"hero_malik", "hero_wardun", "swordsman", "shield"}:
+        required_character_parts = {"nostrils", "gorget", "faulds", "articulated_armor"}
+        check(required_character_parts.issubset(mesh_names),
+              f"{name}: facial and articulated plate details present")
+    if name == "hero_zahra":
+        check("niqab" in mesh_names, "hero_zahra: eye-slit niqab mesh present")
+    human_models = {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami",
+                    "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"}
+    if name in human_models:
+        required_human_clips = {"idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"}
+        actual_human_clips = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
+        check(required_human_clips.issubset(actual_human_clips),
+              f"{name}: complete eight-clip human animation set")
     mats = doc.get("materials", [])
     textured = any(m.get("pbrMetallicRoughness", {}).get("baseColorTexture") for m in mats)
     check(textured if require_texture else True, f"{name}: base color texture")
