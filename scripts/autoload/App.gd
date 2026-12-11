@@ -7,6 +7,7 @@ var overlay: CanvasLayer
 var pending_battle: Dictionary = {}
 var last_result: Dictionary = {}
 var pending_tab: String = ""
+var _changing_scene := false
 
 const TITLE := "res://scenes/title.tscn"
 const KINGDOM := "res://scenes/kingdom.tscn"
@@ -140,12 +141,29 @@ func open_initial_scene(path: String) -> void:
 
 
 func _change(path: String) -> void:
+	# Ignore repeated taps while a scene transition is already running.
+	if _changing_scene:
+		return
+	_changing_scene = true
 	await _fade_to(1.0)
-	get_tree().change_scene_to_file(path)
+	var err := get_tree().change_scene_to_file(path)
+	if err != OK:
+		push_error("Scene change failed (%s): %s" % [path, error_string(err)])
+		await _fade_to(0.0)
+		_changing_scene = false
+		return
 	await get_tree().process_frame
 	await get_tree().process_frame
-	Loc.apply_tree(get_tree().current_scene)
+	var current := get_tree().current_scene
+	if current == null:
+		push_error("Scene change completed without a current scene: %s" % path)
+		await _fade_to(0.0)
+		_changing_scene = false
+		return
+	Loc.apply_tree(current)
+	print("SCENE_READY: ", current.scene_file_path)
 	await _fade_to(0.0)
+	_changing_scene = false
 
 
 func _fade_to(a: float) -> void:
