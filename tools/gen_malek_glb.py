@@ -578,6 +578,25 @@ def add_quiver(sx, sy, sz, kit):
     return [q, fletch]
 
 
+def add_armor_detail_meshes(sx, sy, sz, kit):
+    """Add readable forged-metal edging, rivets and heraldry to plate armor."""
+    if not kit.get("plate"):
+        return []
+    royal = bool(kit.get("royal"))
+    trim_color = kit.get("trim_c", (0.94, 0.76, 0.30) if royal else kit["metal"])
+    tile = "gold" if royal else "steel"
+    trim = Mesh("armor_filigree", trim_color, 0.82, 0.26, tile)
+    trim.capsule((sx - 0.145, sy + 0.285, sz + 0.125), (sx + 0.145, sy + 0.285, sz + 0.125), 0.010, 0.010, 8, 3, S, H, 0.92, 1.0)
+    trim.capsule((sx - 0.155, sy - 0.035, sz + 0.145), (sx + 0.155, sy - 0.035, sz + 0.145), 0.009, 0.009, 8, 3, S, H, 0.92, 1.0)
+    for side in (-1, 1):
+        for yoff in (0.08, 0.22):
+            trim.ellipsoid((sx + side * 0.158, sy + yoff, sz + 0.145), 0.012, 0.012, 0.008, 5, 7, S, H, 0.95)
+    crest = Mesh("heraldic_crest", (0.96, 0.78, 0.30) if royal else trim_color, 0.78, 0.25, tile)
+    crest.ellipsoid((sx, sy + 0.145, sz + 0.178), 0.045, 0.052, 0.014, 8, 10, S, H, 0.95)
+    crest.torus((sx, sy + 0.145, sz + 0.190), (0, 0, 1), 0.038, 0.006, 12, 5, S, H, 0.95)
+    crest.capsule((sx, sy - 0.005, sz + 0.164), (sx, sy + 0.075, sz + 0.174), 0.006, 0.006, 6, 3, S, H, 0.95, 1.0)
+    return [trim, crest]
+
 def build_human_meshes(kit, bones):
     hx, hy, hz = _wp(bones, H)
     sx, sy, sz = _wp(bones, S)
@@ -654,6 +673,8 @@ def build_human_meshes(kit, bones):
             em.ellipsoid((sx, sy + 0.16, sz + 0.18), 0.05, 0.055, 0.018, 6, 10, S, H, 0.92)
             em.torus((sx, sy + 0.16, sz + 0.20), (0, 0, 1), 0.032, 0.007, 12, 6, S, H, 0.92)
             out.append(em)
+
+    out.extend(add_armor_detail_meshes(sx, sy, sz, kit))
 
     if kit.get("belt"):
         belt = Mesh("belt", (0.28, 0.18, 0.10), 0.08, 0.65, "leather")
