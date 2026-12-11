@@ -172,7 +172,7 @@ func _run() -> void:
 	var breach_controller := BattleController.new()
 	var breach_world := Node3D.new()
 	breach_controller.world_root = breach_world
-	breach_controller.add_child(breach_world)
+	add_child(breach_world)
 	var breach_gate := UnitActor.new()
 	breach_gate.setup_structure("gate", 100.0, "gate")
 	breach_world.add_child(breach_gate)
@@ -186,6 +186,7 @@ func _run() -> void:
 		if str(breach_child.name) == "gate_debris":
 			wreckage_count += 1
 	_check(wreckage_count == 1, "Gate breach debris spawns only once")
+	breach_world.free()
 	breach_controller.free()
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
