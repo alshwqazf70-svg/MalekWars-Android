@@ -43,6 +43,7 @@ func _ready() -> void:
 		var world_b := UIKit.gold_button(Loc.t("world"))
 		UIKit.bind_tap(world_b, _go_world)
 		v.add_child(world_b)
+	print("TITLE_MENU_UI_READY")
 	await get_tree().create_timer(0.5).timeout
 	_build_title_world()
 	var qn := Loc.t("quality_med")
