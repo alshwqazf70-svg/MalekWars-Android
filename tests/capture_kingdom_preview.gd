@@ -134,7 +134,7 @@ func _has_rendered_3d_content(image: Image) -> bool:
 			var key := "%d:%d:%d" % [int(color.r * 31.0), int(color.g * 31.0), int(color.b * 31.0)]
 			distinct[key] = true
 			sampled += 1
-			if color.distance_squared_to(clear_color) > 0.012:
+			if Vector3(color.r - clear_color.r, color.g - clear_color.g, color.b - clear_color.b).length_squared() > 0.012:
 				non_clear += 1
 	var coverage := float(non_clear) / maxf(1.0, float(sampled))
 	print("KINGDOM_RENDER_DIAGNOSTIC: sampled=", sampled, " distinct_colors=", distinct.size(), " non_clear_coverage=", snappedf(coverage, 0.001))
