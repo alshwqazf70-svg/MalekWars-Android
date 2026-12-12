@@ -1,0 +1,1239 @@
+class_name MeshFactory
+extends RefCounted
+
+static var _mats: Dictionary = {}
+static var _quality: String = "med"
+
+
+static func _fonts_node() -> Node:
+	var main_loop := Engine.get_main_loop()
+	if main_loop is SceneTree:
+		return (main_loop as SceneTree).root.get_node_or_null("Fonts")
+	return null
+
+const PLAYER := Color(0.16, 0.44, 0.52)
+const ENEMY := Color(0.62, 0.16, 0.16)
+const GOLD := Color(0.82, 0.64, 0.18)
+const SKIN := Color(0.84, 0.66, 0.50)
+const LEATHER := Color(0.38, 0.24, 0.14)
+const STEEL := Color(0.62, 0.64, 0.68)
+const WOOD := Color(0.42, 0.28, 0.14)
+const STONE := Color(0.54, 0.52, 0.48)
+const ROOF := Color(0.48, 0.16, 0.16)
+const TEAL := Color(0.10, 0.32, 0.32)
+
+
+static func set_quality(q: String) -> void:
+	_quality = q
+
+
+static func mat(color: Color, metallic: float = 0.05, roughness: float = 0.72, emission: Color = Color(0, 0, 0, 1)) -> StandardMaterial3D:
+	var key := "%s_%.2f_%.2f_%s_%s" % [color, metallic, roughness, emission, _quality]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.metallic = metallic
+	m.roughness = roughness
+	if _quality == "low":
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	if emission.r + emission.g + emission.b > 0.02:
+		m.emission_enabled = true
+		m.emission = Color(emission.r, emission.g, emission.b)
+		m.emission_energy_multiplier = 1.4
+	_mats[key] = m
+	return m
+
+
+static func add_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot := Vector3.ZERO, metallic := 0.05) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = size
+	mi.mesh = b
+	mi.position = pos
+	mi.rotation_degrees = rot
+	mi.material_override = mat(color, metallic)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(mi)
+	return mi
+
+
+static func add_sphere(parent: Node3D, pos: Vector3, radius: float, color: Color, metallic := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = radius
+	s.height = radius * 2.0
+	s.radial_segments = 10 if _quality != "low" else 6
+	s.rings = 6 if _quality != "low" else 4
+	mi.mesh = s
+	mi.position = pos
+	mi.material_override = mat(color, metallic)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _quality == "high" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+static func add_capsule(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color, metallic := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = radius
+	capsule.height = maxf(height, radius * 2.0)
+	capsule.radial_segments = 10 if _quality != "low" else 7
+	capsule.rings = 4 if _quality != "low" else 3
+	mi.mesh = capsule
+	mi.position = pos
+	mi.material_override = mat(color, metallic, 0.78)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(mi)
+	return mi
+
+
+static func add_cyl(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = radius
+	c.bottom_radius = radius
+	c.height = height
+	c.radial_segments = 10 if _quality != "low" else 7
+	mi.mesh = c
+	mi.position = pos
+	mi.rotation_degrees = rot
+	mi.material_override = mat(color)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(mi)
+	return mi
+
+
+static func add_cone(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = 0.02
+	c.bottom_radius = radius
+	c.height = height
+	c.radial_segments = 10 if _quality != "low" else 6
+	mi.mesh = c
+	mi.position = pos
+	mi.material_override = mat(color, 0.08, 0.55)
+	parent.add_child(mi)
+	return mi
+
+
+static func add_prism(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var p := PrismMesh.new()
+	p.size = size
+	mi.mesh = p
+	mi.position = pos
+	mi.rotation_degrees = rot
+	mi.material_override = mat(color, 0.04, 0.7)
+	parent.add_child(mi)
+	return mi
+
+
+static func make_siege_gate() -> Node3D:
+	var root := Node3D.new()
+	root.name = "siege_gate"
+	# Timber gate leaf with stone uprights, iron straps and a raised portcullis beam.
+	add_box(root, Vector3(0, 1.35, 0), Vector3(0.28, 2.7, 2.8), Color(0.30, 0.18, 0.09))
+	for z in [-1.05, -0.52, 0.0, 0.52, 1.05]:
+		add_box(root, Vector3(-0.17, 1.35, z), Vector3(0.08, 2.55, 0.045), Color(0.48, 0.30, 0.14))
+	for y in [0.42, 1.35, 2.28]:
+		add_box(root, Vector3(-0.23, y, 0), Vector3(0.08, 0.12, 2.92), STEEL, Vector3.ZERO, 0.35)
+	for z in [-1.58, 1.58]:
+		add_box(root, Vector3(0, 1.45, z), Vector3(0.52, 3.0, 0.42), STONE)
+		add_box(root, Vector3(0, 3.0, z), Vector3(0.72, 0.28, 0.58), GOLD)
+	add_box(root, Vector3(0, 2.95, 0), Vector3(0.38, 0.18, 3.25), WOOD)
+	return root
+
+
+static func make_gate_debris() -> Node3D:
+	# Persistent, low-cost wreckage left at the breach after the gate is destroyed.
+	# Deterministic placement keeps screenshots and automated visual tests reproducible.
+	var root := Node3D.new()
+	root.name = "gate_debris"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 431209
+	var pieces := 6 if _quality == "low" else (11 if _quality == "med" else 16)
+	for i in range(pieces):
+		var offset := Vector3(rng.randf_range(-0.95, 0.95), 0.04 + rng.randf_range(0.0, 0.12), rng.randf_range(-1.25, 1.25))
+		var chunk: MeshInstance3D
+		match i % 4:
+			0:
+				chunk = add_box(root, offset, Vector3(rng.randf_range(0.22, 0.52), rng.randf_range(0.08, 0.18), rng.randf_range(0.12, 0.28)), WOOD)
+			1:
+				chunk = add_capsule(root, offset, 0.055, rng.randf_range(0.28, 0.62), WOOD)
+			2:
+				chunk = add_box(root, offset, Vector3(0.28, 0.055, 0.075), STEEL, Vector3.ZERO, 0.42)
+			_:
+				chunk = add_sphere(root, offset, rng.randf_range(0.08, 0.16), STONE)
+		chunk.rotation_degrees = Vector3(rng.randf_range(-35.0, 35.0), rng.randf_range(-80.0, 80.0), rng.randf_range(-35.0, 35.0))
+	# Long snapped beams make the breach read as a broken timber gate, not random gravel.
+	for side in [-1.0, 1.0]:
+		var beam := add_box(root, Vector3(side * 0.42, 0.12, side * 0.62), Vector3(0.12, 0.12, 1.35), WOOD)
+		beam.rotation_degrees = Vector3(0, side * 18.0, side * 24.0)
+	var iron_band := add_box(root, Vector3(0.12, 0.07, -0.18), Vector3(0.045, 0.045, 0.72), STEEL, Vector3(0, 0, 18), 0.48)
+	iron_band.name = "broken_iron_strap"
+	return root
+
+
+static func make_wall_debris() -> Node3D:
+	var root := Node3D.new()
+	root.name = "wall_debris"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 772411
+	var n := 7 if _quality == "low" else (12 if _quality == "med" else 16)
+	for i in range(n):
+		var offset := Vector3(rng.randf_range(-1.35, 1.35), 0.06 + rng.randf_range(0.0, 0.16), rng.randf_range(-0.55, 0.55))
+		var chunk: MeshInstance3D
+		match i % 3:
+			0:
+				chunk = add_box(root, offset, Vector3(rng.randf_range(0.35, 0.72), rng.randf_range(0.16, 0.32), rng.randf_range(0.22, 0.38)), STONE)
+				chunk.material_override = ArtMaterials.stone(Color(0.78, 0.74, 0.64), _quality)
+			1:
+				chunk = add_box(root, offset, Vector3(0.28, 0.36, 0.22), STONE.darkened(0.08))
+			_:
+				chunk = add_sphere(root, offset, rng.randf_range(0.09, 0.16), STONE.darkened(0.12))
+		chunk.rotation_degrees = Vector3(rng.randf_range(-40.0, 40.0), rng.randf_range(-70.0, 70.0), rng.randf_range(-25.0, 25.0))
+	var merlon := add_box(root, Vector3(-0.85, 0.18, 0.12), Vector3(0.32, 0.38, 0.40), STONE)
+	merlon.name = "fallen_wall_merlon"
+	merlon.rotation_degrees = Vector3(18, -22, 8)
+	var second_merlon := add_box(root, Vector3(0.92, 0.13, -0.18), Vector3(0.28, 0.31, 0.34), STONE.darkened(0.06))
+	second_merlon.name = "broken_wall_merlon"
+	second_merlon.rotation_degrees = Vector3(-12, 34, -18)
+	var beam := add_box(root, Vector3(0.55, 0.10, -0.08), Vector3(1.15, 0.10, 0.12), WOOD)
+	beam.name = "splintered_wall_beam"
+	beam.rotation_degrees = Vector3(0, 16, 12)
+	var iron_tie := add_box(root, Vector3(-0.18, 0.08, 0.28), Vector3(0.055, 0.055, 0.82), STEEL, Vector3(0, 0, -24), 0.42)
+	iron_tie.name = "twisted_wall_iron_tie"
+	return root
+
+
+static func make_tower_debris() -> Node3D:
+	var root := Node3D.new()
+	root.name = "tower_debris"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 219033
+	for i in range(5 if _quality == "low" else 8):
+		var offset := Vector3(rng.randf_range(-0.85, 0.85), 0.08 + rng.randf_range(0.0, 0.2), rng.randf_range(-0.85, 0.85))
+		var drum := add_cyl(root, offset, rng.randf_range(0.16, 0.28), rng.randf_range(0.22, 0.55), STONE)
+		drum.rotation_degrees = Vector3(rng.randf_range(-50.0, 50.0), rng.randf_range(-80.0, 80.0), rng.randf_range(-20.0, 20.0))
+	var roof := add_cone(root, Vector3(0.45, 0.22, -0.35), 0.42, 0.55, ROOF)
+	roof.name = "fallen_tower_roof"
+	roof.rotation_degrees = Vector3(72, 18, 8)
+	var pole := add_cyl(root, Vector3(-0.55, 0.18, 0.4), 0.035, 0.85, WOOD)
+	pole.name = "broken_flag_pole"
+	pole.rotation_degrees = Vector3(0, 0, 58)
+	var balcony_front := add_box(root, Vector3(0.08, 0.12, 0.92), Vector3(1.15, 0.10, 0.16), WOOD)
+	balcony_front.name = "fallen_balcony_beam"
+	balcony_front.rotation_degrees = Vector3(8, 18, 24)
+	var balcony_side := add_box(root, Vector3(-0.72, 0.09, 0.42), Vector3(0.16, 0.09, 0.78), WOOD)
+	balcony_side.name = "splintered_balcony_rail"
+	balcony_side.rotation_degrees = Vector3(-16, -12, 10)
+	var stone_sill := add_box(root, Vector3(0.28, 0.07, -0.72), Vector3(0.72, 0.12, 0.22), STONE)
+	stone_sill.name = "fallen_tower_sill"
+	stone_sill.rotation_degrees = Vector3(12, 28, -14)
+	var iron_brace := add_box(root, Vector3(-0.28, 0.06, -0.18), Vector3(0.045, 0.045, 0.68), STEEL, Vector3(0, 0, 32), 0.45)
+	iron_brace.name = "bent_tower_iron_brace"
+	add_box(root, Vector3(0.1, 0.06, 0.2), Vector3(0.55, 0.08, 0.28), STONE.darkened(0.1))
+	return root
+
+
+static func make_ground(size: Vector2, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var p := PlaneMesh.new()
+	p.size = size
+	p.subdivide_width = 6
+	p.subdivide_depth = 6
+	mi.mesh = p
+	if color.g >= color.r:
+		mi.material_override = ArtMaterials.grass(color, _quality)
+	else:
+		mi.material_override = ArtMaterials.dirt(color, _quality)
+	return mi
+
+
+static func make_stone_ground(size: Vector2, tint: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var p := PlaneMesh.new()
+	p.size = size
+	p.subdivide_width = 4
+	p.subdivide_depth = 4
+	mi.mesh = p
+	mi.material_override = ArtMaterials.stone(tint, _quality)
+	return mi
+
+
+static func hero_color(visual: String, team: int) -> Color:
+	match visual:
+		"hero_malik":
+			return Color(0.12, 0.38, 0.40)
+		"hero_layla":
+			return Color(0.18, 0.42, 0.22)
+		"hero_faris":
+			return Color(0.55, 0.48, 0.28)
+		"hero_zahra":
+			return Color(0.25, 0.55, 0.62)
+		"hero_wardun":
+			return Color(0.32, 0.34, 0.40)
+		"hero_rami":
+			return Color(0.55, 0.18, 0.10)
+		"bandit":
+			return Color(0.42, 0.28, 0.18)
+		_:
+			return PLAYER if team == 0 else ENEMY
+
+
+static func make_humanoid(kind: String, team_color: Color, scale := 1.0, is_hero := false) -> Node3D:
+	return CharacterFactory.build(kind, team_color, scale, is_hero)
+
+
+static func make_cavalry(kind: String, team_color: Color, is_hero := false) -> Node3D:
+	# FALLBACK only. Primary cavalry is rider.glb / knight.glb / hero_faris.glb
+	# (baked rider). Never mix the CC0 external horse with a scaled swordsman.
+	var root := Node3D.new()
+	root.name = "rig"
+	var horse := Color(0.14, 0.10, 0.08) if kind != "hero_faris" else Color(0.82, 0.78, 0.68)
+	add_box(root, Vector3(0, 0.58, 0.05), Vector3(0.46, 0.40, 1.05), horse)
+	add_box(root, Vector3(0, 0.78, -0.55), Vector3(0.30, 0.30, 0.38), horse)
+	add_box(root, Vector3(0, 0.88, -0.78), Vector3(0.24, 0.20, 0.24), horse)
+	var leg_l := Node3D.new()
+	leg_l.name = "leg_l"
+	leg_l.position = Vector3(-0.14, 0.42, 0.32)
+	root.add_child(leg_l)
+	add_box(leg_l, Vector3(0, -0.18, 0), Vector3(0.10, 0.44, 0.10), horse)
+	var leg_r := Node3D.new()
+	leg_r.name = "leg_r"
+	leg_r.position = Vector3(0.14, 0.42, 0.32)
+	root.add_child(leg_r)
+	add_box(leg_r, Vector3(0, -0.18, 0), Vector3(0.10, 0.44, 0.10), horse)
+	add_box(root, Vector3(-0.14, 0.22, -0.32), Vector3(0.10, 0.44, 0.10), horse)
+	add_box(root, Vector3(0.14, 0.22, -0.32), Vector3(0.10, 0.44, 0.10), horse)
+	add_box(root, Vector3(0, 0.72, 0.55), Vector3(0.08, 0.08, 0.42), horse.darkened(0.15))
+	var rider := make_humanoid("hero_faris" if is_hero else "swordsman", team_color, 0.70, is_hero)
+	rider.position = Vector3(0, 0.78, -0.02)
+	root.add_child(rider)
+	if kind == "knight" or is_hero:
+		add_box(root, Vector3(0, 0.64, 0.05), Vector3(0.55, 0.12, 0.78), STEEL, Vector3.ZERO, 0.45)
+		add_box(root, Vector3(0.36, 0.95, 0.1), Vector3(0.06, 0.06, 0.85), GOLD if is_hero else STEEL, Vector3(20, 0, 0), 0.5)
+	var weapon := Node3D.new()
+	weapon.name = "weapon"
+	root.add_child(weapon)
+	return root
+
+
+static func make_catapult(team_color: Color) -> Node3D:
+	var root := Node3D.new()
+	root.name = "rig"
+	add_box(root, Vector3(0, 0.22, 0), Vector3(0.85, 0.16, 1.25), WOOD)
+	add_box(root, Vector3(-0.32, 0.50, -0.1), Vector3(0.10, 0.78, 0.10), WOOD)
+	add_box(root, Vector3(0.32, 0.50, -0.1), Vector3(0.10, 0.78, 0.10), WOOD)
+	var weapon := Node3D.new()
+	weapon.name = "weapon"
+	weapon.position = Vector3(0, 0.72, 0)
+	root.add_child(weapon)
+	add_box(weapon, Vector3(0, 0, 0.08), Vector3(0.12, 0.12, 0.95), WOOD, Vector3(22, 0, 0))
+	add_sphere(weapon, Vector3(0, 0.28, 0.42), 0.16, STONE)
+	add_box(root, Vector3(0, 0.36, 0.22), Vector3(0.22, 0.12, 0.32), team_color)
+	var dummy_l := Node3D.new()
+	dummy_l.name = "leg_l"
+	root.add_child(dummy_l)
+	var dummy_r := Node3D.new()
+	dummy_r.name = "leg_r"
+	root.add_child(dummy_r)
+	return root
+
+
+static func make_monster(kind: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = "rig"
+	var leg_l := Node3D.new()
+	leg_l.name = "leg_l"
+	root.add_child(leg_l)
+	var leg_r := Node3D.new()
+	leg_r.name = "leg_r"
+	root.add_child(leg_r)
+	var weapon := Node3D.new()
+	weapon.name = "weapon"
+	root.add_child(weapon)
+	match kind:
+		"wolf":
+			var fur := Color(0.20, 0.20, 0.24)
+			add_box(root, Vector3(0, 0.46, 0), Vector3(0.40, 0.34, 0.95), fur)
+			add_box(root, Vector3(0, 0.58, -0.55), Vector3(0.30, 0.28, 0.34), fur)
+			add_box(root, Vector3(0, 0.50, -0.78), Vector3(0.24, 0.16, 0.22), fur)
+			add_box(root, Vector3(-0.08, 0.82, -0.58), Vector3(0.08, 0.20, 0.06), fur)
+			add_box(root, Vector3(0.08, 0.82, -0.58), Vector3(0.08, 0.20, 0.06), fur)
+			add_box(root, Vector3(0, 0.52, 0.58), Vector3(0.08, 0.08, 0.48), fur)
+			leg_l.position = Vector3(-0.12, 0.36, 0.28)
+			add_box(leg_l, Vector3(0, -0.16, 0), Vector3(0.10, 0.36, 0.10), fur)
+			leg_r.position = Vector3(0.12, 0.36, 0.28)
+			add_box(leg_r, Vector3(0, -0.16, 0), Vector3(0.10, 0.36, 0.10), fur)
+			add_box(root, Vector3(-0.12, 0.18, -0.28), Vector3(0.10, 0.36, 0.10), fur)
+			add_box(root, Vector3(0.12, 0.18, -0.28), Vector3(0.10, 0.36, 0.10), fur)
+			add_sphere(root, Vector3(-0.08, 0.62, -0.72), 0.04, Color(0.9, 0.2, 0.15))
+			add_sphere(root, Vector3(0.08, 0.62, -0.72), 0.04, Color(0.9, 0.2, 0.15))
+		"spider":
+			var body := Color(0.16, 0.07, 0.09)
+			add_sphere(root, Vector3(0, 0.38, 0.12), 0.30, body)
+			add_sphere(root, Vector3(0, 0.34, -0.30), 0.40, body.darkened(0.15))
+			for i in 4:
+				var z := -0.22 + i * 0.14
+				add_box(root, Vector3(-0.48, 0.20, z), Vector3(0.55, 0.06, 0.06), body, Vector3(0, 0, 24))
+				add_box(root, Vector3(0.48, 0.20, z), Vector3(0.55, 0.06, 0.06), body, Vector3(0, 0, -24))
+			add_sphere(root, Vector3(-0.08, 0.48, 0.28), 0.04, Color(1, 0.2, 0.1))
+			add_sphere(root, Vector3(0.08, 0.48, 0.28), 0.04, Color(1, 0.2, 0.1))
+		"giant":
+			var rock := Color(0.46, 0.42, 0.36)
+			add_box(root, Vector3(0, 1.15, 0), Vector3(1.0, 1.4, 0.60), rock, Vector3.ZERO, 0.08)
+			add_sphere(root, Vector3(0, 2.05, 0), 0.40, Color(0.55, 0.48, 0.40))
+			leg_l.position = Vector3(-0.28, 0.55, 0)
+			add_box(leg_l, Vector3(0, -0.2, 0), Vector3(0.32, 0.75, 0.32), rock)
+			leg_r.position = Vector3(0.28, 0.55, 0)
+			add_box(leg_r, Vector3(0, -0.2, 0), Vector3(0.32, 0.75, 0.32), rock)
+			add_box(root, Vector3(-0.75, 1.25, 0), Vector3(0.30, 1.05, 0.30), rock)
+			add_box(root, Vector3(0.75, 1.25, 0), Vector3(0.30, 1.05, 0.30), rock)
+			add_box(weapon, Vector3(0.95, 0.55, 0.25), Vector3(0.22, 0.22, 1.05), Color(0.32, 0.28, 0.24))
+		"dragon":
+			var sc := Color(0.48, 0.12, 0.08)
+			add_box(root, Vector3(0, 0.95, 0), Vector3(0.78, 0.58, 1.75), sc, Vector3.ZERO, 0.18)
+			add_box(root, Vector3(0, 1.22, -1.02), Vector3(0.50, 0.42, 0.58), sc)
+			add_box(root, Vector3(0, 1.28, -1.38), Vector3(0.55, 0.30, 0.42), sc)
+			add_box(root, Vector3(-0.20, 1.58, -1.22), Vector3(0.10, 0.32, 0.08), GOLD)
+			add_box(root, Vector3(0.20, 1.58, -1.22), Vector3(0.10, 0.32, 0.08), GOLD)
+			add_box(root, Vector3(-1.05, 1.22, 0.08), Vector3(1.55, 0.08, 0.78), Color(0.62, 0.18, 0.08), Vector3(0, 0, 16))
+			add_box(root, Vector3(1.05, 1.22, 0.08), Vector3(1.55, 0.08, 0.78), Color(0.62, 0.18, 0.08), Vector3(0, 0, -16))
+			add_box(root, Vector3(0, 0.88, 1.18), Vector3(0.18, 0.18, 1.15), sc)
+			add_sphere(root, Vector3(0, 1.12, -1.55), 0.13, Color(1.0, 0.42, 0.05))
+			leg_l.position = Vector3(-0.28, 0.55, 0.35)
+			add_box(leg_l, Vector3(0, -0.2, 0), Vector3(0.16, 0.5, 0.16), sc)
+			leg_r.position = Vector3(0.28, 0.55, 0.35)
+			add_box(leg_r, Vector3(0, -0.2, 0), Vector3(0.16, 0.5, 0.16), sc)
+		_:
+			add_sphere(root, Vector3(0, 0.5, 0), 0.4, ENEMY)
+	return root
+
+
+static func make_mounted_cavalry(visual: String, team_color: Color, is_hero := false) -> Node3D:
+	var horse := ModelLibrary.instance_horse()
+	if horse == null:
+		return null
+	var root := Node3D.new()
+	root.name = "mounted_cavalry"
+	root.add_child(horse)
+	var mount_parent: Node3D = root
+	var skeleton := ModelLibrary.find_skel(horse)
+	if skeleton:
+		var bone_index := skeleton.find_bone("spine_4")
+		if bone_index >= 0:
+			var attachment := BoneAttachment3D.new()
+			attachment.name = "rider_mount"
+			attachment.bone_name = "spine_4"
+			skeleton.add_child(attachment)
+			mount_parent = attachment
+	var rider: Node3D
+	if is_hero or visual == "hero_faris":
+		# hero_faris.glb is itself a complete mounted model; use the dedicated
+		# humanoid hero rig here to avoid nesting one horse inside another.
+		rider = CharacterFactory.build("hero_faris", team_color, 0.62, true)
+	else:
+		rider = ModelLibrary.instance_unit("swordsman")
+		if rider:
+			rider.scale = rider.scale * 0.62
+		else:
+			rider = CharacterFactory.build("swordsman", team_color, 0.62, false)
+	rider.name = "rider_visual"
+	rider.position = Vector3(0, 0.16, 0.02)
+	mount_parent.add_child(rider)
+	var saddle := MeshFactory.add_box(mount_parent, Vector3(0, 0.02, 0.02), Vector3(0.48, 0.10, 0.58), Color(0.20, 0.11, 0.065))
+	saddle.material_override = MeshFactory.mat(Color(0.22, 0.12, 0.07), 0.02, 0.82)
+	return root
+
+
+static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
+	if visual.begins_with("hero"):
+		is_hero = true
+	var col := hero_color(visual, team)
+	if visual in ["wolf", "spider", "giant", "dragon"]:
+		var mon := ModelLibrary.instance_unit(visual)
+		if mon:
+			mon.set_meta("malek_source", "glb")
+			if visual == "giant":
+				mon.scale = Vector3(1.15, 1.15, 1.15)
+			elif visual == "dragon":
+				mon.scale = Vector3(1.25, 1.25, 1.25)
+			return mon
+		return make_monster(visual)
+	if visual in ["catapult", "ballista", "ram", "trebuchet"]:
+		var siege := ModelLibrary.instance_unit(visual)
+		if siege:
+			siege.set_meta("malek_source", "glb")
+			siege.scale = Vector3(1.15, 1.15, 1.15)
+			return siege
+		return make_catapult(col)
+	# Primary cavalry language: authored Malek GLBs with a baked rider
+	# (rider.glb / knight.glb / hero_faris.glb). The CC0 external horse is
+	# fallback only — never mixed on top of a Malek mount.
+	var glb := ModelLibrary.instance_unit(visual)
+	if glb:
+		glb.set_meta("malek_source", "glb")
+		if is_hero and visual != "hero_faris":
+			glb.scale = Vector3(1.12, 1.12, 1.12)
+		return glb
+	if visual in ["knight", "rider", "hero_faris"]:
+		var mounted := make_mounted_cavalry(visual, col, is_hero)
+		if mounted:
+			mounted.set_meta("malek_source", "cc0_rigged_horse")
+			return mounted
+	var fb: Node3D
+	if visual in ["knight", "rider", "hero_faris"]:
+		fb = make_cavalry(visual, col, is_hero)
+	else:
+		fb = make_humanoid(visual, col, 1.18 if is_hero else 1.0, is_hero)
+	fb.set_meta("malek_source", "fallback")
+	fb.name = "FALLBACK_" + visual
+	return fb
+
+
+static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
+	if biome != "desert" and ModelLibrary.has_kenney("tree-large"):
+		var id := "tree-small" if rng.randf() > 0.55 else "tree-large"
+		if biome == "snow":
+			id = "tree-small"
+		var n := ModelLibrary.instance_kenney(id)
+		if n:
+			var wrap := Node3D.new()
+			wrap.name = "tree"
+			var s := 1.15 + rng.randf() * 0.7
+			n.scale = Vector3(s, s, s)
+			n.rotation_degrees.y = rng.randf() * 360.0
+			wrap.add_child(n)
+			wrap.set_script(preload("res://scripts/mesh/WindSway.gd"))
+			return wrap
+	var root := Node3D.new()
+	root.name = "tree"
+	var trunk_h := 1.3 + rng.randf() * 1.2
+	add_cyl(root, Vector3(0, trunk_h * 0.5, 0), 0.13 + rng.randf() * 0.06, trunk_h, WOOD.darkened(0.12))
+	var leaf := Color(0.16, 0.40, 0.16)
+	if biome == "snow":
+		leaf = Color(0.82, 0.86, 0.88)
+	elif biome == "desert":
+		add_cyl(root, Vector3(0, 0.75, 0), 0.08, 1.5, Color(0.22, 0.42, 0.16))
+		add_box(root, Vector3(0.28, 1.05, 0), Vector3(0.55, 0.08, 0.08), Color(0.22, 0.42, 0.16))
+		add_box(root, Vector3(-0.1, 1.35, 0.2), Vector3(0.08, 0.08, 0.4), Color(0.22, 0.42, 0.16))
+		return root
+	elif biome == "forest":
+		leaf = Color(0.08, 0.26, 0.10)
+	var crown_r := 0.72 + rng.randf() * 0.28
+	add_cyl(root, Vector3(0, trunk_h * 0.55, 0), 0.15, trunk_h * 0.90, WOOD.darkened(0.16))
+	var crown := Node3D.new()
+	crown.name = "crown"
+	crown.position = Vector3(0, trunk_h, 0)
+	root.add_child(crown)
+	var blobs: Array = [
+		[Vector3(0, 0.35, 0), crown_r, leaf],
+		[Vector3(0.42, 0.18, 0.08), crown_r * 0.66, leaf.lightened(0.07)],
+		[Vector3(-0.38, 0.20, -0.12), crown_r * 0.62, leaf.darkened(0.08)],
+	]
+	if _quality != "low":
+		blobs.append([Vector3(0.08, 0.70, -0.10), crown_r * 0.52, leaf.lightened(0.12)])
+	var canopy := MeshInstance3D.new()
+	canopy.mesh = _merged_canopy_mesh(blobs)
+	canopy.material_override = mat(leaf, 0.0, 0.92)
+	canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	crown.add_child(canopy)
+	crown.set_script(preload("res://scripts/mesh/WindSway.gd"))
+	return root
+
+
+static func _merged_canopy_mesh(blobs: Array) -> ArrayMesh:
+	# One ArrayMesh from overlapping UV-sphere blobs — one draw call per tree crown.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lat := 6 if _quality == "low" else 8
+	var lon := 8 if _quality == "low" else 10
+	for blob in blobs:
+		var c: Vector3 = blob[0]
+		var r: float = blob[1]
+		var col: Color = blob[2]
+		for i in range(lat):
+			var v0 := float(i) / float(lat)
+			var v1 := float(i + 1) / float(lat)
+			var phi0 := v0 * PI
+			var phi1 := v1 * PI
+			for j in range(lon):
+				var u0 := float(j) / float(lon)
+				var u1 := float(j + 1) / float(lon)
+				var th0 := u0 * TAU
+				var th1 := u1 * TAU
+				var p00 := c + Vector3(r * sin(phi0) * cos(th0), r * cos(phi0), r * sin(phi0) * sin(th0))
+				var p10 := c + Vector3(r * sin(phi0) * cos(th1), r * cos(phi0), r * sin(phi0) * sin(th1))
+				var p01 := c + Vector3(r * sin(phi1) * cos(th0), r * cos(phi1), r * sin(phi1) * sin(th0))
+				var p11 := c + Vector3(r * sin(phi1) * cos(th1), r * cos(phi1), r * sin(phi1) * sin(th1))
+				st.set_color(col)
+				st.add_vertex(p00)
+				st.set_color(col)
+				st.add_vertex(p10)
+				st.set_color(col)
+				st.add_vertex(p11)
+				st.set_color(col)
+				st.add_vertex(p00)
+				st.set_color(col)
+				st.add_vertex(p11)
+				st.set_color(col)
+				st.add_vertex(p01)
+	st.generate_normals()
+	return st.commit()
+
+
+static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String) -> void:
+	# Repeated distant trees share one canopy ArrayMesh (grass MultiMesh pattern).
+	var leaf := Color(0.16, 0.40, 0.16)
+	if biome == "snow":
+		leaf = Color(0.82, 0.86, 0.88)
+	elif biome == "forest":
+		leaf = Color(0.08, 0.26, 0.10)
+	var blobs: Array = [
+		[Vector3(0, 1.65, 0), 0.78, leaf],
+		[Vector3(0.38, 1.48, 0.1), 0.52, leaf.lightened(0.08)],
+		[Vector3(-0.34, 1.50, -0.08), 0.5, leaf.darkened(0.08)],
+	]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _merged_canopy_mesh(blobs)
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+	var inst := MultiMeshInstance3D.new()
+	inst.multimesh = mm
+	inst.material_override = mat(leaf, 0.0, 0.92)
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	parent.add_child(inst)
+
+
+static func make_grass_tuft(color: Color = Color(0.20, 0.42, 0.14)) -> Node3D:
+	var root := Node3D.new()
+	root.name = "crown_grass"
+	add_box(root, Vector3(-0.10, 0.20, 0), Vector3(0.09, 0.40, 0.07), color, Vector3(0, 0, -22))
+	add_box(root, Vector3(0.08, 0.22, 0.02), Vector3(0.09, 0.44, 0.07), color.lightened(0.08), Vector3(0, 0, 18))
+	add_box(root, Vector3(0, 0.16, -0.08), Vector3(0.08, 0.32, 0.07), color.darkened(0.08), Vector3(18, 0, 0))
+	root.name = "crown_grass"
+	root.set_script(preload("res://scripts/mesh/WindSway.gd"))
+	return root
+
+
+static func make_rock(rng: RandomNumberGenerator) -> Node3D:
+	if ModelLibrary.has_kenney("rocks-small"):
+		var id := "rocks-large" if rng.randf() > 0.55 else "rocks-small"
+		var n := ModelLibrary.instance_kenney(id)
+		if n:
+			var s := 0.7 + rng.randf() * 0.9
+			n.scale = Vector3(s, s * (0.8 + rng.randf() * 0.4), s)
+			n.rotation_degrees.y = rng.randf() * 360.0
+			return n
+	var root := Node3D.new()
+	var s := 0.45 + rng.randf() * 0.75
+	var main := add_sphere(root, Vector3(0, s * 0.34, 0), s * 0.58, STONE.darkened(rng.randf_range(0.02, 0.16)))
+	main.scale = Vector3(1.25, 0.72 + rng.randf() * 0.45, 0.92)
+	main.rotation_degrees = Vector3(rng.randf_range(-12, 12), rng.randf_range(0, 360), rng.randf_range(-8, 8))
+	for i in range(2 + (1 if _quality == "high" else 0)):
+		var shard := add_sphere(root, Vector3(rng.randf_range(-0.48, 0.48) * s, rng.randf_range(0.12, 0.34) * s, rng.randf_range(-0.42, 0.42) * s), s * rng.randf_range(0.20, 0.34), STONE.lightened(rng.randf_range(0.02, 0.12)))
+		shard.scale = Vector3(1.2, 0.7, 0.9)
+		shard.rotation_degrees = Vector3(rng.randf_range(-18, 18), rng.randf_range(0, 360), rng.randf_range(-15, 15))
+	return root
+
+
+static func make_road(length: float, width := 1.8) -> MeshInstance3D:
+	return make_ground(Vector2(width, length), Color(0.45, 0.36, 0.24))
+
+
+static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
+	var n := Node3D.new()
+	var wall := add_box(n, Vector3(0, height * 0.5, 0), Vector3(length, height, 0.55), STONE)
+	wall.material_override = ArtMaterials.stone(STONE, _quality)
+	add_box(n, Vector3(-length * 0.45, height * 0.85, 0), Vector3(0.45, height * 0.55, 0.65), STONE.darkened(0.05))
+	add_box(n, Vector3(length * 0.45, height * 0.85, 0), Vector3(0.45, height * 0.55, 0.65), STONE.darkened(0.05))
+	for i in 4:
+		add_box(n, Vector3(-length * 0.35 + i * (length * 0.22), height + 0.18, 0), Vector3(0.28, 0.36, 0.40), STONE)
+	if _quality != "low":
+		var blocks := maxi(2, int(round(length * 1.25)))
+		for face in [-1.0, 1.0]:
+			for course in range(2):
+				for block in range(blocks):
+					var stagger := 0.5 if course % 2 == 1 else 0.0
+					var x := -length * 0.5 + (float(block) + 0.5 + stagger) * length / float(blocks)
+					if x > length * 0.5:
+						continue
+					var seam := add_box(n, Vector3(x, 0.48 + float(course) * 0.82, face * 0.286), Vector3(length / float(blocks) * 0.90, 0.055, 0.018), Color(0.60, 0.57, 0.51))
+					seam.material_override = ArtMaterials.stone(Color(0.82, 0.78, 0.69), _quality)
+			for x in [-length * 0.38, length * 0.38]:
+				var quoin := add_box(n, Vector3(x, height * 0.48, face * 0.294), Vector3(0.09, height * 0.82, 0.025), Color(0.72, 0.68, 0.59))
+				quoin.material_override = ArtMaterials.stone(Color(0.90, 0.86, 0.77), _quality)
+	return n
+
+
+static func make_scaffold() -> Node3D:
+	var n := Node3D.new()
+	n.name = "scaffold"
+	var timber := ArtMaterials.wood(Color(0.62, 0.42, 0.22), _quality)
+	for xz in [Vector2(-0.78, -0.78), Vector2(0.78, -0.78), Vector2(-0.78, 0.78), Vector2(0.78, 0.78)]:
+		var post := add_cyl(n, Vector3(xz.x, 1.15, xz.y), 0.055, 2.3, WOOD)
+		post.material_override = timber
+	var deck := add_box(n, Vector3(0, 1.12, 0), Vector3(1.72, 0.07, 1.72), WOOD)
+	deck.material_override = timber
+	var top := add_box(n, Vector3(0, 2.05, 0), Vector3(1.55, 0.06, 1.55), WOOD)
+	top.material_override = timber
+	for z in [-0.82, 0.82]:
+		add_box(n, Vector3(0, 1.45, z), Vector3(1.65, 0.08, 0.06), WOOD)
+	for y in [0.35, 0.75, 1.15, 1.55]:
+		add_box(n, Vector3(-0.92, y, 0.0), Vector3(0.08, 0.08, 1.55), WOOD)
+	for i in 5:
+		var rung := add_box(n, Vector3(-0.95, 0.28 + float(i) * 0.38, 0.55), Vector3(0.08, 0.05, 0.42), WOOD)
+		rung.material_override = timber
+	add_box(n, Vector3(0.55, 1.22, 0.35), Vector3(0.42, 0.22, 0.32), Color(0.42, 0.28, 0.14))
+	add_cyl(n, Vector3(0.62, 0.22, -0.55), 0.16, 0.28, Color(0.28, 0.22, 0.16))
+	return n
+
+
+static func make_builder() -> Node3D:
+	var n := Node3D.new()
+	n.name = "builder"
+	add_capsule(n, Vector3(0, 0.72, 0), 0.16, 0.72, Color(0.42, 0.28, 0.16))
+	add_sphere(n, Vector3(0, 1.18, 0), 0.14, SKIN)
+	add_box(n, Vector3(0.22, 0.78, 0.12), Vector3(0.08, 0.42, 0.08), WOOD)
+	add_box(n, Vector3(0.22, 0.52, 0.22), Vector3(0.16, 0.08, 0.22), STEEL, Vector3.ZERO, 0.25)
+	add_box(n, Vector3(0, 0.22, 0.08), Vector3(0.22, 0.10, 0.28), LEATHER)
+	n.scale = Vector3(0.92, 0.92, 0.92)
+	return n
+
+
+static func make_plot() -> Node3D:
+	var n := Node3D.new()
+	add_box(n, Vector3(0, 0.04, 0), Vector3(2.4, 0.08, 2.4), Color(0.35, 0.32, 0.26))
+	add_box(n, Vector3(0, 0.12, -1.15), Vector3(2.4, 0.18, 0.08), WOOD)
+	add_box(n, Vector3(0, 0.12, 1.15), Vector3(2.4, 0.18, 0.08), WOOD)
+	add_box(n, Vector3(-1.15, 0.12, 0), Vector3(0.08, 0.18, 2.4), WOOD)
+	add_box(n, Vector3(1.15, 0.12, 0), Vector3(0.08, 0.18, 2.4), WOOD)
+	return n
+
+
+static func make_building(id: String, level: int) -> Node3D:
+	if ModelLibrary.has_kenney("wall"):
+		return ModelLibrary.building(id, level, _quality)
+	var root := Node3D.new()
+	if level <= 0:
+		root.add_child(make_plot())
+		return root
+	var tier := 1
+	if level >= 4:
+		tier = 2
+	if level >= 7:
+		tier = 3
+	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
+	root.scale = Vector3(lv_scale, 1.0 + 0.07 * float(tier - 1), lv_scale)
+	match id:
+		"castle":
+			_keep(root, level, tier)
+		"barracks":
+			_hall(root, Color(0.40, 0.26, 0.16), ROOF, tier)
+			add_box(root, Vector3(1.1, 0.55, 1.15), Vector3(0.12, 1.1, 0.12), WOOD)
+			add_box(root, Vector3(1.1, 1.05, 1.25), Vector3(0.55, 0.08, 0.08), STEEL, Vector3.ZERO, 0.4)
+			add_box(root, Vector3(-1.0, 0.08, 1.4), Vector3(1.6, 0.1, 0.9), Color(0.42, 0.34, 0.22))
+		"farm":
+			add_box(root, Vector3(0, 0.62, 0), Vector3(1.85, 1.15, 1.55), Color(0.62, 0.46, 0.26))
+			add_prism(root, Vector3(0, 1.42, 0), Vector3(2.15, 0.7, 1.75), Color(0.55, 0.20, 0.12))
+			add_box(root, Vector3(0, 0.55, 0.82), Vector3(0.45, 0.85, 0.1), Color(0.28, 0.16, 0.08))
+			add_box(root, Vector3(1.7, 0.05, 0), Vector3(1.7, 0.1, 2.0), Color(0.28, 0.50, 0.16))
+			add_box(root, Vector3(1.7, 0.18, 0.35), Vector3(0.12, 0.38, 0.12), Color(0.55, 0.42, 0.12))
+			if tier >= 2:
+				add_cyl(root, Vector3(-1.35, 0.75, 0.15), 0.58, 1.4, Color(0.62, 0.5, 0.22))
+				add_cone(root, Vector3(-1.35, 1.65, 0.15), 0.7, 0.55, Color(0.5, 0.2, 0.12))
+		"lumber":
+			add_box(root, Vector3(0, 0.65, 0), Vector3(2.0, 1.3, 1.5), WOOD)
+			add_box(root, Vector3(0, 1.4, 0), Vector3(2.2, 0.16, 1.7), Color(0.32, 0.2, 0.1))
+			add_cyl(root, Vector3(1.25, 0.28, 0.45), 0.16, 1.3, WOOD, Vector3(0, 0, 90))
+			add_cyl(root, Vector3(1.25, 0.28, 0.15), 0.16, 1.3, WOOD, Vector3(0, 0, 90))
+			add_cyl(root, Vector3(1.25, 0.28, -0.15), 0.16, 1.3, WOOD, Vector3(0, 0, 90))
+			if tier >= 2:
+				add_box(root, Vector3(-1.3, 0.9, 0), Vector3(0.7, 1.8, 0.7), WOOD)
+		"quarry":
+			add_box(root, Vector3(0, 0.35, 0), Vector3(2.0, 0.7, 2.0), STONE)
+			add_box(root, Vector3(0.55, 0.85, 0.2), Vector3(0.9, 0.9, 0.9), STONE.darkened(0.1))
+			add_box(root, Vector3(-0.6, 0.55, -0.4), Vector3(0.7, 0.55, 0.7), STONE.lightened(0.05))
+			add_box(root, Vector3(0, 0.7, 1.1), Vector3(0.15, 1.4, 0.15), WOOD)
+		"iron_mine", "gold_mine":
+			add_box(root, Vector3(0, 0.40, 0), Vector3(1.9, 0.8, 1.7), STONE.darkened(0.18))
+			add_box(root, Vector3(0, 1.05, -0.45), Vector3(1.0, 1.0, 0.55), WOOD)
+			var glow := GOLD if id == "gold_mine" else Color(0.55, 0.55, 0.62)
+			add_box(root, Vector3(0.45, 0.22, 0.55), Vector3(0.35, 0.22, 0.35), glow, Vector3.ZERO, 0.45)
+			add_box(root, Vector3(-0.25, 0.18, 0.6), Vector3(0.22, 0.16, 0.22), glow.darkened(0.1), Vector3.ZERO, 0.4)
+			add_cyl(root, Vector3(-0.7, 0.9, 0.3), 0.12, 1.6, WOOD)
+		"warehouse":
+			add_box(root, Vector3(0, 0.95, 0), Vector3(2.5, 1.9, 2.0), Color(0.42, 0.32, 0.18))
+			add_prism(root, Vector3(0, 2.15, 0), Vector3(2.85, 0.7, 2.25), ROOF)
+			add_box(root, Vector3(0, 0.7, 1.05), Vector3(0.7, 1.2, 0.12), WOOD)
+			if tier >= 2:
+				add_box(root, Vector3(2.2, 0.7, 0), Vector3(1.4, 1.4, 1.6), Color(0.4, 0.3, 0.16))
+				add_prism(root, Vector3(2.2, 1.55, 0), Vector3(1.55, 0.5, 1.75), ROOF)
+		"academy":
+			add_box(root, Vector3(0, 0.95, 0), Vector3(2.0, 1.9, 2.0), Color(0.74, 0.70, 0.56))
+			add_cyl(root, Vector3(0, 2.4, 0), 0.62, 1.2, Color(0.48, 0.16, 0.20))
+			add_cone(root, Vector3(0, 3.15, 0), 0.78, 0.85, Color(0.48, 0.16, 0.20))
+			add_sphere(root, Vector3(0, 3.55, 0), 0.16, GOLD, 0.65)
+			add_box(root, Vector3(0, 1.1, 1.05), Vector3(0.55, 1.4, 0.12), Color(0.2, 0.12, 0.08))
+			if tier >= 2:
+				add_box(root, Vector3(1.6, 0.8, 0.6), Vector3(1.1, 1.6, 1.1), Color(0.7, 0.66, 0.52))
+				add_cyl(root, Vector3(1.6, 1.9, 0.6), 0.28, 0.7, Color(0.48, 0.16, 0.2))
+		"hospital":
+			add_box(root, Vector3(0, 0.85, 0), Vector3(2.2, 1.7, 1.8), Color(0.82, 0.80, 0.74))
+			add_box(root, Vector3(0, 1.82, 0), Vector3(2.4, 0.18, 2.0), Color(0.75, 0.75, 0.78))
+			add_box(root, Vector3(0, 1.95, 0), Vector3(0.85, 0.14, 0.20), Color(0.72, 0.12, 0.12))
+			add_box(root, Vector3(0, 1.95, 0), Vector3(0.20, 0.14, 0.85), Color(0.72, 0.12, 0.12))
+			if tier >= 2:
+				add_box(root, Vector3(1.8, 0.7, 0), Vector3(1.2, 1.4, 1.4), Color(0.8, 0.78, 0.72))
+		"workshop":
+			add_box(root, Vector3(0, 0.75, 0), Vector3(2.1, 1.5, 1.8), Color(0.30, 0.30, 0.33))
+			add_cyl(root, Vector3(0.75, 1.7, 0.15), 0.20, 1.1, Color(0.22, 0.22, 0.24))
+			add_box(root, Vector3(-0.7, 0.45, 1.0), Vector3(0.7, 0.35, 0.5), STEEL, Vector3.ZERO, 0.4)
+			add_sphere(root, Vector3(0.75, 2.3, 0.15), 0.08, Color(1, 0.4, 0.1))
+		"hero_hall":
+			add_box(root, Vector3(0, 1.05, 0), Vector3(2.4, 2.1, 2.0), Color(0.28, 0.14, 0.20))
+			add_box(root, Vector3(0, 2.25, 0), Vector3(1.4, 0.45, 1.4), GOLD, Vector3.ZERO, 0.42)
+			add_box(root, Vector3(0, 1.2, 1.08), Vector3(0.75, 1.5, 0.12), Color(0.12, 0.08, 0.06))
+			add_cyl(root, Vector3(-1.1, 1.6, -0.9), 0.16, 3.2, STONE)
+			add_cyl(root, Vector3(1.1, 1.6, -0.9), 0.16, 3.2, STONE)
+			add_box(root, Vector3(0, 3.1, -0.9), Vector3(2.4, 0.12, 0.4), GOLD, Vector3.ZERO, 0.4)
+		"training_grounds":
+			add_box(root, Vector3(0, 0.04, 0), Vector3(3.2, 0.08, 3.2), Color(0.46, 0.36, 0.22))
+			add_box(root, Vector3(0, 0.02, 0), Vector3(2.6, 0.04, 2.6), Color(0.40, 0.30, 0.18))
+			add_box(root, Vector3(-1.0, 0.55, 1.0), Vector3(0.12, 1.1, 0.12), WOOD)
+			add_box(root, Vector3(1.0, 0.55, -0.7), Vector3(0.12, 1.1, 0.12), WOOD)
+			add_box(root, Vector3(0.8, 0.7, 0.8), Vector3(0.08, 0.08, 1.1), STEEL, Vector3(0, 35, 0), 0.4)
+			if tier >= 2:
+				add_box(root, Vector3(0, 0.35, -1.4), Vector3(2.2, 0.7, 0.35), WOOD)
+		"walls":
+			var seg := make_wall_segment(1.6 + 0.25 * float(tier), 3.6)
+			root.add_child(seg)
+		"watchtower":
+			add_cyl(root, Vector3(0, 1.3, 0), 0.50, 2.6, STONE)
+			add_box(root, Vector3(0, 2.7, 0), Vector3(1.5, 0.28, 1.5), WOOD)
+			add_cone(root, Vector3(0, 3.25, 0), 0.72, 0.85, ROOF)
+			add_cyl(root, Vector3(0, 3.75, 0), 0.08, 0.7, Color(0.72, 0.14, 0.12))
+			add_box(root, Vector3(0.32, 4.0, 0), Vector3(0.65, 0.32, 0.06), TEAL)
+			if tier >= 2:
+				add_cyl(root, Vector3(0, 1.3, 0), 0.62, 2.6, STONE.darkened(0.08))
+		"alliance":
+			add_box(root, Vector3(0, 0.9, 0), Vector3(2.2, 1.8, 2.2), Color(0.20, 0.22, 0.30))
+			add_box(root, Vector3(0, 2.0, 0), Vector3(0.9, 0.55, 0.9), Color(0.40, 0.40, 0.55))
+			add_box(root, Vector3(0, 1.0, 1.15), Vector3(0.5, 1.1, 0.1), Color(0.15, 0.15, 0.2))
+		_:
+			add_box(root, Vector3(0, 0.7, 0), Vector3(1.6, 1.4, 1.6), STONE)
+	# foundation plaza
+	add_box(root, Vector3(0, 0.02, 0), Vector3(3.0, 0.04, 3.0), Color(0.40, 0.36, 0.30))
+	_dress_fallback_building(root)
+	return root
+
+
+static func _hall(root: Node3D, wall: Color, roof: Color, tier: int) -> void:
+	add_box(root, Vector3(0, 0.85, 0), Vector3(2.6, 1.7, 2.0), wall)
+	add_box(root, Vector3(0, 1.72, 0), Vector3(2.72, 0.10, 2.12), wall.lightened(0.16))
+	add_prism(root, Vector3(0, 1.95, 0), Vector3(2.95, 0.85, 2.2), roof)
+	add_box(root, Vector3(0, 0.7, 1.05), Vector3(0.7, 1.2, 0.12), WOOD)
+	add_box(root, Vector3(0, 1.15, 1.02), Vector3(0.28, 0.38, 0.08), Color(0.12, 0.22, 0.32))
+	if _quality != "low":
+		_window_pane(root, Vector3(-0.7, 1.15, 1.01), Vector2(0.28, 0.36))
+		_window_pane(root, Vector3(0.7, 1.15, 1.01), Vector2(0.28, 0.36))
+		_chimney_smoke(root, Vector3(0.85, 2.35, -0.2))
+	if tier >= 2:
+		add_box(root, Vector3(1.85, 0.75, 0), Vector3(1.25, 1.4, 1.5), wall.darkened(0.05))
+		add_prism(root, Vector3(1.85, 1.65, 0), Vector3(1.5, 0.65, 1.7), roof)
+	if tier >= 3:
+		add_cyl(root, Vector3(-1.4, 1.5, -0.8), 0.28, 2.8, STONE)
+		add_cone(root, Vector3(-1.4, 3.05, -0.8), 0.38, 0.55, roof)
+
+
+static func _keep(root: Node3D, level: int, tier: int) -> void:
+	var stone := Color(0.62, 0.56, 0.46)
+	var stone_d := Color(0.48, 0.42, 0.34)
+	var cream := Color(0.78, 0.70, 0.52)
+	var roof := Color(0.42, 0.14, 0.12)
+	var keep_h := 1.7 if tier == 1 else 2.2
+	add_box(root, Vector3(0, 0.08, 0), Vector3(5.2, 0.16, 5.2), Color(0.45, 0.38, 0.28))
+	add_box(root, Vector3(0, keep_h * 0.52, 0), Vector3(3.2 if tier == 1 else 3.8, keep_h, 3.2 if tier == 1 else 3.8), stone, Vector3.ZERO, 0.06)
+	add_box(root, Vector3(0, keep_h + 0.08, 0), Vector3(3.4 if tier == 1 else 3.98, 0.12, 3.4 if tier == 1 else 3.98), cream)
+	add_prism(root, Vector3(0, keep_h + 0.42, 0), Vector3(3.6 if tier == 1 else 4.1, 0.95 if tier == 1 else 1.15, 3.6 if tier == 1 else 4.1), roof)
+	# L1: front towers only. L4+: four corner towers. L7: taller cones.
+	var corners: Array = [Vector2(-1.65, 1.65), Vector2(1.65, 1.65)]
+	if tier >= 2:
+		corners.append(Vector2(-1.85, -1.85))
+		corners.append(Vector2(1.85, -1.85))
+	var tower_h := 3.2 if tier == 1 else (4.2 if tier == 2 else 4.8)
+	for item in corners:
+		var xz: Vector2 = item
+		add_cyl(root, Vector3(xz.x, tower_h * 0.52, xz.y), 0.48 if tier == 1 else 0.55, tower_h, stone_d)
+		add_cone(root, Vector3(xz.x, tower_h + 0.35, xz.y), 0.62 if tier == 1 else 0.72, 0.85 if tier == 1 else 1.15, roof)
+		add_box(root, Vector3(xz.x, 1.6, xz.y + 0.42), Vector3(0.22, 0.38, 0.08), Color(0.12, 0.10, 0.08))
+		add_box(root, Vector3(xz.x, 2.35, xz.y + 0.42), Vector3(0.18, 0.28, 0.08), Color(0.18, 0.28, 0.42))
+	# gate
+	add_box(root, Vector3(0, 0.95, 2.05), Vector3(1.35, 1.7, 0.28), Color(0.28, 0.16, 0.08))
+	add_box(root, Vector3(0, 1.35, 2.18), Vector3(0.55, 1.05, 0.08), GOLD, Vector3.ZERO, 0.4)
+	add_cyl(root, Vector3(-0.85, 1.1, 2.05), 0.12, 2.1, stone_d)
+	add_cyl(root, Vector3(0.85, 1.1, 2.05), 0.12, 2.1, stone_d)
+	# Windows with deep stone reveals, sills and warm inner light.
+	for x in [-0.7, 0.7]:
+		add_box(root, Vector3(x, 1.85, 1.92), Vector3(0.28, 0.42, 0.08), Color(0.12, 0.22, 0.32))
+		add_box(root, Vector3(x, 1.62, 1.94), Vector3(0.42, 0.08, 0.14), cream)
+		add_box(root, Vector3(x, 2.08, 1.94), Vector3(0.42, 0.08, 0.14), cream)
+		add_box(root, Vector3(x - 0.19, 1.85, 1.94), Vector3(0.07, 0.52, 0.14), cream)
+		add_box(root, Vector3(x + 0.19, 1.85, 1.94), Vector3(0.07, 0.52, 0.14), cream)
+		var glow := add_box(root, Vector3(x, 1.85, 1.975), Vector3(0.16, 0.27, 0.025), Color(0.86, 0.62, 0.25), Vector3.ZERO, 0.05)
+		glow.material_override = mat(Color(0.95, 0.66, 0.24), 0.05, 0.3, Color(0.9, 0.42, 0.12))
+	# Stone quoins, timber roof ribs and layered cornices make the keep read as masonry.
+	for y in [0.28, 0.42, 1.95, 2.15]:
+		add_box(root, Vector3(0, y, 1.94), Vector3(3.95, 0.055, 0.08), cream)
+	for x in [-1.82, 1.82]:
+		for y in [0.55, 1.15, 1.75, 2.25]:
+			add_box(root, Vector3(x, y, 1.96), Vector3(0.13, 0.38, 0.10), cream)
+	# battlements
+	for i in 7:
+		add_box(root, Vector3(-1.8 + float(i) * 0.6, 2.35, 1.95), Vector3(0.28, 0.42, 0.22), cream)
+	# banner
+	add_cyl(root, Vector3(0, 3.35, 0), 0.06, 2.4, WOOD)
+	add_box(root, Vector3(0.42, 4.15, 0), Vector3(0.85, 0.55, 0.06), TEAL)
+	add_box(root, Vector3(0.42, 4.15, 0), Vector3(0.85, 0.08, 0.07), GOLD)
+	if tier >= 2 or level >= 3:
+		add_box(root, Vector3(3.15, 1.05, 0), Vector3(1.9, 2.0, 1.9), stone)
+		add_prism(root, Vector3(3.15, 2.35, 0), Vector3(2.15, 0.85, 2.15), roof)
+		add_box(root, Vector3(3.15, 1.15, 1.0), Vector3(0.55, 1.1, 0.1), Color(0.22, 0.12, 0.08))
+	if tier >= 3 or level >= 6:
+		add_cyl(root, Vector3(-3.15, 2.05, 0.4), 0.52, 4.0, stone_d)
+		add_cone(root, Vector3(-3.15, 4.35, 0.4), 0.7, 1.05, GOLD.darkened(0.15))
+	if level >= 8:
+		add_box(root, Vector3(0, 3.15, 0), Vector3(1.5, 1.0, 1.5), GOLD.darkened(0.25), Vector3.ZERO, 0.35)
+
+
+static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe", direction := Vector3.RIGHT) -> void:
+	CombatVfx.skill_burst(parent, pos, color, kind, direction)
+
+
+static func spawn_boulder_impact(parent: Node3D, pos: Vector3) -> void:
+	CombatVfx.boulder_impact(parent, pos)
+
+
+static func make_hp_bar() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(0.95, 0.09, 0.09)
+	mi.mesh = b
+	mi.position = Vector3(0, 1.75, 0)
+	mi.material_override = mat(Color(0.2, 0.8, 0.28), 0.0, 0.4)
+	return mi
+
+
+static func make_flag(color: Color) -> Node3D:
+	var n := Node3D.new()
+	add_cyl(n, Vector3(0, 1.15, 0), 0.04, 2.3, WOOD)
+	add_box(n, Vector3(0.38, 1.95, 0), Vector3(0.76, 0.42, 0.05), color)
+	add_box(n, Vector3(0.38, 1.95, 0), Vector3(0.76, 0.08, 0.06), GOLD)
+	return n
+
+
+static func make_torch() -> Node3D:
+	var n := Node3D.new()
+	add_cyl(n, Vector3(0, 0.55, 0), 0.04, 1.1, WOOD)
+	var flame := add_sphere(n, Vector3(0, 1.15, 0), 0.10, Color(1.0, 0.45, 0.08))
+	flame.material_override = mat(Color(1.0, 0.55, 0.12), 0.0, 0.35, Color(1.0, 0.42, 0.08))
+	if _quality != "low":
+		var light := OmniLight3D.new()
+		light.position = Vector3(0, 1.2, 0)
+		light.light_color = Color(1.0, 0.62, 0.28)
+		light.light_energy = 1.15
+		light.omni_range = 7.5
+		light.shadow_enabled = false
+		n.add_child(light)
+	return n
+
+
+static func _window_pane(root: Node3D, pos: Vector3, size: Vector2) -> void:
+	add_box(root, pos, Vector3(size.x, size.y, 0.04), Color(0.10, 0.08, 0.06))
+	var pane := add_box(root, pos + Vector3(0, 0, 0.03), Vector3(size.x * 0.72, size.y * 0.72, 0.02), Color(1.0, 0.78, 0.42), Vector3.ZERO, 0.0)
+	pane.material_override = mat(Color(1.0, 0.72, 0.35), 0.0, 0.35, Color(1.0, 0.55, 0.18))
+
+
+static func _chimney_smoke(root: Node3D, pos: Vector3) -> void:
+	# Three stacked quads, alpha fade. No GPU particles.
+	var smoke := Node3D.new()
+	smoke.position = pos
+	root.add_child(smoke)
+	for i in 3:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.28 + float(i) * 0.08, 0.34)
+		mi.mesh = q
+		mi.position = Vector3(0, 0.22 + float(i) * 0.28, 0)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.72, 0.72, 0.74, 0.28 - float(i) * 0.07)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		smoke.add_child(mi)
+
+
+static func _dress_fallback_building(root: Node3D) -> void:
+	# Merge sibling MeshInstance3D sharing one material into one ArrayMesh.
+	# Documented merge: SurfaceTool concatenates surfaces per albedo key.
+	if _quality == "low":
+		return
+	var groups: Dictionary = {}
+	for child in root.get_children():
+		if not (child is MeshInstance3D):
+			continue
+		var mi := child as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var key := str(mi.material_override)
+		if not groups.has(key):
+			groups[key] = []
+		(groups[key] as Array).append(mi)
+	for key in groups:
+		var list: Array = groups[key]
+		if list.size() < 3:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var mat_ref: Material = (list[0] as MeshInstance3D).material_override
+		for item in list:
+			var mi2 := item as MeshInstance3D
+			st.append_from(mi2.mesh, 0, mi2.transform)
+			mi2.queue_free()
+		st.generate_normals()
+		var merged := MeshInstance3D.new()
+		merged.mesh = st.commit()
+		merged.material_override = mat_ref
+		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(merged)
+
+
+static func make_unit_impostor(visual: String, team: int) -> Node3D:
+	var root := Node3D.new()
+	root.name = "impostor_" + visual
+	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.10, 0.42, 0.55)
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.48, 1.05)
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.albedo_color = fill
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.roughness = 1.0
+	mi.material_override = m
+	mi.position = Vector3(0, 0.52, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	add_box(root, Vector3(0, 0.82, 0.01), Vector3(0.18, 0.16, 0.04), fill.lightened(0.2))
+	return root
+
+
+static func make_barrel() -> Node3D:
+	var n := Node3D.new()
+	n.name = "barrel"
+	var body := add_cyl(n, Vector3(0, 0.38, 0), 0.28, 0.76, WOOD)
+	body.material_override = ArtMaterials.wood(Color(0.62, 0.42, 0.22), _quality)
+	add_cyl(n, Vector3(0, 0.12, 0), 0.30, 0.06, STEEL)
+	add_cyl(n, Vector3(0, 0.64, 0), 0.30, 0.06, STEEL)
+	add_cyl(n, Vector3(0, 0.78, 0), 0.26, 0.05, WOOD.darkened(0.12))
+	return n
+
+
+static func make_crate() -> Node3D:
+	var n := Node3D.new()
+	n.name = "crate"
+	var box := add_box(n, Vector3(0, 0.28, 0), Vector3(0.62, 0.52, 0.58), WOOD)
+	box.material_override = ArtMaterials.wood(Color(0.70, 0.52, 0.30), _quality)
+	add_box(n, Vector3(0, 0.28, 0), Vector3(0.66, 0.06, 0.62), WOOD.darkened(0.18))
+	return n
+
+
+static func make_cart() -> Node3D:
+	var n := Node3D.new()
+	n.name = "cart"
+	var bed := add_box(n, Vector3(0, 0.42, 0), Vector3(1.55, 0.10, 0.82), WOOD)
+	bed.material_override = ArtMaterials.wood(Color(0.58, 0.38, 0.20), _quality)
+	add_box(n, Vector3(0, 0.62, -0.36), Vector3(1.50, 0.32, 0.08), WOOD)
+	add_box(n, Vector3(0, 0.62, 0.36), Vector3(1.50, 0.32, 0.08), WOOD)
+	add_box(n, Vector3(-0.72, 0.58, 0), Vector3(0.08, 0.28, 0.78), WOOD)
+	add_cyl(n, Vector3(-0.42, 0.28, 0.48), 0.26, 0.08, WOOD, Vector3(90, 0, 0))
+	add_cyl(n, Vector3(-0.42, 0.28, -0.48), 0.26, 0.08, WOOD, Vector3(90, 0, 0))
+	add_cyl(n, Vector3(0.42, 0.28, 0.48), 0.26, 0.08, WOOD, Vector3(90, 0, 0))
+	add_cyl(n, Vector3(0.42, 0.28, -0.48), 0.26, 0.08, WOOD, Vector3(90, 0, 0))
+	add_box(n, Vector3(0.95, 0.48, 0), Vector3(0.55, 0.06, 0.08), WOOD)
+	add_box(n, Vector3(0.22, 0.52, 0), Vector3(0.34, 0.22, 0.34), Color(0.42, 0.28, 0.14))
+	return n
+
+
+static func make_market_stall() -> Node3D:
+	var n := Node3D.new()
+	n.name = "market_stall"
+	add_cyl(n, Vector3(-0.7, 0.7, -0.35), 0.045, 1.4, WOOD)
+	add_cyl(n, Vector3(0.7, 0.7, -0.35), 0.045, 1.4, WOOD)
+	add_cyl(n, Vector3(-0.7, 0.55, 0.38), 0.045, 1.1, WOOD)
+	add_cyl(n, Vector3(0.7, 0.55, 0.38), 0.045, 1.1, WOOD)
+	var counter := add_box(n, Vector3(0, 0.52, 0.05), Vector3(1.55, 0.08, 0.85), WOOD)
+	counter.material_override = ArtMaterials.wood(Color(0.66, 0.46, 0.26), _quality)
+	var awning := add_prism(n, Vector3(0, 1.28, 0), Vector3(1.7, 0.16, 1.05), Color(0.12, 0.38, 0.34))
+	awning.material_override = ArtMaterials.cloth(Color(0.22, 0.48, 0.42), _quality)
+	add_box(n, Vector3(-0.35, 0.68, 0.12), Vector3(0.28, 0.22, 0.22), GOLD)
+	add_box(n, Vector3(0.28, 0.66, 0.18), Vector3(0.24, 0.18, 0.24), Color(0.62, 0.18, 0.14))
+	return n
+
+
+static func make_well() -> Node3D:
+	var n := Node3D.new()
+	n.name = "well"
+	var ring := add_cyl(n, Vector3(0, 0.32, 0), 0.62, 0.64, STONE)
+	ring.material_override = ArtMaterials.stone(Color(0.78, 0.74, 0.66), _quality)
+	add_cyl(n, Vector3(0, 0.28, 0), 0.42, 0.58, Color(0.16, 0.28, 0.34))
+	add_cyl(n, Vector3(-0.42, 1.05, 0), 0.04, 1.15, WOOD)
+	add_cyl(n, Vector3(0.42, 1.05, 0), 0.04, 1.15, WOOD)
+	add_box(n, Vector3(0, 1.62, 0), Vector3(1.05, 0.08, 0.12), WOOD)
+	add_cyl(n, Vector3(0, 1.52, 0), 0.06, 0.55, WOOD, Vector3(0, 0, 90))
+	add_cyl(n, Vector3(0, 0.72, 0.08), 0.12, 0.16, Color(0.32, 0.20, 0.10))
+	return n
+
+
+static func make_crop_patch(rng: RandomNumberGenerator) -> Node3D:
+	var n := Node3D.new()
+	n.name = "crops"
+	var soil := add_box(n, Vector3(0, 0.03, 0), Vector3(2.4, 0.06, 2.2), Color(0.36, 0.26, 0.14))
+	soil.material_override = ArtMaterials.dirt(Color(0.62, 0.48, 0.28), _quality)
+	for row in 4:
+		for col in 3:
+			var g := Color(0.18 + rng.randf() * 0.10, 0.48 + rng.randf() * 0.12, 0.14)
+			add_box(n, Vector3(-0.7 + float(col) * 0.7, 0.16, -0.75 + float(row) * 0.5), Vector3(0.42, 0.28, 0.28), g)
+	return n
+
+
+static func make_hedge() -> Node3D:
+	var n := Node3D.new()
+	add_box(n, Vector3(0, 0.28, 0), Vector3(1.4, 0.55, 0.32), Color(0.16, 0.38, 0.14))
+	add_sphere(n, Vector3(-0.45, 0.48, 0), 0.22, Color(0.18, 0.42, 0.16))
+	add_sphere(n, Vector3(0.45, 0.50, 0.04), 0.24, Color(0.14, 0.36, 0.12))
+	return n
+
+
+static func make_palm(rng: RandomNumberGenerator) -> Node3D:
+	var root := Node3D.new()
+	var h := 2.4 + rng.randf() * 1.1
+	add_cyl(root, Vector3(0, h * 0.5, 0), 0.11, h, Color(0.45, 0.32, 0.16))
+	var leaf := Color(0.14, 0.42, 0.18)
+	for i in 5:
+		var a := float(i) * 72.0
+		add_box(root, Vector3(0.55 * cos(deg_to_rad(a)), h + 0.05, 0.55 * sin(deg_to_rad(a))), Vector3(1.15, 0.07, 0.28), leaf, Vector3(18, a, 0))
+	return root
+
+
+static func make_count_badge(n: int, fill: Color) -> Node3D:
+	var root := Node3D.new()
+	add_sphere(root, Vector3.ZERO, 0.42, fill)
+	add_sphere(root, Vector3(0, 0.02, 0.08), 0.34, fill.lightened(0.12))
+	var lab := Label3D.new()
+	lab.text = str(n)
+	lab.font_size = 52
+	lab.pixel_size = 0.012
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lab.outline_size = 14
+	lab.outline_modulate = Color(0, 0, 0, 1)
+	lab.modulate = Color(1, 1, 1, 1)
+	lab.no_depth_test = true
+	lab.render_priority = 8
+	var fonts := _fonts_node()
+	if fonts != null:
+		fonts.call("ensure")
+		var bold_font := fonts.get("bold") as Font
+		if bold_font != null:
+			lab.font = bold_font
+	root.add_child(lab)
+	return root
+
+
+static func make_troop_blob(count: int, team: int, visual: String) -> Node3D:
+	var root := Node3D.new()
+	# Hero-rank full units (5–9) plus impostor cards for the rest. Keep the badge.
+	var heroes := 5
+	if _quality == "high":
+		heroes = 9
+	elif _quality == "low":
+		heroes = 5
+	var full := mini(maxi(count, 1), heroes)
+	var max_visible := 14
+	var cards := mini(maxi(count - full, 0), max_visible - full)
+	var shown := full + cards
+	var cols := maxi(2, int(ceil(sqrt(float(maxi(shown, 1))))))
+	for i in shown:
+		var u: Node3D
+		if i < full:
+			u = make_unit(visual, team, false)
+			u.scale = Vector3(0.48, 0.48, 0.48)
+		else:
+			u = make_unit_impostor(visual, team)
+			u.scale = Vector3(0.42, 0.42, 0.42)
+		var cx := float(i % cols) - float(cols - 1) * 0.5
+		var cz := float(int(i / cols)) - float(cols - 1) * 0.5
+		u.position = Vector3(cx * 0.40, 0, cz * 0.40)
+		root.add_child(u)
+	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.10, 0.42, 0.55)
+	var badge := make_count_badge(count, fill)
+	badge.position = Vector3(0, 1.85, 0)
+	root.add_child(badge)
+	return root
+
+
+static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) -> Node3D:
+	var root := Node3D.new()
+	var wood := Color(0.46, 0.30, 0.14)
+	var tip := Color(0.34, 0.22, 0.09)
+	for i in posts:
+		var a := TAU * float(i) / float(posts)
+		var da := absf(wrapf(a - PI * 0.5, -PI, PI))
+		if da < 0.20:
+			continue
+		var h := height * (0.88 + 0.18 * absf(sin(float(i) * 1.37)))
+		var post := Node3D.new()
+		add_cyl(post, Vector3(0, h * 0.5, 0), 0.13, h, wood)
+		add_box(post, Vector3(0, h + 0.14, 0), Vector3(0.14, 0.30, 0.14), tip)
+		post.position = Vector3(cos(a) * rx, 0, sin(a) * rz)
+		root.add_child(post)
+		if i % 9 == 0:
+			var f := make_flag(TEAL if i % 18 == 0 else GOLD)
+			f.position = Vector3(cos(a) * (rx - 0.55), 0, sin(a) * (rz - 0.55))
+			root.add_child(f)
+	add_cyl(root, Vector3(-2.35, height * 0.75, rz), 0.22, height * 1.5, wood)
+	add_cyl(root, Vector3(2.35, height * 0.75, rz), 0.22, height * 1.5, wood)
+	add_box(root, Vector3(0, height * 1.42, rz), Vector3(4.9, 0.22, 0.42), WOOD)
+	var fg := make_flag(TEAL)
+	fg.position = Vector3(0, 0, rz - 0.2)
+	root.add_child(fg)
+	var fg2 := make_flag(GOLD)
+	fg2.position = Vector3(1.4, 0, rz - 0.2)
+	root.add_child(fg2)
+	return root
+
+
+static func make_nameplate(text: String) -> Label3D:
+	var lab := Label3D.new()
+	lab.text = text
+	lab.font_size = 28
+	lab.pixel_size = 0.018
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lab.outline_size = 10
+	lab.outline_modulate = Color(0.05, 0.04, 0.02, 1)
+	lab.modulate = GOLD
+	lab.no_depth_test = true
+	var fonts := _fonts_node()
+	if fonts != null:
+		fonts.call("ensure")
+		var regular_font := fonts.get("regular") as Font
+		if regular_font != null:
+			lab.font = regular_font
+	return lab

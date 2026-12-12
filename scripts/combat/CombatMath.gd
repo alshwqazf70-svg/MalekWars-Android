@@ -1,0 +1,54 @@
+class_name CombatMath
+extends RefCounted
+
+## Type chart: attacker -> defender multiplier.
+const ADV: Dictionary = {
+	"infantry": {"cavalry": 1.28, "archer": 0.82, "siege": 1.10, "magic": 0.95, "monster": 1.05, "infantry": 1.00},
+	"archer": {"infantry": 1.26, "cavalry": 0.78, "siege": 0.90, "magic": 1.00, "monster": 1.18, "archer": 1.00},
+	"cavalry": {"archer": 1.32, "infantry": 0.80, "siege": 1.18, "magic": 0.88, "monster": 1.00, "cavalry": 1.00},
+	"siege": {"infantry": 0.72, "cavalry": 0.70, "siege": 1.00, "magic": 0.84, "monster": 1.40, "archer": 0.95},
+	"magic": {"infantry": 1.12, "cavalry": 1.10, "siege": 1.22, "magic": 1.00, "monster": 1.25, "archer": 1.08},
+	"monster": {"infantry": 1.10, "cavalry": 1.08, "siege": 0.90, "magic": 0.82, "monster": 1.00, "archer": 1.05},
+}
+
+
+static func type_mul(attacker_type: String, defender_type: String) -> float:
+	var row: Dictionary = ADV.get(attacker_type, {})
+	return float(row.get(defender_type, 1.0))
+
+
+static func mitigation(defense: float) -> float:
+	return 100.0 / (100.0 + maxf(0.0, defense))
+
+
+static func roll_damage(atk: float, defense: float, attacker_type: String, defender_type: String, rng: RandomNumberGenerator, skill_mul: float = 1.0) -> float:
+	var raw: float = atk * type_mul(attacker_type, defender_type) * mitigation(defense) * skill_mul
+	var variance: float = 0.88 + rng.randf() * 0.24
+	return maxf(1.0, raw * variance)
+
+
+static func remaining_ratio(alive: int, total: int) -> float:
+	if total <= 0:
+		return 0.0
+	return float(alive) / float(total)
+
+
+## Map battlefield deaths onto the army that was actually sent.
+## Spawn cap may show fewer actors than troops in the march.
+static func scale_losses(sent: int, spawned: int, dead: int) -> int:
+	if sent <= 0 or spawned <= 0:
+		return 0
+	var fallen := clampi(dead, 0, spawned)
+	var lost := int(round(float(fallen) / float(spawned) * float(sent)))
+	return clampi(lost, 0, sent)
+
+
+static func star_rating(win: bool, remaining: float, duration: float, par_time: float) -> int:
+	if not win:
+		return 0
+	var stars := 1
+	if remaining >= 0.5:
+		stars = 2
+	if remaining >= 0.8 and duration <= par_time * 1.15:
+		stars = 3
+	return stars

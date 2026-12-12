@@ -1,0 +1,4 @@
+{
+  "note": "Canonical hero data lives in scripts/autoload/Catalog.gd.",
+  "heroes": ["malik", "layla", "faris", "zahra", "wardun", "rami"]
+}

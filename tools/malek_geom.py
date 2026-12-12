@@ -1,0 +1,815 @@
+#!/usr/bin/env python3
+"""Shared mesh builders: organic lofts, capsules, atlas PNG, glTF writers."""
+from __future__ import annotations
+
+import json
+import math
+import struct
+import zlib
+from pathlib import Path
+
+TAU = math.tau
+
+
+def vadd(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def vsub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def vmul(a, s):
+    return (a[0] * s, a[1] * s, a[2] * s)
+
+
+def vdot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def vcross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def vlen(a):
+    return math.sqrt(vdot(a, a))
+
+
+def vnorm(a):
+    l = vlen(a)
+    if l < 1e-9:
+        return (0.0, 1.0, 0.0)
+    return (a[0] / l, a[1] / l, a[2] / l)
+
+
+def basis_from(ax):
+    ax = vnorm(ax)
+    helper = (1.0, 0.0, 0.0) if abs(ax[1]) > 0.86 else (0.0, 1.0, 0.0)
+    b1 = vnorm(vcross(ax, helper))
+    b2 = vcross(ax, b1)
+    return ax, b1, b2
+
+
+def pack_f32(vals):
+    return struct.pack("<" + "f" * len(vals), *vals)
+
+
+def pack_u16(vals):
+    return struct.pack("<" + "H" * len(vals), *vals)
+
+
+def q_from_euler(x_deg, y_deg, z_deg):
+    x, y, z = map(math.radians, (x_deg, y_deg, z_deg))
+    cx, sx = math.cos(x * 0.5), math.sin(x * 0.5)
+    cy, sy = math.cos(y * 0.5), math.sin(y * 0.5)
+    cz, sz = math.cos(z * 0.5), math.sin(z * 0.5)
+    return [
+        sx * cy * cz + cx * sy * sz,
+        cx * sy * cz - sx * cy * sz,
+        cx * cy * sz + sx * sy * cz,
+        cx * cy * cz - sx * sy * sz,
+    ]
+
+
+def write_png_rgb(w: int, h: int, rgb: bytearray) -> bytes:
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+    raw = bytearray()
+    row = w * 3
+    for y in range(h):
+        raw.append(0)
+        raw.extend(rgb[y * row : (y + 1) * row])
+    compressed = zlib.compress(bytes(raw), 9)
+    out = bytearray(b"\x89PNG\r\n\x1a\n")
+    out += chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    out += chunk(b"IDAT", compressed)
+    out += chunk(b"IEND", b"")
+    return bytes(out)
+
+
+def hash01(x, y, s=1.0):
+    n = math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453
+    return n - math.floor(n)
+
+
+def noise2(x, y):
+    x0, y0 = math.floor(x), math.floor(y)
+    fx, fy = x - x0, y - y0
+    fx = fx * fx * (3 - 2 * fx)
+    fy = fy * fy * (3 - 2 * fy)
+    a = hash01(x0, y0)
+    b = hash01(x0 + 1, y0)
+    c = hash01(x0, y0 + 1)
+    d = hash01(x0 + 1, y0 + 1)
+    return a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + c * (1 - fx) * fy + d * fx * fy
+
+
+def fbm(x, y, octaves=4):
+    a = 0.0
+    s = 0.0
+    amp = 1.0
+    f = 1.0
+    for _ in range(octaves):
+        a += noise2(x * f, y * f) * amp
+        s += amp
+        amp *= 0.5
+        f *= 2.0
+    return a / s
+
+
+# Atlas tiles (u, v) in 4x4 grid. Values are tile indices.
+TILE = {
+    "skin": (0, 3),
+    "steel": (1, 3),
+    "gold": (2, 3),
+    "leather": (3, 3),
+    "cloth": (0, 2),
+    "cloth2": (1, 2),
+    "cloth3": (2, 2),
+    "wood": (3, 2),
+    "horse": (0, 1),
+    "iron": (1, 1),
+    "bronze": (2, 1),
+    "mail": (3, 1),
+    "scale": (0, 0),
+    "white": (1, 0),
+    "fur": (2, 0),
+    "gem": (3, 0),
+}
+
+
+def build_atlas(size: int = 1024) -> bytes:
+    rgb = bytearray(size * size * 3)
+    ts = size // 4
+
+    def put(x, y, r, g, b):
+        if 0 <= x < size and 0 <= y < size:
+            i = (y * size + x) * 3
+            rgb[i] = max(0, min(255, int(r)))
+            rgb[i + 1] = max(0, min(255, int(g)))
+            rgb[i + 2] = max(0, min(255, int(b)))
+
+    def fill_tile(tx, ty, fn):
+        x0, y0 = tx * ts, (3 - ty) * ts
+        for j in range(ts):
+            for i in range(ts):
+                u, v = i / (ts - 1), j / (ts - 1)
+                r, g, b = fn(u, v, i, j)
+                put(x0 + i, y0 + j, r, g, b)
+
+    def ao_mul(u, v):
+        edge = min(u, v, 1.0 - u, 1.0 - v)
+        cavity = 0.88 + 0.12 * fbm(u * 7.0, v * 7.0)
+        return (0.70 + 0.30 * min(1.0, edge * 5.5)) * cavity
+
+    def skin(u, v, i, j):
+        n = fbm(u * 18, v * 18) * 0.12
+        veins = 0.04 * noise2(u * 40, v * 12)
+        pores = 6.0 * noise2(u * 90, v * 90)
+        # Soft nose-bridge / brow shadow in the skin tile for close-up faces.
+        d = math.hypot(u - 0.5, (v - 0.36) * 1.15)
+        bridge = max(0.0, 0.24 - d) / 0.24 * 32.0
+        lip = max(0.0, 0.10 - abs(v - 0.22)) / 0.10 * 18.0
+        r = 210 + n * 40 - bridge + lip * 0.6 - pores
+        g = 155 + n * 25 - bridge * 0.85 - lip * 0.55 - pores
+        b = 118 + n * 20 - veins * 30 - bridge * 0.7 - lip * 0.4 - pores
+        return r, g, b
+
+    def steel(u, v, i, j):
+        brush = math.sin(v * 92.0) * 10.0 + math.sin(u * 5.0 + v * 54.0) * 5.0
+        scratch = abs(math.sin(u * 40 + v * 2)) * 12
+        n = fbm(u * 12, v * 28, 5) * 28
+        rivet = 0
+        if (i % 32) < 3 and (j % 32) < 3:
+            rivet = 30
+        ao = ao_mul(u, v)
+        c = (150 + n + scratch + rivet + brush) * ao
+        return c, c + 2, c + 6
+
+    def gold(u, v, i, j):
+        n = fbm(u * 10, v * 10) * 50
+        return 210 + n, 170 + n * 0.6, 55 + n * 0.2
+
+    def leather(u, v, i, j):
+        n = fbm(u * 14, v * 10, 5)
+        return 90 + n * 70, 55 + n * 40, 32 + n * 20
+
+    def cloth(base, u, v, i, j):
+        weave = (1 if ((i // 3) + (j // 3)) % 2 == 0 else 0) * 14
+        n = fbm(u * 8, v * 8) * 20
+        ao = ao_mul(u, v)
+        return (base[0] + weave + n) * ao, (base[1] + weave + n) * ao, (base[2] + weave * 0.5 + n) * ao
+
+    def wood(u, v, i, j):
+        grain = math.sin(u * 28 + fbm(u * 4, v * 2) * 6) * 22
+        n = fbm(u * 6, v * 18) * 30
+        return 118 + grain + n, 78 + grain * 0.6 + n, 38 + n * 0.4
+
+    def horse(u, v, i, j):
+        n = fbm(u * 10, v * 16, 5)
+        return 70 + n * 80, 52 + n * 50, 38 + n * 30
+
+    def iron(u, v, i, j):
+        n = fbm(u * 16, v * 16) * 35
+        return 48 + n, 50 + n, 56 + n
+
+    def bronze(u, v, i, j):
+        n = fbm(u * 12, v * 12) * 40
+        return 140 + n, 95 + n * 0.5, 42 + n * 0.3
+
+    def mail(u, v, i, j):
+        rings = 90 + 70 * abs(math.sin(i * 0.9) * math.sin(j * 0.9))
+        ao = ao_mul(u, v)
+        return rings * ao, (rings + 4) * ao, (rings + 8) * ao
+
+    def scale(u, v, i, j):
+        row = j // 8
+        col = (i + (4 if row % 2 else 0)) // 10
+        edge = 1 if (i + row * 3) % 10 < 2 or j % 8 < 2 else 0
+        c = 70 + (col % 3) * 12 - edge * 25
+        ao = ao_mul(u, v)
+        return (c + 20) * ao, (c + 8) * ao, c * ao
+
+    def white(u, v, i, j):
+        n = fbm(u * 9, v * 9) * 18
+        return 220 + n, 216 + n, 210 + n
+
+    def fur(u, v, i, j):
+        n = fbm(u * 22, v * 8, 5)
+        return 36 + n * 40, 34 + n * 35, 38 + n * 40
+
+    def gem(u, v, i, j):
+        d = math.sqrt((u - 0.5) ** 2 + (v - 0.5) ** 2)
+        glow = max(0, 1 - d * 2)
+        return 40 + glow * 80, 160 + glow * 70, 190 + glow * 40
+
+    fill_tile(0, 3, skin)
+    fill_tile(1, 3, steel)
+    fill_tile(2, 3, gold)
+    fill_tile(3, 3, leather)
+    fill_tile(0, 2, lambda u, v, i, j: cloth((28, 110, 108), u, v, i, j))
+    fill_tile(1, 2, lambda u, v, i, j: cloth((140, 32, 28), u, v, i, j))
+    fill_tile(2, 2, lambda u, v, i, j: cloth((62, 36, 120), u, v, i, j))
+    fill_tile(3, 2, wood)
+    fill_tile(0, 1, horse)
+    fill_tile(1, 1, iron)
+    fill_tile(2, 1, bronze)
+    fill_tile(3, 1, mail)
+    fill_tile(0, 0, scale)
+    fill_tile(1, 0, white)
+    fill_tile(2, 0, fur)
+    fill_tile(3, 0, gem)
+    return write_png_rgb(size, size, rgb)
+
+
+def tile_uv(tile: str, u: float, v: float) -> tuple[float, float]:
+    tu, tv = TILE[tile]
+    return (tu + 0.02 + u * 0.96) / 4.0, (tv + 0.02 + v * 0.96) / 4.0
+
+
+class Mesh:
+    def __init__(self, name: str, color, metal=0.08, rough=0.62, tile="steel"):
+        self.name = name
+        self.color = color
+        self.metal = metal
+        self.rough = rough
+        self.tile = tile
+        self.pos: list[float] = []
+        self.norm: list[float] = []
+        self.uv: list[float] = []
+        self.idx: list[int] = []
+        self.joints: list[int] = []
+        self.weights: list[float] = []
+
+    def _jw(self, bone: int, parent: int, blend: float, extra=None):
+        # Up to 4 normalized influences in JOINTS_0 / WEIGHTS_0 (VEC4).
+        items = []
+        b = max(0.0, min(1.0, float(blend)))
+        if parent < 0 or b >= 0.999:
+            items.append((int(bone), 1.0))
+        else:
+            items.append((int(bone), b))
+            items.append((int(parent), 1.0 - b))
+        if extra:
+            for pair in extra:
+                j, w = int(pair[0]), float(pair[1])
+                if j >= 0 and w > 1e-5:
+                    items.append((j, w))
+        merged: dict[int, float] = {}
+        for j, w in items:
+            merged[j] = merged.get(j, 0.0) + w
+        pairs = sorted(merged.items(), key=lambda kv: -kv[1])[:4]
+        tot = sum(w for _, w in pairs) or 1.0
+        joints = [0, 0, 0, 0]
+        weights = [0.0, 0.0, 0.0, 0.0]
+        for i, (j, w) in enumerate(pairs):
+            joints[i] = j
+            weights[i] = w / tot
+        return tuple(joints), tuple(weights)
+
+    def vert(self, p, n, uv, bone, parent=-1, blend=1.0, extra=None) -> int:
+        i = len(self.pos) // 3
+        self.pos.extend(p)
+        self.norm.extend(n)
+        self.uv.extend(uv)
+        j, w = self._jw(bone, parent, blend, extra)
+        self.joints.extend(j)
+        self.weights.extend(w)
+        return i
+
+    def tri(self, a, b, c):
+        self.idx.extend((a, b, c))
+
+    def quad(self, a, b, c, d):
+        self.idx.extend((a, b, c, a, c, d))
+
+    def recompute_normals(self):
+        n = len(self.pos) // 3
+        acc = [0.0] * (n * 3)
+        p = self.pos
+        for k in range(0, len(self.idx), 3):
+            ia, ib, ic = self.idx[k], self.idx[k + 1], self.idx[k + 2]
+            ax, ay, az = p[ia * 3], p[ia * 3 + 1], p[ia * 3 + 2]
+            bx, by, bz = p[ib * 3], p[ib * 3 + 1], p[ib * 3 + 2]
+            cx, cy, cz = p[ic * 3], p[ic * 3 + 1], p[ic * 3 + 2]
+            ux, uy, uz = bx - ax, by - ay, bz - az
+            vx, vy, vz = cx - ax, cy - ay, cz - az
+            nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+            for i in (ia, ib, ic):
+                acc[i * 3] += nx
+                acc[i * 3 + 1] += ny
+                acc[i * 3 + 2] += nz
+        for i in range(n):
+            nx, ny, nz = acc[i * 3], acc[i * 3 + 1], acc[i * 3 + 2]
+            l = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
+            self.norm[i * 3] = nx / l
+            self.norm[i * 3 + 1] = ny / l
+            self.norm[i * 3 + 2] = nz / l
+
+    def loft_rings(self, rings, segs, bone, parent=-1, cap_start=True, cap_end=True):
+        """rings: list of (cx,cy,cz, rx, rz, blend, u_v). Local XZ ellipse at each Y-up ring, optional z-forward bulge already in cz/rz."""
+        if len(rings) < 2:
+            return
+        start = len(self.pos) // 3
+        for ri, ring in enumerate(rings):
+            cx, cy, cz, rx, rz, blend, v = ring
+            for j in range(segs):
+                t = j / segs
+                a = t * TAU
+                x = cx + rx * math.cos(a)
+                z = cz + rz * math.sin(a)
+                uv = tile_uv(self.tile, t, v)
+                self.vert((x, cy, z), (0, 1, 0), uv, bone, parent, blend)
+        for ri in range(len(rings) - 1):
+            for j in range(segs):
+                jn = (j + 1) % segs
+                a = start + ri * segs + j
+                b = start + ri * segs + jn
+                c = start + (ri + 1) * segs + jn
+                d = start + (ri + 1) * segs + j
+                self.quad(a, b, c, d)
+        if cap_start:
+            cx, cy, cz, rx, rz, blend, v = rings[0]
+            cidx = self.vert((cx, cy, cz), (0, -1, 0), tile_uv(self.tile, 0.5, v), bone, parent, blend)
+            for j in range(segs):
+                self.tri(cidx, start + (j + 1) % segs, start + j)
+        if cap_end:
+            cx, cy, cz, rx, rz, blend, v = rings[-1]
+            base = start + (len(rings) - 1) * segs
+            cidx = self.vert((cx, cy, cz), (0, 1, 0), tile_uv(self.tile, 0.5, v), bone, parent, blend)
+            for j in range(segs):
+                self.tri(cidx, base + j, base + (j + 1) % segs)
+
+    def capsule(self, a, b, ra, rb, segs, rings, bone, parent=-1, blend0=0.25, blend1=1.0, flatten=1.0, extra=None):
+        ax, b1, b2 = basis_from(vsub(b, a))
+        length = vlen(vsub(b, a))
+        start = len(self.pos) // 3
+        total = rings + 4
+        for ri in range(total + 1):
+            t = ri / total
+            if t < 0.18:
+                k = t / 0.18
+                ang = math.pi - k * (math.pi * 0.5)
+                r = ra * math.sin(ang)
+                along = -ra * math.cos(ang)
+                blend = blend0
+            elif t > 0.82:
+                k = (t - 0.82) / 0.18
+                ang = (math.pi * 0.5) * k
+                r = rb * math.cos(ang)
+                along = length + rb * math.sin(ang)
+                blend = blend1
+            else:
+                k = (t - 0.18) / 0.64
+                r = ra + (rb - ra) * k
+                along = k * length
+                blend = blend0 + (blend1 - blend0) * k
+            center = vadd(a, vmul(ax, along))
+            v = t
+            for j in range(segs):
+                ang = j / segs * TAU
+                offset = vadd(vmul(b1, math.cos(ang) * r), vmul(b2, math.sin(ang) * r * flatten))
+                p = vadd(center, offset)
+                uv = tile_uv(self.tile, j / segs, v)
+                self.vert(p, offset, uv, bone, parent, blend, extra)
+        for ri in range(total):
+            for j in range(segs):
+                jn = (j + 1) % segs
+                a0 = start + ri * segs + j
+                b0 = start + ri * segs + jn
+                c0 = start + (ri + 1) * segs + jn
+                d0 = start + (ri + 1) * segs + j
+                self.quad(a0, b0, c0, d0)
+
+    def ellipsoid(self, c, rx, ry, rz, lat, lon, bone, parent=-1, blend=1.0, squash_y=0.0, extra=None):
+        start = len(self.pos) // 3
+        for i in range(lat + 1):
+            v = i / lat
+            phi = v * math.pi
+            for j in range(lon):
+                u = j / lon
+                th = u * TAU
+                x = rx * math.sin(phi) * math.cos(th)
+                y = ry * math.cos(phi)
+                z = rz * math.sin(phi) * math.sin(th)
+                if squash_y and y < 0:
+                    y *= 1.0 + squash_y
+                p = (c[0] + x, c[1] + y, c[2] + z)
+                n = vnorm((x / max(rx, 1e-6), y / max(ry, 1e-6), z / max(rz, 1e-6)))
+                self.vert(p, n, tile_uv(self.tile, u, v), bone, parent, blend, extra)
+        for i in range(lat):
+            for j in range(lon):
+                jn = (j + 1) % lon
+                a = start + i * lon + j
+                b = start + i * lon + jn
+                c0 = start + (i + 1) * lon + jn
+                d = start + (i + 1) * lon + j
+                self.quad(a, b, c0, d)
+
+    def disc(self, c, nvec, r, segs, bone, parent=-1, blend=1.0, inner=0.0):
+        nvec = vnorm(nvec)
+        _, b1, b2 = basis_from(nvec)
+        start = len(self.pos) // 3
+        self.vert(c, nvec, tile_uv(self.tile, 0.5, 0.5), bone, parent, blend)
+        for j in range(segs):
+            a = j / segs * TAU
+            p = vadd(c, vadd(vmul(b1, math.cos(a) * r), vmul(b2, math.sin(a) * r)))
+            self.vert(p, nvec, tile_uv(self.tile, math.cos(a) * 0.5 + 0.5, math.sin(a) * 0.5 + 0.5), bone, parent, blend)
+        for j in range(segs):
+            self.tri(start, start + 1 + j, start + 1 + (j + 1) % segs)
+
+    def torus(self, c, nvec, r_major, r_minor, seg_u, seg_v, bone, parent=-1, blend=1.0):
+        nvec = vnorm(nvec)
+        _, b1, b2 = basis_from(nvec)
+        start = len(self.pos) // 3
+        for i in range(seg_u):
+            u = i / seg_u
+            a = u * TAU
+            center = vadd(c, vadd(vmul(b1, math.cos(a) * r_major), vmul(b2, math.sin(a) * r_major)))
+            radial = vnorm(vsub(center, c))
+            for j in range(seg_v):
+                v = j / seg_v
+                b = v * TAU
+                offset = vadd(vmul(radial, math.cos(b) * r_minor), vmul(nvec, math.sin(b) * r_minor))
+                p = vadd(center, offset)
+                self.vert(p, offset, tile_uv(self.tile, u, v), bone, parent, blend)
+        for i in range(seg_u):
+            inext = (i + 1) % seg_u
+            for j in range(seg_v):
+                jn = (j + 1) % seg_v
+                a0 = start + i * seg_v + j
+                b0 = start + inext * seg_v + j
+                c0 = start + inext * seg_v + jn
+                d0 = start + i * seg_v + jn
+                self.quad(a0, b0, c0, d0)
+
+    def tube_points(self, pts, radii, segs, bone, parent=-1, blend0=1.0, blend1=1.0, closed=False):
+        if len(pts) < 2:
+            return
+        start = len(self.pos) // 3
+        n = len(pts)
+        for i, p in enumerate(pts):
+            nxt = pts[(i + 1) % n] if closed and i == n - 1 else pts[min(i + 1, n - 1)]
+            prv = pts[i - 1] if i else pts[0]
+            ax = vnorm(vsub(nxt, prv if i else p))
+            _, b1, b2 = basis_from(ax)
+            r = radii[i] if i < len(radii) else radii[-1]
+            blend = blend0 + (blend1 - blend0) * (i / max(1, n - 1))
+            v = i / max(1, n - 1)
+            for j in range(segs):
+                a = j / segs * TAU
+                offset = vadd(vmul(b1, math.cos(a) * r), vmul(b2, math.sin(a) * r))
+                self.vert(vadd(p, offset), offset, tile_uv(self.tile, j / segs, v), bone, parent, blend)
+        steps = n if closed else n - 1
+        for i in range(steps):
+            i0 = i
+            i1 = (i + 1) % n if closed else i + 1
+            for j in range(segs):
+                jn = (j + 1) % segs
+                a0 = start + i0 * segs + j
+                b0 = start + i0 * segs + jn
+                c0 = start + i1 * segs + jn
+                d0 = start + i1 * segs + j
+                self.quad(a0, b0, c0, d0)
+
+    def tube_ellipse(self, pts, rx_list, ry_list, segs, bone, parent=-1, blend0=1.0, blend1=1.0):
+        """Tube with elliptical cross-section (rx = side, ry = up). Avoids circular blobs."""
+        if len(pts) < 2:
+            return
+        start = len(self.pos) // 3
+        n = len(pts)
+        for i, p in enumerate(pts):
+            nxt = pts[min(i + 1, n - 1)]
+            prv = pts[i - 1] if i else pts[0]
+            ax = vnorm(vsub(nxt, prv if i else p))
+            up = (0.0, 1.0, 0.0)
+            if abs(vdot(ax, up)) > 0.92:
+                up = (1.0, 0.0, 0.0)
+            b1 = vnorm(vcross(up, ax))
+            b2 = vcross(ax, b1)
+            rx = rx_list[i] if i < len(rx_list) else rx_list[-1]
+            ry = ry_list[i] if i < len(ry_list) else ry_list[-1]
+            blend = blend0 + (blend1 - blend0) * (i / max(1, n - 1))
+            v = i / max(1, n - 1)
+            for j in range(segs):
+                a = j / segs * TAU
+                offset = vadd(vmul(b1, math.cos(a) * rx), vmul(b2, math.sin(a) * ry))
+                self.vert(vadd(p, offset), offset, tile_uv(self.tile, j / segs, v), bone, parent, blend)
+        for i in range(n - 1):
+            for j in range(segs):
+                jn = (j + 1) % segs
+                a0 = start + i * segs + j
+                b0 = start + i * segs + jn
+                c0 = start + (i + 1) * segs + jn
+                d0 = start + (i + 1) * segs + j
+                self.quad(a0, b0, c0, d0)
+
+    def beam_rect(self, a, b, width, height, bone, parent=-1, blend=1.0):
+        """Square timber / plate along a→b. Not a capsule."""
+        ax = vnorm(vsub(b, a))
+        up = (0.0, 1.0, 0.0)
+        if abs(vdot(ax, up)) > 0.92:
+            up = (1.0, 0.0, 0.0)
+        b1 = vnorm(vcross(up, ax))
+        b2 = vcross(ax, b1)
+        hw, hh = width * 0.5, height * 0.5
+        corners_a = [
+            vadd(a, vadd(vmul(b1, -hw), vmul(b2, -hh))),
+            vadd(a, vadd(vmul(b1, hw), vmul(b2, -hh))),
+            vadd(a, vadd(vmul(b1, hw), vmul(b2, hh))),
+            vadd(a, vadd(vmul(b1, -hw), vmul(b2, hh))),
+        ]
+        corners_b = [
+            vadd(b, vadd(vmul(b1, -hw), vmul(b2, -hh))),
+            vadd(b, vadd(vmul(b1, hw), vmul(b2, -hh))),
+            vadd(b, vadd(vmul(b1, hw), vmul(b2, hh))),
+            vadd(b, vadd(vmul(b1, -hw), vmul(b2, hh))),
+        ]
+        ia = [self.vert(p, vnorm(vsub(p, a)), tile_uv(self.tile, k / 3, 0.05), bone, parent, blend) for k, p in enumerate(corners_a)]
+        ib = [self.vert(p, vnorm(vsub(p, b)), tile_uv(self.tile, k / 3, 0.95), bone, parent, blend) for k, p in enumerate(corners_b)]
+        self.quad(ia[0], ia[1], ib[1], ib[0])
+        self.quad(ia[1], ia[2], ib[2], ib[1])
+        self.quad(ia[2], ia[3], ib[3], ib[2])
+        self.quad(ia[3], ia[0], ib[0], ib[3])
+        self.quad(ia[3], ia[2], ia[1], ia[0])
+        self.quad(ib[0], ib[1], ib[2], ib[3])
+
+    def blade(self, origin, direction, length, width, thick, bone, parent=-1, curve=0.0):
+        """Flattened diamond blade: 8-vertex spine/edge profile, thickness ~0 at the tip, fuller groove."""
+        d = vnorm(direction)
+        _, b1, b2 = basis_from(d)
+        stations = 8
+        start = len(self.pos) // 3
+        ring_n = 8
+        for i in range(stations):
+            t = i / (stations - 1)
+            # Width stays readable until the last third, then pinches to a point.
+            wt = width * 0.5 * (1.0 - t ** 1.25)
+            th = thick * 0.5 * ((1.0 - t) ** 1.45)
+            if i == stations - 1:
+                wt = max(0.0012, width * 0.018)
+                th = max(0.0006, thick * 0.02)
+            along = vadd(origin, vmul(d, t * length))
+            along = vadd(along, vmul(b1, curve * t * t))
+            fw = wt * 0.20
+            fth = th * 0.38
+            # Left edge, upper face, fuller dip, upper face, right edge, then the underside.
+            profile = (
+                (-wt, 0.0),
+                (-wt * 0.32, th),
+                (0.0, fth),
+                (wt * 0.32, th),
+                (wt, 0.0),
+                (wt * 0.32, -th),
+                (0.0, -fth),
+                (-wt * 0.32, -th),
+            )
+            for k, (px, py) in enumerate(profile):
+                p = vadd(along, vadd(vmul(b1, px), vmul(b2, py)))
+                uv = tile_uv(self.tile, k / max(1, ring_n - 1), t)
+                self.vert(p, (0, 1, 0), uv, bone, parent, 1.0)
+        for i in range(stations - 1):
+            for k in range(ring_n):
+                kn = (k + 1) % ring_n
+                a0 = start + i * ring_n + k
+                b0 = start + i * ring_n + kn
+                c0 = start + (i + 1) * ring_n + kn
+                d0 = start + (i + 1) * ring_n + k
+                self.quad(a0, b0, c0, d0)
+        # Sharp tip cap.
+        tip = vadd(origin, vmul(d, length))
+        tip = vadd(tip, vmul(b1, curve))
+        tidx = self.vert(tip, d, tile_uv(self.tile, 0.5, 1.0), bone, parent, 1.0)
+        base = start + (stations - 1) * ring_n
+        for k in range(ring_n):
+            self.tri(tidx, base + k, base + (k + 1) % ring_n)
+        # Ricasso / forte cap at the guard.
+        gidx = self.vert(origin, vmul(d, -1.0), tile_uv(self.tile, 0.5, 0.0), bone, parent, 1.0)
+        for k in range(ring_n):
+            self.tri(gidx, start + (k + 1) % ring_n, start + k)
+
+    def hemisphere(self, c, r, nvec, lat, lon, bone, parent=-1, blend=1.0):
+        nvec = vnorm(nvec)
+        _, b1, b2 = basis_from(nvec)
+        start = len(self.pos) // 3
+        for i in range(lat + 1):
+            v = i / lat
+            phi = v * (math.pi * 0.5)
+            for j in range(lon):
+                u = j / lon
+                th = u * TAU
+                radial = vadd(vadd(vmul(b1, math.sin(phi) * math.cos(th)), vmul(b2, math.sin(phi) * math.sin(th))), vmul(nvec, math.cos(phi)))
+                p = vadd(c, vmul(radial, r))
+                self.vert(p, radial, tile_uv(self.tile, u, v), bone, parent, blend)
+        for i in range(lat):
+            for j in range(lon):
+                jn = (j + 1) % lon
+                a = start + i * lon + j
+                b = start + i * lon + jn
+                c0 = start + (i + 1) * lon + jn
+                d = start + (i + 1) * lon + j
+                self.quad(a, b, c0, d)
+
+
+def world_pos(bones, idx):
+    x = y = z = 0.0
+    chain = []
+    i = idx
+    guard = 0
+    while i >= 0 and guard < 32:
+        chain.append(i)
+        i = bones[i].get("parent", -1)
+        guard += 1
+    for i in reversed(chain):
+        t = bones[i].get("translation", [0.0, 0.0, 0.0])
+        x += t[0]
+        y += t[1]
+        z += t[2]
+    return x, y, z
+
+
+def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_png: bytes | None):
+    name_to_idx = {b["name"]: i for i, b in enumerate(bones)}
+    joint_nodes = [name_to_idx[n] for n in joint_names]
+    joint_lookup = {node: ji for ji, node in enumerate(joint_nodes)}
+    for m in meshes:
+        rem = []
+        for k in range(0, len(m.joints), 4):
+            quad = m.joints[k : k + 4]
+            rem.extend(joint_lookup.get(j, 0) for j in quad)
+        m.joints = rem
+        m.recompute_normals()
+
+    parents = {i: b.get("parent", -1) for i, b in enumerate(bones)}
+
+    def wpos(idx):
+        return world_pos(bones, idx)
+
+    bin_blob = bytearray()
+    views = []
+    accessors = []
+
+    def add_accessor(data: bytes, ctype, count, typ, mv=None):
+        pad = (4 - (len(bin_blob) % 4)) % 4
+        bin_blob.extend(b"\x00" * pad)
+        offset = len(bin_blob)
+        bin_blob.extend(data)
+        views.append({"buffer": 0, "byteOffset": offset, "byteLength": len(data)})
+        acc = {"bufferView": len(views) - 1, "componentType": ctype, "count": count, "type": typ}
+        if mv:
+            acc["min"], acc["max"] = mv
+        accessors.append(acc)
+        return len(accessors) - 1
+
+    tex_index = None
+    if image_png:
+        pad = (4 - (len(bin_blob) % 4)) % 4
+        bin_blob.extend(b"\x00" * pad)
+        img_off = len(bin_blob)
+        bin_blob.extend(image_png)
+        img_view = len(views)
+        views.append({"buffer": 0, "byteOffset": img_off, "byteLength": len(image_png)})
+        tex_index = 0
+
+    materials = []
+    primitives = []
+    for m in meshes:
+        if not m.idx:
+            continue
+        if max(m.idx) > 65535:
+            raise RuntimeError(f"{m.name} too many verts for u16")
+        px, py, pz = m.pos[0::3], m.pos[1::3], m.pos[2::3]
+        ai = add_accessor(pack_f32(m.pos), 5126, len(m.pos) // 3, "VEC3", ([min(px), min(py), min(pz)], [max(px), max(py), max(pz)]))
+        an = add_accessor(pack_f32(m.norm), 5126, len(m.norm) // 3, "VEC3")
+        au = add_accessor(pack_f32(m.uv), 5126, len(m.uv) // 2, "VEC2")
+        aj = add_accessor(pack_u16(m.joints), 5123, len(m.joints) // 4, "VEC4")
+        aw = add_accessor(pack_f32(m.weights), 5126, len(m.weights) // 4, "VEC4")
+        ad = add_accessor(pack_u16(m.idx), 5123, len(m.idx), "SCALAR")
+        mi = len(materials)
+        pbr = {
+            "baseColorFactor": [m.color[0], m.color[1], m.color[2], 1.0],
+            "metallicFactor": m.metal,
+            "roughnessFactor": m.rough,
+        }
+        if tex_index is not None:
+            pbr["baseColorTexture"] = {"index": tex_index}
+        mat = {"name": m.name + "_mat", "pbrMetallicRoughness": pbr}
+        if m.name in ("cape", "hood", "hair", "wing"):
+            mat["doubleSided"] = True
+        materials.append(mat)
+        primitives.append(
+            {
+                "attributes": {"POSITION": ai, "NORMAL": an, "TEXCOORD_0": au, "JOINTS_0": aj, "WEIGHTS_0": aw},
+                "indices": ad,
+                "material": mi,
+            }
+        )
+
+    ibm = []
+    for jn in joint_nodes:
+        wx, wy, wz = wpos(jn)
+        ibm.extend([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -wx, -wy, -wz, 1])
+    ibm_acc = add_accessor(pack_f32(ibm), 5126, len(joint_nodes), "MAT4")
+
+    gl_nodes = []
+    for i, b in enumerate(bones):
+        n = {"name": b["name"]}
+        if "translation" in b:
+            n["translation"] = list(b["translation"])
+        kids = [j for j, p in parents.items() if p == i]
+        if kids:
+            n["children"] = kids
+        gl_nodes.append(n)
+    mesh_node = len(gl_nodes)
+    gl_nodes.append({"name": "Body", "mesh": 0, "skin": 0})
+    gl_nodes[0].setdefault("children", []).append(mesh_node)
+
+    anims = []
+    for anim in animations:
+        chans, samps = [], []
+        for ch in anim["channels"]:
+            times = ch["times"]
+            values = ch["values"]
+            at = add_accessor(pack_f32(times), 5126, len(times), "SCALAR", ([min(times)], [max(times)]))
+            typ = "VEC4" if ch["path"] == "rotation" else "VEC3"
+            av = add_accessor(pack_f32(values), 5126, len(times), typ)
+            samps.append({"input": at, "output": av, "interpolation": "LINEAR"})
+            chans.append({"sampler": len(samps) - 1, "target": {"node": ch["node"], "path": ch["path"]}})
+        anims.append({"name": anim["name"], "channels": chans, "samplers": samps})
+
+    gjson = {
+        "asset": {"version": "2.0", "generator": "MalekWars organic GLB"},
+        "scene": 0,
+        "scenes": [{"nodes": [0], "name": "Scene"}],
+        "nodes": gl_nodes,
+        "meshes": [{"name": "skinned", "primitives": primitives}],
+        "materials": materials,
+        "skins": [{"name": "rigSkin", "joints": joint_nodes, "inverseBindMatrices": ibm_acc, "skeleton": 0}],
+        "accessors": accessors,
+        "bufferViews": views,
+        "buffers": [{"byteLength": 0}],
+    }
+    if anims:
+        gjson["animations"] = anims
+    if image_png:
+        gjson["images"] = [{"bufferView": img_view, "mimeType": "image/png", "name": "atlas"}]
+        gjson["textures"] = [{"source": 0, "name": "atlas"}]
+
+    gjson["buffers"][0]["byteLength"] = len(bin_blob) + (4 - (len(bin_blob) % 4)) % 4
+    raw = json.dumps(gjson, separators=(",", ":")).encode("utf-8")
+    json_pad = (4 - (len(raw) % 4)) % 4
+    raw += b" " * json_pad
+    bin_pad = (4 - (len(bin_blob) % 4)) % 4
+    bin_blob.extend(b"\x00" * bin_pad)
+    total = 12 + 8 + len(raw) + 8 + len(bin_blob)
+    out = bytearray()
+    out.extend(struct.pack("<4sII", b"glTF", 2, total))
+    out.extend(struct.pack("<I4s", len(raw), b"JSON"))
+    out.extend(raw)
+    out.extend(struct.pack("<I4s", len(bin_blob), b"BIN\x00"))
+    out.extend(bin_blob)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(out)
+    return path

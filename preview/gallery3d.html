@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مالك وورز — معرض ثلاثي الأبعاد</title>
+<style>
+html,body{margin:0;height:100%;background:#1a2228;color:#f4ead4;font-family:Tahoma,Arial,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0}
+.bar{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px;background:linear-gradient(#2a3338,#151b1de6);border-bottom:1px solid #4d432e}
+.brand{color:#f4d58a;font-weight:bold;margin-inline-end:auto}
+select,button{background:#2a1c08;color:#f4ead4;border:1px solid #d9ae55;border-radius:8px;padding:8px 10px;font-size:14px}
+.views{position:fixed;bottom:52px;left:0;right:0;z-index:2;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 8px}
+.status{position:fixed;top:58px;left:8px;right:8px;z-index:2;font-size:12px;color:#d8d2c2;background:#11181ccc;border:1px solid #3d4a50;border-radius:8px;padding:6px 10px;line-height:1.45}
+.status.err{color:#ffd0d0;border-color:#a33;background:#3a1515cc}
+.note{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:#a9aaa3;z-index:2}
+body.embed .bar,body.embed .views,body.embed .note{display:none}
+body.embed .status{top:8px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="bar">
+  <div class="brand">⚔ MALEK WARS — 3D</div>
+  <a href="index.html"><button type="button">الواجهات</button></a>
+  <select id="pick"></select>
+  <button type="button" id="cmp">مقارنة احتياطي</button>
+</div>
+<div id="status" class="status">جاري التحميل…</div>
+<div class="views">
+  <button type="button" data-view="front">أمام</button>
+  <button type="button" data-view="deg45">45°</button>
+  <button type="button" data-view="quarter">¾</button>
+  <button type="button" data-view="side">جانب</button>
+  <button type="button" data-view="back">خلف</button>
+  <button type="button" data-view="reset">إعادة</button>
+</div>
+<p class="note">نفس ملفات models/malek المستخدمة في التطبيق. الإضاءة كمعرض Godot (شمس + تعبئة). المكعبات للمقارنة الاحتياطية فقط.</p>
+<script type="importmap">
+{"imports":{
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const canvas = document.getElementById('c');
+const statusEl = document.getElementById('status');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x384848);
+scene.fog = new THREE.Fog(0x384848, 16, 36);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.08, 80);
+camera.position.set(3.2, 2.2, 4.4);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.minDistance = 1.6;
+controls.maxDistance = 28;
+controls.target.set(0, 1.05, 0);
+if(new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');
+scene.add(new THREE.HemisphereLight(0xc8d8ea, 0x3a4a38, 0.45));
+const key = new THREE.DirectionalLight(0xfff1d6, 1.15);
+key.position.set(5.2, 7.2, 4.8);
+scene.add(key);
+const fill = new THREE.PointLight(0xd0e4ff, 0.7, 28);
+fill.position.set(-4, 5, 6);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xbfdaf5, 0.55);
+rim.position.set(-5, 4, -6);
+scene.add(rim);
+const grassMap = new THREE.TextureLoader().load('materials/grass_ground.jpg');
+grassMap.colorSpace = THREE.SRGBColorSpace;
+grassMap.wrapS = grassMap.wrapT = THREE.RepeatWrapping;
+grassMap.repeat.set(6, 6);
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(16, 48),
+  new THREE.MeshStandardMaterial({map:grassMap, color:0x385233, roughness:1, metalness:0.02})
+);
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+const loader = new GLTFLoader();
+const stage = new THREE.Group();
+scene.add(stage);
+const mixers = [];
+const clock = new THREE.Clock();
+
+const K = 'models/kenney/';
+const M = 'models/malek/';
+const catalog = [
+  {id:'knight', title:'فارس ثقيل', kind:'unit'},
+  {id:'swordsman', title:'سياف', kind:'unit'},
+  {id:'spearman', title:'رمّاح', kind:'unit'},
+  {id:'shield', title:'حارس الدرع', kind:'unit'},
+  {id:'archer', title:'رامق', kind:'unit'},
+  {id:'crossbow', title:'نشّاب', kind:'unit'},
+  {id:'rider', title:'فارس خفيف', kind:'unit'},
+  {id:'horse_animations', title:'حصان حرب — هيكل عظمي وحركات كاملة', kind:'external_unit', path:'models/external/horse_animations.glb'},
+  {id:'mage', title:'ساحر', kind:'unit'},
+  {id:'hero_malik', title:'الملك الناصر', kind:'unit'},
+  {id:'hero_layla', title:'ليلى السهم', kind:'unit'},
+  {id:'hero_faris', title:'فارس الريح', kind:'unit'},
+  {id:'hero_zahra', title:'زهرة الواحة', kind:'unit'},
+  {id:'hero_wardun', title:'وردان السور', kind:'unit'},
+  {id:'hero_rami', title:'رامي النار', kind:'unit'},
+  {id:'catapult', title:'منجنيق', kind:'unit'},
+  {id:'ballista', title:'باليستا', kind:'unit'},
+  {id:'ram', title:'كبش الحصار', kind:'unit'},
+  {id:'trebuchet', title:'منجنيق ثقيل', kind:'unit'},
+  {id:'wolf', title:'ذئب ظلال', kind:'unit'},
+  {id:'spider', title:'عنكبوت ويب', kind:'unit'},
+  {id:'giant', title:'عملاق الحجر', kind:'unit'},
+  {id:'dragon', title:'تنين الجمر', kind:'unit'},
+  {id:'castle', title:'القلعة', kind:'castle'},
+  {id:'barracks', title:'الثكنات', kind:'building', parts:[['tower-square-base',[-0.8,0,0]],['tower-square-mid-door',[-0.8,1.02,0]],['tower-square-roof',[-0.8,1.95,0]],['flag-banner-short',[-0.8,2.65,0.1]]]},
+  {id:'farm', title:'المزرعة', kind:'building', parts:[['wall-narrow-wood',[-1.2,0,1]],['wall-narrow-wood',[1.2,0,1]],['tree-small',[0.9,0,0.2]]]},
+  {id:'lumber', title:'المنشرة', kind:'building', parts:[['tree-large',[-0.7,0,0.2]],['tree-log',[0.8,0,0.4]]]},
+  {id:'academy', title:'الأكاديمية', kind:'building', parts:[['tower-hexagon-base',[0,0,0]],['tower-hexagon-mid',[0,1.05,0]],['tower-hexagon-roof',[0,2,0]],['flag-wide',[0,2.8,0]]]},
+  {id:'hospital', title:'المستشفى', kind:'building', parts:[['tower-square-base',[0,0,0]],['tower-square-mid-windows',[0,1.05,0]],['tower-square-roof',[0,2,0]]]},
+  {id:'workshop', title:'الورشة', kind:'building', parts:[['tower-square-mid-door',[-0.7,0,0]],['catapult',[1.1,0,0.4],'malek']]},
+  {id:'watchtower', title:'برج المراقبة', kind:'building', parts:[['tower-hexagon-base',[0,0,0]],['tower-hexagon-mid',[0,1.05,0]],['tower-hexagon-roof',[0,2,0]],['flag',[0,3.4,0]]]},
+  {id:'warehouse', title:'المخزن', kind:'building', parts:[['tower-square-base',[0,0,0]],['tower-square-mid-door',[0,1.05,0]],['tower-square-roof',[0,2,0]]]},
+  {id:'walls', title:'الأسوار', kind:'building', parts:[['wall',[0,0,0]],['wall-stud',[0.7,0,0]]]},
+];
+
+const pick = document.getElementById('pick');
+catalog.forEach((c,i)=>{const o=document.createElement('option');o.value=i;o.textContent=c.title;pick.appendChild(o);});
+pick.onchange = () => show(+pick.value);
+
+function setStatus(ok, text){
+  statusEl.className = 'status' + (ok ? '' : ' err');
+  statusEl.textContent = text;
+}
+
+function loadGLB(url){
+  return new Promise((res,rej)=>loader.load(url, g=>res(g), undefined, err=>rej(Object.assign(new Error('load failed '+url), {url, cause:err}))));
+}
+function add(obj, x,y,z, ry=0){
+  obj.position.set(x,y,z);
+  obj.rotation.y = ry * Math.PI/180;
+  stage.add(obj);
+}
+
+function inspect(root, url){
+  let meshes=0, verts=0, tex=0, skinned=0;
+  const maps = new Set();
+  root.traverse(o=>{
+    if(o.isMesh){
+      meshes++;
+      const g=o.geometry;
+      verts += (g && g.attributes.position) ? g.attributes.position.count : 0;
+      if(o.isSkinnedMesh) skinned++;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach(m=>{
+        if(m && m.map){ tex++; maps.add(m.map.uuid); }
+      });
+    }
+  });
+  return {url, meshes, verts, tex, skinned, mapCount: maps.size};
+}
+
+const views = {
+  front: {pos:[0, 1.6, 4.2], target:[0,1.05,0]},
+  deg45: {pos:[3.0, 1.8, 3.0], target:[0,1.05,0]},
+  quarter: {pos:[3.1, 2.1, 4.2], target:[0,1.05,0]},
+  side: {pos:[4.4, 1.6, 0.2], target:[0,1.05,0]},
+  back: {pos:[0, 1.7, -4.4], target:[0,1.05,0]},
+  reset: {pos:[3.1, 2.1, 4.2], target:[0,1.05,0]},
+};
+let compare = false;
+let fitDistance = 5;
+let fitTarget = new THREE.Vector3(0,1,0);
+let activeView = 'quarter';
+function fitStage(){
+  // Recalculate from the actual imported meshes (not the ground or UI).
+  stage.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(stage);
+  if(bounds.isEmpty()) return;
+
+  // Put the model's horizontal center at world origin and its feet/base on y=0.
+  const center = bounds.getCenter(new THREE.Vector3());
+  stage.position.x -= center.x;
+  stage.position.z -= center.z;
+  stage.position.y -= bounds.min.y;
+  stage.updateMatrixWorld(true);
+
+  const fitted = new THREE.Box3().setFromObject(stage);
+  if(fitted.isEmpty()) return;
+  const sphere = fitted.getBoundingSphere(new THREE.Sphere());
+  fitTarget.copy(sphere.center);
+
+  // Fit the complete bounding sphere in BOTH axes. This is important on
+  // narrow portrait phone screens, where horizontal FOV is the limiting axis.
+  const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov * 0.5);
+  const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * Math.max(0.1, camera.aspect));
+  const limitingHalfFov = Math.max(0.05, Math.min(verticalHalfFov, horizontalHalfFov));
+  const radius = Math.max(0.2, sphere.radius);
+  fitDistance = Math.max(1.8, (radius / Math.sin(limitingHalfFov)) * 1.28);
+
+  camera.near = Math.max(0.01, fitDistance / 250);
+  camera.far = Math.max(150, fitDistance * 12);
+  camera.updateProjectionMatrix();
+
+  // Keep zoom limits proportional to the currently selected model.
+  controls.minDistance = Math.max(0.6, fitDistance * 0.45);
+  controls.maxDistance = Math.max(12, fitDistance * 4);
+  applyView(activeView);
+}
+document.getElementById('cmp').onclick = () => { compare = !compare; show(+pick.value); };
+
+function pickIdle(anims){
+  return anims.find(a=>{
+    const n=String(a.name||'').toLowerCase();
+    return n==='idle' || n==='malek/idle' || n.endsWith('|idle_a') || n.endsWith('/idle_a') || n==='idle_a' || n.includes('idle');
+  }) || anims[0];
+}
+function tiledMat(file, color, repeat=2, roughness=0.92){
+  const t = new THREE.TextureLoader().load('materials/'+file);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat, repeat);
+  return new THREE.MeshStandardMaterial({map:t, color, roughness});
+}
+function addAuthoredCastle(){
+  const stone = tiledMat('stone_wall.jpg', 0xebe0cc, 2.4);
+  const roof = tiledMat('roof_tiles.jpg', 0xc07048, 2.2, 0.62);
+  const g = new THREE.Group();
+  const box = (pos, size, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
+    m.position.set(...pos); g.add(m); return m;
+  };
+  const wallRun = (x,z,yaw) => {
+    const w = new THREE.Group(); w.position.set(x,0,z); w.rotation.y = yaw*Math.PI/180; g.add(w);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.02,2.45,.62), stone); base.position.y=1.22; w.add(base);
+    for(let i=0;i<3;i++){ const merlon=new THREE.Mesh(new THREE.BoxGeometry(.24,.42,.68), stone); merlon.position.set(-.34+i*.34,2.63,0); w.add(merlon); }
+  };
+  const half=3.5;
+  for(let i=0;i<7;i++){
+    const t=-3+i;
+    if(i!==3) wallRun(t,half,0);
+    wallRun(t,-half,180); wallRun(half,t,90); wallRun(-half,t,-90);
+  }
+  box([-1.12,1.35,half],[.42,2.7,.78], stone);
+  box([1.12,1.35,half],[.42,2.7,.78], stone);
+  box([0,2.72,half],[2.7,.42,.82], stone);
+  for(let i=-4;i<=4;i++) box([i*.22,1.02,half+.08],[.075,2.0,.11], new THREE.MeshStandardMaterial({color:0x60452b, roughness:0.9}));
+  for(const [x,z] of [[half,half],[-half,half],[half,-half],[-half,-half]]){
+    const tw=new THREE.Group(); tw.position.set(x,0,z); g.add(tw);
+    const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.72,.86,3.25,16), stone); shaft.position.y=1.62; tw.add(shaft);
+    for(let i=0;i<10;i++){ const a=i*Math.PI/5; const m=new THREE.Mesh(new THREE.BoxGeometry(.27,.48,.28), stone); m.position.set(Math.cos(a)*.72,3.58,Math.sin(a)*.72); tw.add(m); }
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(.83,1.18,12), roof); cone.position.y=4.25; tw.add(cone);
+  }
+  box([0,1.15,-0.55],[3.25,2.3,2.65], stone);
+  box([0,2.25,-0.55],[3.55,.18,2.9], stone);
+  const keepRoof=new THREE.Mesh(new THREE.ConeGeometry(2.45,1.15,4), roof); keepRoof.rotation.y=Math.PI/4; keepRoof.scale.set(1,1,1.12); keepRoof.position.set(0,3.05,-0.55); g.add(keepRoof);
+  box([0,.76,.82],[.82,1.52,.16], new THREE.MeshStandardMaterial({color:0x2e1c14}));
+  box([0,.12,1.38],[1.65,.24,.82], stone);
+  stage.add(g);
+}
+function fallbackMan(){
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({color:0xaa3344, roughness:0.8});
+  const addb = (w,h,d,x,y,z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+    m.position.set(x,y,z); g.add(m);
+  };
+  addb(0.42,0.5,0.26, 0,1.0,0);
+  addb(0.26,0.26,0.26, 0,1.38,0);
+  addb(0.12,0.45,0.12, -0.28,0.95,0);
+  addb(0.12,0.45,0.12, 0.28,0.95,0);
+  addb(0.14,0.5,0.14, -0.12,0.42,0);
+  addb(0.14,0.5,0.14, 0.12,0.42,0);
+  return g;
+}
+function applyView(name){
+  activeView = views[name] ? name : 'quarter';
+  const directions = {
+    front: new THREE.Vector3(0,0.12,1),
+    deg45: new THREE.Vector3(1,0.18,1),
+    quarter: new THREE.Vector3(0.62,0.28,0.78),
+    side: new THREE.Vector3(1,0.12,0),
+    back: new THREE.Vector3(0,0.12,-1),
+    reset: new THREE.Vector3(0.62,0.28,0.78)
+  };
+  const direction = (directions[activeView] || directions.quarter).normalize();
+
+  // Clear any accumulated OrbitControls drag/damping offset before reframing.
+  // Otherwise a new target can inherit the previous model's orbit and appear
+  // far away from the center on narrow mobile viewports.
+  controls.enableDamping = false;
+  controls.target.copy(fitTarget);
+  controls.update();
+
+  camera.up.set(0,1,0);
+  camera.position.copy(fitTarget).addScaledVector(direction, fitDistance);
+  camera.lookAt(fitTarget);
+  camera.updateMatrixWorld(true);
+  controls.target.copy(fitTarget);
+  controls.update();
+  controls.saveState();
+  controls.enableDamping = true;
+}
+document.querySelectorAll('[data-view]').forEach(b=>{
+  b.onclick = ()=>applyView(b.dataset.view);
+});
+
+let requestToken = 0;
+function disposeObject(root){
+  const geometries = new Set(), materials = new Set(), textures = new Set();
+  root.traverse(o=>{
+    if(o.geometry) geometries.add(o.geometry);
+    const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    for(const mat of mats){
+      materials.add(mat);
+      for(const value of Object.values(mat)){
+        if(value && value.isTexture) textures.add(value);
+      }
+    }
+  });
+  for(const tex of textures) tex.dispose();
+  for(const mat of materials) mat.dispose();
+  for(const geo of geometries) geo.dispose();
+}
+function clearStage(){
+  mixers.length = 0;
+  stage.position.set(0,0,0);
+  stage.rotation.set(0,0,0);
+  while(stage.children.length){
+    const child = stage.children[0];
+    stage.remove(child);
+    disposeObject(child);
+  }
+}
+async function show(i){
+  const token = ++requestToken;
+  clearStage();
+  stage.scale.setScalar(1);
+  const item = catalog[i];
+  const loaded = [];
+  const addModel = (gltf, url, x=0, y=0, z=0, ry=0) => {
+    if(token !== requestToken){ disposeObject(gltf.scene); return false; }
+    add(gltf.scene,x,y,z,ry);
+    loaded.push(inspect(gltf.scene,url));
+    if(gltf.animations && gltf.animations.length){
+      const mix = new THREE.AnimationMixer(gltf.scene);
+      const clip = pickIdle(gltf.animations);
+      mix.clipAction(clip).play();
+      mixers.push(mix);
+    }
+    return true;
+  };
+  const loadAdd = async (url,x=0,y=0,z=0,ry=0) => {
+    const gltf = await loadGLB(url);
+    return addModel(gltf,url,x,y,z,ry);
+  };
+  try {
+    if(item.kind==='external_unit'){
+      const url = item.path;
+      const gltf = await loadGLB(url);
+      if(!addModel(gltf,url)) return;
+      controls.target.set(0,1.1,0);
+      camera.position.set(4.2,2.4,5.2);
+    } else if(item.kind==='unit'){
+      const url = M+item.id+'.glb';
+      const gltf = await loadGLB(url);
+      if(!addModel(gltf,url)) return;
+      if(compare){
+        const fb = fallbackMan();
+        fb.position.set(-1.7,0,0);
+        stage.add(fb);
+        gltf.scene.position.x = 1.5;
+      }
+      const siege = ['catapult','ballista','ram','trebuchet'].includes(item.id);
+      controls.target.set(0,siege?0.7:1.05,0);
+      camera.position.set(siege?4.2:3.1,siege?2.4:2.1,siege?5.2:4.2);
+    } else if(item.kind==='castle'){
+      addAuthoredCastle();
+      loaded.push({url:'ModelLibrary._castle', meshes:1, verts:0, tex:1, skinned:0, mapCount:1});
+      controls.target.set(0,1.6,0);
+      camera.position.set(12,10,14);
+    } else {
+      for(const part of item.parts){
+        if(token!==requestToken) return;
+        const [id,p,src] = part;
+        const url = src==='malek' ? M+id+'.glb' : K+id+'.glb';
+        if(!await loadAdd(url,p[0],p[1],p[2])) return;
+      }
+      controls.target.set(0,1.0,0);
+      camera.position.set(6,4,8);
+    }
+    if(token!==requestToken) return;
+    const files=loaded.map(s=>s.url).join(' | ');
+    const verts=loaded.reduce((a,s)=>a+s.verts,0);
+    const tex=loaded.reduce((a,s)=>a+s.mapCount,0);
+    const sk=loaded.reduce((a,s)=>a+s.skinned,0);
+    const missingTex=loaded.some(s=>s.meshes>0 && s.mapCount===0);
+    setStatus(!missingTex || item.kind==='castle',
+      'ملف: '+files+'\\nرؤوس: '+verts+' — خامات محملة: '+(tex?'نعم ('+tex+')':'لا')+' — جلد: '+(sk?'نعم':'لا')
+      +(missingTex && item.kind!=='castle'?'\\nتحذير: لا توجد خريطة لون على الشبكة.':''));
+  } catch(err){
+    if(token!==requestToken) return;
+    console.error(err);
+    const url=err.url || (item.kind==='unit'?M+item.id+'.glb':(item.kind==='external_unit'?item.path:item.id));
+    setStatus(false,'فشل تحميل النموذج الحقيقي: '+url+'\\nلم يُستبدل بمجسم بديل.');
+  }
+  if(token===requestToken){
+    fitStage();
+    controls.update();
+  }
+}
+
+function resize(){
+  const w=innerWidth,h=innerHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+  if(stage.children.length) fitStage();
+}
+addEventListener('resize', resize);
+resize();
+function frame(){
+  const dt = clock.getDelta();
+  mixers.forEach(m=>m.update(dt));
+  controls.update();
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+frame();
+show(0);
+</script>
+</body>
+</html>

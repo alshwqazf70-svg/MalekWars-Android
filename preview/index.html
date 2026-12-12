@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101316"><title>Malek Wars | معاينة تفاعلية</title>
+<style>
+:root{--bg:#101316;--gold:#d9ae55;--gold2:#f4d58a;--cream:#f4ead4;--muted:#a9aaa3}
+*{box-sizing:border-box}body{margin:0;background:#0a0d0f;color:var(--cream);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+.app{width:100%;max-width:520px;min-height:100vh;margin:auto;background:var(--bg);position:relative;overflow:hidden;padding-bottom:78px}
+.top{height:62px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(180deg,#252d2d,#151b1d);border-bottom:1px solid #4d432e}
+.brand{font-weight:bold;color:var(--gold2);font-size:18px}.sub{font-size:11px;color:var(--muted)}
+.resources{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:8px 7px;background:#121819}
+.res{background:#222a2a;border:1px solid #67552f;border-radius:8px;text-align:center;padding:5px 1px;font-size:10px}.res b{display:block;color:var(--gold2);margin-top:2px}
+.screen{display:none;min-height:calc(100vh - 178px);padding:12px}.screen.active{display:block}
+.section-title{display:flex;align-items:center;justify-content:space-between;color:var(--gold2);font-size:17px;margin:4px 2px 12px}
+.shot{width:100%;border-radius:12px;border:1px solid #76613b;display:block;margin:8px 0}
+.kingdom{height:48vh;min-height:280px;position:relative;overflow:hidden;border:1px solid #76613b;border-radius:14px;background:#203226 url('img/castle.jpg') center 40%/cover no-repeat}
+.building{position:absolute;z-index:2;border:1px solid #f2d28a;border-radius:8px;background:linear-gradient(145deg,#92734a,#493a2a);min-width:58px;padding:6px 4px;text-align:center;color:#fff;font-size:10px;cursor:pointer}
+.castle{left:37%;top:34%;width:26%}.b1{left:8%;top:22%}.b2{right:8%;top:20%}.b3{left:10%;top:55%}.b4{right:9%;top:56%}
+.bottomnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;height:72px;background:#171e20;border-top:1px solid #76613b;display:grid;grid-template-columns:repeat(6,1fr);z-index:10}
+.tab{border:0;background:none;color:#aaa99f;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}.tab span{font-size:20px}.tab.active{color:var(--gold2)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.card{background:linear-gradient(145deg,#283234,#192123);border:1px solid #67552f;border-radius:12px;padding:12px}
+.action{background:linear-gradient(#d9b766,#9c7130);color:#20190d;border:1px solid #f1d58e;border-radius:8px;padding:9px 13px;font-weight:bold;margin:5px 3px;font-size:12px}
+.overlay{position:fixed;inset:0;background:#000a;z-index:20;display:none;align-items:flex-end;justify-content:center}.overlay.show{display:flex}
+.modal{width:100%;max-width:520px;background:#20292b;border:1px solid var(--gold);border-radius:18px 18px 0 0;padding:18px 16px 28px;max-height:78vh;overflow:auto}
+.modalhead{display:flex;justify-content:space-between;align-items:center;color:var(--gold2);font-size:18px;border-bottom:1px solid #655431;padding-bottom:12px}
+.close{background:#3a4140;color:white;border:0;border-radius:7px;padding:7px 12px}
+.note{text-align:center;color:#9a9b92;font-size:10px;padding:8px}
+input{width:100%;padding:10px;font-size:16px;border-radius:8px;border:1px solid #67552f;background:#121819;color:#f4ead4}
+.lock{opacity:.45}
+</style></head>
+<body><main class="app">
+<header class="top"><div><div class="brand">⚔ MALEK WARS</div><div class="sub" id="hdr">معاينة تصميم — ليست حفظاً حقيقياً</div></div><div>👑</div></header>
+<div class="resources"><div class="res">🌾<b id="rfood">800</b></div><div class="res">🪵<b id="rwood">900</b></div><div class="res">🪨<b id="rstone">400</b></div><div class="res">⚒️<b id="riron">200</b></div><div class="res">🪙<b id="rgold">350</b></div><div class="res">💎<b>10</b></div></div>
+<section id="boot" class="screen active"><div class="section-title">التشغيل</div><p>جاري تحميل المشاهد والخطوط…</p><div style="height:10px;background:#d9ae55;width:72%;border-radius:6px"></div><button class="action" onclick="show('intro')">متابعة المعاينة</button><a href="kingdom3d.html"><button class="action">مشاهدة المملكة كاملة ثلاثية الأبعاد</button></a><a href="gallery3d.html"><button class="action">معرض النماذج ثلاثي الأبعاد</button></a><a href="siege-preview.html"><button class="action">معاينة الحصار من داخل اللعبة</button></a></section>
+<section id="intro" class="screen"><div class="section-title">المقدمة</div><img class="shot" src="img/castle.jpg" alt="قلعة مالك وورز"><div class="card"><p>بعد سقوط حصن النور تفرّق الحراس. أنت تعيد راية العدل فوق الأسوار.</p></div><button class="action" onclick="show('name')">متابعة</button><button class="action" onclick="show('name')">تخطي</button></section>
+<section id="name" class="screen" data-screen="name_kingdom"><div class="section-title">اسم مملكتك</div><input id="kname" value="مملكة المالك"><button class="action" onclick="named()">تأكيد</button></section>
+<section id="kingdom" class="screen" data-tab="kingdom"><div class="section-title">مملكتك <span class="sub" id="tut">نفس نماذج التطبيق ثلاثية الأبعاد</span></div>
+<iframe id="kingdom3dframe" class="shot" title="المملكة ثلاثية الأبعاد" style="height:48vh;min-height:280px;border:1px solid #76613b;border-radius:14px;width:100%;background:#203226"></iframe>
+<p class="note">هذه هي ملفات GLB نفسها داخل التطبيق. الواجهة أدناه تصميم HUD فقط وليست بديلاً عن الرسوم.</p>
+<div class="cards" style="margin-top:10px">
+<div class="card"><h3>القلعة</h3><p>مركز المملكة — نفس نموذج المعرض واللعبة.</p><a href="kingdom3d.html"><button class="action">فتح المملكة 3D</button></a></div>
+<div class="card"><h3>المعرض</h3><p>جنود ومبانٍ من models/malek</p><a href="gallery3d.html"><button class="action">معرض النماذج</button></a></div>
+</div>
+</section>
+<section id="world" class="screen"><div class="section-title">خريطة العالم</div><div class="kingdom" style="background:radial-gradient(#435b43,#273b36)"><div style="position:absolute;left:14%;top:22%;font-size:40px">🏰</div><div style="position:absolute;right:16%;top:36%;font-size:34px">⛰️</div><div style="position:absolute;left:42%;bottom:18%;font-size:32px">🌲</div></div><button class="action" onclick="detail('مسيرة','اختيار القوات وحساب زمن الوصول. القوات تُخصم من الحامية حتى العودة.')">إرسال مسيرة</button></section>
+<section id="army" class="screen"><div class="section-title">الجيش</div>
+<p class="note">الوحدات أدناه بطاقات واجهة. الشكل ثلاثي الأبعاد هو نفس ملفات models/malek داخل التطبيق.</p>
+<a href="gallery3d.html"><button class="action">فتح معرض النماذج 3D</button></a>
+<div class="cards"><div class="card"><h3>سياف ×4</h3><p>مشاة — لا يُضافون قبل انتهاء التدريب</p><button class="action" onclick="detail('تدريب','+5 سيافين. المدة حقيقية في التطبيق.')">تدريب +5</button></div><div class="card"><h3>رامق</h3><p>رماة</p></div><div class="card"><h3>فارس</h3><p>فرسان</p></div><div class="card"><h3>منجنيق</h3><p>حصار</p></div></div></section>
+<section id="heroes" class="screen" data-tab="heroes"><div class="section-title">الأبطال</div><div class="card"><h3>الملك الناصر</h3><p>مفتوح من البداية. مهارة: نداء الملك. العتاد محفوظ.</p><button class="action" onclick="detail('الملك الناصر','تطوير المهارة يستهلك ذهباً وطعاماً حتى المستوى 5.')">تفاصيل</button></div><div class="card lock"><h3>ليلى السهم</h3><p>تُفتح بعد أول نصر في الحملة — ليست بقلعة 2 فقط.</p></div></section>
+<section id="campaign" class="screen"><div class="section-title">الحملة</div><div class="card"><h3>أول أمر</h3><p>خصوم: قطاع طرق. المكافأة مرة واحدة عند أول فوز.</p><button class="action" onclick="show('battle')">تفاصيل المرحلة</button></div></section>
+<section id="battle" class="screen"><div class="section-title">شاشة المعركة (تصميم)</div><div class="kingdom" style="background:linear-gradient(#3a4a32,#1b241c)"><div style="position:absolute;left:12%;top:40%">🛡️🛡️</div><div style="position:absolute;right:12%;top:38%">🗡️🗡️</div></div><button class="action" onclick="detail('نتيجة','النصر يمنح نجوماً ومكافأة أول مرور. الهزيمة لا تمنح موارد.')">عرض النتيجة</button><button class="action" onclick="show('campaign')">رجوع</button></section>
+<section id="research" class="screen"><div class="section-title">الأبحاث</div><div class="cards"><div class="card"><h3>خصب الأرض</h3><p>اقتصاد</p></div><div class="card"><h3>قوة المشاة</h3><p>قوات</p></div><div class="card"><h3>الدروع</h3><p>دفاع</p></div><div class="card"><h3>سرعة التدريب</h3><p>تدريب</p></div><div class="card"><h3>سرعة المسير</h3><p>مسيرات</p></div></div></section>
+<section id="quests" class="screen"><div class="section-title">المهام</div><div class="card"><h3>ابنِ المزرعة</h3><p>مكافأة طعام وخشب — مرة واحدة</p></div><div class="card"><h3>تدريب يومي</h3><p>يتجدد كل يوم تقويمي</p></div></section>
+<nav class="bottomnav">
+<button class="tab active" data-tab="kingdom" onclick="show('kingdom')"><span>🏰</span>المملكة</button>
+<button class="tab" data-tab="world" onclick="locked('العالم يُفتح بعد أول نصر وقلعة 2')"><span>🗺️</span>العالم</button>
+<button class="tab" data-tab="army" onclick="locked('الجيش بعد الثكنات')"><span>🛡️</span>الجيش</button>
+<button class="tab" data-tab="heroes" onclick="locked('الأبطال بعد أول نصر')"><span>🦸</span>الأبطال</button>
+<button class="tab" data-tab="campaign" onclick="locked('الحملة بعد تدريب الجنود')"><span>⚔️</span>الحملة</button>
+<button class="tab" data-tab="research" onclick="locked('الأبحاث بعد الأكاديمية')"><span>📜</span>الأبحاث</button>
+</nav>
+<div id="overlay" class="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modalhead"><span id="mtitle">التفاصيل</span><button class="close" onclick="closeModal()">إغلاق ✕</button></div><div id="mbody"></div></div></div>
+</main>
+<script>
+function loadKingdomFrame(){
+  const f=document.getElementById('kingdom3dframe');
+  if(f && !f.getAttribute('src')) f.src='kingdom3d.html?embed=1';
+}
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.getAttribute('data-tab')===id));
+  if(id==='kingdom') loadKingdomFrame();
+}
+function named(){document.getElementById('hdr').textContent=document.getElementById('kname').value+' — معاينة';show('kingdom')}
+function detail(t,b){document.getElementById('mtitle').textContent=t;document.getElementById('mbody').innerHTML='<p>'+b+'</p><button class="close" onclick="closeModal()">إغلاق</button>';document.getElementById('overlay').classList.add('show')}
+function closeModal(){document.getElementById('overlay').classList.remove('show')}
+function locked(msg){detail('متطلبات الفتح', msg)}
+</script>
+</body></html>
