@@ -119,6 +119,8 @@ func _initialize() -> void:
 	for script_path in [
 		"res://scripts/camera/IsoCamera.gd",
 		"res://scripts/ui/PerformanceMeter.gd",
+		"res://scripts/ui/TitleScreen.gd",
+		"res://scripts/ui/ResourceBar.gd",
 		"res://scripts/ui/BattleHUD.gd",
 		"res://scripts/ui/NavBar.gd",
 		"res://scripts/kingdom/KingdomController.gd",
@@ -132,6 +134,17 @@ func _initialize() -> void:
 	]:
 		var script_resource := load(script_path)
 		failed += _ok(script_resource != null, "script compiles: %s" % script_path)
+	# The resource strip is informational only and must not intercept world taps.
+	var resource_bar_script := load("res://scripts/ui/ResourceBar.gd")
+	if resource_bar_script:
+		var resource_bar: Control = resource_bar_script.new()
+		root.add_child(resource_bar)
+		failed += _ok(resource_bar.mouse_filter == Control.MOUSE_FILTER_IGNORE, "resource bar does not block world touch")
+		resource_bar.free()
+	var title_source := FileAccess.get_file_as_string("res://scripts/ui/TitleScreen.gd")
+	failed += _ok(title_source.find("ScrollContainer") >= 0, "title menu scrolls on short landscape screens")
+	var kingdom_source := FileAccess.get_file_as_string("res://scripts/kingdom/KingdomController.gd")
+	failed += _ok(kingdom_source.find("body_scroll") >= 0, "kingdom dialogs scroll on short screens")
 	var scenes := [
 		"res://scenes/boot.tscn",
 		"res://scenes/title.tscn",
