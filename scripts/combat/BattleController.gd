@@ -197,7 +197,11 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 		var hero := Hero.new()
 		hero.from_state(str(hid), GameState.heroes_state.get(hid, {"level": 3, "xp": 0, "gear": {}}))
 		if team != 0:
-			hero.level = 3
+			var chapter := 1
+			var st: Dictionary = Catalog.stage(stage_id)
+			if not st.is_empty():
+				chapter = int(st.get("chapter", 1))
+			hero.level = 3 + chapter - 1
 		var h: Dictionary = hero.battle_stats()
 		if h.is_empty():
 			continue
