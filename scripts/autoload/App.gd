@@ -63,19 +63,29 @@ func _sanitize_input_blockers() -> void:
 	ProjectSettings.set_setting("input_devices/pointing/emulate_mouse_from_touch", true)
 	ProjectSettings.set_setting("input_devices/pointing/emulate_touch_from_mouse", true)
 	# Decorative full-rect ColorRects (fade/scrim) must NEVER swallow input, even at
-	# alpha 0. PerformanceMeter is a read-out, not a control.
+	# alpha 0. PerformanceMeter is a read-out, not a control. Walk nested
+	# CanvasLayers because App.overlay lives under the App autoload, not root.
+	if is_instance_valid(fade):
+		fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if fade.color.a <= 0.01:
+			fade.visible = false
 	var tree := get_tree()
 	if tree == null or tree.root == null:
 		return
-	for layer in tree.root.get_children():
-		if layer is CanvasLayer:
-			for c in layer.get_children():
-				if c is ColorRect:
-					c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					if c.color.a <= 0.01:
-						c.visible = false
-				elif c is Control and String(c.name) == "PerformanceMeter":
-					c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sanitize_layers(tree.root)
+
+
+func _sanitize_layers(n: Node) -> void:
+	if n is CanvasLayer:
+		for c in n.get_children():
+			if c is ColorRect:
+				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				if c.color.a <= 0.01:
+					c.visible = false
+			elif c is Control and String(c.name) == "PerformanceMeter":
+				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in n.get_children():
+		_sanitize_layers(c)
 
 
 func _apply_quality() -> void:
