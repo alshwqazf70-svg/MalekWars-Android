@@ -73,8 +73,13 @@ func _ready() -> void:
 	world_root = Node3D.new()
 	add_child(world_root)
 	EnvironmentBuilder.build(world_root, biome, Vector2(22, 16), GameState.quality(), rng)
+	var arena := MeshFactory.make_palisade_ring(11.5, 8.2, 24 if GameState.quality() == "low" else 32, 1.25)
+	arena.name = "battle_pen"
+	arena.position = Vector3(1.5, 0, 0)
+	world_root.add_child(arena)
 	camera = IsoCamera.new()
 	camera.distance = 24.0
+	camera.height_ratio = 1.12
 	camera.bounds = Rect2(-16, -12, 32, 24)
 	camera.focus = Vector3(0, 0, 0)
 	camera.set_home(camera.focus, camera.distance)

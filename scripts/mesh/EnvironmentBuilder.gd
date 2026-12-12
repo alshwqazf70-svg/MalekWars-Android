@@ -24,8 +24,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			ground_col = Color(0.18, 0.16, 0.2)
 			sky_top = Color(0.12, 0.1, 0.16)
 		"kingdom":
-			ground_col = Color(0.38, 0.58, 0.22)
-			sky_top = Color(0.42, 0.63, 0.82)
+			ground_col = Color(0.36, 0.72, 0.28)
+			sky_top = Color(0.55, 0.78, 0.95)
 		_:
 			pass
 	_add_sky_and_lights(parent, biome, quality, sky_top, ground_col)
@@ -185,9 +185,9 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 
 static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, sky_top: Color, ground_col: Color) -> void:
 	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-52, 38, 0)
-	light.light_color = Color(1.0, 0.93, 0.78) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
-	light.light_energy = (0.68 if biome == "kingdom" else (1.12 if biome != "cave" else 0.62))
+	light.rotation_degrees = Vector3(-58, 32, 0)
+	light.light_color = Color(1.0, 0.96, 0.86) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
+	light.light_energy = (1.05 if biome == "kingdom" else (1.12 if biome != "cave" else 0.62))
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -225,12 +225,12 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
-	e.ambient_light_energy = 0.32 if biome == "kingdom" else 0.56
+	e.ambient_light_energy = 0.72 if biome == "kingdom" else 0.56
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	e.tonemap_exposure = 0.76 if biome == "kingdom" else 1.0
+	e.tonemap_exposure = 1.0
 	e.fog_enabled = true
-	e.fog_light_color = sky_top.lerp(ground_col, 0.25)
-	e.fog_density = 0.009 if biome in ["forest", "cave"] else 0.0032
+	e.fog_light_color = sky_top.lerp(ground_col, 0.18)
+	e.fog_density = 0.009 if biome in ["forest", "cave"] else 0.0015
 	e.fog_aerial_perspective = 0.35
 	# Glow is Forward+/Mobile only. Enabling it on gl_compatibility can blank the 3D view.
 	e.glow_enabled = false

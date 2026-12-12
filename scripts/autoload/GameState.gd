@@ -35,6 +35,7 @@ var daily_claimed: Dictionary = {}
 var _drop_rng := RandomNumberGenerator.new()
 
 signal resources_changed
+signal resources_gained(deltas: Dictionary, source: String)
 signal buildings_changed
 signal army_changed
 signal campaign_changed
@@ -255,13 +256,19 @@ func storage_caps() -> Dictionary:
 
 
 func grant_resources(reward: Dictionary) -> void:
+	var gained := {}
 	for k in reward.keys():
 		if k == "xp" or k == "hero":
 			continue
 		if resources.has(k):
-			resources[k] = int(resources[k]) + int(reward[k])
+			var add := int(reward[k])
+			if add != 0:
+				gained[k] = add
+			resources[k] = int(resources[k]) + add
 	EconomyMath.clamp_res(resources, storage_caps())
 	resources_changed.emit()
+	if not gained.is_empty():
+		resources_gained.emit(gained, "grant")
 
 
 func _heal_wounded(seconds: float) -> void:
@@ -816,6 +823,8 @@ func gather_arrived(mid: String) -> Dictionary:
 		occupied[str(node["id"])] = true
 		_return_march_if_any(true, {})
 		resources_changed.emit()
+		if not gained.is_empty():
+			resources_gained.emit(gained, "gather")
 		army_changed.emit()
 		SaveSystem.save_game()
 		return gained

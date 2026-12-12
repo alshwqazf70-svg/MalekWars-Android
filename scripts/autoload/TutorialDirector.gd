@@ -7,6 +7,7 @@ var arrow: Control
 var panel: PanelContainer
 var text_lbl: Label
 var kingdom: Node
+var hand: Node3D
 
 
 func _ready() -> void:
@@ -216,6 +217,9 @@ func _on_host_exiting() -> void:
 	text_lbl = null
 	arrow = null
 	kingdom = null
+	if is_instance_valid(hand):
+		hand.queue_free()
+	hand = null
 
 
 func _refresh() -> void:
@@ -225,12 +229,35 @@ func _refresh() -> void:
 		panel.visible = false
 		if arrow and is_instance_valid(arrow):
 			arrow.visible = false
+		_sync_point_hand()
 		return
 	panel.visible = true
 	var st := current()
 	if text_lbl and is_instance_valid(text_lbl):
 		text_lbl.text = Loc.t(str(st.get("text_key", "")))
 	if arrow and is_instance_valid(arrow):
-		# TODO: position the arrow above the current target (building / nav tab).
-		# Until implemented, keep it hidden instead of floating at the corner.
 		arrow.visible = false
+	_sync_point_hand()
+
+
+func _sync_point_hand() -> void:
+	if kingdom == null or not is_instance_valid(kingdom):
+		if is_instance_valid(hand):
+			hand.visible = false
+		return
+	if hand == null or not is_instance_valid(hand):
+		hand = MeshFactory.make_point_hand()
+		kingdom.add_child(hand)
+	if not is_active():
+		hand.visible = false
+		return
+	var target := str(current().get("target", ""))
+	if target == "" or not kingdom.has_method("slot_pos"):
+		hand.visible = false
+		return
+	var pos: Vector3 = kingdom.slot_pos(target)
+	if pos == Vector3.ZERO and target != "castle":
+		hand.visible = false
+		return
+	hand.visible = true
+	hand.position = pos + Vector3(0.0, 2.45, 0.6)

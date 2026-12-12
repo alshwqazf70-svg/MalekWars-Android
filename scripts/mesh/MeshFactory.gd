@@ -431,6 +431,13 @@ static func make_monster(kind: String) -> Node3D:
 			add_box(root, Vector3(-0.75, 1.25, 0), Vector3(0.30, 1.05, 0.30), rock)
 			add_box(root, Vector3(0.75, 1.25, 0), Vector3(0.30, 1.05, 0.30), rock)
 			add_box(weapon, Vector3(0.95, 0.55, 0.25), Vector3(0.22, 0.22, 1.05), Color(0.32, 0.28, 0.24))
+		"ghost":
+			add_sphere(root, Vector3(0, 0.85, 0), 0.38, Color(0.94, 0.96, 0.98))
+			add_capsule(root, Vector3(0, 0.42, 0), 0.28, 0.85, Color(0.92, 0.94, 0.98))
+			add_sphere(root, Vector3(-0.12, 0.92, 0.28), 0.07, Color(0.08, 0.08, 0.10))
+			add_sphere(root, Vector3(0.12, 0.92, 0.28), 0.07, Color(0.08, 0.08, 0.10))
+			add_box(root, Vector3(0, 0.08, 0), Vector3(0.22, 0.22, 0.18), Color(0.90, 0.92, 0.96))
+			root.set_meta("ghost_bob", true)
 		"dragon":
 			var sc := Color(0.48, 0.12, 0.08)
 			add_box(root, Vector3(0, 0.95, 0), Vector3(0.78, 0.58, 1.75), sc, Vector3.ZERO, 0.18)
@@ -491,7 +498,7 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 	if visual.begins_with("hero"):
 		is_hero = true
 	var col := hero_color(visual, team)
-	if visual in ["wolf", "spider", "giant", "dragon"]:
+	if visual in ["wolf", "spider", "giant", "dragon", "ghost"]:
 		var mon := ModelLibrary.instance_unit(visual)
 		if mon:
 			mon.set_meta("malek_source", "glb")
@@ -515,7 +522,7 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 	if glb:
 		glb.set_meta("malek_source", "glb")
 		if is_hero and visual != "hero_faris":
-			glb.scale = Vector3(1.12, 1.12, 1.12)
+			glb.scale = Vector3(1.18, 1.12, 1.18)
 		return glb
 	if visual in ["knight", "rider", "hero_faris"]:
 		var mounted := make_mounted_cavalry(visual, col, is_hero)
@@ -1048,20 +1055,24 @@ static func _dress_fallback_building(root: Node3D) -> void:
 static func make_unit_impostor(visual: String, team: int) -> Node3D:
 	var root := Node3D.new()
 	root.name = "impostor_" + visual
-	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.10, 0.42, 0.55)
-	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(0.48, 1.05)
-	mi.mesh = q
+	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.18, 0.48, 0.88)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = fill
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 1.0
-	mi.material_override = m
-	mi.position = Vector3(0, 0.52, 0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(mi)
-	add_box(root, Vector3(0, 0.82, 0.01), Vector3(0.18, 0.16, 0.04), fill.lightened(0.2))
+	for yaw in [0.0, 90.0]:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(0.42, 0.78)
+		mi.mesh = q
+		mi.material_override = m
+		mi.position = Vector3(0, 0.40, 0)
+		mi.rotation_degrees.y = yaw
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+	add_sphere(root, Vector3(0, 0.78, 0), 0.16, fill.lightened(0.18))
+	root.add_child(make_blob_shadow(0.22))
 	return root
 
 
@@ -1165,14 +1176,16 @@ static func make_palm(rng: RandomNumberGenerator) -> Node3D:
 
 static func make_count_badge(n: int, fill: Color) -> Node3D:
 	var root := Node3D.new()
-	add_sphere(root, Vector3.ZERO, 0.42, fill)
-	add_sphere(root, Vector3(0, 0.02, 0.08), 0.34, fill.lightened(0.12))
+	root.name = "count_badge"
+	var pill := add_cyl(root, Vector3(0, 0, 0), 0.42, 0.22, fill, Vector3(90, 0, 0))
+	pill.material_override = mat(fill, 0.0, 1.0)
+	add_box(root, Vector3(0, -0.28, 0), Vector3(0.16, 0.22, 0.08), fill)
 	var lab := Label3D.new()
 	lab.text = str(n)
-	lab.font_size = 52
+	lab.font_size = 56
 	lab.pixel_size = 0.012
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lab.outline_size = 14
+	lab.outline_size = 16
 	lab.outline_modulate = Color(0, 0, 0, 1)
 	lab.modulate = Color(1, 1, 1, 1)
 	lab.no_depth_test = true
@@ -1190,29 +1203,35 @@ static func make_count_badge(n: int, fill: Color) -> Node3D:
 static func make_troop_blob(count: int, team: int, visual: String) -> Node3D:
 	var root := Node3D.new()
 	# Hero-rank full units (5–9) plus impostor cards for the rest. Keep the badge.
-	var heroes := 5
+	var heroes := 7
 	if _quality == "high":
 		heroes = 9
 	elif _quality == "low":
 		heroes = 5
 	var full := mini(maxi(count, 1), heroes)
-	var max_visible := 14
+	var max_visible := 24
+	if _quality == "med":
+		max_visible = 40
+	elif _quality == "high":
+		max_visible = 60
 	var cards := mini(maxi(count - full, 0), max_visible - full)
 	var shown := full + cards
 	var cols := maxi(2, int(ceil(sqrt(float(maxi(shown, 1))))))
+	var jitter := 0.04
 	for i in shown:
 		var u: Node3D
 		if i < full:
 			u = make_unit(visual, team, false)
-			u.scale = Vector3(0.48, 0.48, 0.48)
+			u.scale = Vector3(0.42, 0.42, 0.42)
 		else:
 			u = make_unit_impostor(visual, team)
-			u.scale = Vector3(0.42, 0.42, 0.42)
+			u.scale = Vector3(0.38, 0.38, 0.38)
 		var cx := float(i % cols) - float(cols - 1) * 0.5
 		var cz := float(int(i / cols)) - float(cols - 1) * 0.5
-		u.position = Vector3(cx * 0.40, 0, cz * 0.40)
+		u.position = Vector3(cx * 0.28 + (float(i % 3) - 1.0) * jitter, 0, cz * 0.28 + (float(i % 2) - 0.5) * jitter)
 		root.add_child(u)
-	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.10, 0.42, 0.55)
+	root.add_child(make_blob_shadow(0.55 + 0.02 * float(mini(shown, 20))))
+	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.18, 0.48, 0.88)
 	var badge := make_count_badge(count, fill)
 	badge.position = Vector3(0, 1.85, 0)
 	root.add_child(badge)
@@ -1232,6 +1251,7 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 		var post := Node3D.new()
 		add_cyl(post, Vector3(0, h * 0.5, 0), 0.13, h, wood)
 		add_box(post, Vector3(0, h + 0.14, 0), Vector3(0.14, 0.30, 0.14), tip)
+		add_cyl(post, Vector3(0, h * 0.58, 0), 0.15, 0.18, Color(0.20, 0.48, 0.88))
 		post.position = Vector3(cos(a) * rx, 0, sin(a) * rz)
 		merge_sibling_meshes(post)
 		root.add_child(post)
@@ -1269,3 +1289,195 @@ static func make_nameplate(text: String) -> Label3D:
 		if regular_font != null:
 			lab.font = regular_font
 	return lab
+
+
+static func make_blob_shadow(radius: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "blob_shadow"
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius
+	cyl.bottom_radius = radius
+	cyl.height = 0.03
+	cyl.radial_segments = 10
+	mi.mesh = cyl
+	mi.position = Vector3(0, 0.02, 0)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.05, 0.06, 0.08, 0.38)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+static func pickup_float(parent: Node3D, pos: Vector3, text: String, col: Color = Color(1, 1, 1, 1)) -> void:
+	if parent == null:
+		return
+	var pool: Array = parent.get_meta("pickup_float_pool", [])
+	for i in range(pool.size() - 1, -1, -1):
+		if not is_instance_valid(pool[i]):
+			pool.remove_at(i)
+	var lab: Label3D = null
+	for candidate in pool:
+		var item := candidate as Label3D
+		if is_instance_valid(item) and not bool(item.get_meta("busy", false)):
+			lab = item
+			break
+	if lab == null:
+		if pool.size() >= 12:
+			return
+		lab = Label3D.new()
+		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lab.font_size = 48
+		lab.pixel_size = 0.014
+		lab.outline_size = 14
+		lab.outline_modulate = Color(0, 0, 0, 1)
+		lab.no_depth_test = true
+		lab.render_priority = 10
+		var fonts := _fonts_node()
+		if fonts != null:
+			fonts.call("ensure")
+			var bold_font := fonts.get("bold") as Font
+			if bold_font != null:
+				lab.font = bold_font
+		parent.add_child(lab)
+		pool.append(lab)
+		parent.set_meta("pickup_float_pool", pool)
+	lab.text = text
+	lab.modulate = col
+	lab.position = pos
+	lab.visible = true
+	lab.set_meta("busy", true)
+	var tw := parent.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(lab, "position", pos + Vector3(0, 1.6, 0), 0.9)
+	tw.tween_property(lab, "modulate:a", 0.0, 0.9)
+	tw.set_parallel(false)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(lab):
+			lab.visible = false
+			lab.set_meta("busy", false)
+	)
+
+
+static func make_resource_pile(kind: String, amount: int) -> Node3D:
+	var root := Node3D.new()
+	root.name = "resource_pile_%s" % kind
+	var pad := add_box(root, Vector3(0, 0.04, 0), Vector3(1.15, 0.08, 1.15), Color(0.78, 0.68, 0.48))
+	pad.material_override = ArtMaterials.stone(Color(0.86, 0.76, 0.56), _quality)
+	var n := clampi(amount, 1, 6)
+	match kind:
+		"wood":
+			for i in n:
+				add_cyl(root, Vector3(-0.28 + float(i % 3) * 0.28, 0.16 + float(i / 3) * 0.16, 0.05), 0.09, 0.85, WOOD, Vector3(0, 0, 90))
+		"gold":
+			for i in n:
+				add_cyl(root, Vector3(-0.22 + float(i % 3) * 0.22, 0.14 + float(i / 3) * 0.08, 0.0), 0.14, 0.05, GOLD)
+		"food":
+			for i in n:
+				add_box(root, Vector3(-0.22 + float(i % 3) * 0.22, 0.18 + float(i / 3) * 0.14, 0.04), Vector3(0.22, 0.12, 0.16), Color(0.72, 0.32, 0.22))
+		_:
+			for i in n:
+				add_box(root, Vector3(-0.2 + float(i % 3) * 0.2, 0.16 + float(i / 3) * 0.12, 0.0), Vector3(0.18, 0.08, 0.28), Color(0.22, 0.62, 0.32))
+	merge_sibling_meshes(root)
+	root.add_child(make_blob_shadow(0.55))
+	return root
+
+
+static func make_point_hand() -> Node3D:
+	var root := Node3D.new()
+	root.name = "point_hand"
+	var glove := add_sphere(root, Vector3(0, 0.0, 0), 0.18, Color(1, 1, 1))
+	glove.scale = Vector3(0.85, 1.1, 0.7)
+	add_box(root, Vector3(0.22, 0.16, 0), Vector3(0.28, 0.10, 0.10), Color(1, 1, 1))
+	add_cyl(root, Vector3(-0.02, -0.22, 0), 0.12, 0.16, GOLD)
+	for mi in root.get_children():
+		if mi is MeshInstance3D:
+			var mat3 := (mi as MeshInstance3D).material_override as StandardMaterial3D
+			if mat3:
+				var dup := mat3.duplicate() as StandardMaterial3D
+				dup.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+				(mi as MeshInstance3D).material_override = dup
+	return root
+
+
+static func make_tent() -> Node3D:
+	var root := Node3D.new()
+	root.name = "tent"
+	add_prism(root, Vector3(0, 0.85, 0), Vector3(1.8, 1.55, 1.35), Color(0.82, 0.18, 0.16))
+	add_box(root, Vector3(0, 0.55, 0.02), Vector3(0.22, 1.05, 1.38), Color(0.94, 0.94, 0.96))
+	add_box(root, Vector3(0, 0.32, 0.68), Vector3(0.55, 0.62, 0.08), Color(0.18, 0.12, 0.08))
+	root.add_child(make_blob_shadow(0.7))
+	merge_sibling_meshes(root)
+	return root
+
+
+static func make_ladder_watchtower() -> Node3D:
+	var root := Node3D.new()
+	root.name = "ladder_watchtower"
+	add_box(root, Vector3(-0.45, 1.1, -0.45), Vector3(0.12, 2.2, 0.12), WOOD)
+	add_box(root, Vector3(0.45, 1.1, -0.45), Vector3(0.12, 2.2, 0.12), WOOD)
+	add_box(root, Vector3(-0.45, 1.1, 0.45), Vector3(0.12, 2.2, 0.12), WOOD)
+	add_box(root, Vector3(0.45, 1.1, 0.45), Vector3(0.12, 2.2, 0.12), WOOD)
+	add_box(root, Vector3(0, 2.2, 0), Vector3(1.35, 0.12, 1.35), WOOD)
+	for i in 5:
+		add_box(root, Vector3(0.55, 0.28 + float(i) * 0.32, 0.55), Vector3(0.08, 0.06, 0.55), WOOD)
+	var worker := make_builder()
+	worker.position = Vector3(0.15, 2.25, 0.1)
+	worker.scale = Vector3.ONE * 0.72
+	root.add_child(worker)
+	merge_sibling_meshes(root)
+	return root
+
+
+static func make_knight_head_marker() -> Node3D:
+	var root := Node3D.new()
+	root.name = "knight_head_marker"
+	add_sphere(root, Vector3(0, 0.55, 0), 0.42, Color(0.94, 0.90, 0.82))
+	add_box(root, Vector3(0, 0.42, 0.38), Vector3(0.22, 0.08, 0.08), Color(0.12, 0.10, 0.08))
+	add_sphere(root, Vector3(-0.12, 0.58, 0.32), 0.06, Color(0.12, 0.22, 0.40))
+	add_sphere(root, Vector3(0.12, 0.58, 0.32), 0.06, Color(0.12, 0.22, 0.40))
+	add_box(root, Vector3(0, 0.28, 0.30), Vector3(0.18, 0.05, 0.06), Color(0.72, 0.22, 0.18))
+	add_cyl(root, Vector3(0, 0.92, 0), 0.28, 0.18, STEEL)
+	return root
+
+
+static func make_curved_lane(length: float, width := 1.35) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var steps := 16
+	var col := Color(0.20, 0.62, 0.85)
+	for i in range(steps):
+		var t0 := float(i) / float(steps)
+		var t1 := float(i + 1) / float(steps)
+		var z0 := lerpf(-length * 0.5, length * 0.5, t0)
+		var z1 := lerpf(-length * 0.5, length * 0.5, t1)
+		var x0 := sin(z0 * 0.18) * 2.2
+		var x1 := sin(z1 * 0.18) * 2.2
+		var p00 := Vector3(x0 - width * 0.5, 0.03, z0)
+		var p10 := Vector3(x0 + width * 0.5, 0.03, z0)
+		var p01 := Vector3(x1 - width * 0.5, 0.03, z1)
+		var p11 := Vector3(x1 + width * 0.5, 0.03, z1)
+		st.set_color(col)
+		st.add_vertex(p00)
+		st.set_color(col)
+		st.add_vertex(p10)
+		st.set_color(col)
+		st.add_vertex(p11)
+		st.set_color(col)
+		st.add_vertex(p00)
+		st.set_color(col)
+		st.add_vertex(p11)
+		st.set_color(col)
+		st.add_vertex(p01)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "curved_lane"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.vertex_color_use_as_albedo = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi

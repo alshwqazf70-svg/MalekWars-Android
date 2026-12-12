@@ -17,13 +17,14 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 
 	var spine := Node3D.new()
 	spine.name = "spine"
-	spine.position = Vector3(0, 0.78, 0)
+	spine.position = Vector3(0, 0.70, 0)
+	spine.scale = Vector3(1.0, 0.88, 1.0)
 	root.add_child(spine)
 	_torso(spine, kind, armor, cloth, is_hero)
 
 	var leg_l := Node3D.new()
 	leg_l.name = "leg_l"
-	leg_l.position = Vector3(-0.13, 0.42, 0)
+	leg_l.position = Vector3(-0.13, 0.38, 0)
 	root.add_child(leg_l)
 	MeshFactory.add_capsule(leg_l, Vector3(0, -0.18, 0), 0.085, 0.40, kit.get("pants", Color(0.16, 0.15, 0.16)))
 	MeshFactory.add_box(leg_l, Vector3(0, -0.38, 0.06), Vector3(0.18, 0.08, 0.28), MeshFactory.LEATHER)
@@ -32,7 +33,7 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 
 	var leg_r := Node3D.new()
 	leg_r.name = "leg_r"
-	leg_r.position = Vector3(0.13, 0.42, 0)
+	leg_r.position = Vector3(0.13, 0.38, 0)
 	root.add_child(leg_r)
 	MeshFactory.add_capsule(leg_r, Vector3(0, -0.18, 0), 0.085, 0.40, kit.get("pants", Color(0.16, 0.15, 0.16)))
 	MeshFactory.add_box(leg_r, Vector3(0, -0.38, 0.06), Vector3(0.18, 0.08, 0.28), MeshFactory.LEATHER)
@@ -68,7 +69,8 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 
 	var head := Node3D.new()
 	head.name = "head"
-	head.position = Vector3(0, 1.14, 0)
+	head.position = Vector3(0, 1.02, 0)
+	head.scale = Vector3(1.38, 1.38, 1.38) if is_hero else Vector3(1.28, 1.28, 1.28)
 	root.add_child(head)
 	_face(head, skin, kit)
 	_helm(head, helm, metal, cloth)

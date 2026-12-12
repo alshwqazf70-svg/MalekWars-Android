@@ -48,9 +48,9 @@ func _ready() -> void:
 	camera = IsoCamera.new()
 	# The opening view is closer: the keep, Malik and the first build plot must read clearly.
 	camera.distance = 25.0 if starter_visuals_active else 32.0
-	camera.height_ratio = 1.0
-	camera.yaw = 42.0
-	camera.fov = 38.0
+	camera.height_ratio = 1.18
+	camera.yaw = 38.0
+	camera.fov = 40.0
 	camera.bounds = Rect2(-20, -18, 40, 36)
 	camera.focus = Vector3(0, 0, 1.5)
 	camera.set_home(camera.focus, camera.distance)
@@ -66,9 +66,33 @@ func _ready() -> void:
 		_on_tab(tab)
 	GameState.buildings_changed.connect(_rebuild_buildings)
 	GameState.army_changed.connect(_spawn_wanderers)
+	if not GameState.resources_gained.is_connected(_on_resources_gained):
+		GameState.resources_gained.connect(_on_resources_gained)
 	if App.last_result.size() > 0:
 		_toast("%s  ★%d" % [Loc.t("victory") if bool(App.last_result.get("win", false)) else Loc.t("defeat"), int(App.last_result.get("stars", 0))])
 		App.last_result = {}
+
+
+func slot_pos(id: String) -> Vector3:
+	return SLOTS.get(id, Vector3.ZERO)
+
+
+func _on_resources_gained(deltas: Dictionary, source: String) -> void:
+	if world == null:
+		return
+	var at := SLOTS.get("warehouse", Vector3.ZERO) + Vector3(0, 1.4, 0)
+	if source == "gather":
+		at = SLOTS.get("gold_mine", at) + Vector3(0, 1.4, 0)
+	for k in deltas.keys():
+		var amt := int(deltas[k])
+		if amt == 0:
+			continue
+		var col := Color(1, 1, 1, 1)
+		if k == "gold":
+			col = Color(1.0, 0.86, 0.28, 1)
+		elif k == "food":
+			col = Color(0.95, 0.55, 0.25, 1)
+		MeshFactory.pickup_float(world, at, "+%d" % amt, col)
 
 
 func _is_starter_mode() -> bool:
@@ -114,55 +138,39 @@ func _build_city_frame() -> void:
 			city_frame_root.add_child(farm_road)
 		return
 	var wall_lv := maxi(1, GameState.building_level("walls"))
-	var step := 2.0 if GameState.quality() != "low" else 3.0
-	var half_x := 17.8
-	var half_z := 15.6
-	var z_count := int(floor((half_x * 2.0) / step))
-	var x_count := int(floor((half_z * 2.0) / step))
-	for i in range(z_count + 1):
-		var x := -half_x + float(i) * step
-		if absf(x) < 2.3:
-			continue
-		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(x, 0, half_z), 0, step)
-		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(x, 0, -half_z), 180, step)
-	for i in range(x_count + 1):
-		var z := -half_z + float(i) * step
-		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(half_x, 0, z), 90, step)
-		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(-half_x, 0, z), -90, step)
-	for corner in [Vector3(-half_x, 0, -half_z), Vector3(half_x, 0, -half_z), Vector3(-half_x, 0, half_z), Vector3(half_x, 0, half_z)]:
-		var tower := ModelLibrary.instance_kenney("wall-corner-half-tower")
-		if tower:
-			tower.position = corner
-			tower.scale = Vector3.ONE * (1.45 if GameState.quality() != "low" else 1.25)
-			city_frame_root.add_child(tower)
-	var gatehouse := ModelLibrary.instance_kenney("wall-doorway")
-	if gatehouse:
-		gatehouse.position = Vector3(0, 0, half_z)
-		gatehouse.scale = Vector3(2.2, 1.8, 1.8)
-		city_frame_root.add_child(gatehouse)
-	ModelLibrary.add_piece(city_frame_root, "gate", Vector3(0, 0.05, half_z + 0.18), 0, 1.8)
-	ModelLibrary.add_piece(city_frame_root, "metal-gate", Vector3(0, 0.08, half_z + 0.08), 0, 1.55)
-	ModelLibrary.add_piece(city_frame_root, "stairs-stone", Vector3(0, 0, half_z + 1.0), 0, 1.5)
-	for side in [-1.0, 1.0]:
-		var gate_tower := ModelLibrary.building("watchtower", 4, GameState.quality())
-		gate_tower.name = "GateWatchtowerLeft" if side < 0.0 else "GateWatchtowerRight"
-		gate_tower.position = Vector3(side * 5.1, 0, half_z - 0.1)
-		gate_tower.scale *= 0.78
-		city_frame_root.add_child(gate_tower)
-	for x in [-2.8, 2.8]:
-		ModelLibrary.add_piece(city_frame_root, "flag-wide", Vector3(x, 0, half_z - 0.5), 0, 1.25)
+	var posts := 28 if GameState.quality() == "low" else (40 if GameState.quality() == "med" else 52)
+	var outer := MeshFactory.make_palisade_ring(18.4, 16.2, posts, 1.45 + 0.08 * float(wall_lv))
+	outer.name = "kingdom_palisade"
+	city_frame_root.add_child(outer)
+	var castle_pen := MeshFactory.make_palisade_ring(6.2, 6.2, 22 if GameState.quality() != "low" else 14, 1.15)
+	castle_pen.name = "castle_pen"
+	city_frame_root.add_child(castle_pen)
+	var farm_pen := MeshFactory.make_palisade_ring(3.1, 3.1, 14, 1.05)
+	farm_pen.name = "farm_pen"
+	farm_pen.position = SLOTS["farm"]
+	city_frame_root.add_child(farm_pen)
+	var lane := MeshFactory.make_curved_lane(30.0, 1.45)
+	lane.position = Vector3(0, 0.02, 0)
+	city_frame_root.add_child(lane)
+	var marker := MeshFactory.make_knight_head_marker()
+	marker.position = Vector3(0, 0, 16.4)
+	city_frame_root.add_child(marker)
+	var tent := MeshFactory.make_tent()
+	tent.position = Vector3(15.5, 0, 9.5)
+	city_frame_root.add_child(tent)
+	var ladder := MeshFactory.make_ladder_watchtower()
+	ladder.name = "GateWatchtowerRight"
+	ladder.position = Vector3(4.6, 0, 15.8)
+	city_frame_root.add_child(ladder)
+	var left_tower := MeshFactory.make_ladder_watchtower()
+	left_tower.name = "GateWatchtowerLeft"
+	left_tower.position = Vector3(-4.6, 0, 15.8)
+	city_frame_root.add_child(left_tower)
 	for side in [-1.0, 1.0]:
 		var torch := MeshFactory.make_torch()
 		torch.name = "KingdomGateTorchLeft" if side < 0.0 else "KingdomGateTorchRight"
-		torch.position = Vector3(side * 4.0, 0.0, half_z - 1.0)
+		torch.position = Vector3(side * 3.4, 0.0, 15.4)
 		city_frame_root.add_child(torch)
-	var inner_h := 1.35 + 0.1 * float(wall_lv)
-	for ang in [0.0, 90.0, 180.0, 270.0]:
-		var w := MeshFactory.make_wall_segment(inner_h, 7.2)
-		var rad := deg_to_rad(ang)
-		w.position = Vector3(sin(rad) * 5.4, 0, cos(rad) * 5.4)
-		w.rotation_degrees.y = ang
-		city_frame_root.add_child(w)
 	for id in SLOTS.keys():
 		if id == "castle":
 			continue
@@ -170,9 +178,19 @@ func _build_city_frame() -> void:
 		var mid := dest * 0.5
 		var road := MeshFactory.make_road(dest.length() + 0.5, 1.15)
 		road.position = Vector3(mid.x, 0.025, mid.z)
-		var yaw := atan2(dest.x, dest.z)
-		road.rotation.y = yaw
+		road.rotation.y = atan2(dest.x, dest.z)
 		city_frame_root.add_child(road)
+	for id in ["farm", "lumber", "quarry", "gold_mine", "warehouse"]:
+		var pile_kind := "food"
+		if id == "lumber":
+			pile_kind = "wood"
+		elif id == "gold_mine":
+			pile_kind = "gold"
+		elif id == "warehouse":
+			pile_kind = "cash"
+		var pile := MeshFactory.make_resource_pile(pile_kind, 4)
+		pile.position = SLOTS[id] + Vector3(1.6, 0, 1.35)
+		city_frame_root.add_child(pile)
 
 
 func _building_visible(id: String) -> bool:

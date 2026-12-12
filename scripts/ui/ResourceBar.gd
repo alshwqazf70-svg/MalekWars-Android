@@ -12,12 +12,11 @@ const CHIP := {
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_TOP_WIDE)
-	offset_left = 6
-	offset_right = -6
-	offset_top = 6
-	offset_bottom = 64
-	# This is a display-only overlay; do not swallow taps intended for the 3D world.
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	offset_left = 8
+	offset_top = 8
+	offset_right = 430
+	offset_bottom = 78
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	GameState.resources_changed.connect(refresh)
 	refresh()
@@ -26,9 +25,41 @@ func _ready() -> void:
 func refresh() -> void:
 	for c in get_children():
 		c.queue_free()
-	var hb := UIKit.hbox(5)
+	var hb := UIKit.hbox(6)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hb)
+	var portrait := PanelContainer.new()
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pst := StyleBoxFlat.new()
+	pst.bg_color = Color(0.10, 0.22, 0.28, 0.94)
+	pst.border_color = UIKit.GOLD
+	pst.set_border_width_all(2)
+	pst.set_corner_radius_all(12)
+	pst.content_margin_left = 8
+	pst.content_margin_right = 8
+	pst.content_margin_top = 4
+	pst.content_margin_bottom = 4
+	portrait.add_theme_stylebox_override("panel", pst)
+	var pv := UIKit.vbox(0)
+	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait.add_child(pv)
+	pv.add_child(UIKit.label("الملك", 11, UIKit.GOLD))
+	pv.add_child(UIKit.label("Lv %d" % maxi(1, GameState.building_level("castle")), 13, UIKit.CREAM))
+	hb.add_child(portrait)
+	var badge := PanelContainer.new()
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bst := StyleBoxFlat.new()
+	bst.bg_color = Color(0.55, 0.16, 0.16, 0.95)
+	bst.border_color = UIKit.GOLD
+	bst.set_border_width_all(2)
+	bst.set_corner_radius_all(16)
+	bst.content_margin_left = 10
+	bst.content_margin_right = 10
+	bst.content_margin_top = 6
+	bst.content_margin_bottom = 6
+	badge.add_theme_stylebox_override("panel", bst)
+	badge.add_child(UIKit.label("ملك", 14, Color(1, 0.92, 0.55)))
+	hb.add_child(badge)
 	for k in EconomyMath.RES_KEYS:
 		var chip := PanelContainer.new()
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -37,12 +68,12 @@ func refresh() -> void:
 		st.border_color = CHIP.get(k, UIKit.GOLD)
 		st.set_border_width_all(2)
 		st.set_corner_radius_all(10)
-		st.content_margin_left = 8
-		st.content_margin_right = 8
+		st.content_margin_left = 7
+		st.content_margin_right = 7
 		st.content_margin_top = 4
 		st.content_margin_bottom = 4
 		chip.add_theme_stylebox_override("panel", st)
-		var lab := UIKit.label("%s  %s" % [Loc.t(k), _short(int(GameState.resources.get(k, 0)))], 13, UIKit.CREAM)
+		var lab := UIKit.label("%s %s" % [Loc.t(k), _short(int(GameState.resources.get(k, 0)))], 12, UIKit.CREAM)
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.add_child(lab)
