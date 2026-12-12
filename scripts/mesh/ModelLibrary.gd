@@ -621,6 +621,28 @@ static func idle_animation_name(ap: AnimationPlayer) -> String:
 	return ""
 
 
+static func walk_animation_name(ap: AnimationPlayer) -> String:
+	if ap == null:
+		return ""
+	for clip in ap.get_animation_list():
+		var normalized := str(clip).to_lower()
+		if normalized == "walk" or normalized == "malek/walk" or normalized.ends_with("|walk") or normalized.ends_with("/walk"):
+			return str(clip)
+	return ""
+
+
+static func play_locomotion(n: Node, moving: bool) -> bool:
+	var ap := find_anim(n)
+	if ap == null:
+		return false
+	var clip := walk_animation_name(ap) if moving else idle_animation_name(ap)
+	if clip == "":
+		clip = idle_animation_name(ap)
+	if clip != "" and ap.current_animation != clip:
+		ap.play(clip)
+	return true
+
+
 static func find_anim(n: Node) -> AnimationPlayer:
 	if n is AnimationPlayer:
 		return n as AnimationPlayer

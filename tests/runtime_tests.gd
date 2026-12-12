@@ -351,7 +351,9 @@ func _run() -> void:
 	_check(not bool(art.get("giant_road", false)), "Starter kingdom has no full-length dirt plane over the hills")
 	var starter_visuals: Dictionary = kingdom_scene.get("visuals")
 	_check(starter_visuals.has("castle") and not starter_visuals.has("farm") and not starter_visuals.has("barracks"), "Only the keep is visible before the first instruction")
-	_check(kingdom_scene.find_child("KingdomHero_malik", true, false) != null, "King Malik stands beside the keep from the first minute")
+	var malik_node := kingdom_scene.find_child("KingdomHero_malik", true, false) as Node3D
+	_check(malik_node != null, "King Malik stands beside the keep from the first minute")
+	_check(malik_node != null and malik_node.scale.x >= 1.6, "King Malik is large enough to read beside the keep")
 	var starter_castle := kingdom_scene.find_child("KingdomBuilding_castle", true, false)
 	_check(starter_castle != null and starter_castle.find_child("starter_keep_roof", true, false) != null, "Opening castle uses the small frontier keep model")
 	_check(starter_castle != null and starter_castle.find_child("castle_tower_roof", true, false) == null, "Opening keep has no finished fortress corner towers")

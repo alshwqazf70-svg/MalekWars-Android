@@ -315,15 +315,18 @@ func _spawn_wanderers() -> void:
 		var hero_root := Node3D.new()
 		hero_root.name = "KingdomHero_%s" % str(hero_id)
 		hero_root.add_child(hero_model)
-		if starter_visuals_active and str(hero_id) == "malik":
+		if str(hero_id) == "malik":
 			hero_root.position = Vector3(2.8, 0, 3.2)
 			hero_root.rotation_degrees.y = -35.0
+			hero_root.scale = Vector3(1.72, 1.72, 1.72) if starter_visuals_active else Vector3(1.55, 1.55, 1.55)
 		else:
 			hero_root.position = hero_spots[hero_index % hero_spots.size()]
+			hero_root.scale = Vector3(1.42, 1.42, 1.42)
 		var label_text := "الملك مالك" if str(hero_id) == "malik" else str(hero_def.get("name_ar", hero_id))
 		var hero_label := MeshFactory.make_nameplate(label_text)
-		hero_label.position = Vector3(0, 2.55 if hero_visual == "hero_faris" else 2.05, 0)
+		hero_label.position = Vector3(0, 2.35 if hero_visual == "hero_faris" else 1.85, 0)
 		hero_root.add_child(hero_label)
+		hero_root.add_child(MeshFactory.make_blob_shadow(0.55))
 		world.add_child(hero_root)
 		wanderers.append({"n": hero_root, "t": hero_root.position, "bob": rng.randf() * TAU, "still": true})
 		hero_index += 1
@@ -355,78 +358,13 @@ func _spawn_wanderers() -> void:
 func _make_worker(index: int) -> Node3D:
 	var root := Node3D.new()
 	root.name = "KingdomWorker_%d" % index
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.68, 0.43, 0.29)
-	var tunic := StandardMaterial3D.new()
-	tunic.albedo_color = [Color(0.43, 0.31, 0.19), Color(0.28, 0.38, 0.31), Color(0.52, 0.39, 0.22)][index % 3]
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color(0.76, 0.67, 0.48)
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.30, 0.19, 0.10)
-	var body := MeshInstance3D.new()
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.25
-	body_mesh.height = 0.78
-	body.mesh = body_mesh
-	body.material_override = tunic
-	body.position = Vector3(0, 0.83, 0)
+	var body := MeshFactory.make_builder()
+	body.scale = Vector3(1.38, 1.38, 1.38)
 	root.add_child(body)
-	var head := MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.19
-	head_mesh.height = 0.38
-	head.mesh = head_mesh
-	head.material_override = skin
-	head.position = Vector3(0, 1.38, 0)
-	root.add_child(head)
-	var cap := MeshInstance3D.new()
-	var cap_mesh := CylinderMesh.new()
-	cap_mesh.top_radius = 0.12
-	cap_mesh.bottom_radius = 0.23
-	cap_mesh.height = 0.16
-	cap.mesh = cap_mesh
-	cap.material_override = cloth
-	cap.position = Vector3(0, 1.59, 0)
-	root.add_child(cap)
-	for side in [-1.0, 1.0]:
-		var arm := MeshInstance3D.new()
-		var arm_mesh := CapsuleMesh.new()
-		arm_mesh.radius = 0.075
-		arm_mesh.height = 0.48
-		arm.mesh = arm_mesh
-		arm.material_override = tunic
-		arm.position = Vector3(side * 0.29, 0.91, 0)
-		arm.rotation.z = side * -0.28
-		root.add_child(arm)
-		var leg := MeshInstance3D.new()
-		var leg_mesh := CylinderMesh.new()
-		leg_mesh.top_radius = 0.085
-		leg_mesh.bottom_radius = 0.10
-		leg_mesh.height = 0.48
-		leg.mesh = leg_mesh
-		leg.material_override = wood
-		leg.name = "leg_l" if side < 0.0 else "leg_r"
-		leg.position = Vector3(side * 0.12, 0.25, 0)
-		root.add_child(leg)
-	# A visible wooden tool identifies the figures as builders rather than soldiers.
-	var handle := MeshInstance3D.new()
-	var handle_mesh := CylinderMesh.new()
-	handle_mesh.top_radius = 0.025
-	handle_mesh.bottom_radius = 0.025
-	handle_mesh.height = 0.82
-	handle.mesh = handle_mesh
-	handle.material_override = wood
-	handle.position = Vector3(0.43, 0.79, -0.05)
-	handle.rotation.z = -0.42
-	root.add_child(handle)
-	var tool_head := MeshInstance3D.new()
-	var blade := BoxMesh.new()
-	blade.size = Vector3(0.28, 0.12, 0.07)
-	tool_head.mesh = blade
-	tool_head.material_override = cloth
-	tool_head.position = Vector3(0.60, 1.12, -0.05)
-	tool_head.rotation.z = -0.42
-	root.add_child(tool_head)
+	var plate := MeshFactory.make_nameplate("عامل")
+	plate.modulate = Color(0.92, 0.86, 0.70)
+	plate.position = Vector3(0, 2.15, 0)
+	root.add_child(plate)
 	return root
 
 
@@ -438,18 +376,14 @@ func _process(delta: float) -> void:
 		var dest: Vector3 = w["t"]
 		n.position = n.position.move_toward(dest, 1.55 * delta)
 		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
-		var ap := ModelLibrary.find_anim(n)
-		if ap:
-			var idle := ModelLibrary.idle_animation_name(ap)
-			if idle != "" and ap.current_animation != idle:
-				ap.play(idle)
-		else:
+		var moving := (not bool(w.get("still", false))) and n.position.distance_to(dest) > 0.18
+		if not ModelLibrary.play_locomotion(n, moving):
 			var leg_l: Node = n.find_child("leg_l", true, false)
 			var leg_r: Node = n.find_child("leg_r", true, false)
 			if leg_l is Node3D:
-				(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * 28.0
+				(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * (28.0 if moving else 6.0)
 			if leg_r is Node3D:
-				(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * 28.0
+				(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * (28.0 if moving else 6.0)
 		if bool(w.get("still", false)):
 			continue
 		if n.position.distance_to(dest) < 0.2:

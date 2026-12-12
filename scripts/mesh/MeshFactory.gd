@@ -594,7 +594,9 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 	if glb:
 		glb.set_meta("malek_source", "glb")
 		if is_hero and visual != "hero_faris":
-			glb.scale = Vector3(1.18, 1.12, 1.18)
+			glb.scale = Vector3(1.32, 1.28, 1.32)
+		elif is_hero:
+			glb.scale = Vector3(1.12, 1.12, 1.12)
 		return glb
 	if visual in ["knight", "rider", "hero_faris"]:
 		var mounted := make_mounted_cavalry(visual, col, is_hero)
@@ -832,12 +834,20 @@ static func make_scaffold() -> Node3D:
 static func make_builder() -> Node3D:
 	var n := Node3D.new()
 	n.name = "builder"
-	add_capsule(n, Vector3(0, 0.72, 0), 0.16, 0.72, Color(0.42, 0.28, 0.16))
-	add_sphere(n, Vector3(0, 1.18, 0), 0.14, SKIN)
-	add_box(n, Vector3(0.22, 0.78, 0.12), Vector3(0.08, 0.42, 0.08), WOOD)
-	add_box(n, Vector3(0.22, 0.52, 0.22), Vector3(0.16, 0.08, 0.22), STEEL, Vector3.ZERO, 0.25)
-	add_box(n, Vector3(0, 0.22, 0.08), Vector3(0.22, 0.10, 0.28), LEATHER)
-	n.scale = Vector3(0.92, 0.92, 0.92)
+	var rig := CharacterFactory.build("bandit", Color(0.46, 0.32, 0.18), 1.12, false)
+	n.add_child(rig)
+	var weapon := n.find_child("weapon", true, false) as Node3D
+	if weapon:
+		for child in weapon.get_children():
+			weapon.remove_child(child)
+			child.free()
+		add_cyl(weapon, Vector3(0.02, -0.08, 0.16), 0.028, 0.78, WOOD, Vector3(16, 0, 8))
+		add_box(weapon, Vector3(0.04, 0.22, 0.34), Vector3(0.30, 0.12, 0.08), STEEL, Vector3(16, 0, 8), 0.28)
+	var head := n.find_child("head", true, false) as Node3D
+	if head:
+		add_cyl(head, Vector3(0, 0.16, 0), 0.20, 0.09, Color(0.72, 0.58, 0.32))
+		add_cyl(head, Vector3(0, 0.12, 0), 0.30, 0.035, Color(0.62, 0.48, 0.26))
+	n.add_child(make_blob_shadow(0.36))
 	return n
 
 
@@ -1344,10 +1354,10 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 static func make_nameplate(text: String) -> Label3D:
 	var lab := Label3D.new()
 	lab.text = text
-	lab.font_size = 28
-	lab.pixel_size = 0.018
+	lab.font_size = 42
+	lab.pixel_size = 0.022
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lab.outline_size = 10
+	lab.outline_size = 14
 	lab.outline_modulate = Color(0.05, 0.04, 0.02, 1)
 	lab.modulate = GOLD
 	lab.no_depth_test = true
