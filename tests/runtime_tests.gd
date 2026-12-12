@@ -1198,6 +1198,40 @@ func _run() -> void:
 	var ecol := MeshFactory.hero_color("hero_malik", 1)
 	_check(pcol != ecol, "enemy vs player fallback colors differ")
 
+	# --- Audit regression: naming confirm actually advances on tap ---
+	GameState.kingdom_named = false
+	GameState.player_name = ""
+	App.setup()
+	App._sanitize_input_blockers()
+	var naming: Node = load("res://scenes/name_kingdom.tscn").instantiate()
+	add_child(naming)
+	await get_tree().process_frame
+	_check(naming != null, "naming screen present at boot")
+	if naming:
+		var btn: Button = null
+		for c in naming.find_children("*", "Button", true, false):
+			btn = c
+		_check(btn != null, "naming confirm button exists")
+		if btn:
+			_check(btn.custom_minimum_size.y >= 56.0, "confirm touch target >= 56px")
+			var blocked := false
+			for layer in get_tree().root.get_children():
+				if layer is CanvasLayer:
+					for cc in layer.get_children():
+						if cc is ColorRect and cc.visible and cc.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+							blocked = true
+			_check(not blocked, "no visible blocking ColorRect overlay")
+			GameState.kingdom_named = false
+			btn.pressed.emit()
+			_check(GameState.kingdom_named == true, "confirm tap names kingdom and advances")
+		naming.free()
+	await App._fade_to(0.0)
+	_check(App.fade != null and App.fade.visible == false, "fade hidden at alpha 0")
+	_check(App.fade != null and App.fade.mouse_filter == Control.MOUSE_FILTER_IGNORE, "fade ignores input")
+	var ksrc_hud := FileAccess.get_file_as_string("res://scripts/kingdom/KingdomController.gd")
+	_check(ksrc_hud.find("root.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0, "kingdom HUD root ignores taps")
+	GameState.reset_new_game()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
