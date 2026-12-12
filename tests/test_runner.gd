@@ -189,12 +189,10 @@ func _glb_json_text(path: String) -> String:
 
 func _test_skinned_glb() -> int:
 	var f := 0
-	for p in [
-		"res://assets/models/malek/swordsman.glb",
-		"res://assets/models/malek/hero_malik.glb",
-		"res://assets/models/malek/knight.glb",
-		"res://assets/models/malek/wolf.glb",
-	]:
+	for visual in ModelLibrary.UNIT_FILE.keys():
+		var key := str(ModelLibrary.UNIT_FILE[visual])
+		var p := "res://assets/models/malek/%s.glb" % key
+		f += _ok(FileAccess.file_exists(p), "UNIT_FILE GLB exists %s" % p)
 		var txt := _glb_json_text(p)
 		f += _ok(txt.find("JOINTS_0") >= 0, "JOINTS_0 in %s" % p)
 		f += _ok(txt.find("WEIGHTS_0") >= 0, "WEIGHTS_0 in %s" % p)
