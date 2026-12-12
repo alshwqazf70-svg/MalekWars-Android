@@ -78,6 +78,7 @@ static func instance_horse() -> Node3D:
 	if horse == null:
 		return null
 	horse.name = "horse_visual"
+	_loop_clips(horse)
 	var ap := find_anim(horse)
 	if ap:
 		var idle_clip := idle_animation_name(ap)
@@ -638,9 +639,23 @@ static func find_skel(n: Node) -> Skeleton3D:
 	return null
 
 
-static func _loop_clips(_n: Node) -> void:
-	# Imported GLB clips are read-only. UnitActor / gallery replay idle when the player stops.
-	pass
+static func _loop_clips(n: Node) -> void:
+	var ap := find_anim(n)
+	if ap == null:
+		return
+	for lib_name in ap.get_animation_library_list():
+		var lib := ap.get_animation_library(lib_name)
+		if lib == null:
+			continue
+		for clip in lib.get_animation_list():
+			var a := lib.get_animation(clip)
+			if a == null:
+				continue
+			var lower := str(clip).to_lower()
+			if lower.ends_with("idle") or lower.ends_with("walk") or lower.ends_with("run") or lower.ends_with("trot") or lower.ends_with("victory"):
+				a.loop_mode = Animation.LOOP_LINEAR
+			else:
+				a.loop_mode = Animation.LOOP_NONE
 
 
 static func _add_building_identity_details(root: Node3D, id: String, tier: int, quality: String) -> void:

@@ -1094,6 +1094,25 @@ func _run() -> void:
 	_check(second_pool.size() == first_pool_size, "subsequent spray reuses particles without allocating more nodes")
 	vfx_host.free()
 
+	# --- Phase 0a: imported/locomotion clips loop linearly ---
+	var loop_host := Node3D.new()
+	add_child(loop_host)
+	var loop_ap := AnimationPlayer.new()
+	loop_ap.name = "AnimationPlayer"
+	loop_host.add_child(loop_ap)
+	var loop_lib := AnimationLibrary.new()
+	var walk_clip := Animation.new()
+	walk_clip.loop_mode = Animation.LOOP_NONE
+	loop_lib.add_animation("walk", walk_clip)
+	var attack_clip := Animation.new()
+	attack_clip.loop_mode = Animation.LOOP_LINEAR
+	loop_lib.add_animation("attack", attack_clip)
+	loop_ap.add_animation_library("", loop_lib)
+	ModelLibrary._loop_clips(loop_host)
+	_check(walk_clip.loop_mode == Animation.LOOP_LINEAR, "walk loop_mode LINEAR")
+	_check(attack_clip.loop_mode == Animation.LOOP_NONE, "attack clip stays one-shot")
+	loop_host.free()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
