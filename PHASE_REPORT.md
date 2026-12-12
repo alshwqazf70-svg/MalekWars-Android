@@ -93,3 +93,12 @@
 - This is an original stylistic approximation of a bright casual mob-control look. It does **not** equal any commercial reference.
 
 On-device visual/FPS/touch validation is STILL PENDING.
+
+## Character draw-call pass (this branch)
+
+- **Before:** each Malek GLB used one material/primitive per body part (swordsman 29, hero_malik 31, knight 42, rider 35). Fallback humans were ~50 MeshInstance3D nodes. `_loop_clips` was a no-op; HP bars called `MeshFactory.mat` every hit; victory/defend/hurt were overwritten next frame.
+- **After:** each Malek GLB is **1 primitive + 1 atlas material** with part colors in `COLOR_0` (mesh draw ≈ 1, plus ring + HP bar + blob shadow ≈ 4). Fallback units merge meshes per bone with vertex colors (≤ ~20 MeshInstance3D). Walk/idle/run/trot/victory loop; one-shot clips lock; HP bar uses a duplicated per-unit material.
+- Boss `buff_time = 999` is an intentional enrage duration, not a leak. Wolf/dragon quadrupeds reuse humanoid bone names (`hips,spine,head,arm_l,arm_r,weapon,leg_l,leg_r`) as a stylized rig.
+- Battle draw-call budget target remains ≤ ~300 on medium. Counts above are mesh instances, not GPU profiler samples.
+
+On-device visual/FPS/touch validation is STILL PENDING.

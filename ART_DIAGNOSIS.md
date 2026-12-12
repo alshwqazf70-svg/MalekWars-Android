@@ -17,7 +17,7 @@ Google Drive folder `مجلد بلا عنوان` holds seven Google Play Store s
 | World dress | `scripts/mesh/EnvironmentBuilder.gd` | Sky, 1 Directional + Omni fill/bounce, trees, rocks, flags, torches |
 | Buildings | `scripts/mesh/ModelLibrary.gd` + Kenney GLBs | Kit-bash walls/towers; authored castle keep |
 | Fallback boxes | `scripts/mesh/MeshFactory.gd` `_keep` / `_hall` | Safety net if Kenney missing |
-| Units | `assets/models/malek/*.glb` via `ModelLibrary.instance_unit` | Organic loft + atlas, 8 clips |
+| Units | `assets/models/malek/*.glb` via `ModelLibrary.instance_unit` | One primitive + COLOR_0 atlas, 8 clips |
 | Fallback humans | `CharacterFactory.gd` + `AnimFactory.gd` | Capsule/box kits when GLB missing |
 | Cavalry | Malek `rider`/`knight`/`hero_faris` primary; CC0 horse fallback | |
 | Camera | `scripts/camera/IsoCamera.gd` | Perspective FOV 42, pan/pinch/zoom, inertia, home recenter |
@@ -27,7 +27,9 @@ Google Drive folder `مجلد بلا عنوان` holds seven Google Play Store s
 
 Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. `App._apply_quality` sets FPS cap (30/45/60) + MeshFactory only — do not mutate root MSAA/3D scale at runtime on GLES (blank 3D). `project.godot` keeps anisotropic 2 and `msaa_3d=0`. Glow stays off (Compatibility). `show_fps` defaults **off**.
 
-Last green CI before this restyle: run `48992072792` (headless tests + Android APK compact/universal + HTML preview). APKs **are** built in CI. Device FPS/touch remains unmeasured.
+Last green CI before this restyle: run `48992072792`. Character merge CI: `49003904196`. APKs **are** built in CI. Device FPS/touch remains unmeasured.
+
+Per-unit mesh draws: **before** 29–42 GLB primitives; **after** 1 mesh + ring + HP bar + blob shadow ≈ 4. Fallback humans **before** ~50 MeshInstance3D; **after** ≤ ~20 via per-bone merge. On-device visual/FPS/touch validation is STILL PENDING.
 
 ## Strengths
 
