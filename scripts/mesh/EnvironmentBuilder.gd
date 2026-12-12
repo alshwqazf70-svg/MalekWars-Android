@@ -24,8 +24,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			ground_col = Color(0.18, 0.16, 0.2)
 			sky_top = Color(0.12, 0.1, 0.16)
 		"kingdom":
-			ground_col = Color(0.36, 0.72, 0.28)
-			sky_top = Color(0.55, 0.78, 0.95)
+			ground_col = Color(0.30, 0.82, 0.22)
+			sky_top = Color(0.40, 0.70, 1.00)
 		_:
 			pass
 	_add_sky_and_lights(parent, biome, quality, sky_top, ground_col)
@@ -187,7 +187,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-58, 32, 0)
 	light.light_color = Color(1.0, 0.96, 0.86) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
-	light.light_energy = (0.70 if biome == "kingdom" else (1.12 if biome != "cave" else 0.62))
+	light.light_energy = (1.05 if biome == "kingdom" else (1.12 if biome != "cave" else 0.62))
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -195,21 +195,22 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 		light.shadow_bias = 0.04
 		light.shadow_normal_bias = 1.2
 	parent.add_child(light)
-	# gl_compatibility (Android) only shades one directional light. Extra fill
-	# must be omni or it is silently dropped and can confuse light sorting.
+
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-10, 12, -8)
 	fill.light_color = Color(0.55, 0.70, 0.95)
-	fill.light_energy = 0.075 if biome == "kingdom" else 0.20
+	fill.light_energy = 0.22 if biome == "kingdom" else 0.20
 	fill.omni_range = 56
 	fill.shadow_enabled = false
 	parent.add_child(fill)
+
 	var bounce := OmniLight3D.new()
 	bounce.position = Vector3(0, 8, 6)
 	bounce.light_color = Color(0.95, 0.88, 0.70)
-	bounce.light_energy = 0.045 if biome == "kingdom" else 0.12
+	bounce.light_energy = 0.12 if biome == "kingdom" else 0.12
 	bounce.omni_range = 42
 	parent.add_child(bounce)
+
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
@@ -225,14 +226,23 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
-	e.ambient_light_energy = 0.40 if biome == "kingdom" else 0.56
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	e.tonemap_exposure = 0.78 if biome == "kingdom" else 1.0
+	e.ambient_light_energy = 0.75 if biome == "kingdom" else 0.56
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES if biome == "kingdom" else Environment.TONE_MAPPER_LINEAR
+	e.tonemap_exposure = 1.15 if biome == "kingdom" else 1.0
+
+	if biome == "kingdom":
+		e.adjustment_enabled = true
+		e.adjustment_brightness = 1.05
+		e.adjustment_contrast = 1.10
+		e.adjustment_saturation = 1.30
+	else:
+		e.adjustment_enabled = false
+
 	e.fog_enabled = true
 	e.fog_light_color = sky_top.lerp(ground_col, 0.18)
-	e.fog_density = 0.009 if biome in ["forest", "cave"] else 0.0015
-	e.fog_aerial_perspective = 0.35
-	# Glow is Forward+/Mobile only. Enabling it on gl_compatibility can blank the 3D view.
+	# Kingdom only: thinner aerial haze. Forest/cave density stays as before.
+	e.fog_density = 0.0008 if biome == "kingdom" else (0.009 if biome in ["forest", "cave"] else 0.0015)
+	e.fog_aerial_perspective = 0.12 if biome == "kingdom" else 0.35
 	e.glow_enabled = false
 	env.environment = e
 	parent.add_child(env)

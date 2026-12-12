@@ -58,7 +58,7 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols: Array = []
 	var pts: Array = []
-	var grass := Color(0.36, 0.72, 0.28)
+	var grass := Color(0.30, 0.82, 0.22) if biome == "kingdom" else Color(0.36, 0.72, 0.28)
 	var dirt := Color(0.93, 0.80, 0.50)
 	var macro_noise := _macro_noise(biome)
 	var detail_noise := _detail_noise()

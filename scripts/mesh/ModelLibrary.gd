@@ -371,7 +371,7 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> v
 		_stone_wall(root, Vector3(-half, 0, t), -90.0, wall_h, segment_len, quality)
 	# Four corner towers give the keep a complete, readable castle silhouette from every camera angle.
 	var corners: Array = [Vector3(half, 0, half), Vector3(-half, 0, half), Vector3(half, 0, -half), Vector3(-half, 0, -half)]
-	var roof_palette: Array[Color] = [Color(0.78, 0.25, 0.18), Color(0.12, 0.34, 0.52), Color(0.16, 0.42, 0.43), Color(0.72, 0.30, 0.18)]
+	var roof_palette: Array[Color] = [Color(0.92, 0.22, 0.14), Color(0.10, 0.38, 0.62), Color(0.14, 0.48, 0.50), Color(0.85, 0.32, 0.14)]
 	for i in corners.size():
 		_castle_tower(root, corners[i], wall_h + (0.85 if tier == 1 else 1.25), dense, roof_palette[i], quality)
 	# L1 keep is a squat hall; L7 adds a second storey so the silhouette actually changes.
@@ -380,8 +380,8 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> v
 	keep.material_override = ArtMaterials.stone(Color(0.78, 0.70, 0.57), quality)
 	var keep_trim := MeshFactory.add_box(root, Vector3(0, keep_h + 0.08, -0.55), Vector3(3.0 if tier == 1 else 3.55, 0.18, 2.45 if tier == 1 else 2.9), Color(0.62, 0.51, 0.34))
 	keep_trim.material_override = ArtMaterials.stone(Color(0.84, 0.73, 0.54), quality)
-	var keep_roof := MeshFactory.add_prism(root, Vector3(0, keep_h + 0.78, -0.55), Vector3(3.2 if tier == 1 else 3.8, 0.95 if tier == 1 else 1.15, 2.6 if tier == 1 else 3.1), Color(0.42, 0.15, 0.13))
-	keep_roof.material_override = ArtMaterials.roof(Color(0.66, 0.24, 0.20), quality)
+	var keep_roof := MeshFactory.add_prism(root, Vector3(0, keep_h + 0.78, -0.55), Vector3(3.2 if tier == 1 else 3.8, 0.95 if tier == 1 else 1.15, 2.6 if tier == 1 else 3.1), Color(0.55, 0.12, 0.10))
+	keep_roof.material_override = ArtMaterials.roof(Color(0.82, 0.20, 0.14), quality)
 	if tier >= 3:
 		var upper := MeshFactory.add_box(root, Vector3(0, keep_h + 1.15, -0.55), Vector3(2.15, 1.35, 1.85), Color(0.66, 0.60, 0.50))
 		upper.material_override = ArtMaterials.stone(Color(0.94, 0.90, 0.78), quality)
