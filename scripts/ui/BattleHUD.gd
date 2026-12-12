@@ -181,24 +181,42 @@ func flash_skill(caster: UnitActor) -> void:
 func show_result(result: Dictionary) -> void:
 	result_root.visible = true
 	result_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	for child in result_root.get_children():
+		child.queue_free()
 	var dim := UIKit.dimmer()
 	result_root.add_child(dim)
+	var viewport_size := result_root.get_viewport_rect().size
+	var panel_width := minf(520.0, maxf(220.0, viewport_size.x - 24.0))
+	var panel_height := minf(500.0, maxf(220.0, viewport_size.y - 24.0))
 	var panel := UIKit.panel()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -240
-	panel.offset_right = 240
-	panel.offset_top = -220
-	panel.offset_bottom = 220
+	panel.offset_left = -panel_width * 0.5
+	panel.offset_right = panel_width * 0.5
+	panel.offset_top = -panel_height * 0.5
+	panel.offset_bottom = panel_height * 0.5
 	result_root.add_child(panel)
-	var v := UIKit.vbox(10)
-	panel.add_child(v)
+	var layout := UIKit.vbox(8)
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(layout)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(scroll)
+	var body := UIKit.vbox(10)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
+	var footer := UIKit.vbox(8)
+	footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(footer)
 	var win: bool = bool(result.get("win", false))
-	v.add_child(UIKit.title(Loc.t("victory") if win else Loc.t("defeat")))
+	body.add_child(UIKit.title(Loc.t("victory") if win else Loc.t("defeat")))
 	var stars := int(result.get("stars", 0))
 	var star_s := ""
 	for i in 3:
 		star_s += "★" if i < stars else "☆"
-	v.add_child(UIKit.label(star_s, 28, UIKit.GOLD))
+	body.add_child(UIKit.label(star_s, 28, UIKit.GOLD))
 	var rw: Dictionary = result.get("rewards", {})
 	var lines := Loc.t("rewards") + "\n"
 	for k in rw.keys():
@@ -210,13 +228,15 @@ func show_result(result: Dictionary) -> void:
 	else:
 		for k in losses.keys():
 			lines += "%s: %s\n" % [Loc.unit_name(str(k)), str(losses[k])]
-	v.add_child(UIKit.label(lines, 16))
+	var details := UIKit.label(lines, 16)
+	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(details)
 	var go := UIKit.gold_button(Loc.t("continue"))
 	go.pressed.connect(func():
 		AudioManager.play_click()
 		App.go_kingdom()
 	)
-	v.add_child(go)
+	footer.add_child(go)
 	if not win:
 		var retry := UIKit.gold_button(Loc.t("retry"))
 		retry.pressed.connect(func():
@@ -226,4 +246,5 @@ func show_result(result: Dictionary) -> void:
 			else:
 				App.go_battle(App.pending_battle)
 		)
-		v.add_child(retry)
+		footer.add_child(retry)
+

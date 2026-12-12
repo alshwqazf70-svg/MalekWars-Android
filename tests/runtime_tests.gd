@@ -95,6 +95,19 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 func _run() -> void:
 	App.setup()
 	GameState.reset_new_game()
+	var save_probe_path := "user://malekwars_save_validation_probe.tmp"
+	var save_probe := FileAccess.open(save_probe_path, FileAccess.WRITE)
+	if save_probe:
+		save_probe.store_string(JSON.stringify({"probe": true}))
+		save_probe.close()
+	_check(SaveSystem._is_valid_save_file(save_probe_path), "SaveSystem accepts a complete JSON dictionary")
+	var invalid_save_probe := FileAccess.open(save_probe_path, FileAccess.WRITE)
+	if invalid_save_probe:
+		invalid_save_probe.store_string("{invalid")
+		invalid_save_probe.close()
+	_check(not SaveSystem._is_valid_save_file(save_probe_path), "SaveSystem rejects malformed JSON before backup or restore")
+	if FileAccess.file_exists(save_probe_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_probe_path))
 	_check(Fonts.regular != null and Fonts.bold != null and Fonts.title != null, "Arabic fonts load")
 	_check(Loc.lang == "ar" and Loc.is_rtl(), "Arabic-only RTL locale")
 	_check(Loc.t("app_title") == "مالك وورز", "Arabic title string")
