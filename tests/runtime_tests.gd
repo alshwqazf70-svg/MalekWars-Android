@@ -1140,6 +1140,20 @@ func _run() -> void:
 	_check(vic.anim != null and vic.anim.current_animation == locked and locked != "", "victory clip persists while locked")
 	vic.free()
 
+	# --- Phase 0d: fallback walk spine matches CharacterFactory rest pose ---
+	var walk_rig := CharacterFactory.build("swordsman", Color(0.10, 0.32, 0.32))
+	add_child(walk_rig)
+	var walk_ap := walk_rig.get_node("anim") as AnimationPlayer
+	var walk_anim: Animation = walk_ap.get_animation("malek/walk") if walk_ap else null
+	var spine_y := -1.0
+	if walk_anim:
+		for ti in walk_anim.get_track_count():
+			if str(walk_anim.track_get_path(ti)).find("spine:position") >= 0:
+				spine_y = (walk_anim.track_get_key_value(ti, 0) as Vector3).y
+				break
+	_check(is_equal_approx(spine_y, 0.70), "walk spine baseline matches CharacterFactory")
+	walk_rig.free()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
