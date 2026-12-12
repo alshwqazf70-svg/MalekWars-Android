@@ -7,7 +7,7 @@ extends Node3D
 var _base_y := 0.0
 var _amp := 12.0
 var _speed := 0.0028
-var _mode := 0 # 0 flag, 1 crown, 2 whole-tree yaw only
+var _mode := 2 # 0 flag, 1 crown, 2 whole-tree yaw only
 
 
 func _ready() -> void:
@@ -16,7 +16,7 @@ func _ready() -> void:
 	if n.begins_with("crown") or bool(get_meta("wind_crown", false)):
 		_amp = 5.5
 		_mode = 1
-	elif n.begins_with("tree"):
+	elif n.begins_with("tree") or n.find("tree") >= 0:
 		# Kenney trees are a single mesh. Yaw-only keeps the trunk in the ground.
 		_amp = 3.2
 		_mode = 2
@@ -26,6 +26,8 @@ func _ready() -> void:
 
 
 func _process(_d: float) -> void:
+	if MeshFactory._quality == "low":
+		return
 	var t := Time.get_ticks_msec() * _speed + global_position.x * 0.35
 	var s := sin(t)
 	rotation_degrees.y = _base_y + s * _amp

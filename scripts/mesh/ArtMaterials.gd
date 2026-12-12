@@ -63,9 +63,8 @@ static func dirt(tint: Color, quality := "med") -> StandardMaterial3D:
 
 static func metal(tint: Color, quality := "med") -> StandardMaterial3D:
 	# metal_armor.jpg supplies brushed breakup without a normal map (stdlib/GLES3 safe).
-	var m := make(METAL_TEX, tint, 0.55, 0.42, 1.6, quality)
+	var m := make(METAL_TEX, tint, 0.55, 0.38, 1.6, quality).duplicate() as StandardMaterial3D
 	m.uv1_offset = Vector3(0.07, 0.13, 0.0)
-	m.roughness = 0.38
 	return m
 
 
@@ -85,7 +84,7 @@ static func ground_splat(quality := "med") -> Material:
 	var grass_tex := texture(GRASS_TEX)
 	var dirt_tex := texture(DIRT_TEX)
 	if grass_tex == null or dirt_tex == null:
-		var fallback := grass(Color(0.88, 0.92, 0.82), quality)
+		var fallback := grass(Color(0.88, 0.92, 0.82), quality).duplicate() as StandardMaterial3D
 		fallback.vertex_color_use_as_albedo = true
 		_cache[key] = fallback
 		return fallback

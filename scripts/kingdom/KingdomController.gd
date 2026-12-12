@@ -2,7 +2,7 @@ extends Node3D
 
 const SLOTS := {
 	"castle": Vector3(0, 0, 0),
-	"walls": Vector3(0, 0, 8.5),
+	"walls": Vector3(0, 0, 11),
 	"barracks": Vector3(-9, 0, 5),
 	"training_grounds": Vector3(-9, 0, 1),
 	"hero_hall": Vector3(9, 0, 5),
@@ -12,11 +12,11 @@ const SLOTS := {
 	"quarry": Vector3(8, 0, -8),
 	"iron_mine": Vector3(13, 0, -5),
 	"gold_mine": Vector3(0, 0, -10),
-	"warehouse": Vector3(-4, 0, 5),
-	"hospital": Vector3(4, 0, 5),
+	"warehouse": Vector3(-11, 0, 6),
+	"hospital": Vector3(11, 0, 6),
 	"workshop": Vector3(13, 0, 4),
 	"watchtower": Vector3(-13, 0, 4),
-	"alliance": Vector3(0, 0, 12),
+	"alliance": Vector3(0, 0, 14),
 }
 
 var camera: IsoCamera

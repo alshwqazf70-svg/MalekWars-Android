@@ -245,8 +245,8 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	_tier_dress(root, id, tier, dense)
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
 	if id == "castle":
-		lv_scale *= 1.35
-	root.scale = Vector3(lv_scale, (1.0 + 0.06 * float(tier - 1)) * (1.25 if id == "castle" else 1.0), lv_scale)
+		lv_scale = minf(1.0 + 0.04 * float(mini(level, 10)), 1.28)
+	root.scale = Vector3(lv_scale, (1.0 + 0.06 * float(tier - 1)) * (1.18 if id == "castle" else 1.0), lv_scale)
 	return root
 
 
@@ -582,6 +582,8 @@ static func _tune_imported_materials(n: Node) -> void:
 				mat = active as StandardMaterial3D
 		if mat == null:
 			continue
+		mat = mat.duplicate() as StandardMaterial3D
+		mi.material_override = mat
 		var has_color := false
 		if mi.mesh.get_surface_count() > 0:
 			var arrays := mi.mesh.surface_get_arrays(0)

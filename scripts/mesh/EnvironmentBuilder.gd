@@ -85,6 +85,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var ang := rng.randf() * TAU
 		var rad := rng.randf_range(19.5, 26.0) if biome == "kingdom" else 8.0 + rng.randf() * (mini(half.x, half.y) - 10.0)
 		var pos := Vector3(cos(ang) * rad, 0, sin(ang) * rad)
+		pos.y = TerrainFactory.height_at(pos.x, pos.z, biome, half * 2.0)
 		if biome == "kingdom" and (absf(pos.x) > half.x - 2.0 or absf(pos.z) > half.y - 2.0):
 			continue
 		if biome != "kingdom" and pos.length() < 7.0:
@@ -104,7 +105,9 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	var rocks := 10 if quality != "low" else 4
 	for i in rocks:
 		var r := MeshFactory.make_rock(rng)
-		r.position = Vector3(rng.randf_range(-half.x + 4, half.x - 4), 0, rng.randf_range(-half.y + 4, half.y - 4))
+		var rx := rng.randf_range(-half.x + 4, half.x - 4)
+		var rz := rng.randf_range(-half.y + 4, half.y - 4)
+		r.position = Vector3(rx, TerrainFactory.height_at(rx, rz, biome, half * 2.0), rz)
 		parent.add_child(r)
 	# Keep a few unique tufts, then instance the rest (draw-call friendly).
 	var grass_n := 8 if quality == "low" else (14 if quality == "high" else 10)
@@ -118,13 +121,13 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		if biome == "kingdom" and Vector2(gx - 12.8, gz + 8.6).length() < 3.8:
 			continue
 		var tuft := MeshFactory.make_grass_tuft(ground_col.darkened(0.12))
-		tuft.position = Vector3(gx, 0.02, gz)
+		tuft.position = Vector3(gx, TerrainFactory.height_at(gx, gz, biome, half * 2.0) + 0.02, gz)
 		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(tuft)
 	var grass_holes: Array = []
 	if biome == "kingdom":
 		grass_holes.append(Vector3(12.8, 3.8, -8.6))
-	TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08), grass_holes)
+		TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08), grass_holes, biome)
 	_add_biome_ground_cover(parent, biome, half, quality, rng, ground_col)
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
@@ -136,14 +139,15 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var shrub := MeshFactory.make_tree("meadow", rng)
 		shrub.scale = Vector3.ONE * rng.randf_range(0.28, 0.52)
 		shrub.position = Vector3(cos(ang) * rad, 0, sin(ang) * rad)
-		if biome == "kingdom" and shrub.position.length() < 18.0:
+		shrub.position.y = TerrainFactory.height_at(shrub.position.x, shrub.position.z, biome, half * 2.0)
+		if biome == "kingdom" and Vector2(shrub.position.x, shrub.position.z).length() < 18.0:
 			continue
 		parent.add_child(shrub)
 	if biome in ["kingdom", "meadow", "forest"] and not (biome == "kingdom" and starter_mode):
 		for side in [-1.0, 1.0]:
 			for i in range(12):
 				var z := -half.y + 4.0 + float(i) * (half.y * 2.0 - 8.0) / 11.0
-				var curb := MeshFactory.add_box(parent, Vector3(side * 2.22, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
+				var curb := MeshFactory.add_box(parent, Vector3(side * 1.85, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
 				curb.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
 	if biome == "kingdom" and not starter_mode:
 		for z in [-14.0, -7.0, 7.0, 14.0]:
@@ -173,9 +177,9 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var pond := TerrainFactory.make_water(pond_size, quality)
 		if biome == "kingdom":
 			pond.name = "kingdom_pond"
-			pond.position = Vector3(12.8, 0.05, -8.6)
+			pond.position = Vector3(12.8, 0.12, -8.6)
 		else:
-			pond.position = Vector3(half.x * 0.42, 0.05, -half.y * 0.28)
+			pond.position = Vector3(half.x * 0.42, 0.12, -half.y * 0.28)
 		parent.add_child(pond)
 
 
@@ -247,9 +251,10 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 		clumps = 12 if quality == "low" else (30 if quality == "med" else 48)
 	for i in clumps:
 		var center := Vector3(rng.randf_range(-half.x + 3.0, half.x - 3.0), 0, rng.randf_range(-half.y + 3.0, half.y - 3.0))
-		if biome == "kingdom" and center.length() < 19.0:
+		center.y = TerrainFactory.height_at(center.x, center.z, biome, half * 2.0)
+		if biome == "kingdom" and Vector2(center.x, center.z).length() < 19.0:
 			continue
-		if biome != "kingdom" and center.length() < 6.5:
+		if biome != "kingdom" and Vector2(center.x, center.z).length() < 6.5:
 			continue
 		var cluster := Node3D.new()
 		cluster.position = center
@@ -280,7 +285,8 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 	var rock_groups := 5 if quality == "low" else (12 if quality == "med" else 18)
 	for i in rock_groups:
 		var center := Vector3(rng.randf_range(-half.x + 4.0, half.x - 4.0), 0, rng.randf_range(-half.y + 4.0, half.y - 4.0))
-		if biome == "kingdom" and center.length() < 19.0:
+		center.y = TerrainFactory.height_at(center.x, center.z, biome, half * 2.0)
+		if biome == "kingdom" and Vector2(center.x, center.z).length() < 19.0:
 			continue
 		var group := Node3D.new()
 		group.position = center
@@ -349,6 +355,7 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 		var home := Node3D.new()
 		home.name = "village_house_%02d" % (i + 1)
 		home.position = homes[i]
+		home.position.y = TerrainFactory.height_at(home.position.x, home.position.z, "kingdom")
 		home.rotation_degrees.y = [90.0, -90.0, 90.0, -90.0, 180.0, 180.0][i]
 		parent.add_child(home)
 		var wall := MeshFactory.add_box(home, Vector3(0, 0.88, 0), Vector3(2.25, 1.72, 2.05), wall_colors[i])
@@ -372,8 +379,14 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 					continue
 				var post := MeshFactory.add_box(home, Vector3(x, 0.38, z), Vector3(0.12, 0.76, 0.12), Color(0.34, 0.22, 0.12))
 				post.name = "village_fence_post"
-			var fence := MeshFactory.add_box(home, Vector3(0, 0.28, z), Vector3(2.95, 0.12, 0.10), Color(0.48, 0.32, 0.17))
-			fence.name = "village_fence"
+			if is_equal_approx(z, 2.15):
+				var left_rail := MeshFactory.add_box(home, Vector3(-1.05, 0.28, z), Vector3(0.95, 0.12, 0.10), Color(0.48, 0.32, 0.17))
+				left_rail.name = "village_fence"
+				var right_rail := MeshFactory.add_box(home, Vector3(1.05, 0.28, z), Vector3(0.95, 0.12, 0.10), Color(0.48, 0.32, 0.17))
+				right_rail.name = "village_fence"
+			else:
+				var fence := MeshFactory.add_box(home, Vector3(0, 0.28, z), Vector3(2.95, 0.12, 0.10), Color(0.48, 0.32, 0.17))
+				fence.name = "village_fence"
 		for x in [-1.48, 1.48]:
 			var side_fence := MeshFactory.add_box(home, Vector3(x, 0.28, 0), Vector3(0.10, 0.12, 4.30), Color(0.48, 0.32, 0.17))
 			side_fence.name = "village_fence"
@@ -405,6 +418,7 @@ static func _dress_kingdom_orchard(parent: Node3D, quality: String, rng: RandomN
 		tree.name = "kingdom_orchard_tree"
 		tree.scale = Vector3.ONE * (0.82 + float(i) * 0.08)
 		tree.position = orchard_center + Vector3(float(i % 2) * 2.8 - 1.4, 0, float(i / 2) * 2.8 - 1.0)
+		tree.position.y = TerrainFactory.height_at(tree.position.x, tree.position.z, "kingdom")
 		parent.add_child(tree)
 	for i in (2 if quality == "low" else 5):
 		var bed := Node3D.new()

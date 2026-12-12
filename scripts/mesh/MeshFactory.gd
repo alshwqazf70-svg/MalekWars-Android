@@ -646,6 +646,25 @@ static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String)
 	inst.material_override = mat(leaf, 0.0, 0.92)
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(inst)
+	var trunk_mm := MultiMesh.new()
+	trunk_mm.transform_format = MultiMesh.TRANSFORM_3D
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.09
+	trunk_mesh.bottom_radius = 0.13
+	trunk_mesh.height = 1.15
+	trunk_mesh.radial_segments = 6
+	trunk_mm.mesh = trunk_mesh
+	trunk_mm.instance_count = xforms.size()
+	for i in xforms.size():
+		var xf: Transform3D = xforms[i]
+		xf.origin.y += 0.55 * xf.basis.get_scale().y
+		trunk_mm.set_instance_transform(i, xf)
+	var trunks := MultiMeshInstance3D.new()
+	trunks.name = "tree_trunks"
+	trunks.multimesh = trunk_mm
+	trunks.material_override = mat(WOOD, 0.0, 0.92)
+	trunks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(trunks)
 
 
 static func make_grass_tuft(color: Color = Color(0.20, 0.42, 0.14)) -> Node3D:
@@ -654,7 +673,6 @@ static func make_grass_tuft(color: Color = Color(0.20, 0.42, 0.14)) -> Node3D:
 	add_box(root, Vector3(-0.10, 0.20, 0), Vector3(0.09, 0.40, 0.07), color, Vector3(0, 0, -22))
 	add_box(root, Vector3(0.08, 0.22, 0.02), Vector3(0.09, 0.44, 0.07), color.lightened(0.08), Vector3(0, 0, 18))
 	add_box(root, Vector3(0, 0.16, -0.08), Vector3(0.08, 0.32, 0.07), color.darkened(0.08), Vector3(18, 0, 0))
-	root.name = "crown_grass"
 	root.set_script(preload("res://scripts/mesh/WindSway.gd"))
 	return root
 
@@ -859,7 +877,7 @@ static func make_building(id: String, level: int) -> Node3D:
 			add_cyl(root, Vector3(0, 3.75, 0), 0.08, 0.7, Color(0.72, 0.14, 0.12))
 			add_box(root, Vector3(0.32, 4.0, 0), Vector3(0.65, 0.32, 0.06), TEAL)
 			if tier >= 2:
-				add_cyl(root, Vector3(0, 1.3, 0), 0.62, 2.6, STONE.darkened(0.08))
+				add_cyl(root, Vector3(0, 2.55, 0), 0.72, 0.18, STONE.darkened(0.08))
 		"alliance":
 			add_box(root, Vector3(0, 0.9, 0), Vector3(2.2, 1.8, 2.2), Color(0.20, 0.22, 0.30))
 			add_box(root, Vector3(0, 2.0, 0), Vector3(0.9, 0.55, 0.9), Color(0.40, 0.40, 0.55))
@@ -971,9 +989,11 @@ static func make_hp_bar() -> MeshInstance3D:
 
 static func make_flag(color: Color) -> Node3D:
 	var n := Node3D.new()
+	n.name = "flag"
 	add_cyl(n, Vector3(0, 1.15, 0), 0.04, 2.3, WOOD)
 	add_box(n, Vector3(0.38, 1.95, 0), Vector3(0.76, 0.42, 0.05), color)
 	add_box(n, Vector3(0.38, 1.95, 0), Vector3(0.76, 0.08, 0.06), GOLD)
+	n.set_script(preload("res://scripts/mesh/WindSway.gd"))
 	return n
 
 
@@ -1011,12 +1031,12 @@ static func _chimney_smoke(root: Node3D, pos: Vector3) -> void:
 		q.size = Vector2(0.28 + float(i) * 0.08, 0.34)
 		mi.mesh = q
 		mi.position = Vector3(0, 0.22 + float(i) * 0.28, 0)
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(0.72, 0.72, 0.74, 0.28 - float(i) * 0.07)
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mi.material_override = m
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nrender_mode unshaded, blend_mix, cull_disabled, shadows_disabled;\nuniform vec4 col : source_color;\nvoid vertex() {\n\tVERTEX.y += sin(TIME * 1.35 + VERTEX.x * 4.0) * 0.05;\n\tVERTEX.x += sin(TIME * 0.9) * 0.04;\n}\nvoid fragment() {\n\tALBEDO = col.rgb;\n\tALPHA = col.a;\n}\n"
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		sm.set_shader_parameter("col", Color(0.72, 0.72, 0.74, 0.28 - float(i) * 0.07))
+		mi.material_override = sm
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		smoke.add_child(mi)
 
