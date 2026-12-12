@@ -357,9 +357,9 @@ jobs:
             adb shell screencap -p /sdcard/malekwars-startup.png
             adb pull /sdcard/malekwars-startup.png build/android-runtime/startup.png
             # Confirm the first-run screen, then proceed through the real UI to gameplay.
-            adb shell input tap 540 1100
+            adb shell input tap 540 945
             sleep 6
-            adb shell input tap 540 990
+            adb shell input tap 540 900
             sleep 25
             adb shell screencap -p /sdcard/malekwars-kingdom.png
             adb pull /sdcard/malekwars-kingdom.png build/android-runtime/kingdom.png
