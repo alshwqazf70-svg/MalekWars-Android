@@ -53,7 +53,7 @@ func _init_units() -> void:
 	_u("swordsman", "سياف", "Swordsman", "infantry", 130, 18, 12, 3.3, 1.25, 3.0, {"food": 40, "iron": 8, "gold": 4}, "swordsman")
 	_u("spearman", "رمّاح", "Spearman", "infantry", 120, 16, 11, 3.2, 1.35, 3.2, {"food": 38, "wood": 10, "gold": 4}, "spearman")
 	_u("shieldguard", "حارس الدرع", "Shield Guard", "infantry", 180, 12, 20, 2.6, 1.15, 4.5, {"food": 55, "iron": 16, "gold": 8}, "shield")
-	_u("archer", "رامق", "Archer", "archer", 85, 20, 6, 3.1, 7.5, 3.4, {"food": 36, "wood": 14, "gold": 5}, "archer")
+	_u("archer", "رامٍ", "Archer", "archer", 85, 20, 6, 3.1, 7.5, 3.4, {"food": 36, "wood": 14, "gold": 5}, "archer")
 	_u("crossbow", "قوّاس ثقيل", "Crossbow", "archer", 95, 24, 8, 2.7, 6.8, 4.2, {"food": 42, "iron": 12, "gold": 7}, "crossbow")
 	_u("rider", "فارس خفيف", "Outrider", "cavalry", 110, 19, 8, 5.2, 1.3, 4.0, {"food": 50, "gold": 10}, "rider")
 	_u("knight", "فارس ثقيل", "Knight", "cavalry", 160, 22, 14, 4.4, 1.35, 5.5, {"food": 70, "iron": 18, "gold": 14}, "knight")
