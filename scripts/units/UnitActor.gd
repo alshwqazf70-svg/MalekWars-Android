@@ -382,8 +382,10 @@ func _pulse_white(sec: float) -> void:
 	# visible override, so overlapping flashes cannot restore stale white mats.
 	for item in find_children("*", "MeshInstance3D", true, false):
 		var mi := item as MeshInstance3D
-		var original := mi.get_meta("unit_flash_base_material", null) as StandardMaterial3D
-		if original == null:
+		var original: StandardMaterial3D = null
+		if mi.has_meta("unit_flash_base_material"):
+			original = mi.get_meta("unit_flash_base_material") as StandardMaterial3D
+		else:
 			original = mi.material_override as StandardMaterial3D
 			if original == null:
 				continue
