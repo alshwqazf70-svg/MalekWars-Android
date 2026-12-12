@@ -9,6 +9,7 @@ var world_root: Node3D
 var march_vis: Node3D
 var pick_comp: Dictionary = {}
 var pick_node: String = ""
+var resource_bar: ResourceBar
 
 
 func _ready() -> void:
@@ -81,8 +82,8 @@ func _hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIKit.apply(root)
 	hud.add_child(root)
-	var bar := ResourceBar.new()
-	root.add_child(bar)
+	resource_bar = ResourceBar.new()
+	root.add_child(resource_bar)
 	var back := UIKit.gold_button(Loc.t("back"), 110)
 	back.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	back.offset_left = 12
@@ -224,8 +225,7 @@ func _open_node(id: String) -> void:
 		return
 	for c in modal.get_children():
 		c.queue_free()
-	modal.visible = true
-	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	_begin_modal()
 	var dim := UIKit.dimmer()
 	dim.gui_input.connect(_on_dim)
 	modal.add_child(dim)
@@ -280,9 +280,18 @@ func _on_dim(_ev: InputEvent) -> void:
 		_close_modal()
 
 
+func _begin_modal() -> void:
+	modal.visible = true
+	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	if resource_bar:
+		resource_bar.visible = false
+
+
 func _close_modal() -> void:
 	modal.visible = false
 	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if resource_bar:
+		resource_bar.visible = true
 
 
 func _send_to(node_id: String) -> void:
@@ -314,8 +323,7 @@ func _send_to(node_id: String) -> void:
 func _open_march_picker() -> void:
 	for c in modal.get_children():
 		c.queue_free()
-	modal.visible = true
-	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	_begin_modal()
 	var dim := UIKit.dimmer()
 	dim.gui_input.connect(_on_dim)
 	modal.add_child(dim)

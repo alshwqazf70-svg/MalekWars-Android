@@ -574,17 +574,21 @@ func _on_tap(point: Vector3) -> void:
 		TutorialDirector.notify_opened(best_id)
 
 
-func _clear_modal() -> void:
+func _clear_modal(restore_bar := true) -> void:
 	for c in modal.get_children():
 		c.queue_free()
 	modal.visible = false
 	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if restore_bar and resource_bar:
+		resource_bar.visible = true
 
 
 func _open_shell(title: String) -> VBoxContainer:
-	_clear_modal()
+	_clear_modal(false)
 	modal.visible = true
 	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	if resource_bar:
+		resource_bar.visible = false
 	var dim := UIKit.dimmer()
 	dim.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed:
