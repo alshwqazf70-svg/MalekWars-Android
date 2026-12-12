@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101316"><title>Malek Wars | معاينة المملكة ثلاثية الأبعاد</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#121a19;color:#f4ead4;font-family:Tahoma,Arial,sans-serif}
+#view{position:fixed;inset:0}
+header{position:fixed;z-index:3;top:0;left:0;right:0;padding:9px 10px;background:linear-gradient(#11191bea,#11191b99);border-bottom:1px solid #80683d;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.brand{font-weight:bold;color:#f4d58a;margin-inline-end:auto;font-size:15px}
+button,select{background:#302515;color:#f4ead4;border:1px solid #b18b48;border-radius:9px;padding:9px 10px;font-size:13px}
+#info{position:fixed;z-index:2;top:62px;left:10px;right:10px;max-width:520px;background:#11191bd9;border:1px solid #685634;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.6;color:#e4dcc8;pointer-events:none}
+#bottom{position:fixed;z-index:3;bottom:10px;left:8px;right:8px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#bottom button{background:#18211fe8}
+#loading{position:fixed;z-index:5;inset:0;display:grid;place-items:center;background:#101716;color:#f4d58a;text-align:center;padding:24px}
+#loading small{display:block;color:#c5bda9;margin-top:10px}
+a{color:#f4d58a}
+body.embed header,body.embed #bottom,body.embed #info{display:none}
+body.embed #loading{font-size:14px}
+@media(max-width:430px){.brand{width:100%;margin:0}button,select{padding:8px;font-size:12px}#info{top:94px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<header><div class="brand">⚔ MALEK WARS — المملكة كما في التطبيق</div>
+<select id="focus"><option value="all">المملكة كاملة</option><option value="buildings">المباني والقلعة</option><option value="soldiers">الجنود والأبطال</option><option value="siege">آلات الحصار والوحوش</option></select>
+<button id="reset">إعادة زاوية العرض</button><button onclick="location.href='index.html'">العودة</button></header>
+<div id="info">نفس ملفات GLB المستخدمة داخل التطبيق، وإضاءة تقريبية لعارض Godot Compatibility. ليست نسخة أجمل من الهاتف.</div>
+<div id="loading">جاري تحميل نفس نماذج التطبيق…<small>القلعة والمباني والجنود من models/malek و Kenney CC0.</small></div>
+<div id="bottom"><button data-camera="overview">كاميرا المملكة</button><button data-camera="ground">من مستوى الجنود</button><button data-camera="front">واجهة القلعة</button></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const canvas=document.getElementById('view'),loading=document.getElementById('loading'),info=document.getElementById('info');
+if(new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const sky=0x7ab8eb;
+scene.background=new THREE.Color(sky);
+scene.fog=new THREE.Fog(0x8aae7a,42,95);
+const camera=new THREE.PerspectiveCamera(34,1,.2,220);
+function isoCam(focus,distance=24,yawDeg=42,hr=0.92){
+ const rad=yawDeg*Math.PI/180,h=distance*hr;
+ camera.position.set(focus.x+Math.sin(rad)*distance*0.72,h,focus.z+Math.cos(rad)*distance*0.72);
+ controls.target.copy(focus).setY(0.4);
+}
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.07;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=11;controls.maxDistance=46;
+scene.add(new THREE.HemisphereLight(0xc8d8ea,0x4a5a38,0.72));
+const sun=new THREE.DirectionalLight(0xffedc7,1.55);
+sun.position.set(18,28,-12);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-40;sun.shadow.camera.right=40;sun.shadow.camera.top=40;sun.shadow.camera.bottom=-40;
+sun.shadow.camera.far=90;
+scene.add(sun);
+const fill=new THREE.PointLight(0x8cb2f2,0.48,56);
+fill.position.set(-10,12,-8);scene.add(fill);
+const bounce=new THREE.PointLight(0xf2e0b3,0.32,42);
+bounce.position.set(0,8,6);scene.add(bounce);
+const textureLoader=new THREE.TextureLoader();
+function tiled(path,repeat=2){const t=textureLoader.load('materials/'+path);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);return t}
+const hillGeo=new THREE.PlaneGeometry(64,56,36,32);
+const hp=hillGeo.attributes.position;
+for(let i=0;i<hp.count;i++){
+ const x=hp.getX(i),z=hp.getY(i);
+ const dist=Math.hypot(x,z);
+ let h=Math.sin(x*0.11+0.4)*0.55+Math.cos(z*0.09)*0.42+Math.sin(x*0.31+z*0.27)*0.12;
+ const relief=Math.max(0,Math.min(1,(dist-17.5)/8));
+ if(Math.abs(x)<2.2) h*=0.12;
+ hp.setZ(i,h*relief);
+}
+hillGeo.computeVertexNormals();
+const ground=new THREE.Mesh(hillGeo,new THREE.MeshStandardMaterial({map:tiled('grass_ground.jpg',8),color:0x7ab340,roughness:1,vertexColors:false}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-0.04;ground.receiveShadow=true;scene.add(ground);
+const pathMat=new THREE.MeshStandardMaterial({map:tiled('dirt_path.jpg',4),color:0x6b5738,roughness:.95});
+function strip(x,z,w,d,y=0.02){const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),pathMat);p.rotation.x=-Math.PI/2;p.position.set(x,y,z);p.receiveShadow=true;scene.add(p)}
+strip(0,10.5,3.6,22,0.02);
+const plaza=new THREE.Mesh(new THREE.PlaneGeometry(11,11),new THREE.MeshStandardMaterial({map:tiled('stone_wall.jpg',3),color:0xd2c3a4,roughness:.9}));
+plaza.rotation.x=-Math.PI/2;plaza.position.y=0.024;plaza.receiveShadow=true;scene.add(plaza);
+const inner=new THREE.Mesh(new THREE.PlaneGeometry(5.2,5.2),new THREE.MeshStandardMaterial({map:tiled('stone_wall.jpg',2),color:0xe0d0ae,roughness:.88}));
+inner.rotation.x=-Math.PI/2;inner.position.y=0.036;inner.receiveShadow=true;scene.add(inner);
+const pondGeo=new THREE.PlaneGeometry(6.4,4.6,10,8);
+const pond=new THREE.Mesh(pondGeo,new THREE.MeshStandardMaterial({color:0x1a6a9e,roughness:.08,metalness:.18,transparent:true,opacity:.84,emissive:0x0a3050,emissiveIntensity:.22}));
+pond.rotation.x=-Math.PI/2;pond.position.set(12.8,0.05,-8.6);scene.add(pond);
+function barrel(x,z){const g=new THREE.Group();g.position.set(x,0,z);const b=new THREE.Mesh(new THREE.CylinderGeometry(.28,.28,.76,10),mat(0x6b4424,.9));b.position.y=.38;g.add(b);scene.add(g)}
+function crate(x,z){box(scene,[x,.28,z],[.62,.52,.58],0x7a5530)}
+function well(){const g=new THREE.Group();g.position.set(2.4,0,3.1);const ring=new THREE.Mesh(new THREE.CylinderGeometry(.62,.62,.64,12),new THREE.MeshStandardMaterial({map:tiled('stone_wall.jpg',2),color:0xc8bfb0,roughness:.9}));ring.position.y=.32;g.add(ring);const water=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.08,10),mat(0x29485a));water.position.y=.28;g.add(water);scene.add(g)}
+function stall(x,z,ry=0){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry*Math.PI/180;const c=new THREE.Mesh(new THREE.BoxGeometry(1.55,.08,.85),mat(0x6b4424));c.position.y=.52;g.add(c);const roof=new THREE.Mesh(new THREE.BoxGeometry(1.7,.12,1.05),mat(0x1a5752));roof.position.y=1.28;g.add(roof);scene.add(g)}
+function cart(x,z){const g=new THREE.Group();g.position.set(x,0,z);const bed=new THREE.Mesh(new THREE.BoxGeometry(1.55,.1,.82),mat(0x5c3a22));bed.position.y=.42;g.add(bed);for(const wz of [-.48,.48])for(const wx of [-.42,.42]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,.08,10),mat(0x4a3018));w.rotation.x=Math.PI/2;w.position.set(wx,.28,wz);g.add(w)}scene.add(g)}
+const mat=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+function flagPole(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.3,8),mat(0x6b4424));pole.position.y=1.15;g.add(pole);
+ const cloth=new THREE.Mesh(new THREE.BoxGeometry(.76,.42,.05),mat(0x1a5752));cloth.position.set(.38,1.95,0);g.add(cloth);
+ const trim=new THREE.Mesh(new THREE.BoxGeometry(.76,.08,.06),mat(0xd1a33d));trim.position.set(.38,1.95,0);g.add(trim);
+ scene.add(g);
+}
+for(const z of [-14,-7,7,14]){flagPole(-2.7,z);flagPole(2.7,z)}
+const root=new THREE.Group();scene.add(root);const loader=new GLTFLoader();const mixers=[];
+const K='models/kenney/',M='models/malek/';
+const groups={buildings:new THREE.Group(),soldiers:new THREE.Group(),siege:new THREE.Group()};Object.values(groups).forEach(g=>root.add(g));
+function box(parent,pos,size,color){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat(color));m.position.set(...pos);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+well();cart(1.1,11.2);stall(-5.6,2.4,-12);stall(6.2,2.8,8);stall(-3.2,-4.4,16);
+barrel(-4.6,6.4);crate(-3.8,6.8);barrel(4.4,6.2);crate(12.2,3.6);
+const stoneMaterial=new THREE.MeshStandardMaterial({map:tiled('stone_wall.jpg',2.4),color:0xebe0cc,roughness:.92});
+const roofMaterial=new THREE.MeshStandardMaterial({map:tiled('roof_tiles.jpg',2.2),color:0xc07048,roughness:.62});
+function wallRun(parent,x,z,yaw=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=yaw*Math.PI/180;parent.add(g);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(1.02,2.45,.62),stoneMaterial);base.position.y=1.22;base.castShadow=true;base.receiveShadow=true;g.add(base);
+ for(let i=0;i<3;i++){const merlon=new THREE.Mesh(new THREE.BoxGeometry(.24,.42,.68),stoneMaterial);merlon.position.set(-.34+i*.34,2.63,0);g.add(merlon)}
+ return g;
+}
+function roundTower(parent,x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);parent.add(g);
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.72,.86,3.25,16),stoneMaterial);shaft.position.y=1.62;shaft.castShadow=true;g.add(shaft);
+ for(let i=0;i<10;i++){const a=i*Math.PI/5;const m=new THREE.Mesh(new THREE.BoxGeometry(.27,.48,.28),stoneMaterial);m.position.set(Math.cos(a)*.72,3.58,Math.sin(a)*.72);g.add(m)}
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(.83,1.18,12),roofMaterial);roof.position.y=4.25;g.add(roof);
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.9,8),mat(0xd7b65e));pole.position.set(0,5.25,0);g.add(pole);
+ const flag=new THREE.Mesh(new THREE.BoxGeometry(.56,.32,.035),mat(0x1a5752));flag.position.set(.28,5.38,0);g.add(flag);
+}
+async function model(path,parent,pos,scale=1,ry=0){
+ const gltf=await new Promise((resolve,reject)=>loader.load(path,resolve,undefined,e=>reject(e)));
+ const o=gltf.scene;o.position.set(...pos);o.scale.setScalar(scale);o.rotation.y=ry*Math.PI/180;
+ o.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;if(n.material)n.material.needsUpdate=true}});
+ parent.add(o);
+ if(gltf.animations?.length){const mix=new THREE.AnimationMixer(o);const clip=gltf.animations.find(a=>{const n=String(a.name||'').toLowerCase();return n==='idle'||n==='malek/idle'||n.endsWith('|idle_a')||n.endsWith('/idle_a')||n==='idle_a'||n.includes('idle')})||gltf.animations[0];mix.clipAction(clip).play();mixers.push(mix)}
+ return o;
+}
+async function piece(id,pos,scale=1,ry=0){try{return await model(K+id+'.glb',groups.buildings,pos,scale,ry)}catch(e){console.warn('kenney',id,e);return null}}
+async function unit(id,pos,scale=1,ry=0,parent=groups.soldiers){
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(id==='dragon'||id==='giant'?1.25:.55,20),new THREE.MeshBasicMaterial({color:0x172019,transparent:true,opacity:.22,depthWrite:false}));
+ shadow.rotation.x=-Math.PI/2;shadow.position.set(pos[0],.014,pos[2]);parent.add(shadow);
+ return model(M+id+'.glb',parent,pos,scale,ry);
+}
+const SLOTS={castle:[0,0,0],walls:[0,0,8.5],barracks:[-9,0,5],training_grounds:[-9,0,1],hero_hall:[9,0,5],academy:[9,0,1],farm:[-13,0,-5],lumber:[-8,0,-8],quarry:[8,0,-8],iron_mine:[13,0,-5],gold_mine:[0,0,-10],warehouse:[-4,0,5],hospital:[4,0,5],workshop:[13,0,4],watchtower:[-13,0,4],alliance:[0,0,12]};
+function scaffold(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);groups.buildings.add(g);
+ for(const [px,pz] of [[-.78,-.78],[.78,-.78],[-.78,.78],[.78,.78]]){
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,2.3,8),mat(0x6b4424));post.position.set(px,1.15,pz);g.add(post);
+ }
+ const deck=new THREE.Mesh(new THREE.BoxGeometry(1.72,.07,1.72),mat(0x6b4424));deck.position.y=1.12;g.add(deck);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(1.55,.06,1.55),mat(0x6b4424));top.position.y=2.05;g.add(top);
+}
+async function buildCastle(){
+ const h=3.5;
+ for(let i=0;i<7;i++){const t=-3+i;if(i!==3){wallRun(groups.buildings,t,h);wallRun(groups.buildings,t,-h,180)}wallRun(groups.buildings,h,t,90);wallRun(groups.buildings,-h,t,-90)}
+ for(const [x,z] of [[h,h],[-h,h]])roundTower(groups.buildings,x,z);
+ box(groups.buildings,[-1.12,1.35,h],[.42,2.7,.78],0xb9aa91);
+ box(groups.buildings,[1.12,1.35,h],[.42,2.7,.78],0xb9aa91);
+ box(groups.buildings,[0,2.72,h],[2.7,.42,.82],0xb9aa91);
+ for(let i=-4;i<=4;i++)box(groups.buildings,[i*.22,1.02,h+.08],[.075,2.0,.11],0x60452b);
+ const keep=new THREE.Mesh(new THREE.BoxGeometry(2.7,1.85,2.2),stoneMaterial);keep.position.set(0,.925,-.55);keep.castShadow=true;groups.buildings.add(keep);
+ box(groups.buildings,[0,1.93,-.55],[3.0,.18,2.45],0xead4a4);
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(2.05,.95,4),roofMaterial);roof.rotation.y=Math.PI/4;roof.scale.set(1,1,1.12);roof.position.set(0,2.63,-.55);groups.buildings.add(roof);
+ box(groups.buildings,[0,.76,.82],[.82,1.52,.16],0x2e1c14);
+ for(const side of [-1,1]){
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,2.3,10),stoneMaterial);col.position.set(side*1.05,1.15,.88);groups.buildings.add(col);
+ }
+ box(groups.buildings,[0,.12,1.38],[1.65,.24,.82],0xb5a58b);
+ const found=new THREE.Mesh(new THREE.BoxGeometry(8.8,.2,8.8),stoneMaterial);found.position.set(0,-.08,0);found.receiveShadow=true;groups.buildings.add(found);
+ function torch(x,z){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.1,8),mat(0x4a2e18));pole.position.set(x,.55,z);groups.buildings.add(pole);const flame=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),new THREE.MeshStandardMaterial({color:0xffaa44,emissive:0xff7722,emissiveIntensity:1.4}));flame.position.set(x,1.15,z);groups.buildings.add(flame)}
+ torch(-1.18,1.05);torch(1.18,1.05);
+}
+async function stack(x,z,parts){let y=0;await piece(parts[0],[x,y,z]);y+=1.05;if(parts.length>=3){await piece(parts[1],[x,y,z]);y+=.95}await piece(parts[parts.length-1],[x,y,z])}
+async function buildCity(){
+ await buildCastle();
+ const S=SLOTS;
+ await piece('tower-square-base',[S.barracks[0]-.8,0,S.barracks[2]]);
+ await piece('tower-square-mid-door',[S.barracks[0]-.8,1.02,S.barracks[2]]);
+ await piece('tower-square-roof',[S.barracks[0]-.8,1.95,S.barracks[2]]);
+ await piece('flag-banner-short',[S.barracks[0]-.8,2.65,S.barracks[2]+.1],.9);
+ await piece('wall-narrow',[S.training_grounds[0]-1.4,0,S.training_grounds[2]+1.2]);
+ await piece('wall-narrow',[S.training_grounds[0]+1.4,0,S.training_grounds[2]+1.2]);
+ await piece('flag',[S.training_grounds[0]-1.4,1.3,S.training_grounds[2]+1.2]);
+ await stack(S.hero_hall[0],S.hero_hall[2],['tower-square-base-color','tower-square-mid-color','tower-square-top-roof-high']);
+ await piece('flag-banner-long',[S.hero_hall[0]-.8,3.2,S.hero_hall[2]+.2],1.3);
+ await stack(S.academy[0],S.academy[2],['tower-hexagon-base','tower-hexagon-mid','tower-hexagon-roof']);
+ await piece('flag-wide',[S.academy[0],2.8,S.academy[2]],1.2);
+ await piece('wall-narrow-wood',[S.farm[0]-1.2,0,S.farm[2]+1]);
+ await piece('wall-narrow-wood',[S.farm[0]+1.2,0,S.farm[2]+1]);
+ await piece('tree-small',[S.farm[0]+.9,0,S.farm[2]+.2]);
+ box(groups.buildings,[S.farm[0]-.15,.62,S.farm[2]-.35],[1.55,1.15,1.25],0x9e7642);
+ box(groups.buildings,[S.farm[0]-.15,1.38,S.farm[2]-.35],[1.85,.2,1.45],0x8c331f);
+ for(let row=0;row<4;row++)for(let col=0;col<3;col++)box(groups.buildings,[S.farm[0]-.5+col*.55,.16,S.farm[2]+1.2+row*.4],[.42,.28,.28],0x3a8a28);
+ scaffold(S.workshop[0]+2.2,S.workshop[2]-1.1);
+ await piece('tree-large',[S.lumber[0]-.7,0,S.lumber[2]+.2]);
+ await piece('tree-log',[S.lumber[0]+.8,0,S.lumber[2]+.4],1,90);
+ await piece('rocks-large',[S.quarry[0],0,S.quarry[2]]);
+ await piece('rocks-small',[S.quarry[0]+.9,0,S.quarry[2]+.6],1,25);
+ await piece('rocks-large',[S.iron_mine[0]+.4,0,S.iron_mine[2]+.2]);
+ await piece('tower-square-base',[S.iron_mine[0]-.7,0,S.iron_mine[2]-.3],.9);
+ await piece('rocks-large',[S.gold_mine[0]+.4,0,S.gold_mine[2]+.2]);
+ await piece('tower-square-base-color',[S.gold_mine[0]-.7,0,S.gold_mine[2]-.3],.9);
+ await piece('flag-pennant',[S.gold_mine[0]-.7,2.1,S.gold_mine[2]-.3],.7);
+ box(groups.buildings,[S.gold_mine[0]+.55,.18,S.gold_mine[2]+.55],[.22,.16,.22],0xd4a83a);
+ await stack(S.warehouse[0],S.warehouse[2],['tower-square-base','tower-square-mid-door','tower-square-roof']);
+ await stack(S.hospital[0],S.hospital[2],['tower-square-base','tower-square-mid-windows','tower-square-roof']);
+ await piece('tower-square-mid-door',[S.workshop[0]-.7,0,S.workshop[2]]);
+ try{await model(M+'catapult.glb',groups.buildings,[S.workshop[0]+1.1,0,S.workshop[2]+.4],.85,-25)}catch(e){console.warn(e)}
+ await stack(S.watchtower[0],S.watchtower[2],['tower-hexagon-base','tower-hexagon-mid','tower-hexagon-roof']);
+ await piece('flag',[S.watchtower[0],3.4,S.watchtower[2]],1.2);
+ await piece('tower-square-arch',[S.alliance[0],0,S.alliance[2]],1.3);
+ await piece('flag-wide',[S.alliance[0],2.2,S.alliance[2]]);
+ await piece('wall',[S.walls[0],0,S.walls[2]],1.75);
+}
+async function addTrees(){
+ const rng=(i)=>((Math.sin(i*12.9898)*43758.5453)%1+1)%1;
+ for(let i=0;i<24;i++){
+  const ang=rng(i)*Math.PI*2,rad=19.5+rng(i+3)*6.5;
+  const x=Math.cos(ang)*rad,z=Math.sin(ang)*rad;
+  if(Math.abs(x)>30||Math.abs(z)>26) continue;
+  await piece(rng(i+7)>0.55?'tree-small':'tree-large',[x,0,z],1.15+rng(i+1)*.7,rng(i+9)*360);
+ }
+ for(let i=0;i<8;i++){const ang=rng(i+40)*Math.PI*2,rad=8+rng(i+41)*12;await piece(rng(i)%1>0.5?'rocks-small':'rocks-large',[Math.cos(ang)*rad,0,Math.sin(ang)*rad],.7+rng(i)*.9,rng(i+2)*360)}
+}
+async function addTroops(){
+ await unit('hero_malik',[-1,0,7],1.05,180);
+ await unit('swordsman',[-4,0,9],.86,180);await unit('spearman',[-2,0,10],.86,180);await unit('shield',[0,0,10],.86,180);await unit('archer',[2,0,10],.86,180);await unit('crossbow',[4,0,9],.86,180);
+ await unit('rider',[-6,0,6],.88,180);await unit('knight',[6,0,6],.9,180);
+ await unit('hero_layla',[10,0,5],.95,180);await unit('hero_faris',[-10,0,5],.95,180);
+}
+async function addSiege(){
+ await unit('ram',[-13,0,-1],1.05,90,groups.siege);await unit('ballista',[-10,0,-5],1,90,groups.siege);await unit('catapult',[12,0,-4],1,90,groups.siege);await unit('trebuchet',[14,0,1],.9,90,groups.siege);
+ await unit('wolf',[11,0,10],.85,180,groups.siege);await unit('giant',[-12,0,10],1.2,180,groups.siege);await unit('dragon',[0,0,-13],1.35,180,groups.siege);
+}
+function setFocus(v){
+ groups.buildings.visible=v==='all'||v==='buildings';
+ groups.soldiers.visible=v==='all'||v==='soldiers';
+ groups.siege.visible=v==='all'||v==='siege';
+ if(v==='buildings') isoCam(new THREE.Vector3(0,0,0),22,42,.95);
+ else if(v==='soldiers') isoCam(new THREE.Vector3(0,0,8),16,20,.7);
+ else if(v==='siege') isoCam(new THREE.Vector3(0,0,0),22,50,.85);
+ else isoCam(new THREE.Vector3(0,0,1.5),24,42,.92);
+}
+document.getElementById('focus').onchange=e=>setFocus(e.target.value);
+document.getElementById('reset').onclick=()=>setFocus(document.getElementById('focus').value);
+document.querySelectorAll('[data-camera]').forEach(b=>b.onclick=()=>{
+ const v=b.dataset.camera;
+ if(v==='overview') isoCam(new THREE.Vector3(0,0,1.5),24,42,.92);
+ if(v==='ground') isoCam(new THREE.Vector3(0,0,3),14,18,.45);
+ if(v==='front') isoCam(new THREE.Vector3(0,0,3.5),20,0,.7);
+});
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+isoCam(new THREE.Vector3(0,0,1.5),24,42,.92);
+async function init(){try{
+ await buildCity();
+ await addTrees();
+ await addTroops();await addSiege();
+ info.textContent='نفس ملفات التطبيق (models/malek + Kenney) وأماكن المباني من KingdomController. إضاءة شمس واحدة + تعبئة محيطية كعارض Compatibility. الأسلوب stylized وليس لعبة تجارية.';
+ loading.style.display='none';
+ }catch(e){console.error(e);loading.innerHTML='تعذر تحميل أحد النماذج.<small>'+String(e.message||e)+'</small>'}}
+init();
+const clock=new THREE.Clock();function frame(){const dt=clock.getDelta();mixers.forEach(m=>m.update(dt));const t=clock.elapsedTime;const pp=pondGeo.attributes.position;for(let i=0;i<pp.count;i++){const x=pp.getX(i),y=pp.getY(i);pp.setZ(i,Math.sin(t*1.35+x*2.4)*0.045+Math.sin(t*0.85+y*1.9)*0.032)}pp.needsUpdate=true;pondGeo.computeVertexNormals();controls.update();renderer.render(scene,camera);requestAnimationFrame(frame)}frame();
+</script></body></html>

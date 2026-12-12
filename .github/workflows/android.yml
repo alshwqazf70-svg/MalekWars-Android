@@ -1,0 +1,426 @@
+name: Build Android APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: malekwars-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.3
+
+jobs:
+  headless-tests:
+    name: Headless tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate original Malek Wars 3D assets
+        run: python3 tools/gen_malek_glb.py
+      - name: Validate GLB art assets
+        run: |
+          set -euo pipefail
+          python3 tools/check_assets.py | tee asset-validation.log
+          grep -q "ASSET_VALIDATION_PASSED" asset-validation.log
+      - name: Download Godot 4.3
+        run: |
+          set -euo pipefail
+          curl -fL --retry 8 --retry-delay 2 -o godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -o godot.zip
+          mkdir -p "$HOME/godot"
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 "$HOME/godot/godot"
+          chmod +x "$HOME/godot/godot"
+      - name: Import project
+        run: |
+          set -euo pipefail
+          set +e
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import1.log 2>&1
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import.log 2>&1
+          IMP=$?
+          set -e
+          echo "----- import pass 1 -----"
+          cat import1.log
+          echo "----- import pass 2 (exit $IMP) -----"
+          cat import.log
+          if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log import.log; then
+            grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log import.log | head -40 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" import1.log import.log; then
+            echo "Godot import reported script/parse errors"
+            exit 1
+          fi
+          if grep -E "Failed loading resource" import.log; then
+            echo "Godot second import still failed to load a resource"
+            exit 1
+          fi
+      - name: Run unit tests
+        run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd 2>&1 | tee unit-tests.log
+          grep -q "ALL_TESTS_PASSED" unit-tests.log
+          if grep -E "SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log; then exit 1; fi
+      - name: Install virtual display and software OpenGL
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Run scene tests
+        run: |
+          set -euo pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_scenes.gd 2>&1 | tee scene-tests.log
+          # grep returns 1 when there are no failures; guard it so pipefail does not
+          # turn a clean test run into a failed GitHub Actions step.
+          if grep -nE "FAIL |SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log > scene-test-errors.log; then
+            head -40 scene-test-errors.log | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          if ! grep -q "SCENE_TESTS_PASSED" scene-tests.log; then
+            tail -n 60 scene-tests.log | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log; then exit 1; fi
+      - name: Run runtime integration tests
+        run: |
+          set -euo pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 180 res://tests/runtime_harness.tscn 2>&1 | tee runtime-tests.log
+          grep -q "RUNTIME_SCENE_TESTS_PASSED" runtime-tests.log
+          # Treat runtime errors as failures. Godot 4.3 emits renderer RID/resource
+          # teardown diagnostics only after the explicit PASS marker when the test
+          # process exits; these are not in-game runtime failures.
+          awk '
+            /RUNTIME_SCENE_TESTS_PASSED/ { passed=1 }
+            {
+              teardown = /Pages in use exist at exit|RID allocations of type|shaders of type|Texture with GL ID|Buffer with GL ID|resources still in use at exit/
+              if (passed && teardown && /ERROR:/) next
+              if (/ERROR:|SCRIPT ERROR|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource/) {
+                print
+                failed=1
+              }
+            }
+            END { exit failed }
+          ' runtime-tests.log
+      - name: Load main scene
+        run: |
+          set -euo pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 120 2>&1 | tee boot.log
+          cat boot.log
+          grep -q "BOOT_RESOURCES_READY" boot.log
+          grep -q "BOOT_SAVE_READY" boot.log
+          grep -q "INITIAL_SCENE_READY: res://scenes/name_kingdom.tscn" boot.log
+          grep -q "NAME_KINGDOM_UI_READY" boot.log
+          grep -Eq "(NAME_KINGDOM_UI_READY|TITLE_MENU_UI_READY)" boot.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
+            echo "Godot boot reported script/parse errors"
+            exit 1
+          fi
+      - name: Capture in-game siege screenshots
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_siege_preview.tscn 2>&1 | tee siege-preview.log
+          grep -q "SIEGE_VISUAL_PREVIEWS_CAPTURED" siege-preview.log
+          awk '
+            /SIEGE_VISUAL_PREVIEWS_CAPTURED/ { captured=1 }
+            {
+              teardown = /Pages in use exist at exit|RID allocations of type|shaders of type|Texture with GL ID|Buffer with GL ID|resources still in use at exit/
+              if (captured && teardown && /ERROR:/) next
+              if (/ERROR:|SCRIPT ERROR|Parse Error/) { print; failed=1 }
+            }
+            END { exit failed }
+          ' siege-preview.log
+          test -s build/siege-battle-preview.png
+          test -s build/siege-breach-preview.png
+          test -s build/siege-wall_north-collapse-preview.png
+          test -s build/siege-wall_south-collapse-preview.png
+          test -s build/siege-watchtower_north-collapse-preview.png
+          test -s build/combat-vfx-aoe.png
+          test -s build/combat-vfx-heal.png
+          test -s build/combat-vfx-shield.png
+          test -s build/combat-vfx-buff.png
+          test -s build/combat-vfx-charge.png
+          test -s build/combat-vfx-impact.png
+          test -s build/combat-vfx-projectiles.png
+      - name: Upload in-game siege screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Siege-Visual-Preview
+          path: |
+            build/siege-battle-preview.png
+            build/siege-breach-preview.png
+            build/siege-wall_north-collapse-preview.png
+            build/siege-wall_south-collapse-preview.png
+            build/siege-watchtower_north-collapse-preview.png
+            build/combat-vfx-*.png
+          if-no-files-found: error
+      - name: Capture in-game kingdom screenshot
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_kingdom_preview.tscn 2>&1 | tee kingdom-preview.log
+          grep -q "KINGDOM_VISUAL_PREVIEW_CAPTURED" kingdom-preview.log
+          awk '
+            /KINGDOM_VISUAL_PREVIEW_CAPTURED/ { captured=1 }
+            {
+              teardown = /Pages in use exist at exit|RID allocations of type|shaders of type|Texture with GL ID|Buffer with GL ID|resources still in use at exit/
+              if (captured && teardown && /ERROR:/) next
+              if (/ERROR:|SCRIPT ERROR|Parse Error/) { print; failed=1 }
+            }
+            END { exit failed }
+          ' kingdom-preview.log
+          grep -q "KINGDOM_SCENE_ART" runtime-tests.log || true
+          test -s build/kingdom-scene-preview.png
+          test -s build/startup-name-screen.png
+          test -s build/startup-title-screen.png
+      - name: Upload in-game kingdom screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Kingdom-Visual-Preview
+          path: |
+            build/kingdom-scene-preview.png
+            build/startup-name-screen.png
+            build/startup-title-screen.png
+          if-no-files-found: error
+
+  android-apk:
+    name: Android APK (compact + universal)
+    # APK exports are independent of headless tests.
+    # Produce a compact arm64 build and a universal compatibility build.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate original Malek Wars 3D assets
+        run: python3 tools/gen_malek_glb.py
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android command-line tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y unzip wget
+          export ANDROID_SDK_ROOT="$HOME/android-sdk"
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"
+          curl -fL --retry 8 -o /tmp/cmdtools.zip \
+            https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools
+          mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools/latest"
+          mv /tmp/cmdtools/cmdline-tools/* "$ANDROID_SDK_ROOT/cmdline-tools/latest/"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_SDK_ROOT/build-tools/34.0.0" >> "$GITHUB_PATH"
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" \
+            "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Keystores
+        env:
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -noprompt -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+          if [ -n "${ANDROID_RELEASE_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 -d > "$HOME/.android/release.keystore"
+            echo "HAVE_RELEASE_SECRET=1" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYSTORE=$HOME/.android/release.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_ALIAS=${ANDROID_RELEASE_KEY_ALIAS}" >> "$GITHUB_ENV"
+            echo "RELEASE_PASS=${ANDROID_RELEASE_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYPASS=${ANDROID_RELEASE_KEY_PASSWORD:-$ANDROID_RELEASE_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+          else
+            echo "::warning::لا يوجد سر ANDROID_RELEASE_KEYSTORE_BASE64. نسخة الإطلاق تُوقَّع بمفتاح CI مؤقت ولن تُثبَّت فوق نسخة سابقة موقّعة بمفتاح مختلف."
+            keytool -genkeypair -noprompt -alias malekwars -keyalg RSA -keysize 2048 -validity 10000 \
+              -keystore "$HOME/.android/ci-release.keystore" -storepass android -keypass android \
+              -dname "CN=MalekWars CI,O=MalekWars,C=US"
+            echo "HAVE_RELEASE_SECRET=0" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYSTORE=$HOME/.android/ci-release.keystore" >> "$GITHUB_ENV"
+            echo "RELEASE_ALIAS=malekwars" >> "$GITHUB_ENV"
+            echo "RELEASE_PASS=android" >> "$GITHUB_ENV"
+            echo "RELEASE_KEYPASS=android" >> "$GITHUB_ENV"
+          fi
+      - name: Upload generated 3D asset pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-3D-Assets
+          path: |
+            assets/models/malek/
+            preview/models/malek/
+          if-no-files-found: error
+      - name: Download Godot + export templates
+        run: |
+          set -euo pipefail
+          curl -fL --retry 8 -o godot.zip \
+            https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip
+          unzip -o godot.zip
+          mkdir -p "$HOME/godot"
+          mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 "$HOME/godot/godot"
+          chmod +x "$HOME/godot/godot"
+          curl -fL --retry 8 -o templates.tpz \
+            https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          unzip -o templates.tpz -d /tmp/godot_tpz
+          if [ -d /tmp/godot_tpz/templates ]; then
+            cp -a /tmp/godot_tpz/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          else
+            cp -a /tmp/godot_tpz/. "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable/"
+          fi
+      - name: Editor settings + presets
+        run: |
+          python3 - << 'PY'
+          import os
+          from pathlib import Path
+          java = os.environ.get("JAVA_HOME", "")
+          sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT", "")
+          cfg = Path.home() / ".config" / "godot"
+          cfg.mkdir(parents=True, exist_ok=True)
+          dbg = Path.home() / ".android" / "debug.keystore"
+          rel = os.environ["RELEASE_KEYSTORE"]
+          alias = os.environ["RELEASE_ALIAS"]
+          pw = os.environ["RELEASE_PASS"]
+          kpw = os.environ["RELEASE_KEYPASS"]
+          (cfg / "editor_settings-4.tres").write_text(
+              "[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\n"
+              f"export/android/java_sdk_path = \"{java}\"\n"
+              f"export/android/android_sdk_path = \"{sdk}\"\n"
+              f"export/android/debug_keystore = \"{dbg}\"\n"
+              "export/android/debug_keystore_user = \"androiddebugkey\"\n"
+              "export/android/debug_keystore_pass = \"android\"\n"
+          )
+          p = Path("export_presets.cfg")
+          t = p.read_text()
+          t = t.replace('keystore/debug=""', f'keystore/debug="{dbg}"')
+          t = t.replace('keystore/release=""', f'keystore/release="{rel}"')
+          t = t.replace('keystore/release_user=""', f'keystore/release_user="{alias}"')
+          t = t.replace('keystore/release_password=""', f'keystore/release_password="{pw}"')
+          p.write_text(t)
+          print("JAVA", java)
+          print("SDK", sdk)
+          PY
+      - name: Import
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          set +e
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import_a.log 2>&1
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import2.log 2>&1
+          set -e
+          cat import2.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import2.log; then
+            exit 1
+          fi
+      - name: Export debug APK
+        run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-debug "Android" "build/MalekWars-debug.apk"
+          test -s build/MalekWars-debug.apk
+          ls -lh build/MalekWars-debug.apk
+      - name: Export release APK
+        run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Release" "build/MalekWars-release.apk"
+          test -s build/MalekWars-release.apk
+          ls -lh build/MalekWars-release.apk
+      - name: Export universal compatibility APK
+        run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Universal Release" "build/MalekWars-universal-release.apk"
+          test -s build/MalekWars-universal-release.apk
+          ls -lh build/MalekWars-universal-release.apk
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-debug-apk
+          path: build/MalekWars-debug.apk
+          if-no-files-found: error
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-release-apk
+          path: build/MalekWars-release.apk
+          if-no-files-found: error
+      - name: Upload universal compatibility APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-universal-release-apk
+          path: build/MalekWars-universal-release.apk
+          if-no-files-found: error
+
+  web-preview:
+    name: Lightweight HTML preview
+    needs: headless-tests
+    runs-on: ubuntu-22.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate original Malek Wars 3D assets
+        run: python3 tools/gen_malek_glb.py
+      - name: Download in-game siege screenshots
+        uses: actions/download-artifact@v4
+        with:
+          name: MalekWars-Siege-Visual-Preview
+          path: preview/visual
+      - name: Validate interactive preview files
+        run: |
+          set -euo pipefail
+          test -s preview/index.html
+          test -s preview/kingdom3d.html
+          test -s preview/visual/siege-battle-preview.png
+          test -s preview/visual/siege-breach-preview.png
+          test -s preview/siege-preview.html
+          test -s index.html
+          grep -q 'MALEK WARS' preview/index.html
+          grep -q 'data-tab="kingdom"' preview/index.html
+          grep -q 'kingdom3d.html' preview/index.html
+          grep -q "M='models/malek/'" preview/kingdom3d.html
+          grep -q "unit('hero_malik'" preview/kingdom3d.html
+          grep -q 'name_kingdom' index.html
+          mkdir -p preview/materials build/preview
+          cp assets/materials/*.jpg preview/materials/
+          cp -a preview/. build/preview/
+          cp index.html build/preview/onboarding.html
+          echo "Preview size:"
+          du -sh build/preview
+          echo "Godot engine and game exports are intentionally excluded."
+      - name: Upload interactive preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Interactive-Preview
+          path: build/preview/
+          if-no-files-found: error
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/preview
+          name: github-pages
+      - name: Wait for Pages artifact metadata
+        run: sleep 15
+      - name: Deploy interactive UI preview
+        id: deployment
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages

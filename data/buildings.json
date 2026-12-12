@@ -1,0 +1,4 @@
+{
+  "note": "Canonical building data lives in scripts/autoload/Catalog.gd.",
+  "buildings": ["castle", "barracks", "academy", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "hospital", "workshop", "training_grounds", "hero_hall", "walls", "watchtower", "alliance"]
+}

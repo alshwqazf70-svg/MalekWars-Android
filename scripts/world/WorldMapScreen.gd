@@ -1,0 +1,391 @@
+extends Node3D
+
+var camera: IsoCamera
+var hud: CanvasLayer
+var modal: Control
+var rng := RandomNumberGenerator.new()
+var status_lbl: Label
+var world_root: Node3D
+var march_vis: Node3D
+var pick_comp: Dictionary = {}
+var pick_node: String = ""
+
+
+func _ready() -> void:
+	rng.randomize()
+	MeshFactory.set_quality(GameState.quality())
+	world_root = Node3D.new()
+	add_child(world_root)
+	EnvironmentBuilder.build(world_root, "meadow", Vector2(48, 40), GameState.quality(), rng)
+	var home_pal := MeshFactory.make_palisade_ring(6.5, 5.8, 24 if GameState.quality() != "low" else 16, 1.4)
+	world_root.add_child(home_pal)
+	for node in Catalog.world_nodes:
+		var pos: Vector2 = node["pos"]
+		var kind := str(node.get("kind", "village"))
+		var vis: Node3D
+		match kind:
+			"castle":
+				vis = MeshFactory.make_building("castle", GameState.building_level("castle"))
+			"fort":
+				vis = MeshFactory.make_building("walls", 4)
+			"monster", "boss":
+				vis = MeshFactory.make_unit("dragon" if kind == "boss" else "wolf", 1, false)
+			"resource":
+				vis = MeshFactory.make_building("gold_mine", 2)
+			_:
+				vis = MeshFactory.make_building("farm", 2)
+		vis.position = Vector3(pos.x, 0, pos.y)
+		vis.set_meta("node_id", str(node["id"]))
+		world_root.add_child(vis)
+		var occ := bool(GameState.occupied.get(node["id"], false))
+		var flag := MeshFactory.make_flag(MeshFactory.PLAYER if occ else MeshFactory.ENEMY)
+		flag.position = vis.position + Vector3(1.2, 0, 0)
+		world_root.add_child(flag)
+		if str(node["id"]) != "home":
+			var stg := str(node.get("stage", ""))
+			var enemy_n := 12
+			if stg != "" and Catalog.stages.has(stg):
+				var en: Dictionary = Catalog.stages[stg].get("enemy", {})
+				enemy_n = 0
+				for k in en.keys():
+					enemy_n += int(en[k])
+			var blob := MeshFactory.make_troop_blob(maxi(enemy_n, 6), 0 if occ else 1, "bandit" if not occ else "swordsman")
+			blob.position = vis.position + Vector3(-2.4, 0, 1.6)
+			world_root.add_child(blob)
+		else:
+			var home_n := GameState.total_army()
+			if home_n > 0:
+				var hb := MeshFactory.make_troop_blob(home_n, 0, "swordsman")
+				hb.position = Vector3(2.8, 0, 2.2)
+				world_root.add_child(hb)
+	camera = IsoCamera.new()
+	camera.distance = 44.0
+	camera.height_ratio = 1.08
+	camera.yaw = 40.0
+	camera.fov = 40.0
+	camera.bounds = Rect2(-44, -36, 88, 72)
+	camera.set_home(Vector3.ZERO, camera.distance)
+	camera.double_tap_recenter = true
+	add_child(camera)
+	camera.world_tapped.connect(_on_tap)
+	_hud()
+	GameState.marches_changed.connect(_refresh_status)
+
+
+func _hud() -> void:
+	hud = CanvasLayer.new()
+	hud.layer = 20
+	add_child(hud)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UIKit.apply(root)
+	hud.add_child(root)
+	var bar := ResourceBar.new()
+	root.add_child(bar)
+	var back := UIKit.gold_button(Loc.t("back"), 110)
+	back.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	back.offset_left = 12
+	back.offset_top = 70
+	back.offset_right = 122
+	back.offset_bottom = 126
+	UIKit.bind_tap(back, _go_kingdom)
+	root.add_child(back)
+	var rec := UIKit.gold_button("⌂", 56)
+	rec.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	rec.offset_left = -70
+	rec.offset_top = 70
+	rec.offset_right = -12
+	rec.offset_bottom = 126
+	UIKit.bind_tap(rec, func() -> void:
+		AudioManager.play_click()
+		if camera:
+			camera.recenter()
+	)
+	root.add_child(rec)
+	var nav := NavBar.new()
+	nav.tab_selected.connect(func(id: String) -> void:
+		if not App.navigate(id):
+			_toast(UnlockManager.reason(id) if UnlockManager else Loc.t("locked"))
+	)
+	root.add_child(nav)
+	var title := UIKit.title(Loc.t("world"))
+	title.position = Vector2(140, 72)
+	root.add_child(title)
+	status_lbl = UIKit.label("", 16, UIKit.GOLD)
+	status_lbl.position = Vector2(20, 130)
+	root.add_child(status_lbl)
+	modal = Control.new()
+	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.visible = false
+	root.add_child(modal)
+	_refresh_status()
+
+
+func _go_kingdom() -> void:
+	AudioManager.play_click()
+	App.go_kingdom()
+
+
+func _refresh_status() -> void:
+	if status_lbl == null:
+		return
+	if GameState.has_active_march():
+		for m in GameState.marches:
+			var st := str(m.get("status", ""))
+			if st == "marching":
+				var left := int(float(m.get("arrive", 0)) - GameState.now())
+				status_lbl.text = "%s — %s %d%s" % [Loc.t("marching"), Loc.t("eta"), maxi(0, left), Loc.t("seconds")]
+				return
+			if st == "arrived":
+				status_lbl.text = Loc.t("arrived")
+				return
+			if st == "in_battle":
+				status_lbl.text = Loc.t("start_battle")
+				return
+	status_lbl.text = Loc.t("idle")
+
+
+func _process(_d: float) -> void:
+	_refresh_status()
+	if march_vis and is_instance_valid(march_vis):
+		var m := {}
+		for it in GameState.marches:
+			if str(it.get("status", "")) == "marching":
+				m = it
+				break
+		if m.is_empty():
+			return
+		var dest := Vector2.ZERO
+		for node in Catalog.world_nodes:
+			if str(node["id"]) == str(m.get("node_id", "")):
+				dest = node["pos"]
+		var t0 := float(m.get("depart", 0))
+		var t1 := float(m.get("arrive", 1))
+		var u := clampf((GameState.now() - t0) / maxf(0.01, t1 - t0), 0.0, 1.0)
+		march_vis.position = Vector3(dest.x * u, 0, dest.y * u)
+
+
+func _on_tap(point: Vector3) -> void:
+	var best := ""
+	var best_d := 3.4
+	for node in Catalog.world_nodes:
+		var pos: Vector2 = node["pos"]
+		var d := Vector2(pos.x, pos.y).distance_to(Vector2(point.x, point.z))
+		if d < best_d:
+			best_d = d
+			best = str(node["id"])
+	if best != "":
+		AudioManager.play_click()
+		_open_node(best)
+
+
+func _open_node(id: String) -> void:
+	if id == "home":
+		return
+	var node := {}
+	for n in Catalog.world_nodes:
+		if str(n["id"]) == id:
+			node = n
+			break
+	if node.is_empty():
+		return
+	for c in modal.get_children():
+		c.queue_free()
+	modal.visible = true
+	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := UIKit.dimmer()
+	dim.gui_input.connect(_on_dim)
+	modal.add_child(dim)
+	var panel := UIKit.panel()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -260
+	panel.offset_right = 260
+	panel.offset_top = -240
+	panel.offset_bottom = 240
+	modal.add_child(panel)
+	var v := UIKit.vbox(8)
+	panel.add_child(v)
+	v.add_child(UIKit.title(str(node.get("name_ar", id))))
+	var occ := bool(GameState.occupied.get(id, false))
+	v.add_child(UIKit.label(Loc.t("occupied") if occ else Loc.t("neutral"), 14))
+	var m := GameState.active_march_for_node(id)
+	if not m.is_empty():
+		var st := str(m.get("status", ""))
+		if st == "marching":
+			var left := int(float(m.get("arrive", 0)) - GameState.now())
+			v.add_child(UIKit.label("%s %d%s" % [Loc.t("eta"), maxi(0, left), Loc.t("seconds")], 15, UIKit.GOLD))
+		elif st == "arrived":
+			if node.has("reward") and str(node.get("stage", "")) == "":
+				var gath := UIKit.gold_button(Loc.t("gather"))
+				gath.pressed.connect(_gather_arrived.bind(str(m.get("id", ""))))
+				v.add_child(gath)
+			else:
+				var fight := UIKit.gold_button(Loc.t("start_battle"))
+				fight.pressed.connect(_start_arrived.bind(str(m.get("id", ""))))
+				v.add_child(fight)
+		elif st == "in_battle":
+			v.add_child(UIKit.label(Loc.t("wait_arrive"), 14))
+	else:
+		var stage_id := str(node.get("stage", ""))
+		var stage_valid := stage_id != "" and Catalog.stages.has(stage_id)
+		var stage_unlocked := stage_valid and GameState.is_stage_unlocked(stage_id)
+		var can_gather := node.has("reward")
+		var can_send := can_gather or stage_unlocked
+		if stage_valid and not stage_unlocked:
+			v.add_child(UIKit.label(Loc.t("locked"), 15))
+		if can_send:
+			var send := UIKit.gold_button(Loc.t("send"))
+			send.pressed.connect(_send_to.bind(id))
+			v.add_child(send)
+		elif occ:
+			v.add_child(UIKit.label(Loc.t("occupied"), 14))
+	var close := UIKit.gold_button(Loc.t("close"))
+	close.pressed.connect(_close_modal)
+	v.add_child(close)
+
+
+func _on_dim(_ev: InputEvent) -> void:
+	if _ev is InputEventMouseButton and _ev.pressed:
+		_close_modal()
+	elif _ev is InputEventScreenTouch and _ev.pressed:
+		_close_modal()
+
+
+func _close_modal() -> void:
+	modal.visible = false
+	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _send_to(node_id: String) -> void:
+	AudioManager.play_click()
+	var destination := GameState.world_node(node_id)
+	if destination.is_empty() or node_id == "home":
+		return
+	var target_stage := str(destination.get("stage", ""))
+	if target_stage != "" and (not Catalog.stages.has(target_stage) or not GameState.is_stage_unlocked(target_stage)):
+		_toast(Loc.t("locked"))
+		return
+	if not destination.has("reward") and target_stage == "":
+		return
+	if GameState.has_active_march():
+		_toast(Loc.t("no_march"))
+		return
+	if GameState.total_army() <= 0:
+		_toast(Loc.t("no_army"))
+		return
+	pick_node = node_id
+	pick_comp = {}
+	for k in GameState.army.keys():
+		var n := GameState.available_army(str(k))
+		if n > 0:
+			pick_comp[k] = n
+	_open_march_picker()
+
+
+func _open_march_picker() -> void:
+	for c in modal.get_children():
+		c.queue_free()
+	modal.visible = true
+	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := UIKit.dimmer()
+	dim.gui_input.connect(_on_dim)
+	modal.add_child(dim)
+	var panel := UIKit.panel()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -280
+	panel.offset_right = 280
+	panel.offset_top = -260
+	panel.offset_bottom = 260
+	modal.add_child(panel)
+	var v := UIKit.vbox(8)
+	panel.add_child(v)
+	v.add_child(UIKit.title(Loc.t("march")))
+	v.add_child(UIKit.label(Loc.t("troops"), 15, UIKit.GOLD))
+	for k in pick_comp.keys():
+		var row := UIKit.hbox(8)
+		var lab := UIKit.label("%s  %d" % [Loc.unit_name(str(k)), int(pick_comp[k])], 15)
+		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lab)
+		var minus := UIKit.gold_button("−", 56)
+		minus.pressed.connect(_pick_delta.bind(str(k), -5, lab))
+		row.add_child(minus)
+		var plus := UIKit.gold_button("+", 56)
+		plus.pressed.connect(_pick_delta.bind(str(k), 5, lab))
+		row.add_child(plus)
+		v.add_child(row)
+	var go := UIKit.gold_button(Loc.t("send"))
+	go.pressed.connect(_confirm_march)
+	v.add_child(go)
+	var close := UIKit.gold_button(Loc.t("close"))
+	close.pressed.connect(_close_modal)
+	v.add_child(close)
+
+
+func _pick_delta(uid: String, d: int, lab: Label) -> void:
+	var maxn := GameState.available_army(uid)
+	var n := clampi(int(pick_comp.get(uid, 0)) + d, 0, maxn)
+	pick_comp[uid] = n
+	lab.text = "%s  %d" % [Loc.unit_name(uid), n]
+
+
+func _confirm_march() -> void:
+	var comp := {}
+	for k in pick_comp.keys():
+		if int(pick_comp[k]) > 0:
+			comp[k] = int(pick_comp[k])
+	if comp.is_empty():
+		_toast(Loc.t("no_army"))
+		return
+	var mid := GameState.start_march(pick_node, comp, GameState.selected_heroes.duplicate())
+	if mid == "":
+		_toast(Loc.t("no_march"))
+		return
+	_close_modal()
+	_toast(Loc.t("marching"))
+	_spawn_march_vis()
+
+
+func _spawn_march_vis() -> void:
+	if march_vis and is_instance_valid(march_vis):
+		march_vis.queue_free()
+	var n := 0
+	for k in pick_comp.keys():
+		n += int(pick_comp[k])
+	march_vis = MeshFactory.make_troop_blob(maxi(n, 1), 0, "swordsman")
+	march_vis.position = Vector3.ZERO
+	if world_root:
+		world_root.add_child(march_vis)
+
+
+func _gather_arrived(mid: String) -> void:
+	AudioManager.play_click()
+	var gained := GameState.gather_arrived(mid)
+	if gained.is_empty():
+		_toast(Loc.t("wait_arrive"))
+		return
+	_close_modal()
+	_toast(Loc.t("gathered"))
+
+
+func _start_arrived(mid: String) -> void:
+	var m := GameState.begin_march_battle(mid)
+	if m.is_empty():
+		_toast(Loc.t("wait_arrive"))
+		return
+	App.go_battle({
+		"stage_id": str(m.get("stage_id", "c1s1")),
+		"player": m.get("army", {}),
+		"heroes": m.get("heroes", []),
+		"march_id": mid,
+	})
+
+
+func _toast(msg: String) -> void:
+	var l := UIKit.label(msg, 16, UIKit.GOLD)
+	l.position = Vector2(24, 180)
+	hud.add_child(l)
+	var tw := create_tween()
+	tw.tween_interval(1.4)
+	tw.tween_property(l, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(l.queue_free)

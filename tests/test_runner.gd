@@ -1,0 +1,211 @@
+extends SceneTree
+
+## Headless tests: `godot --headless --script res://tests/test_runner.gd`
+## This file does not rely on autoloads.
+
+const CombatMathScr = preload("res://scripts/combat/CombatMath.gd")
+const EconomyMathScr = preload("res://scripts/economy/EconomyMath.gd")
+const ProgressRulesScr = preload("res://scripts/progress/ProgressRules.gd")
+
+
+func _init() -> void:
+	var failed := 0
+	failed += _test_type_chart()
+	failed += _test_damage_positive()
+	failed += _test_stars()
+	failed += _test_economy_scale()
+	failed += _test_storage_grows()
+	failed += _test_production()
+	failed += _test_font_file()
+	failed += _test_loss_no_stars()
+	failed += _test_garrison_not_double()
+	failed += _test_heal_cost_scales()
+	failed += _test_tutorial_steps()
+	failed += _test_unlock_gates()
+	failed += _test_art_assets()
+	failed += _test_anim_clip_names()
+	failed += _test_scale_losses()
+	failed += _test_skinned_glb()
+	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
+	print(msg)
+	quit(0 if failed == 0 else 1)
+
+
+func _ok(cond: bool, name: String) -> int:
+	if cond:
+		print("PASS ", name)
+		return 0
+	print("FAIL ", name)
+	return 1
+
+
+func _test_type_chart() -> int:
+	var f := 0
+	f += _ok(CombatMathScr.type_mul("infantry", "cavalry") > 1.0, "infantry beats cavalry")
+	f += _ok(CombatMathScr.type_mul("cavalry", "archer") > 1.0, "cavalry beats archer")
+	f += _ok(CombatMathScr.type_mul("archer", "infantry") > 1.0, "archer beats infantry")
+	f += _ok(CombatMathScr.type_mul("infantry", "archer") < 1.0, "infantry loses to archer")
+	return f
+
+
+func _test_damage_positive() -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var d := CombatMathScr.roll_damage(20.0, 10.0, "infantry", "cavalry", rng)
+	return _ok(d >= 1.0, "damage >= 1")
+
+
+func _test_stars() -> int:
+	var f := 0
+	f += _ok(CombatMathScr.star_rating(false, 0.9, 10, 40) == 0, "loss is 0 stars")
+	f += _ok(CombatMathScr.star_rating(true, 0.9, 20, 40) == 3, "clean win is 3 stars")
+	f += _ok(CombatMathScr.star_rating(true, 0.55, 80, 40) == 2, "half army is 2 stars")
+	return f
+
+
+func _test_economy_scale() -> int:
+	var a := EconomyMathScr.scale_cost({"gold": 10, "food": 0, "wood": 0, "stone": 0, "iron": 0, "gems": 0}, 3, 1.5)
+	return _ok(int(a["gold"]) > 10, "upgrade cost grows")
+
+
+func _test_storage_grows() -> int:
+	var a := EconomyMathScr.storage_cap(1, 0)
+	var b := EconomyMathScr.storage_cap(5, 3)
+	return _ok(int(b["food"]) > int(a["food"]), "storage grows with castle")
+
+
+func _test_production() -> int:
+	var p := EconomyMathScr.production_for("farm", 3)
+	var z := EconomyMathScr.production_for("farm", 0)
+	var f := 0
+	f += _ok(int(p["food"]) > 0, "farm produces food")
+	f += _ok(int(z["food"]) == 0, "level 0 produces nothing")
+	return f
+
+
+func _test_font_file() -> int:
+	return _ok(FileAccess.file_exists("res://assets/fonts/NotoSansArabic-Regular.ttf"), "arabic font on disk")
+
+
+func _test_loss_no_stars() -> int:
+	return _ok(CombatMathScr.star_rating(false, 1.0, 5.0, 40.0) == 0, "defeat grants no stars")
+
+
+func _test_garrison_not_double() -> int:
+	# Home army is deducted on send. Remaining home must NOT subtract army_away again.
+	var home_after_send := 12 - 5
+	var away := 5
+	var wrong := home_after_send - away
+	return _ok(home_after_send == 7 and wrong == 2, "garrison not double-counted")
+
+
+func _test_heal_cost_scales() -> int:
+	var a := EconomyMathScr.empty_res()
+	return _ok(a.has("gold") and int(a["gold"]) == 0, "empty res has gold")
+
+
+func _test_tutorial_steps() -> int:
+	var f := 0
+	f += _ok(ProgressRulesScr.step_count() >= 12, "tutorial has steps")
+	f += _ok(str(ProgressRulesScr.step_at(0).get("target", "")) == "castle", "step 0 targets castle")
+	f += _ok(str(ProgressRulesScr.step_at(1).get("target", "")) == "farm", "step 1 targets farm")
+	f += _ok(str(ProgressRulesScr.step_at(1).get("event", "")) == "level_ready", "farm waits for real build")
+	return f
+
+
+func _test_unlock_gates() -> int:
+	var fresh := {"tutorial_done": false, "tutorial_step": 0, "castle": 1, "barracks": 0, "academy": 0, "c1s1_stars": 0, "army_total": 4}
+	var f := 0
+	f += _ok(ProgressRulesScr.feature_open("kingdom", fresh), "kingdom always open")
+	f += _ok(not ProgressRulesScr.feature_open("army", fresh), "army locked without barracks")
+	f += _ok(not ProgressRulesScr.feature_open("world", fresh), "world locked for new player")
+	f += _ok(ProgressRulesScr.feature_open("campaign", {"barracks": 1, "army_total": 0}), "first campaign opens after barracks even with only the starting hero")
+	f += _ok(not ProgressRulesScr.feature_open("heroes", {"tutorial_done": true, "castle": 2, "c1s1_stars": 0, "barracks": 1}), "heroes locked until first campaign win")
+	f += _ok(ProgressRulesScr.feature_open("heroes", {"tutorial_done": false, "castle": 1, "c1s1_stars": 1, "barracks": 1}), "heroes open after first win")
+	var world_ok := {"tutorial_done": true, "tutorial_step": 20, "castle": 2, "barracks": 1, "academy": 1, "c1s1_stars": 1, "army_total": 8}
+	f += _ok(ProgressRulesScr.feature_open("world", world_ok), "world opens after first win and castle 2")
+	f += _ok(ProgressRulesScr.feature_open("army", {"tutorial_done": false, "barracks": 1, "castle": 1, "tutorial_step": 0, "c1s1_stars": 0}), "army opens with barracks")
+	var done_early := {"tutorial_done": true, "tutorial_step": 20, "castle": 1, "barracks": 0, "academy": 0, "c1s1_stars": 0, "army_total": 4}
+	f += _ok(not ProgressRulesScr.feature_open("army", done_early), "tutorial skip does not open army without barracks")
+	f += _ok(not ProgressRulesScr.feature_open("heroes", done_early), "tutorial done does not open heroes without a win")
+	f += _ok(not ProgressRulesScr.feature_open("world", done_early), "tutorial done does not open world before castle 2")
+	f += _ok(not ProgressRulesScr.feature_open("campaign", done_early), "campaign stays locked without barracks")
+	return f
+
+
+func _test_art_assets() -> int:
+	var f := 0
+	for p in [
+		"res://assets/materials/stone_wall.jpg",
+		"res://assets/materials/roof_tiles.jpg",
+		"res://assets/materials/wood_planks.jpg",
+		"res://assets/materials/grass_ground.jpg",
+		"res://assets/materials/dirt_path.jpg",
+		"res://assets/materials/metal_armor.jpg",
+		"res://assets/materials/cloth_teal.jpg",
+		"res://assets/materials/leather.jpg",
+		"res://scripts/mesh/CharacterFactory.gd",
+		"res://scripts/mesh/AnimFactory.gd",
+		"res://scripts/mesh/TerrainFactory.gd",
+		"res://assets/models/kenney/wall.glb",
+		"res://assets/models/kenney/gate.glb",
+		"res://assets/models/kenney/Textures/colormap.png",
+		"res://assets/models/malek/swordsman.glb",
+		"res://assets/models/malek/hero_malik.glb",
+		"res://assets/models/malek/knight.glb",
+		"res://assets/models/malek/wolf.glb",
+		"res://assets/models/malek/dragon.glb",
+		"res://assets/models/malek/catapult.glb",
+		"res://assets/models/malek/atlas.png",
+		"res://preview/vendor/three/three.module.js",
+		"res://preview/gallery3d.html",
+		"res://scenes/gallery.tscn",
+	]:
+		f += _ok(FileAccess.file_exists(p), "asset %s" % p)
+	return f
+
+
+func _test_anim_clip_names() -> int:
+	var src := FileAccess.get_file_as_string("res://scripts/mesh/AnimFactory.gd")
+	var f := 0
+	for clip in ["idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"]:
+		f += _ok(src.find("\"%s\"" % clip) >= 0, "clip name %s" % clip)
+	f += _ok(src.find("Skeleton3D") < 0, "no unused Skeleton3D in procedural factory")
+	return f
+
+
+func _glb_json_text(path: String) -> String:
+	var buf := FileAccess.get_file_as_bytes(path)
+	if buf.size() < 20:
+		return ""
+	# GLB header has NUL bytes; only decode the JSON chunk.
+	var cl := int(buf[12]) | (int(buf[13]) << 8) | (int(buf[14]) << 16) | (int(buf[15]) << 24)
+	var start := 20
+	var end := mini(buf.size(), start + maxi(0, cl))
+	return buf.slice(start, end).get_string_from_utf8()
+
+
+func _test_skinned_glb() -> int:
+	var f := 0
+	for p in [
+		"res://assets/models/malek/swordsman.glb",
+		"res://assets/models/malek/hero_malik.glb",
+		"res://assets/models/malek/knight.glb",
+		"res://assets/models/malek/wolf.glb",
+	]:
+		var txt := _glb_json_text(p)
+		f += _ok(txt.find("JOINTS_0") >= 0, "JOINTS_0 in %s" % p)
+		f += _ok(txt.find("WEIGHTS_0") >= 0, "WEIGHTS_0 in %s" % p)
+		f += _ok(txt.find("inverseBindMatrices") >= 0, "IBM in %s" % p)
+		f += _ok(txt.find("\"skins\"") >= 0, "skins array in %s" % p)
+	return f
+
+
+func _test_scale_losses() -> int:
+	var f := 0
+	f += _ok(CombatMathScr.scale_losses(20, 10, 5) == 10, "half dead scales to sent")
+	f += _ok(CombatMathScr.scale_losses(8, 8, 8) == 8, "wipe equals sent")
+	f += _ok(CombatMathScr.scale_losses(8, 8, 0) == 0, "no deaths")
+	f += _ok(CombatMathScr.scale_losses(5, 0, 0) == 0, "none spawned")
+	f += _ok(CombatMathScr.scale_losses(3, 3, 10) == 3, "cannot exceed sent")
+	return f

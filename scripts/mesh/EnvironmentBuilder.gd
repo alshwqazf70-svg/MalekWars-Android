@@ -1,0 +1,415 @@
+class_name EnvironmentBuilder
+extends RefCounted
+
+
+static func build(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, starter_mode := false) -> void:
+	MeshFactory.set_quality(quality)
+	var ground_col := Color(0.27, 0.42, 0.22)
+	var sky_top := Color(0.45, 0.62, 0.78)
+	match biome:
+		"forest":
+			ground_col = Color(0.16, 0.32, 0.16)
+			sky_top = Color(0.32, 0.42, 0.38)
+		"desert":
+			ground_col = Color(0.72, 0.58, 0.32)
+			sky_top = Color(0.78, 0.7, 0.48)
+		"snow":
+			ground_col = Color(0.82, 0.86, 0.88)
+			sky_top = Color(0.7, 0.78, 0.85)
+		"fortress":
+			ground_col = Color(0.38, 0.36, 0.32)
+			sky_top = Color(0.4, 0.42, 0.45)
+		"cave":
+			ground_col = Color(0.18, 0.16, 0.2)
+			sky_top = Color(0.12, 0.1, 0.16)
+		"kingdom":
+			ground_col = Color(0.38, 0.58, 0.22)
+			sky_top = Color(0.42, 0.63, 0.82)
+		_:
+			pass
+	_add_sky_and_lights(parent, biome, quality, sky_top, ground_col)
+	# The terrain mesh carries the hills. Keep the broad ground sheet below it,
+	# otherwise a coplanar plane hides most of the relief and makes the world flat.
+	var hills := TerrainFactory.make_hills(half * 2.0, quality, biome, rng)
+	parent.add_child(hills)
+	var ground := MeshFactory.make_ground(half * 2.0, ground_col)
+	ground.position.y = -0.28
+	parent.add_child(ground)
+	if biome == "kingdom":
+		# Keep only the central stone plaza as a separate surface. Large grass
+		# planes here used to cover the height mesh and erase the surrounding hills.
+		var plaza := MeshFactory.make_stone_ground(Vector2(11, 11), Color(0.82, 0.76, 0.64))
+		plaza.name = "plaza"
+		plaza.position = Vector3(0, 0.024, 0)
+		parent.add_child(plaza)
+		var inner := MeshFactory.make_stone_ground(Vector2(5.2, 5.2), Color(0.88, 0.80, 0.66))
+		inner.name = "plaza_inner"
+		inner.position = Vector3(0, 0.036, 0)
+		parent.add_child(inner)
+		for i in (4 if quality == "low" else 8):
+			var patch := MeshFactory.make_ground(Vector2(2.4, 1.6), Color(0.22, 0.46, 0.16))
+			var ang := float(i) * 0.85
+			patch.position = Vector3(cos(ang) * 11.0, 0.02, sin(ang) * 9.5)
+			parent.add_child(patch)
+	# Roads live in the height-mesh dirt splat. A full-length dirt plane here
+	# used to hover over the hills and flatten the kingdom silhouette.
+	if biome in ["meadow", "forest"]:
+		var road := MeshFactory.make_road(half.y * 1.15, 3.4)
+		road.position = Vector3(0, 0.018, 0)
+		parent.add_child(road)
+		var water := MeshFactory.make_ground(Vector2(2.2, half.y * 1.4), Color(0.22, 0.42, 0.55))
+		water.position = Vector3(half.x * 0.55, 0.03, 2)
+		parent.add_child(water)
+	if biome == "fortress":
+		for x in [-18, 18]:
+			var wall := MeshFactory.make_building("walls", 3)
+			wall.position = Vector3(x, 0, 0)
+			wall.rotation_degrees.y = 90 if x > 0 else -90
+			parent.add_child(wall)
+	var tree_n := 14
+	if quality == "low":
+		tree_n = 6
+	elif quality == "high":
+		tree_n = 26
+	if biome == "forest":
+		tree_n *= 2
+	if biome == "kingdom":
+		tree_n = 10 if quality == "low" else (24 if quality == "med" else 34)
+	if biome in ["desert", "cave", "fortress"]:
+		tree_n = mini(tree_n, 6)
+	var unique := 2 if quality == "low" else 4
+	var placed := 0
+	var mm_xforms: Array = []
+	for i in tree_n:
+		var ang := rng.randf() * TAU
+		var rad := rng.randf_range(19.5, 26.0) if biome == "kingdom" else 8.0 + rng.randf() * (mini(half.x, half.y) - 10.0)
+		var pos := Vector3(cos(ang) * rad, 0, sin(ang) * rad)
+		if biome == "kingdom" and (absf(pos.x) > half.x - 2.0 or absf(pos.z) > half.y - 2.0):
+			continue
+		if biome != "kingdom" and pos.length() < 7.0:
+			continue
+		if placed < unique:
+			var t: Node3D = MeshFactory.make_tree(biome if biome != "kingdom" else "meadow", rng)
+			t.position = pos
+			parent.add_child(t)
+		else:
+			var xf := Transform3D.IDENTITY
+			xf.origin = pos
+			xf.basis = Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * rng.randf_range(0.85, 1.35))
+			mm_xforms.append(xf)
+		placed += 1
+	if mm_xforms.size() > 0:
+		MeshFactory.scatter_tree_multimesh(parent, mm_xforms, biome if biome != "kingdom" else "meadow")
+	var rocks := 10 if quality != "low" else 4
+	for i in rocks:
+		var r := MeshFactory.make_rock(rng)
+		r.position = Vector3(rng.randf_range(-half.x + 4, half.x - 4), 0, rng.randf_range(-half.y + 4, half.y - 4))
+		parent.add_child(r)
+	# Keep a few unique tufts, then instance the rest (draw-call friendly).
+	var grass_n := 8 if quality == "low" else (14 if quality == "high" else 10)
+	for i in grass_n:
+		var gx := rng.randf_range(-half.x + 3.0, half.x - 3.0)
+		var gz := rng.randf_range(-half.y + 3.0, half.y - 3.0)
+		if Vector2(gx, gz).length() < 7.5:
+			continue
+		if biome in ["meadow", "forest"] and absf(gx) < 3.0:
+			continue
+		if biome == "kingdom" and Vector2(gx - 12.8, gz + 8.6).length() < 3.8:
+			continue
+		var tuft := MeshFactory.make_grass_tuft(ground_col.darkened(0.12))
+		tuft.position = Vector3(gx, 0.02, gz)
+		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		parent.add_child(tuft)
+	var grass_holes: Array = []
+	if biome == "kingdom":
+		grass_holes.append(Vector3(12.8, 3.8, -8.6))
+	TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08), grass_holes)
+	_add_biome_ground_cover(parent, biome, half, quality, rng, ground_col)
+	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
+	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
+	if biome == "kingdom":
+		shrub_count = 10 if quality == "low" else (22 if quality == "med" else 32)
+	for i in shrub_count:
+		var ang := rng.randf() * TAU
+		var rad := rng.randf_range(minf(half.x, half.y) * 0.48, minf(half.x, half.y) * 0.88)
+		var shrub := MeshFactory.make_tree("meadow", rng)
+		shrub.scale = Vector3.ONE * rng.randf_range(0.28, 0.52)
+		shrub.position = Vector3(cos(ang) * rad, 0, sin(ang) * rad)
+		if biome == "kingdom" and shrub.position.length() < 18.0:
+			continue
+		parent.add_child(shrub)
+	if biome in ["kingdom", "meadow", "forest"] and not (biome == "kingdom" and starter_mode):
+		for side in [-1.0, 1.0]:
+			for i in range(12):
+				var z := -half.y + 4.0 + float(i) * (half.y * 2.0 - 8.0) / 11.0
+				var curb := MeshFactory.add_box(parent, Vector3(side * 2.22, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
+				curb.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
+	if biome == "kingdom" and not starter_mode:
+		for z in [-14.0, -7.0, 7.0, 14.0]:
+			for x in [-2.7, 2.7]:
+				var banner := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
+				banner.position = Vector3(x, 0, z)
+				banner.scale = Vector3(0.85, 0.85, 0.85)
+				parent.add_child(banner)
+		for p in [Vector3(5.2, 0, 5.2), Vector3(-5.2, 0, 5.2), Vector3(5.2, 0, -5.2), Vector3(-5.2, 0, -5.2)]:
+			var torch := MeshFactory.make_torch()
+			torch.position = p
+			parent.add_child(torch)
+		if quality != "low":
+			for i in 6:
+				var hedge := MeshFactory.make_hedge()
+				var ang := float(i) * TAU / 6.0
+				hedge.position = Vector3(cos(ang) * 16.5, 0, sin(ang) * 14.5)
+				hedge.rotation_degrees.y = rad_to_deg(ang) + 90.0
+				parent.add_child(hedge)
+		_dress_kingdom_life(parent, quality, rng)
+		_build_village_hamlets(parent, quality, rng)
+		_dress_kingdom_orchard(parent, quality, rng)
+
+	# Kingdom water is required even on low quality; meadow/forest keep the extra pond off low.
+	if biome == "kingdom" or (biome in ["meadow", "forest"] and quality != "low"):
+		var pond_size := Vector2(6.4, 4.6) if biome == "kingdom" else Vector2(5.5, 3.6)
+		var pond := TerrainFactory.make_water(pond_size, quality)
+		if biome == "kingdom":
+			pond.name = "kingdom_pond"
+			pond.position = Vector3(12.8, 0.05, -8.6)
+		else:
+			pond.position = Vector3(half.x * 0.42, 0.05, -half.y * 0.28)
+		parent.add_child(pond)
+
+
+static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, sky_top: Color, ground_col: Color) -> void:
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-52, 38, 0)
+	light.light_color = Color(1.0, 0.93, 0.78) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
+	light.light_energy = (0.68 if biome == "kingdom" else (1.12 if biome != "cave" else 0.62))
+	light.shadow_enabled = quality != "low"
+	if light.shadow_enabled:
+		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		light.directional_shadow_max_distance = 90.0
+		light.shadow_bias = 0.04
+		light.shadow_normal_bias = 1.2
+	parent.add_child(light)
+	# gl_compatibility (Android) only shades one directional light. Extra fill
+	# must be omni or it is silently dropped and can confuse light sorting.
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-10, 12, -8)
+	fill.light_color = Color(0.55, 0.70, 0.95)
+	fill.light_energy = 0.075 if biome == "kingdom" else 0.20
+	fill.omni_range = 56
+	fill.shadow_enabled = false
+	parent.add_child(fill)
+	var bounce := OmniLight3D.new()
+	bounce.position = Vector3(0, 8, 6)
+	bounce.light_color = Color(0.95, 0.88, 0.70)
+	bounce.light_energy = 0.045 if biome == "kingdom" else 0.12
+	bounce.omni_range = 42
+	parent.add_child(bounce)
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	var sky := Sky.new()
+	var ps := ProceduralSkyMaterial.new()
+	ps.sky_top_color = sky_top
+	ps.sky_horizon_color = sky_top.lightened(0.22)
+	ps.ground_bottom_color = ground_col.darkened(0.28)
+	ps.ground_horizon_color = sky_top.lightened(0.12)
+	ps.sun_angle_max = 22.0
+	ps.sun_curve = 0.08
+	sky.sky_material = ps
+	e.background_mode = Environment.BG_SKY
+	e.sky = sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_color = sky_top.lightened(0.12)
+	e.ambient_light_energy = 0.32 if biome == "kingdom" else 0.56
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	e.tonemap_exposure = 0.76 if biome == "kingdom" else 1.0
+	e.fog_enabled = true
+	e.fog_light_color = sky_top.lerp(ground_col, 0.25)
+	e.fog_density = 0.009 if biome in ["forest", "cave"] else 0.0032
+	e.fog_aerial_perspective = 0.35
+	# Glow is Forward+/Mobile only. Enabling it on gl_compatibility can blank the 3D view.
+	e.glow_enabled = false
+	env.environment = e
+	parent.add_child(env)
+
+
+
+static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	_dress_kingdom_life(parent, quality, rng)
+	_build_village_hamlets(parent, quality, rng)
+	_dress_kingdom_orchard(parent, quality, rng)
+
+
+static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, ground_col: Color) -> void:
+	var clumps := 18 if quality == "low" else (42 if quality == "med" else 68)
+	if biome == "kingdom":
+		clumps = 12 if quality == "low" else (30 if quality == "med" else 48)
+	for i in clumps:
+		var center := Vector3(rng.randf_range(-half.x + 3.0, half.x - 3.0), 0, rng.randf_range(-half.y + 3.0, half.y - 3.0))
+		if biome == "kingdom" and center.length() < 19.0:
+			continue
+		if biome != "kingdom" and center.length() < 6.5:
+			continue
+		var cluster := Node3D.new()
+		cluster.position = center
+		cluster.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		var leaf := Color(0.18, 0.42, 0.16)
+		var flower := Color(0.88, 0.72, 0.28)
+		if biome == "forest":
+			leaf = Color(0.08, 0.29, 0.12)
+			flower = Color(0.78, 0.78, 0.42)
+		elif biome == "desert":
+			leaf = Color(0.30, 0.42, 0.16)
+			flower = Color(0.82, 0.56, 0.24)
+		elif biome == "snow":
+			leaf = Color(0.58, 0.68, 0.72)
+			flower = Color(0.92, 0.94, 0.96)
+		elif biome == "cave":
+			leaf = Color(0.20, 0.32, 0.24)
+			flower = Color(0.42, 0.55, 0.70)
+		for j in range(3):
+			var offset := Vector3(rng.randf_range(-0.42, 0.42), 0, rng.randf_range(-0.42, 0.42))
+			var blade := MeshFactory.add_box(cluster, offset + Vector3(0, 0.16, 0), Vector3(0.055, rng.randf_range(0.18, 0.34), 0.045), leaf.lightened(rng.randf_range(0.0, 0.12)), Vector3(rng.randf_range(-12, 12), 0, rng.randf_range(-18, 18)))
+			blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if j == 0 and biome not in ["desert", "cave"]:
+				var bloom := MeshFactory.add_sphere(cluster, offset + Vector3(0, 0.30, 0), 0.045, flower)
+				bloom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(cluster)
+	# Larger rock groupings have varied silhouettes rather than isolated identical props.
+	var rock_groups := 5 if quality == "low" else (12 if quality == "med" else 18)
+	for i in rock_groups:
+		var center := Vector3(rng.randf_range(-half.x + 4.0, half.x - 4.0), 0, rng.randf_range(-half.y + 4.0, half.y - 4.0))
+		if biome == "kingdom" and center.length() < 19.0:
+			continue
+		var group := Node3D.new()
+		group.position = center
+		for j in range(2 + (1 if quality == "high" else 0)):
+			var rock := MeshFactory.make_rock(rng)
+			rock.position = Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.65, 0.65))
+			rock.scale *= rng.randf_range(0.45, 0.82)
+			group.add_child(rock)
+		parent.add_child(group)
+
+
+static func _dress_kingdom_life(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	for i in (3 if quality == "low" else 7):
+		var reed := MeshFactory.make_grass_tuft(Color(0.16, 0.38, 0.22))
+		var a := float(i) * 0.9
+		reed.position = Vector3(12.8 + cos(a) * 3.1, 0.02, -8.6 + sin(a) * 2.3)
+		parent.add_child(reed)
+	var well := MeshFactory.make_well()
+	well.position = Vector3(2.4, 0, 3.1)
+	parent.add_child(well)
+	var cart := MeshFactory.make_cart()
+	cart.position = Vector3(1.1, 0, 11.2)
+	cart.rotation_degrees.y = 12.0
+	parent.add_child(cart)
+	var stall_spots := [Vector3(-5.6, 0, 2.4), Vector3(6.2, 0, 2.8), Vector3(-3.2, 0, -4.4)]
+	if quality == "low":
+		stall_spots = stall_spots.slice(0, 1)
+	for i in stall_spots.size():
+		var stall := MeshFactory.make_market_stall()
+		stall.position = stall_spots[i]
+		stall.rotation_degrees.y = rng.randf_range(-18.0, 18.0)
+		parent.add_child(stall)
+	var crate_spots := [Vector3(-4.6, 0, 6.4), Vector3(-3.8, 0, 6.8), Vector3(4.4, 0, 6.2), Vector3(12.2, 0, 3.6)]
+	if quality == "low":
+		crate_spots = crate_spots.slice(0, 2)
+	for i in crate_spots.size():
+		var crate: Node3D = MeshFactory.make_crate() if i % 2 == 0 else MeshFactory.make_barrel()
+		crate.position = crate_spots[i]
+		crate.rotation_degrees.y = rng.randf_range(0.0, 50.0)
+		parent.add_child(crate)
+
+
+static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# Small homes sit just beyond the palisade, giving the kingdom a lived-in
+	# settlement silhouette without crowding the central building slots.
+	var homes: Array[Vector3] = [
+		Vector3(-20.0, 0, -8.5),
+		Vector3(-20.0, 0, 5.5),
+		Vector3(20.0, 0, -8.5),
+		Vector3(20.0, 0, 5.5),
+		Vector3(-9.5, 0, -19.0),
+		Vector3(9.5, 0, -19.0),
+	]
+	var count := 2 if quality == "low" else (4 if quality == "med" else 6)
+	var wall_colors: Array[Color] = [
+		Color(0.72, 0.56, 0.38), Color(0.66, 0.49, 0.34),
+		Color(0.76, 0.66, 0.48), Color(0.60, 0.48, 0.36),
+		Color(0.73, 0.59, 0.43), Color(0.68, 0.54, 0.40),
+	]
+	var roof_colors: Array[Color] = [
+		Color(0.48, 0.17, 0.13), Color(0.12, 0.32, 0.38),
+		Color(0.52, 0.27, 0.16), Color(0.18, 0.30, 0.42),
+		Color(0.46, 0.18, 0.16), Color(0.14, 0.37, 0.34),
+	]
+	for i in count:
+		var home := Node3D.new()
+		home.name = "village_house_%02d" % (i + 1)
+		home.position = homes[i]
+		home.rotation_degrees.y = [90.0, -90.0, 90.0, -90.0, 180.0, 180.0][i]
+		parent.add_child(home)
+		var wall := MeshFactory.add_box(home, Vector3(0, 0.88, 0), Vector3(2.25, 1.72, 2.05), wall_colors[i])
+		wall.material_override = ArtMaterials.stone(wall_colors[i], quality)
+		var foundation := MeshFactory.add_box(home, Vector3(0, 0.16, 0), Vector3(2.48, 0.30, 2.28), Color(0.48, 0.44, 0.37))
+		foundation.material_override = ArtMaterials.stone(Color(0.58, 0.53, 0.44), quality)
+		var roof := MeshFactory.add_prism(home, Vector3(0, 1.92, -0.02), Vector3(2.65, 0.82, 2.38), roof_colors[i])
+		roof.material_override = ArtMaterials.roof(roof_colors[i], quality)
+		MeshFactory.add_box(home, Vector3(0, 0.72, 1.04), Vector3(0.52, 1.18, 0.06), Color(0.20, 0.12, 0.075))
+		for side in [-1.0, 1.0]:
+			var window := MeshFactory.add_box(home, Vector3(side * 0.72, 1.12, 1.055), Vector3(0.36, 0.42, 0.055), Color(1.0, 0.66, 0.28))
+			window.material_override = MeshFactory.mat(Color(1.0, 0.66, 0.28), 0.0, 0.38, Color(0.75, 0.34, 0.10))
+			MeshFactory.add_box(home, Vector3(side * 0.72, 1.36, 1.08), Vector3(0.48, 0.09, 0.12), Color(0.78, 0.69, 0.54))
+		MeshFactory.add_box(home, Vector3(0, 0.13, 1.42), Vector3(1.48, 0.16, 0.72), Color(0.46, 0.31, 0.17))
+		MeshFactory.add_box(home, Vector3(-0.72, 2.05, -0.48), Vector3(0.38, 0.82, 0.40), Color(0.48, 0.43, 0.36))
+		MeshFactory.add_box(home, Vector3(-0.72, 2.49, -0.48), Vector3(0.48, 0.12, 0.48), Color(0.34, 0.30, 0.26))
+		# Fenced yard with a gate opening and compact kitchen garden.
+		for z in [-2.15, 2.15]:
+			for x in [-1.45, -0.5, 0.5, 1.45]:
+				if is_equal_approx(z, 2.15) and absf(x) < 0.6:
+					continue
+				var post := MeshFactory.add_box(home, Vector3(x, 0.38, z), Vector3(0.12, 0.76, 0.12), Color(0.34, 0.22, 0.12))
+				post.name = "village_fence_post"
+			var fence := MeshFactory.add_box(home, Vector3(0, 0.28, z), Vector3(2.95, 0.12, 0.10), Color(0.48, 0.32, 0.17))
+			fence.name = "village_fence"
+		for x in [-1.48, 1.48]:
+			var side_fence := MeshFactory.add_box(home, Vector3(x, 0.28, 0), Vector3(0.10, 0.12, 4.30), Color(0.48, 0.32, 0.17))
+			side_fence.name = "village_fence"
+		var garden := Node3D.new()
+		garden.name = "village_garden"
+		garden.position = Vector3(0.95, 0.02, -1.0)
+		home.add_child(garden)
+		MeshFactory.add_box(garden, Vector3.ZERO, Vector3(0.86, 0.07, 0.72), Color(0.34, 0.24, 0.13))
+		for row in 3:
+			for col in 3:
+				MeshFactory.add_box(garden, Vector3(-0.28 + float(col) * 0.28, 0.15, -0.22 + float(row) * 0.22), Vector3(0.12, 0.25, 0.12), Color(0.20 + rng.randf() * 0.08, 0.42 + rng.randf() * 0.12, 0.14))
+		if quality != "low":
+			var woodpile := MeshFactory.add_box(home, Vector3(-1.75, 0.20, -0.95), Vector3(0.82, 0.24, 0.28), Color(0.42, 0.27, 0.14))
+			woodpile.rotation_degrees.y = 18.0
+			MeshFactory.add_cyl(home, Vector3(1.72, 0.28, 1.45), 0.20, 0.55, Color(0.48, 0.30, 0.16))
+		for step in range(4):
+			var stone := MeshFactory.add_box(home, Vector3(0.0, 0.045, 2.75 + float(step) * 0.48), Vector3(0.52, 0.09, 0.34), Color(0.52, 0.49, 0.42))
+			stone.rotation_degrees.y = rng.randf_range(-8.0, 8.0)
+
+
+static func _dress_kingdom_orchard(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# A compact orchard and flower verge give the outer grassland a second
+	# visual layer beyond the town walls without expensive foliage systems.
+	var count := 1 if quality == "low" else (2 if quality == "med" else 3)
+	var orchard_center := Vector3(26.0, 0, 14.0)
+	for i in count:
+		var tree := MeshFactory.make_tree("meadow", rng)
+		tree.name = "kingdom_orchard_tree"
+		tree.scale = Vector3.ONE * (0.82 + float(i) * 0.08)
+		tree.position = orchard_center + Vector3(float(i % 2) * 2.8 - 1.4, 0, float(i / 2) * 2.8 - 1.0)
+		parent.add_child(tree)
+	for i in (2 if quality == "low" else 5):
+		var bed := Node3D.new()
+		bed.name = "village_flower_bed_%02d" % i
+		bed.position = Vector3(-25.0 + float(i) * 1.3, 0.02, 13.5 + float(i % 2) * 1.1)
+		parent.add_child(bed)
+		MeshFactory.add_box(bed, Vector3.ZERO, Vector3(0.92, 0.08, 0.62), Color(0.34, 0.25, 0.16))
+		for j in 4:
+			var bloom := MeshFactory.add_sphere(bed, Vector3(-0.30 + float(j) * 0.20, 0.18, 0.0), 0.09, [Color(0.82, 0.32, 0.28), Color(0.92, 0.72, 0.30), Color(0.78, 0.72, 0.84), Color(0.94, 0.84, 0.62)][(i + j) % 4])
+			bloom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

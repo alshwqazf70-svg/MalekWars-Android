@@ -1,0 +1,175 @@
+extends SceneTree
+
+## Loads scenes and the bundled Arabic font. Requires --path to the project.
+
+
+func _initialize() -> void:
+	var failed := 0
+	failed += _ok(FileAccess.file_exists("res://assets/fonts/NotoSansArabic-Regular.ttf"), "arabic regular font")
+	failed += _ok(FileAccess.file_exists("res://assets/fonts/NotoSansArabic-Bold.ttf"), "arabic bold font")
+	failed += _ok(FileAccess.file_exists("res://assets/fonts/NotoNaskhArabic-Bold.ttf"), "arabic naskh font")
+	var ff := FontFile.new()
+	var err := ff.load_dynamic_font("res://assets/fonts/NotoSansArabic-Regular.ttf")
+	if err != OK:
+		ff.data = FileAccess.get_file_as_bytes("res://assets/fonts/NotoSansArabic-Regular.ttf")
+	failed += _ok(err == OK or ff.data.size() > 1000, "arabic font loads")
+	failed += _ok(not bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")), "native touch input preserves multi-touch gestures")
+	failed += _ok(FileAccess.file_exists("res://assets/materials/stone_wall.jpg"), "stone albedo")
+	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
+	failed += _ok(FileAccess.file_exists("res://assets/materials/dirt_path.jpg"), "dirt albedo")
+	failed += _ok(ArtMaterials.ground_splat("med") != null, "ground splat material")
+	var plaza := MeshFactory.make_stone_ground(Vector2(11, 11), Color(0.82, 0.76, 0.64))
+	root.add_child(plaza)
+	var plaza_mat := plaza.material_override as StandardMaterial3D
+	var plaza_tex: Texture2D = plaza_mat.albedo_texture if plaza_mat else null
+	failed += _ok(plaza_tex != null and str(plaza_tex.resource_path).ends_with("stone_wall.jpg"), "stone plaza uses stone_wall.jpg")
+	plaza.free()
+	var well := MeshFactory.make_well()
+	root.add_child(well)
+	failed += _ok(well != null and well.name == "well" and well.get_child_count() > 0, "well prop")
+	well.free()
+	var cart := MeshFactory.make_cart()
+	root.add_child(cart)
+	failed += _ok(cart != null and cart.name == "cart", "cart prop")
+	cart.free()
+	var stall := MeshFactory.make_market_stall()
+	root.add_child(stall)
+	failed += _ok(stall != null and stall.name == "market_stall", "market stall prop")
+	stall.free()
+	var pond := TerrainFactory.make_water(Vector2(6.4, 4.6), "med")
+	root.add_child(pond)
+	pond.name = "kingdom_pond"
+	failed += _ok(pond.name == "kingdom_pond" and pond.mesh != null, "kingdom pond mesh")
+	pond.free()
+	var scaffold := MeshFactory.make_scaffold()
+	root.add_child(scaffold)
+	failed += _ok(scaffold != null and scaffold.name == "scaffold" and scaffold.get_child_count() >= 8, "scaffold has posts, decks and braces")
+	scaffold.free()
+	var builder := MeshFactory.make_builder()
+	root.add_child(builder)
+	failed += _ok(builder != null and builder.name == "builder" and builder.get_child_count() > 0, "builder worker mesh")
+	builder.free()
+	var castle_l1 := ModelLibrary.building("castle", 1, "med")
+	var castle_l7 := ModelLibrary.building("castle", 7, "med")
+	root.add_child(castle_l1)
+	root.add_child(castle_l7)
+	failed += _ok(_mesh_count(castle_l1) > 0 and _mesh_count(castle_l7) > _mesh_count(castle_l1), "castle L7 has more architecture than L1")
+	if castle_l1:
+		castle_l1.free()
+	if castle_l7:
+		castle_l7.free()
+	var farm_l1 := ModelLibrary.building("farm", 1, "med")
+	var farm_l7 := ModelLibrary.building("farm", 7, "med")
+	var barracks_l1 := ModelLibrary.building("barracks", 1, "med")
+	root.add_child(farm_l1)
+	root.add_child(farm_l7)
+	root.add_child(barracks_l1)
+	failed += _ok(_mesh_count(farm_l7) > _mesh_count(farm_l1), "farm L7 grows beyond L1 barn")
+	failed += _ok(_mesh_count(farm_l1) != _mesh_count(barracks_l1), "farm and barracks silhouettes differ at L1")
+	if farm_l1:
+		farm_l1.free()
+	if farm_l7:
+		farm_l7.free()
+	if barracks_l1:
+		barracks_l1.free()
+	var building_script := load("res://scripts/buildings/BuildingNode.gd")
+	failed += _ok(building_script != null, "BuildingNode script compiles")
+	if building_script:
+		var busy_plot: Node3D = building_script.new() as Node3D
+		root.add_child(busy_plot)
+		busy_plot.configure("farm", 0, true)
+		failed += _ok(busy_plot.find_child("scaffold", true, false) != null, "busy plot shows scaffold")
+		failed += _ok(busy_plot.find_child("builder", true, false) != null, "busy plot shows a builder")
+		busy_plot.free()
+	failed += _ok(FileAccess.file_exists("res://preview/img/castle.jpg"), "preview castle still")
+	var mounted_knight := ModelLibrary.instance_unit("knight")
+	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")
+	if mounted_knight:
+		var knight_skeleton := ModelLibrary.find_skel(mounted_knight)
+		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("horse") >= 0, "knight has a horse skeleton")
+		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("head") >= 0, "mounted knight has a rider skeleton")
+		mounted_knight.free()
+	var faris_model := ModelLibrary.instance_unit("hero_faris")
+	failed += _ok(faris_model != null, "mounted hero Faris GLB loads")
+	if faris_model:
+		var faris_skeleton := ModelLibrary.find_skel(faris_model)
+		failed += _ok(faris_skeleton != null and faris_skeleton.find_bone("horse") >= 0, "hero Faris has a horse skeleton")
+		faris_model.free()
+	var mounted_cavalry := MeshFactory.make_unit("rider", 0, false)
+	failed += _ok(mounted_cavalry != null and str(mounted_cavalry.get_meta("malek_source", "")) == "glb", "cavalry uses authored Malek GLB as primary")
+	if mounted_cavalry:
+		var malek_skel := ModelLibrary.find_skel(mounted_cavalry)
+		failed += _ok(malek_skel != null and malek_skel.find_bone("horse") >= 0, "authored rider GLB has a horse bone")
+		mounted_cavalry.free()
+	var fallback_mount := MeshFactory.make_mounted_cavalry("rider", Color(0.16, 0.44, 0.52), false)
+	failed += _ok(fallback_mount != null, "CC0 warhorse remains available as cavalry fallback")
+	if fallback_mount:
+		var horse_skeleton := ModelLibrary.find_skel(fallback_mount)
+		failed += _ok(horse_skeleton != null and horse_skeleton.find_bone("spine_4") >= 0, "warhorse spine mount bone exists")
+		failed += _ok(fallback_mount.find_child("rider_mount", true, false) != null, "fallback rider is attached to animated horse skeleton")
+		var rider_visual := fallback_mount.find_child("rider_visual", true, false)
+		failed += _ok(rider_visual != null, "fallback mounted cavalry has a separate rider model")
+		if rider_visual:
+			var rider_skeleton := ModelLibrary.find_skel(rider_visual)
+			failed += _ok(rider_skeleton == null or rider_skeleton.find_bone("horse") < 0, "mounted rider is not a nested horse model")
+		var horse_anim := ModelLibrary.find_anim(fallback_mount)
+		failed += _ok(horse_anim != null and horse_anim.get_animation_list().size() > 0, "warhorse animation library imports")
+		fallback_mount.free()
+	# Load gameplay scripts directly: PackedScene loading alone can hide dependency parse failures.
+	for script_path in [
+		"res://scripts/camera/IsoCamera.gd",
+		"res://scripts/ui/PerformanceMeter.gd",
+		"res://scripts/ui/BattleHUD.gd",
+		"res://scripts/ui/NavBar.gd",
+		"res://scripts/kingdom/KingdomController.gd",
+		"res://scripts/world/WorldMapScreen.gd",
+		"res://scripts/combat/BattleController.gd",
+		"res://scripts/combat/Projectile.gd",
+		"res://scripts/combat/CombatVfx.gd",
+		"res://scripts/ai/UnitBrain.gd",
+		"res://scripts/ai/BossBrain.gd",
+		"res://scripts/units/UnitActor.gd",
+	]:
+		var script_resource := load(script_path)
+		failed += _ok(script_resource != null, "script compiles: %s" % script_path)
+	var scenes := [
+		"res://scenes/boot.tscn",
+		"res://scenes/title.tscn",
+		"res://scenes/kingdom.tscn",
+		"res://scenes/battle.tscn",
+		"res://scenes/campaign.tscn",
+		"res://scenes/world_map.tscn",
+		"res://scenes/intro.tscn",
+		"res://scenes/name_kingdom.tscn",
+		"res://scenes/gallery.tscn",
+	]
+	for p in scenes:
+		var res = load(p)
+		failed += _ok(res != null, "scene %s" % p)
+	if failed == 0:
+		print("SCENE_TESTS_PASSED")
+	else:
+		print("SCENE_TESTS_FAILED=%d" % failed)
+	quit(0 if failed == 0 else 1)
+
+
+func _mesh_count(n: Node) -> int:
+	if n == null:
+		return 0
+	var c := 0
+	var stack: Array[Node] = [n]
+	while not stack.is_empty():
+		var part: Node = stack.pop_back()
+		if part is MeshInstance3D and (part as MeshInstance3D).mesh != null:
+			c += 1
+		for nested in part.get_children():
+			stack.append(nested)
+	return c
+
+
+func _ok(cond: bool, name: String) -> int:
+	if cond:
+		print("PASS ", name)
+		return 0
+	print("FAIL ", name)
+	return 1

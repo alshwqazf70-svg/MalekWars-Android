@@ -1,0 +1,262 @@
+class_name IsoCamera
+extends Camera3D
+
+@export var focus := Vector3.ZERO
+@export var distance := 26.0
+@export var min_distance := 11.0
+@export var max_distance := 46.0
+@export var height_ratio := 0.82
+@export var yaw := 28.0
+@export var bounds := Rect2(-36, -36, 72, 72)
+@export var pan_scale := 0.028
+
+var _dragging := false
+var _last := Vector2.ZERO
+var _moved := 0.0
+var _pinch := 0.0
+var _touches: Dictionary = {}
+var consume_taps := true
+var double_tap_recenter := false
+var _shake := 0.0
+var home_focus := Vector3.ZERO
+var home_distance := 26.0
+var _pan_vel := Vector3.ZERO
+var _recenter_t := 0.0
+var _last_tap_ms := 0
+var _last_tap_pos := Vector2.ZERO
+var _tap_generation := 0
+signal world_tapped(point: Vector3)
+
+
+func _ready() -> void:
+	projection = PROJECTION_PERSPECTIVE
+	fov = 42.0
+	near = 0.2
+	far = 220.0
+	current = true
+	if home_distance <= 0.01:
+		home_distance = distance
+	_apply()
+
+
+func set_home(p: Vector3, dist := -1.0) -> void:
+	home_focus = Vector3(p.x, 0.0, p.z)
+	home_distance = dist if dist > 0.0 else distance
+
+
+func recenter(instant := false) -> void:
+	_tap_generation += 1
+	_last_tap_ms = 0
+	_pan_vel = Vector3.ZERO
+	if instant:
+		focus = home_focus
+		distance = home_distance
+		_recenter_t = 0.0
+		_apply()
+		return
+	_recenter_t = 0.55
+
+
+func punch(amount := 0.32) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func _process(delta: float) -> void:
+	var dirty := false
+	if _recenter_t > 0.0:
+		_recenter_t = maxf(0.0, _recenter_t - delta)
+		var w := clampf(delta * 7.2, 0.0, 1.0)
+		focus = focus.lerp(home_focus, w)
+		distance = lerpf(distance, home_distance, w)
+		if focus.distance_to(home_focus) < 0.08 and absf(distance - home_distance) < 0.2:
+			focus = home_focus
+			distance = home_distance
+			_recenter_t = 0.0
+		dirty = true
+	elif _pan_vel.length() > 0.04:
+		set_focus_clamped(focus + _pan_vel * delta)
+		_pan_vel *= exp(-delta * 7.4)
+		dirty = false
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta * 3.2)
+		dirty = true
+	if dirty:
+		_apply()
+
+
+func _apply() -> void:
+	var d := distance
+	var h := d * height_ratio
+	var rad := deg_to_rad(yaw)
+	var jitter := Vector3.ZERO
+	if _shake > 0.01:
+		jitter = Vector3(randf_range(-1.0, 1.0), randf_range(-0.35, 0.35), randf_range(-1.0, 1.0)) * _shake * 0.28
+	position = focus + Vector3(sin(rad) * d * 0.72, h, cos(rad) * d * 0.72) + jitter
+	var look := focus + Vector3(0, 0.4, 0)
+	if position.distance_to(look) > 0.05:
+		look_at(look, Vector3.UP)
+
+
+func set_focus_clamped(p: Vector3) -> void:
+	focus.x = clampf(p.x, bounds.position.x, bounds.position.x + bounds.size.x)
+	focus.z = clampf(p.z, bounds.position.y, bounds.position.y + bounds.size.y)
+	focus.y = 0.0
+	_apply()
+
+
+func _gui_blocks(_screen: Vector2) -> bool:
+	var vp := get_viewport()
+	if vp == null:
+		return false
+	var hovered := vp.gui_get_hovered_control()
+	if hovered != null and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		return true
+	return false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var emu := bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", true))
+	if emu and (event is InputEventScreenTouch or event is InputEventScreenDrag):
+		return
+	if event is InputEventScreenTouch:
+		var st0 := event as InputEventScreenTouch
+		if _gui_blocks(st0.position):
+			return
+		var st := event as InputEventScreenTouch
+		if st.pressed:
+			_touches[st.index] = st.position
+			if _touches.size() == 1:
+				_dragging = true
+				_last = st.position
+				_moved = 0.0
+			elif _touches.size() == 2:
+				_pinch = _touch_dist()
+		else:
+			if _touches.size() == 1 and _moved < 18.0 and consume_taps:
+				_emit_tap(st.position)
+			_touches.erase(st.index)
+			if _touches.size() == 1:
+				var remaining: Array = _touches.values()
+				_last = remaining[0]
+				_moved = 18.0
+				_dragging = true
+				_pinch = 0.0
+			elif _touches.is_empty():
+				_dragging = false
+				_pinch = 0.0
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		var sd := event as InputEventScreenDrag
+		if _gui_blocks(sd.position):
+			return
+		_touches[sd.index] = sd.position
+		if _touches.size() >= 2:
+			_recenter_t = 0.0
+			_tap_generation += 1
+			_last_tap_ms = 0
+			_pan_vel = Vector3.ZERO
+			var d := _touch_dist()
+			if _pinch > 0.0:
+				distance = clampf(distance * (_pinch / maxf(d, 1.0)), min_distance, max_distance)
+			_pinch = d
+			_apply()
+		elif _dragging:
+			var delta: Vector2 = sd.position - _last
+			_last = sd.position
+			_pan_by_screen_delta(delta)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if _gui_blocks(mb.position):
+			return
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_recenter_t = 0.0
+			distance = clampf(distance - 1.6, min_distance, max_distance)
+			_apply()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_recenter_t = 0.0
+			distance = clampf(distance + 1.6, min_distance, max_distance)
+			_apply()
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_dragging = true
+				_last = mb.position
+				_moved = 0.0
+			else:
+				if _moved < 18.0 and consume_taps:
+					_emit_tap(mb.position)
+				_dragging = false
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and _dragging and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		var mm := event as InputEventMouseMotion
+		_pan_by_screen_delta(mm.relative)
+		get_viewport().set_input_as_handled()
+
+
+func _pan_by_screen_delta(delta: Vector2) -> void:
+	if delta.length_squared() <= 0.0:
+		return
+	_recenter_t = 0.0
+	_tap_generation += 1
+	_last_tap_ms = 0
+	_moved += delta.length()
+	var right := global_transform.basis.x
+	var fwd := global_transform.basis.z
+	right.y = 0.0
+	fwd.y = 0.0
+	right = right.normalized()
+	fwd = fwd.normalized()
+	var pan := -right * delta.x * pan_scale * (distance / 24.0) - fwd * delta.y * pan_scale * (distance / 24.0)
+	_pan_vel = pan * 48.0
+	set_focus_clamped(focus + pan)
+
+
+func _touch_dist() -> float:
+	var pts: Array = _touches.values()
+	if pts.size() < 2:
+		return 0.0
+	return pts[0].distance_to(pts[1])
+
+
+func _emit_tap(screen: Vector2) -> void:
+	if not double_tap_recenter:
+		_emit_world_tap(screen)
+		return
+	var now := Time.get_ticks_msec()
+	if _last_tap_ms > 0 and now - _last_tap_ms <= 320 and _last_tap_pos.distance_to(screen) <= 52.0:
+		_tap_generation += 1
+		_last_tap_ms = 0
+		recenter()
+		return
+	_last_tap_ms = now
+	_last_tap_pos = screen
+	_tap_generation += 1
+	var generation := _tap_generation
+	var tree := get_tree()
+	if tree:
+		tree.create_timer(0.32).timeout.connect(_emit_delayed_tap.bind(screen, generation))
+	else:
+		_emit_world_tap(screen)
+
+
+func _emit_delayed_tap(screen: Vector2, generation: int) -> void:
+	if generation != _tap_generation:
+		return
+	_last_tap_ms = 0
+	_emit_world_tap(screen)
+
+
+func _emit_world_tap(screen: Vector2) -> void:
+	var origin := project_ray_origin(screen)
+	var dir := project_ray_normal(screen)
+	if absf(dir.y) < 0.001:
+		return
+	var dist := -origin.y / dir.y
+	if dist < 0.0:
+		return
+	world_tapped.emit(origin + dir * dist)
+
+
+func rotate_by(deg: float) -> void:
+	yaw += deg
+	_apply()

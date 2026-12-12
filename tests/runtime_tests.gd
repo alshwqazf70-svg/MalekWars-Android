@@ -1,0 +1,932 @@
+extends Node
+
+var failures := 0
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _check(condition: bool, label: String) -> void:
+	if condition:
+		print("PASS: ", label)
+	else:
+		failures += 1
+		push_error("TEST FAILED: " + label)
+
+
+func _scan_kingdom_art(root: Node) -> Dictionary:
+	var art := {
+		"hills": false,
+		"kingdom_pond": false,
+		"plaza_stone": false,
+		"well": 0,
+		"cart": 0,
+		"market_stall": 0,
+		"barrel": 0,
+		"crate": 0,
+		"building_roads": 0,
+		"gate_watchtowers": 0,
+		"gate_guards": 0,
+		"castle_corner_roofs": 0,
+		"gate_torches": 0,
+		"village_houses": 0,
+		"village_fences": 0,
+		"village_gardens": 0,
+		"orchard_trees": 0,
+		"flower_beds": 0,
+		"giant_road": false,
+	}
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		var node_name := str(node.name)
+		if node_name.begins_with("castle_tower_roof"):
+			art["castle_corner_roofs"] = int(art["castle_corner_roofs"]) + 1
+		if node_name.begins_with("KingdomGateTorch"):
+			art["gate_torches"] = int(art["gate_torches"]) + 1
+		if node_name.begins_with("village_house_"):
+			art["village_houses"] = int(art["village_houses"]) + 1
+		if node_name.begins_with("village_fence"):
+			art["village_fences"] = int(art["village_fences"]) + 1
+		if node_name == "village_garden":
+			art["village_gardens"] = int(art["village_gardens"]) + 1
+		if node_name == "kingdom_orchard_tree":
+			art["orchard_trees"] = int(art["orchard_trees"]) + 1
+		if node_name.begins_with("village_flower_bed"):
+			art["flower_beds"] = int(art["flower_beds"]) + 1
+		if node_name.begins_with("GateWatchtower"):
+			art["gate_watchtowers"] = int(art["gate_watchtowers"]) + 1
+		elif node_name.begins_with("KingdomGateGuard"):
+			art["gate_guards"] = int(art["gate_guards"]) + 1
+		if node_name == "hills":
+			art["hills"] = true
+		elif node_name == "kingdom_pond":
+			art["kingdom_pond"] = true
+		elif node_name == "well":
+			art["well"] = int(art["well"]) + 1
+		elif node_name == "cart":
+			art["cart"] = int(art["cart"]) + 1
+		elif node_name == "market_stall":
+			art["market_stall"] = int(art["market_stall"]) + 1
+		elif node_name == "barrel":
+			art["barrel"] = int(art["barrel"]) + 1
+		elif node_name == "crate":
+			art["crate"] = int(art["crate"]) + 1
+		if node is MeshInstance3D:
+			var mesh_instance := node as MeshInstance3D
+			if node_name == "plaza" or node_name == "plaza_inner":
+				var mat := mesh_instance.material_override
+				if mat is StandardMaterial3D:
+					var tex := (mat as StandardMaterial3D).albedo_texture
+					if tex != null and str(tex.resource_path).ends_with("stone_wall.jpg"):
+						art["plaza_stone"] = true
+			if mesh_instance.mesh is PlaneMesh:
+				var plane := mesh_instance.mesh as PlaneMesh
+				if plane.size.y >= 50.0 and plane.size.x >= 4.0 and mesh_instance.position.y > -0.1:
+					art["giant_road"] = true
+				if plane.size.x <= 1.3 and plane.size.y >= 4.0:
+					art["building_roads"] = int(art["building_roads"]) + 1
+		for child in node.get_children():
+			stack.append(child)
+	return art
+
+
+func _run() -> void:
+	App.setup()
+	GameState.reset_new_game()
+	_check(Fonts.regular != null and Fonts.bold != null and Fonts.title != null, "Arabic fonts load")
+	_check(Loc.lang == "ar" and Loc.is_rtl(), "Arabic-only RTL locale")
+	_check(Loc.t("app_title") == "مالك وورز", "Arabic title string")
+	_check(Loc.t("losses") == "خسائر" and Loc.t("no_losses") == "لا خسائر", "Battle loss strings")
+	_check(CombatMath.scale_losses(20, 10, 5) == 10, "Losses scale from spawned deaths")
+	_check(FileAccess.file_exists("res://assets/models/kenney/wall.glb"), "Kenney wall GLB")
+	_check(FileAccess.file_exists("res://assets/models/malek/swordsman.glb"), "Malek swordsman GLB")
+	_check(FileAccess.file_exists("res://assets/models/malek/hero_malik.glb"), "Malek hero GLB")
+	_check(ModelLibrary.has_kenney("gate") and ModelLibrary.has_unit("swordsman"), "ModelLibrary sees GLBs")
+	_check(ModelLibrary.has_unit("wolf") and ModelLibrary.has_unit("dragon"), "Monster GLBs present")
+	# Visual regression smoke tests: ensure authored skinned GLBs and the building catalog instantiate.
+	for visual in ["swordsman", "spearman", "archer", "shield", "mage", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "crossbow"]:
+		var visual_node := MeshFactory.make_unit(visual, 0, visual.begins_with("hero"))
+		_check(visual_node != null and visual_node.get_child_count() > 0, "Visual rig builds: " + visual)
+		var ap := ModelLibrary.find_anim(visual_node)
+		_check(ap != null, "Animation player: " + visual)
+		if ap:
+			_check(ModelLibrary.idle_animation_name(ap) != "", "Animation idle: " + visual)
+		var skel := ModelLibrary.find_skel(visual_node)
+		_check(skel != null, "Skinned Skeleton3D: " + visual)
+		if skel:
+			_check(skel.get_bone_count() >= 6, "Bone count: " + visual)
+		visual_node.free()
+	# Every runtime visual must come from its matching authored Malek GLB.
+	# This catches CI-only asset overrides that make the shipped game differ from the gallery.
+	for runtime_visual_id in ModelLibrary.UNIT_FILE.keys():
+		var runtime_visual := MeshFactory.make_unit(str(runtime_visual_id), 0, str(runtime_visual_id).begins_with("hero"))
+		_check(runtime_visual != null and str(runtime_visual.get_meta("malek_source", "")) == "glb", "Runtime uses authored Malek GLB: " + str(runtime_visual_id))
+		if runtime_visual:
+			runtime_visual.free()
+	# Exercise the imported GLB catalog in Godot itself, not only the procedural preview rigs.
+	for visual_id in ModelLibrary.UNIT_FILE.keys():
+		var imported_unit := ModelLibrary.instance_unit(str(visual_id))
+		var imported_meshes := 0
+		if imported_unit:
+			for child in [imported_unit]:
+				var unit_stack: Array[Node] = [child]
+				while not unit_stack.is_empty():
+					var unit_part: Node = unit_stack.pop_back()
+					if unit_part is MeshInstance3D and (unit_part as MeshInstance3D).mesh != null:
+						imported_meshes += 1
+					for nested in unit_part.get_children():
+						unit_stack.append(nested)
+		_check(imported_unit != null and imported_meshes > 0, "Imported GLB renders in Godot: " + str(visual_id))
+		if imported_unit:
+			var imported_anim := ModelLibrary.find_anim(imported_unit)
+			_check(imported_anim != null and ModelLibrary.idle_animation_name(imported_anim) != "", "Imported GLB idle animation: " + str(visual_id))
+			imported_unit.free()
+	# Building regression matrix: every level tier and both density modes must produce visible geometry.
+	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
+		for building_level in [1, 4, 7]:
+			for quality_mode in ["low", "high"]:
+				var model := ModelLibrary.building(building_id, building_level, quality_mode)
+				var visible_meshes := 0
+				if model:
+					var building_stack: Array[Node] = [model]
+					while not building_stack.is_empty():
+						var building_part: Node = building_stack.pop_back()
+						if building_part is MeshInstance3D and (building_part as MeshInstance3D).mesh != null:
+							visible_meshes += 1
+						for nested in building_part.get_children():
+							building_stack.append(nested)
+				_check(model != null and visible_meshes > 0, "Building geometry: %s L%d %s" % [building_id, building_level, quality_mode])
+				if model:
+					model.free()
+	var castle_l1 := ModelLibrary.building("castle", 1, "med")
+	var castle_l7 := ModelLibrary.building("castle", 7, "med")
+	var castle_l1_meshes := 0
+	var castle_l7_meshes := 0
+	if castle_l1:
+		var castle_stack: Array[Node] = [castle_l1]
+		while not castle_stack.is_empty():
+			var castle_part: Node = castle_stack.pop_back()
+			if castle_part is MeshInstance3D and (castle_part as MeshInstance3D).mesh != null:
+				castle_l1_meshes += 1
+			for nested in castle_part.get_children():
+				castle_stack.append(nested)
+		castle_l1.free()
+	if castle_l7:
+		var castle_stack_hi: Array[Node] = [castle_l7]
+		while not castle_stack_hi.is_empty():
+			var castle_part_hi: Node = castle_stack_hi.pop_back()
+			if castle_part_hi is MeshInstance3D and (castle_part_hi as MeshInstance3D).mesh != null:
+				castle_l7_meshes += 1
+			for nested in castle_part_hi.get_children():
+				castle_stack_hi.append(nested)
+		castle_l7.free()
+	_check(castle_l7_meshes > castle_l1_meshes, "Castle L7 silhouette is denser than L1")
+	var scaffold := MeshFactory.make_scaffold()
+	_check(scaffold != null and scaffold.name == "scaffold" and scaffold.get_child_count() >= 8, "Build scaffold is a full timber frame")
+	if scaffold:
+		scaffold.free()
+	var builder := MeshFactory.make_builder()
+	_check(builder != null and builder.name == "builder", "Builder worker mesh exists")
+	if builder:
+		builder.free()
+	var siege_gate_visual := MeshFactory.make_siege_gate()
+	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
+	siege_gate_visual.free()
+
+	# Exercise the real UnitActor death path: it must hide the intact mesh before
+	# BattleController receives the signal and leaves exactly one wreckage field.
+	var breach_controller := BattleController.new()
+	var breach_world := Node3D.new()
+	breach_controller.world_root = breach_world
+	add_child(breach_world)
+	var breach_gate := UnitActor.new()
+	breach_gate.setup_structure("gate", 100.0, "gate")
+	breach_gate.position = Vector3(-4.0, 0.0, 3.0)
+	breach_gate.died.connect(breach_controller._on_died)
+	breach_world.add_child(breach_gate)
+	var gate_visual := breach_gate.find_child("structure_visual", false, false) as Node3D
+	_check(gate_visual != null and gate_visual.visible, "Gate starts with intact visual visible")
+	breach_gate.take_damage(101.0)
+	var wreckage := breach_world.find_child("gate_debris", true, false)
+	_check(gate_visual != null and not gate_visual.visible, "Real gate death hides intact structure mesh")
+	_check(breach_controller.gate_breached and wreckage != null, "Gate death signal opens gate and spawns persistent debris")
+	_check(wreckage != null and wreckage.get_child_count() >= 10, "Gate wreckage contains timber, iron and rubble pieces")
+	_check(wreckage != null and wreckage.global_position.distance_to(breach_gate.global_position) < 0.01, "Gate wreckage stays at the destroyed gate position")
+	breach_controller._on_died(breach_gate)
+	var wreckage_count := 0
+	for breach_child in breach_world.get_children():
+		if str(breach_child.name) == "gate_debris":
+			wreckage_count += 1
+	_check(wreckage_count == 1, "Gate breach debris spawns only once")
+	var wall_actor := UnitActor.new()
+	wall_actor.setup_structure("wall_north", 80.0, "walls")
+	wall_actor.position = Vector3(6.0, 0.0, -2.0)
+	wall_actor.died.connect(breach_controller._on_died)
+	breach_world.add_child(wall_actor)
+	var north_visual := wall_actor.find_child("structure_visual", false, false) as Node3D
+	wall_actor.take_damage(81.0)
+	var north_wreck := breach_world.find_child("wall_north_debris", true, false)
+	_check(north_visual != null and not north_visual.visible, "Real north-wall death hides intact wall mesh")
+	_check(breach_controller.wall_north_breached and north_wreck != null, "North wall death opens its flank and spawns masonry")
+	_check(north_wreck != null and north_wreck.get_child_count() >= 8, "Wall wreckage has fallen blocks and a merlon")
+	_check(north_wreck != null and north_wreck.global_position.distance_to(wall_actor.global_position) < 0.01, "North wall wreckage stays at the destroyed wall position")
+	_check(north_wreck != null and north_wreck.find_child("twisted_wall_iron_tie", true, false) != null, "Wall wreckage retains bent iron reinforcement")
+	breach_controller._on_died(wall_actor)
+	var north_count := 0
+	for wall_child in breach_world.get_children():
+		if str(wall_child.name) == "wall_north_debris":
+			north_count += 1
+	_check(north_count == 1, "North wall collapse debris spawns only once")
+	var south_wall := UnitActor.new()
+	south_wall.setup_structure("wall_south", 80.0, "walls")
+	south_wall.died.connect(breach_controller._on_died)
+	breach_world.add_child(south_wall)
+	var south_visual := south_wall.find_child("structure_visual", false, false) as Node3D
+	_check(south_visual != null and south_visual.visible, "South wall remains intact after north wall collapse")
+	var tower_actor := UnitActor.new()
+	tower_actor.setup_structure("watchtower_north", 80.0, "watchtower")
+	tower_actor.position = Vector3(-5.0, 0.0, 7.0)
+	tower_actor.died.connect(breach_controller._on_died)
+	breach_world.add_child(tower_actor)
+	var tower_visual := tower_actor.find_child("structure_visual", false, false) as Node3D
+	tower_actor.take_damage(81.0)
+	var tower_wreck := breach_world.find_child("watchtower_north_debris", true, false)
+	_check(tower_visual != null and not tower_visual.visible, "Real watchtower death hides intact tower mesh")
+	_check(tower_wreck != null and tower_wreck.get_child_count() >= 6, "Watchtower collapse leaves shaft, roof and rubble")
+	_check(tower_wreck != null and tower_wreck.global_position.distance_to(tower_actor.global_position) < 0.01, "Watchtower wreckage stays at the destroyed tower position")
+	_check(tower_wreck != null and tower_wreck.find_child("fallen_tower_roof", true, false) != null and tower_wreck.find_child("splintered_balcony_rail", true, false) != null, "Tower wreckage preserves roof and broken balcony silhouette")
+	breach_controller._on_died(tower_actor)
+	var tower_count := 0
+	for tower_child in breach_world.get_children():
+		if str(tower_child.name) == "watchtower_north_debris":
+			tower_count += 1
+	_check(tower_count == 1, "Watchtower wreckage is not duplicated by repeated death notifications")
+	var south_tower := UnitActor.new()
+	south_tower.setup_structure("watchtower_south", 80.0, "watchtower")
+	south_tower.died.connect(breach_controller._on_died)
+	breach_world.add_child(south_tower)
+	south_tower.take_damage(81.0)
+	var total_tower_wrecks := 0
+	for tower_child in breach_world.get_children():
+		if str(tower_child.name).begins_with("watchtower_") and str(tower_child.name).ends_with("_debris"):
+			total_tower_wrecks += 1
+	_check(total_tower_wrecks == 2, "North and south watchtowers collapse independently")
+	# Test the still-intact south wall before applying its lethal damage.
+	var flank_runner := UnitActor.new()
+	flank_runner.team = 0
+	flank_runner.role = "infantry"
+	flank_runner.move_speed = 3.0
+	flank_runner.position = Vector3(3.35, 0, -4.8)
+	breach_world.add_child(flank_runner)
+	breach_controller.gate_breached = true
+	_check(not breach_controller.navigate_unit(flank_runner, Vector3(8, 0, -4.8), 0.5), "Collapsed north wall releases the north route to normal movement")
+	var south_runner := UnitActor.new()
+	south_runner.team = 0
+	south_runner.role = "infantry"
+	south_runner.move_speed = 3.0
+	south_runner.position = Vector3(3.35, 0, 4.8)
+	breach_world.add_child(south_runner)
+	_check(breach_controller.navigate_unit(south_runner, Vector3(8, 0, 4.8), 0.5) and south_runner.global_position.x <= 3.36, "Intact south wall continues to block its outer face")
+	_check(south_visual != null and south_visual.visible and not breach_controller.wall_south_breached, "South wall remains a live obstruction until separately destroyed")
+	south_wall.take_damage(81.0)
+	_check(south_visual != null and not south_visual.visible, "Real south-wall death hides intact wall mesh")
+	_check(breach_controller.wall_south_breached, "South wall breach is tracked independently from north")
+	var total_wall_wrecks := 0
+	for wall_child in breach_world.get_children():
+		if str(wall_child.name).begins_with("wall_") and str(wall_child.name).ends_with("_debris"):
+			total_wall_wrecks += 1
+	_check(total_wall_wrecks == 2, "North and south wall segments each retain their own wreckage")
+	breach_world.free()
+	breach_controller.free()
+	for p in ArtMaterials.all_texture_paths():
+		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
+	_check(ArtMaterials.ground_splat("med") != null, "Ground splat material builds")
+	GameState.settings["quality"] = "med"
+	var kingdom_scene: Node = load("res://scenes/kingdom.tscn").instantiate()
+	_check(kingdom_scene != null, "kingdom.tscn loads")
+	add_child(kingdom_scene)
+	var kingdom_camera := kingdom_scene.get("camera") as IsoCamera
+	_check(kingdom_camera != null and kingdom_camera.home_distance >= 24.0 and kingdom_camera.home_distance < 30.0, "Starter home camera frames the keep and king more closely")	
+	var kingdom_env: WorldEnvironment
+	var kingdom_sun: DirectionalLight3D
+	var kingdom_nodes: Array[Node] = [kingdom_scene]
+	while not kingdom_nodes.is_empty():
+		var candidate: Node = kingdom_nodes.pop_back()
+		if candidate is WorldEnvironment:
+			kingdom_env = candidate as WorldEnvironment
+		if candidate is DirectionalLight3D:
+			kingdom_sun = candidate as DirectionalLight3D
+		for child in candidate.get_children():
+			kingdom_nodes.append(child)
+	_check(kingdom_env != null and kingdom_env.environment != null, "Kingdom scene has a configured WorldEnvironment")
+	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.ambient_light_energy <= 0.42, "Kingdom ambient lighting stays below the overexposure threshold")
+	_check(kingdom_sun != null and kingdom_sun.light_energy <= 0.72, "Kingdom key light is balanced for readable stone detail")
+	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.tonemap_exposure <= 0.80, "Kingdom exposure is reduced to protect pale stone highlights")
+	var art := _scan_kingdom_art(kingdom_scene)
+	print("STARTER_KINGDOM_ART ", art)
+	_check(bool(art.get("hills", false)), "Starter kingdom retains the height mesh")
+	_check(bool(art.get("kingdom_pond", false)), "Starter kingdom retains its natural water landmark")
+	_check(bool(art.get("plaza_stone", false)), "Starter keep plaza retains stone material")
+	_check(int(art.get("well", 0)) >= 1, "Starter camp has a single well")
+	_check(int(art.get("cart", 0)) >= 1, "Starter camp has a supply cart")
+	_check(int(art.get("gate_watchtowers", 0)) == 0, "Starter kingdom does not begin with gate watchtowers")
+	_check(int(art.get("gate_guards", 0)) == 0, "Starter kingdom does not begin with a ready-made guard garrison")
+	_check(int(art.get("gate_torches", 0)) == 0, "Starter kingdom has no finished torch-lit gate")
+	_check(int(art.get("village_houses", 0)) == 0, "Starter kingdom begins without completed village hamlets")
+	_check(not bool(art.get("giant_road", false)), "Starter kingdom has no full-length dirt plane over the hills")
+	var starter_visuals: Dictionary = kingdom_scene.get("visuals")
+	_check(starter_visuals.has("castle") and not starter_visuals.has("farm") and not starter_visuals.has("barracks"), "Only the keep is visible before the first instruction")
+	_check(kingdom_scene.find_child("KingdomHero_malik", true, false) != null, "King Malik stands beside the keep from the first minute")
+	var starter_castle := kingdom_scene.find_child("KingdomBuilding_castle", true, false)
+	_check(starter_castle != null and starter_castle.find_child("starter_keep_roof", true, false) != null, "Opening castle uses the small frontier keep model")
+	_check(starter_castle != null and starter_castle.find_child("castle_tower_roof", true, false) == null, "Opening keep has no finished fortress corner towers")
+	_check(kingdom_scene.find_child("KingdomGateGuardLeft", true, false) == null, "No gate guards are spawned in the opening camp")
+	_check(kingdom_scene.find_child("KingdomWorker_0", true, false) != null and kingdom_scene.find_child("KingdomWorker_1", true, false) != null, "The opening camp has two builder workers")
+	TutorialDirector.notify_opened("castle")
+	var after_keep_open: Dictionary = kingdom_scene.get("visuals")
+	_check(after_keep_open.has("farm") and not after_keep_open.has("barracks"), "Opening the keep reveals only the first farm plot")
+	kingdom_scene.call("_on_upgrade_building", "farm")
+	_check(GameState.building_busy("farm"), "Farm construction starts through the actual kingdom build-button handler")
+	var farm_site: Node = after_keep_open.get("farm")
+	_check(farm_site != null and farm_site.find_child("scaffold", true, false) != null, "Starting the farm displays its construction scaffold")
+	kingdom_scene.call("_process", 10.0)
+	kingdom_scene.call("_process", 10.0)
+	var first_builder := kingdom_scene.find_child("KingdomWorker_0", true, false) as Node3D
+	_check(first_builder != null and first_builder.position.distance_to(Vector3(-13, 0, -5)) < 2.5, "A builder walks from the keep camp to the active farm site")
+	GameState._resolve_timers(GameState.now() + 3600.0)
+	_check(GameState.building_level("farm") == 1 and GameState.tutorial_step == 2, "Completing the farm advances the tutorial to opening the farm")
+	TutorialDirector.notify_opened("farm")
+	var after_farm_open: Dictionary = kingdom_scene.get("visuals")
+	_check(GameState.tutorial_step == 3 and after_farm_open.has("barracks"), "Opening the completed farm reveals the barracks as the next progression step")
+	kingdom_scene.free()
+	# The developed settlement must still receive the full environment and defenses.
+	GameState.tutorial_done = true
+	GameState.tutorial_step = ProgressRules.step_count()
+	var developed_kingdom: Node = load("res://scenes/kingdom.tscn").instantiate()
+	add_child(developed_kingdom)
+	var developed_art := _scan_kingdom_art(developed_kingdom)
+	print("DEVELOPED_KINGDOM_ART ", developed_art)
+	_check(int(developed_art.get("building_roads", 0)) >= 8, "Developed kingdom has plaza-to-building roads")
+	_check(int(developed_art.get("castle_corner_roofs", 0)) == 4, "Developed keep has four colored corner tower roofs")
+	_check(int(developed_art.get("gate_torches", 0)) == 2, "Developed kingdom has two torch-lit gate posts")
+	_check(int(developed_art.get("village_houses", 0)) >= 2, "Developed kingdom grows village cottages")
+	_check(int(developed_art.get("village_fences", 0)) >= 8, "Developed village has fenced yards")
+	_check(int(developed_art.get("village_gardens", 0)) >= 2, "Developed village has kitchen gardens")
+	_check(int(developed_art.get("orchard_trees", 0)) >= 1, "Developed kingdom has an orchard")
+	_check(int(developed_art.get("flower_beds", 0)) >= 2, "Developed village has flower beds")
+	_check(int(developed_art.get("gate_watchtowers", 0)) == 2, "Developed entrance has two modular watchtowers")
+	_check(int(developed_art.get("gate_guards", 0)) == 2, "Developed entrance has two armored guards")
+	developed_kingdom.free()
+	GameState.reset_new_game()
+	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
+		var building_node := MeshFactory.make_building(building_id, 3)
+		_check(building_node != null and building_node.get_child_count() > 0, "Building model builds: " + building_id)
+		if building_id == "barracks":
+			_check(building_node.find_child("barracks_training_target", true, false) != null, "Barracks has visible training targets")
+		if building_id == "farm":
+			_check(building_node.find_child("farm_hay_bale", true, false) != null, "Farm has stored hay bales")
+		if building_id == "workshop":
+			_check(building_node.find_child("workshop_anvil", true, false) != null, "Workshop has a smithing anvil")
+		building_node.free()
+	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0, "New game starts castle-only")
+	_check(GameState.army_count("swordsman") == 0, "New game begins without a trained garrison")
+	_check(bool(GameState.heroes_state["malik"].get("unlocked", false)) and GameState.selected_heroes.has("malik"), "King Malik is the starting playable hero")
+
+	# Tactical formation and role-priority regression checks.
+	var formation_probe := BattleController.new()
+	var infantry_slot := formation_probe._formation_position("infantry", 0, Vector3(-8, 0, 0), 0)
+	var archer_slot := formation_probe._formation_position("archer", 0, Vector3(-8, 0, 0), 0)
+	var cavalry_slot := formation_probe._formation_position("cavalry", 0, Vector3(-8, 0, 0), 0)
+	_check(infantry_slot.x > archer_slot.x, "Infantry deploy ahead of ranged support")
+	_check(absf(cavalry_slot.z) >= 4.0, "Cavalry deploy on a flank lane")
+	_check(not Catalog.units["dragon"].get("skill", {}).is_empty(), "Dragon has a data-driven boss ability")
+	_check(not Catalog.units["giant"].get("skill", {}).is_empty(), "Giant has a data-driven boss ability")
+	_check(Catalog.units.has("ballista") and ModelLibrary.has_unit("ballista"), "Ballista is a playable siege unit")
+	_check(Catalog.units.has("ram") and ModelLibrary.has_unit("ram"), "Battering ram is a playable melee siege unit")
+	_check(Catalog.units.has("trebuchet") and ModelLibrary.has_unit("trebuchet"), "Trebuchet is a playable siege unit")	
+	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	_check(not GameState.start_training("ballista", 1), "Siege engines require a workshop before training")
+	GameState.research_lv["siege_atk"] = 1
+	_check(GameState.unit_stat_bonus("siege", "atk") > 1.0, "Siege attack research improves siege units")
+	GameState.reset_new_game()
+	var cavalry_probe := UnitActor.new()
+	var infantry_target := UnitActor.new()
+	var archer_target := UnitActor.new()
+	add_child(cavalry_probe)
+	add_child(infantry_target)
+	add_child(archer_target)
+	cavalry_probe.role = "cavalry"
+	infantry_target.role = "infantry"
+	archer_target.role = "archer"
+	infantry_target.position = Vector3(3, 0, 0)
+	archer_target.position = Vector3(3.5, 0, 0)
+	var tactical_brain := UnitBrain.new(cavalry_probe, [], [infantry_target, archer_target], self)
+	_check(tactical_brain._select_target() == archer_target, "Cavalry prioritizes exposed ranged targets")
+	var guard_probe := UnitActor.new()
+	var protected_archer := UnitActor.new()
+	var nearby_raider := UnitActor.new()
+	var archer_threat := UnitActor.new()
+	add_child(guard_probe)
+	add_child(protected_archer)
+	add_child(nearby_raider)
+	add_child(archer_threat)
+	guard_probe.role = "infantry"
+	guard_probe.position = Vector3.ZERO
+	protected_archer.role = "archer"
+	protected_archer.attack_range = 7.5
+	protected_archer.position = Vector3(8, 0, 0)
+	nearby_raider.position = Vector3(3, 0, 0)
+	archer_threat.position = Vector3(8.2, 0, 0)
+	var guard_brain := UnitBrain.new(guard_probe, [guard_probe, protected_archer], [nearby_raider, archer_threat], self)
+	_check(guard_brain._select_target() == archer_threat, "Infantry bodyguards intercept enemies threatening nearby archers")
+	var ram_probe := UnitActor.new()
+	var gate_probe := UnitActor.new()
+	var enemy_probe := UnitActor.new()
+	add_child(ram_probe)
+	add_child(gate_probe)
+	add_child(enemy_probe)
+	ram_probe.role = "siege"
+	ram_probe.def_id = "ram"
+	gate_probe.def_id = "gate"
+	gate_probe.role = "structure"
+	gate_probe.is_structure = true
+	gate_probe.position = Vector3(5, 0, 0)
+	enemy_probe.role = "infantry"
+	enemy_probe.position = Vector3(3, 0, 0)
+	var ram_brain := UnitBrain.new(ram_probe, [], [enemy_probe, gate_probe], self)
+	_check(ram_brain._select_target() == gate_probe, "Battering ram prioritizes the enemy gate")
+	var siege_probe := BattleController.new()
+	var siege_world := Node3D.new()
+	add_child(siege_world)
+	siege_probe.world_root = siege_world
+	var tower_target := UnitActor.new()
+	tower_target.team = 0
+	tower_target.position = Vector3.ZERO
+	siege_world.add_child(tower_target)
+	var tower_probe := UnitActor.new()
+	tower_probe.position = Vector3(5, 0, 0)
+	tower_probe.setup_structure("watchtower_north", 460.0, "watchtower")
+	siege_world.add_child(tower_probe)
+	siege_probe.player_units = [tower_target]
+	siege_probe.enemy_units = [tower_probe]
+	siege_probe._tick_defense_towers(0.1)
+	var tower_fired := false
+	for child in siege_world.get_children():
+		if child is Projectile:
+			tower_fired = true
+	_check(tower_fired, "Enemy watchtower fires a tracking projectile at an approaching unit")
+	var obstacle_probe := UnitActor.new()
+	obstacle_probe.position = Vector3.ZERO
+	siege_world.add_child(obstacle_probe)
+	var detour_point := siege_probe.navigation_destination(obstacle_probe, Vector3(10, 0, 0))
+	_check(absf(detour_point.z) > 2.5 and absf(detour_point.x - 5.0) < 0.2, "Moving units receive a detour around tower collision space")
+	var gate_runner := UnitActor.new()
+	gate_runner.team = 0
+	gate_runner.role = "infantry"
+	gate_runner.move_speed = 3.0
+	gate_runner.position = Vector3(3.35, 0, 0)
+	siege_world.add_child(gate_runner)
+	siege_probe.gate_breached = false
+	_check(siege_probe.navigate_unit(gate_runner, Vector3(8, 0, 0), 0.5) and gate_runner.global_position.x <= 3.36, "Infantry waits at intact gate instead of clipping through wall")
+	siege_probe.gate_breached = true
+	gate_runner.position = Vector3(3.35, 0, 2)
+	_check(siege_probe.navigate_unit(gate_runner, Vector3(8, 0, 2), 0.5) and absf(gate_runner.global_position.z) < 2.0, "After gate breach infantry aligns with the opened passage")
+	var climbing_cavalry := UnitActor.new()
+	climbing_cavalry.team = 0
+	climbing_cavalry.role = "cavalry"
+	climbing_cavalry.move_speed = 4.0
+	var cavalry_lane := -4.8 if int(climbing_cavalry.get_instance_id()) % 2 == 0 else 4.8
+	climbing_cavalry.position = Vector3(3.35, 0, cavalry_lane)
+	siege_world.add_child(climbing_cavalry)
+	siege_probe.gate_breached = false
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, cavalry_lane), 0.1)
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, cavalry_lane), 0.5)
+	_check(climbing_cavalry.is_climbing and climbing_cavalry.global_position.y > 0.5, "Cavalry visibly climbs the assault ladder over the wall")
+	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, cavalry_lane), 1.0)
+	_check(not climbing_cavalry.is_climbing and climbing_cavalry.global_position.x >= 6.3, "Climbing cavalry reaches the inner side of the wall")
+	gate_runner.free()
+	climbing_cavalry.free()
+	obstacle_probe.free()
+	tower_target.free()
+	tower_probe.free()
+	siege_world.free()
+	var pursuing_infantry := UnitActor.new()
+	var distant_enemy := UnitActor.new()
+	add_child(pursuing_infantry)
+	add_child(distant_enemy)
+	pursuing_infantry.team = 0
+	pursuing_infantry.role = "infantry"
+	pursuing_infantry.move_speed = 3.0
+	pursuing_infantry.attack_range = 1.3
+	pursuing_infantry.position = Vector3(-8, 0, 0)
+	pursuing_infantry.rally = Vector3(-8, 0, 0)
+	distant_enemy.team = 1
+	distant_enemy.position = Vector3(8, 0, 0)
+	pursuing_infantry.target = distant_enemy
+	var pursuit_brain := UnitBrain.new(pursuing_infantry, [pursuing_infantry], [distant_enemy], self)
+	for _step in 8:
+		pursuit_brain.tick(0.5)
+	_check(pursuing_infantry.global_position.x > 0.0, "Infantry can pursue distant enemies beyond its formation anchor")
+	pursuing_infantry.free()
+	distant_enemy.free()
+	cavalry_probe.free()
+	guard_probe.free()
+	protected_archer.free()
+	nearby_raider.free()
+	archer_threat.free()
+	ram_probe.free()
+	gate_probe.free()
+	enemy_probe.free()
+	infantry_target.free()
+	archer_target.free()
+	formation_probe.free()
+
+	var scenes := [
+		"res://scenes/boot.tscn",
+		"res://scenes/intro.tscn",
+		"res://scenes/name_kingdom.tscn",
+		"res://scenes/title.tscn",
+		"res://scenes/kingdom.tscn",
+		"res://scenes/battle.tscn",
+		"res://scenes/campaign.tscn",
+		"res://scenes/world_map.tscn",
+		"res://scenes/gallery.tscn",
+	]
+	for path in scenes:
+		var packed := load(path) as PackedScene
+		_check(packed != null, "Scene resource loads: " + path)
+		if packed == null or path == "res://scenes/boot.tscn":
+			continue
+		if path == "res://scenes/battle.tscn":
+			App.pending_battle = {"stage_id": "c1s1", "player": {"swordsman": 2}, "enemy": {"bandit": 2}}
+		var instance := packed.instantiate()
+		_check(instance != null, "Scene instantiates: " + path)
+		if instance == null:
+			continue
+		add_child(instance)
+		await get_tree().process_frame
+		instance.queue_free()
+		await get_tree().process_frame
+		if path == "res://scenes/battle.tscn":
+			App.pending_battle = {}
+
+	GameState.reset_new_game()
+	GameState.army["swordsman"] = 4
+	var home_swords := GameState.army_count("swordsman")
+	var blocked := GameState.start_march("village_a", {"swordsman": 1}, [])
+	_check(blocked == "", "Locked chapter target rejects march")
+	_check(GameState.army_count("swordsman") == home_swords, "Rejected march does not deduct troops")
+	_check(GameState.start_march("not_a_real_node", {"swordsman": 1}, []) == "", "Unknown world node rejects march")
+	_check(GameState.start_march("oasis", {"swordsman": -1}, []) == "", "Negative troop count rejects march")
+	var resource_march := GameState.start_march("oasis", {"swordsman": 1}, [])
+	_check(resource_march != "", "Unlocked resource node accepts a valid march")
+	GameState.reset_new_game()
+
+	GameState.buildings["hospital"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	GameState.army["swordsman"] = 0
+	GameState.wounded = {"swordsman": 1}
+	GameState._heal_wounded(1.0)
+	_check(GameState.army_count("swordsman") == 0 and GameState.wounded_total() == 1, "Hospital keeps fractional healing progress")
+	GameState._heal_wounded(6.0)
+	_check(GameState.army_count("swordsman") == 1 and GameState.wounded_total() == 0, "Hospital heals after accumulated time")
+
+	GameState.heal_frac = 0.42
+	GameState.prod_frac["food"] = 0.37
+	var snapshot := GameState.to_save()
+	GameState.heal_frac = 0.0
+	GameState.prod_frac = {}
+	GameState.apply_save(snapshot)
+	_check(absf(GameState.heal_frac - 0.42) < 0.001, "Healing fraction survives save and restore")
+	_check(absf(float(GameState.prod_frac.get("food", 0.0)) - 0.37) < 0.001, "Production fraction survives save and restore")
+	_check(int(snapshot.get("version", 0)) == 3, "Save version is 3")
+
+	GameState.reset_new_game()
+	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	var before := GameState.army_count("swordsman")
+	var training_started := GameState.start_training("swordsman", 2)
+	_check(training_started, "Training starts when affordable")
+	_check(GameState.army_count("swordsman") == before, "Training does not add troops before completion")
+	GameState._resolve_timers(GameState.now() + 3600.0)
+	_check(GameState.army_count("swordsman") == before + 2, "Completed training adds the selected troop count")
+
+	GameState.reset_new_game()
+	_check(bool(GameState.heroes_state["malik"].get("unlocked", false)), "King Malik is already unlocked at the start")
+	GameState.apply_battle_outcome(true, {}, "c1s1", 3)
+	_check(bool(GameState.heroes_state["malik"].get("unlocked", false)), "First campaign victory unlocks Malik")
+	_check(GameState.selected_heroes.has("malik"), "Newly unlocked hero joins the selected team")
+	var sword_uid := ""
+	var armor_uid := ""
+	for item in GameState.inventory:
+		if str(item.get("def_id", "")) == "iron_sword":
+			sword_uid = str(item.get("uid", ""))
+		elif str(item.get("def_id", "")) == "scale_mail":
+			armor_uid = str(item.get("uid", ""))
+	_check(sword_uid != "" and armor_uid != "", "Starter equipment exists in inventory")
+	_check(GameState.equip_item("malik", sword_uid, "weapon"), "Hero can equip a matching weapon")
+	_check(GameState.equip_item("malik", armor_uid, "armor"), "Hero can equip matching armor")
+	_check(str(GameState.heroes_state["malik"]["gear"].get("weapon", "")) == sword_uid, "Weapon slot stores the equipped item")
+	GameState.heroes_state["layla"] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}}
+	_check(not GameState.equip_item("layla", sword_uid, "weapon"), "Equipped item cannot be duplicated across heroes")
+	_check(not GameState.equip_item("malik", armor_uid, "weapon"), "Equipment cannot be placed in the wrong slot")
+	GameState.unequip_slot("malik", "weapon")
+	_check(str(GameState.find_item(sword_uid).get("equipped_hero", "")) == "", "Unequipping returns the item to inventory")
+
+	GameState.reset_new_game()
+	GameState.army["swordsman"] = 4
+	GameState.unlocked_stage = "c2s1"
+	var army_before_march := GameState.army_count("swordsman")
+	var march_id := GameState.start_march("village_a", {"swordsman": 4}, [])
+	_check(march_id != "", "Unlocked combat target accepts a march")
+	_check(GameState.army_count("swordsman") == army_before_march - 4, "March removes dispatched troops from home army")
+	_check(int(GameState.army_away.get("swordsman", 0)) == 4, "Dispatched troops are tracked as away")
+	if march_id != "":
+		GameState.marches[0]["status"] = "arrived"
+		_check(not GameState.begin_march_battle(march_id).is_empty(), "Arrived march can enter battle")
+		GameState.apply_battle_outcome(true, {"swordsman": 1}, "c2s1", 2)
+		_check(GameState.army_count("swordsman") == army_before_march - 1, "March victory returns survivors exactly once")
+		_check(int(GameState.army_away.get("swordsman", 0)) == 0 and GameState.marches.is_empty(), "March victory clears away army and mission")
+		_check(bool(GameState.occupied.get("village_a", false)), "Successful world battle occupies its target")
+
+	GameState.reset_new_game()
+	GameState.army["swordsman"] = 4
+	GameState.unlocked_stage = "c2s1"
+	var defeat_home := GameState.army_count("swordsman")
+	var defeat_march := GameState.start_march("village_a", {"swordsman": 4}, [])
+	if defeat_march != "":
+		GameState.marches[0]["status"] = "arrived"
+		GameState.begin_march_battle(defeat_march)
+		GameState.apply_battle_outcome(false, {"swordsman": 4}, "c2s1", 0)
+		_check(GameState.army_count("swordsman") == defeat_home - 4, "Defeated march does not return lost troops")
+		_check(int(GameState.army_away.get("swordsman", 0)) == 0 and GameState.marches.is_empty(), "Defeat clears the march and away count")
+		_check(not bool(GameState.occupied.get("village_a", false)), "Defeat does not occupy the target")
+
+	GameState.reset_new_game()
+	GameState.army["swordsman"] = 4
+	var gold_before_gather := int(GameState.resources.get("gold", 0))
+	var gather_home := GameState.army_count("swordsman")
+	var gather_id := GameState.start_march("oasis", {"swordsman": 1}, [])
+	if gather_id != "":
+		GameState.marches[0]["status"] = "arrived"
+		var gathered := GameState.gather_arrived(gather_id)
+		_check(not gathered.is_empty(), "Arrived resource mission can be gathered")
+		_check(int(GameState.resources.get("gold", 0)) == gold_before_gather + 80, "Gathering applies the exact gold reward")
+		_check(GameState.army_count("swordsman") == gather_home, "Gathering returns dispatched troops")
+
+	GameState.reset_new_game()
+	var gold_before := int(GameState.resources.get("gold", 0))
+	GameState.apply_battle_outcome(false, {}, "c1s1", 0)
+	_check(int(GameState.resources.get("gold", 0)) == gold_before and not GameState.campaign_stars.has("c1s1"), "Defeat grants no campaign reward")
+	GameState.apply_battle_outcome(true, {}, "c1s1", 3)
+	_check(GameState.campaign_stars.get("c1s1", 0) == 3, "Victory records campaign stars")
+	_check(GameState.unlocked_stage == "c1s2", "Victory unlocks the next campaign stage")
+	var gold_after_first := int(GameState.resources.get("gold", 0))
+	GameState.apply_battle_outcome(true, {}, "c1s1", 3)
+	_check(int(GameState.resources.get("gold", 0)) == gold_after_first, "Repeat victory does not grant campaign rewards again")
+	_check(Catalog.next_stage("c1s5") == "c2s1", "Campaign stages follow numeric chapter order")
+	_check(not ProgressRules.feature_open("heroes", {"c1s1_stars": 0, "castle": 2, "barracks": 1}), "Heroes stay gated without first win")
+	_check(ProgressRules.feature_open("heroes", {"c1s1_stars": 1, "castle": 1, "barracks": 1}), "Heroes open after first campaign win")
+
+	var impact_probe := Node3D.new()
+	add_child(impact_probe)
+	MeshFactory.spawn_boulder_impact(impact_probe, Vector3.ZERO)
+	_check(impact_probe.get_child_count() >= 4, "Catapult impact creates a ground shock ring and dust puffs")
+	impact_probe.queue_free()
+	var ring_probe := Node3D.new()
+	add_child(ring_probe)
+	CombatVfx._shock_ring(ring_probe, Vector3.ZERO, Color(0.9, 0.55, 0.2), 5.0)
+	var shock_mesh := ring_probe.get_child(0) as MeshInstance3D
+	_check(shock_mesh != null and shock_mesh.mesh is TorusMesh, "Combat shockwave is a hollow torus ring, not a solid disc")
+	if shock_mesh and shock_mesh.mesh is TorusMesh:
+		var torus := shock_mesh.mesh as TorusMesh
+		_check(torus.outer_radius > torus.inner_radius and torus.inner_radius > 0.0, "Shockwave ring has a measurable hollow centre")
+	ring_probe.queue_free()
+	var aoe_probe := Node3D.new()
+	add_child(aoe_probe)
+	MeshFactory.spawn_skill_burst(aoe_probe, Vector3.ZERO, Color(1.0, 0.55, 0.15), "aoe")
+	_check(aoe_probe.get_child_count() >= 10, "AOE skill burst layers ring, pillars, sparks and crater")
+	aoe_probe.queue_free()
+	for skill_kind in ["heal", "shield", "buff", "charge"]:
+		var skill_probe := Node3D.new()
+		add_child(skill_probe)
+		CombatVfx.skill_burst(skill_probe, Vector3.ZERO, Color(0.3, 0.72, 0.95), skill_kind, Vector3.LEFT)
+		_check(skill_probe.get_child_count() >= 4, "%s skill has a layered visual burst" % skill_kind)
+		if skill_kind == "buff":
+			_check(skill_probe.find_child("buff_orbit", true, false) != null, "Buff creates a dedicated rotating orbit pivot")
+		skill_probe.queue_free()
+	var camera_probe := IsoCamera.new()
+	add_child(camera_probe)
+	camera_probe.punch(0.4)
+	_check(camera_probe._shake >= 0.4, "Hero skill punch activates camera shake")
+	camera_probe._process(0.1)
+	_check(camera_probe._shake < 0.4, "Camera shake decays smoothly after the punch")
+	camera_probe.queue_free()
+	var saved_quality := str(GameState.settings.get("quality", "med"))
+	GameState.settings["quality"] = "low"
+	_check(CombatVfx._budget() == 4 and CombatVfx.trail_interval() >= 1.0, "Low quality uses the smallest VFX and disables projectile trails")
+	var low_trail_probe := Node3D.new()
+	add_child(low_trail_probe)
+	CombatVfx.trail_ghost(low_trail_probe, Vector3.ZERO, "arrow")
+	_check(low_trail_probe.get_child_count() == 0, "Low quality does not allocate trail meshes")
+	low_trail_probe.queue_free()
+	GameState.settings["quality"] = "med"
+	_check(CombatVfx._budget() == 8 and is_equal_approx(CombatVfx.trail_interval(), 0.085), "Medium quality uses the balanced VFX budget")
+	var trail_probe := Node3D.new()
+	add_child(trail_probe)
+	CombatVfx.trail_ghost(trail_probe, Vector3.ZERO, "arrow")
+	var pooled_trail := trail_probe.get_child(0) as MeshInstance3D
+	var pooled_trail_id := pooled_trail.get_instance_id() if pooled_trail else 0
+	await get_tree().create_timer(0.26).timeout
+	CombatVfx.trail_ghost(trail_probe, Vector3.ONE, "boulder")
+	_check(trail_probe.get_child_count() == 1 and pooled_trail != null and pooled_trail.get_instance_id() == pooled_trail_id, "Projectile trail reuses its mesh and material after fade")
+	_check(pooled_trail != null and is_equal_approx((pooled_trail.mesh as SphereMesh).radius, 0.14), "Reused trail updates its shape for boulder projectiles")
+	trail_probe.queue_free()
+	GameState.settings["quality"] = "high"
+	_check(CombatVfx._budget() == 12 and is_equal_approx(CombatVfx.trail_interval(), 0.045), "High quality enables the richer VFX budget")
+	GameState.settings["quality"] = saved_quality
+
+	var bolt := Projectile.new()
+	add_child(bolt)
+	bolt.launch("magic", 0, 12.0, null, Vector3(0, 1, 0))
+	var bolt_vis := bolt.find_child("bolt", true, false) as Node3D
+	var visual_id := bolt_vis.get_instance_id() if bolt_vis else 0
+	var magic_visual := bolt_vis.get_node_or_null("magic_visual") as Node3D if bolt_vis else null
+	var arrow_visual := bolt_vis.get_node_or_null("arrow_visual") as Node3D if bolt_vis else null
+	var boulder_visual := bolt_vis.get_node_or_null("boulder_visual") as Node3D if bolt_vis else null
+	_check(bolt_vis != null and bolt_vis.get_child_count() >= 3, "Projectile prebuilds reusable arrow, magic and boulder visuals")
+	_check(magic_visual != null and magic_visual.visible and arrow_visual != null and not arrow_visual.visible, "Magic projectile selects only its own visual")
+	bolt.launch("arrow", 0, 8.0, null, Vector3(0, 1, 0))
+	_check(bolt_vis != null and bolt_vis.get_instance_id() == visual_id and arrow_visual.visible and not magic_visual.visible, "Switching projectile kind reuses its visual container")
+	var arrow_tip := arrow_visual.get_node_or_null("tip") as MeshInstance3D if arrow_visual else null
+	var arrow_cone := arrow_tip.mesh as CylinderMesh if arrow_tip else null
+	var cone_arrays := arrow_cone.get_mesh_arrays() if arrow_cone else []
+	var cone_vertices: PackedVector3Array = cone_arrays[Mesh.ARRAY_VERTEX] if not cone_arrays.is_empty() else PackedVector3Array()
+	var cone_apex := Vector3.ZERO
+	for vertex in cone_vertices:
+		if Vector2(vertex.x, vertex.z).length() < 0.001 and absf(vertex.y) > absf(cone_apex.y):
+			cone_apex = vertex
+	var world_apex_direction := arrow_tip.transform.basis * cone_apex.normalized() if arrow_tip and cone_apex.length() > 0.001 else Vector3.ZERO
+	_check(arrow_tip != null and world_apex_direction.dot(Vector3.FORWARD) > 0.99, "Arrowhead's actual cone apex points along the projectile's forward -Z axis")
+	bolt.launch("boulder", 0, 18.0, null, Vector3(0, 1, 0))
+	_check(boulder_visual != null and boulder_visual.visible and bolt_vis.get_instance_id() == visual_id, "Boulder projectile switches visuals without rebuilding meshes")
+	bolt.queue_free()
+	var lost_target := UnitActor.new()
+	add_child(lost_target)
+	lost_target.global_position = Vector3(10, 0, 0)
+	var continuing_bolt := Projectile.new()
+	add_child(continuing_bolt)
+	continuing_bolt.launch("arrow", 0, 8.0, lost_target, Vector3.ZERO)
+	_check(continuing_bolt.global_transform.basis.z.dot(continuing_bolt.velocity.normalized()) < -0.99, "Projectile visual faces its initialized target heading")
+	lost_target.alive = false
+	var before_lost_target_step := continuing_bolt.global_position
+	continuing_bolt._process(0.016)
+	_check(continuing_bolt.velocity.length() > 0.0 and continuing_bolt.global_position != before_lost_target_step, "Projectile continues on its last heading when the target dies")
+	continuing_bolt.queue_free()
+	var orphan_bolt := Projectile.new()
+	add_child(orphan_bolt)
+	orphan_bolt.launch("arrow", 0, 8.0, null, Vector3.ZERO)
+	orphan_bolt._process(0.016)
+	_check(orphan_bolt.in_pool and not orphan_bolt.visible, "Projectile without a target retires instead of remaining motionless")
+	lost_target.queue_free()
+	var pool_world := Node3D.new()
+	add_child(pool_world)
+	var pool_ctrl := BattleController.new()
+	pool_ctrl.world_root = pool_world
+	var dummy_target := UnitActor.new()
+	dummy_target.team = 1
+	pool_world.add_child(dummy_target)
+	dummy_target.position = Vector3(4, 0, 0)
+	pool_ctrl._launch_projectile("arrow", 0, 8.0, dummy_target, Vector3(0, 1, 0))
+	var pooled: Projectile = null
+	for child in pool_world.get_children():
+		if child is Projectile:
+			pooled = child as Projectile
+			break
+	_check(pooled != null and pooled.visible, "Battle controller launches a live tracking projectile")
+	var pooled_id := pooled.get_instance_id() if pooled else 0
+	var pooled_visual_id := pooled.find_child("bolt", true, false).get_instance_id() if pooled and pooled.find_child("bolt", true, false) else 0
+	if pooled:
+		pooled._retire()
+	_check(pool_ctrl._proj_pool.size() == 1 and pooled != null and pooled.in_pool, "Retired projectile enters the bounded reuse pool")
+	pool_ctrl._launch_projectile("magic", 0, 12.0, dummy_target, Vector3(0, 1, 0))
+	var reused: Projectile = null
+	for child in pool_world.get_children():
+		if child is Projectile and (child as Projectile).visible:
+			reused = child as Projectile
+			break
+	var reused_visual := reused.find_child("bolt", true, false) if reused else null
+	_check(reused != null and reused.get_instance_id() == pooled_id, "Projectile pool reuses the same projectile node")
+	_check(reused_visual != null and reused_visual.get_instance_id() == pooled_visual_id, "Projectile pool reuses the same visual mesh hierarchy")
+	if reused:
+		reused.set_process(false)
+		reused.recycler = Callable()
+	for i in range(29):
+		var overflow_projectile := Projectile.new()
+		pool_world.add_child(overflow_projectile)
+		overflow_projectile.in_pool = true
+		overflow_projectile.recycler = Callable(pool_ctrl, "_recycle_projectile")
+		pool_ctrl._recycle_projectile(overflow_projectile)
+	_check(pool_ctrl._proj_pool.size() == 28, "Projectile recycler enforces its hard 28-node pool cap")
+	var unique_pool_ids: Dictionary = {}
+	for pooled_item in pool_ctrl._proj_pool:
+		unique_pool_ids[(pooled_item as Projectile).get_instance_id()] = true
+	_check(unique_pool_ids.size() == pool_ctrl._proj_pool.size(), "Projectile pool never stores duplicate node references")
+	pool_world.queue_free()
+	pool_ctrl.free()
+
+	var home_cam := IsoCamera.new()
+	add_child(home_cam)
+	home_cam.set_home(Vector3(2, 0, 3), 20.0)
+	home_cam.focus = Vector3(10, 0, 10)
+	home_cam.distance = 40.0
+	home_cam.recenter(true)
+	_check(home_cam.focus.is_equal_approx(Vector3(2, 0, 3)) and is_equal_approx(home_cam.distance, 20.0), "Instant recenter restores the camera home pose")
+	home_cam.focus = Vector3(8, 0, -4)
+	home_cam.distance = 36.0
+	home_cam.recenter(false)
+	home_cam._process(1.0)
+	_check(home_cam.focus.distance_to(home_cam.home_focus) < 0.2 and absf(home_cam.distance - 20.0) < 0.5, "Animated recenter eases back to the keep")
+	home_cam.focus = Vector3.ZERO
+	home_cam._pan_by_screen_delta(Vector2(100, 0))
+	var drag_focus := home_cam.focus
+	_check(drag_focus.length() > 0.1, "Camera drag helper pans the world focus")
+	home_cam._process(0.08)
+	_check(home_cam.focus.distance_to(drag_focus) > 0.001, "Camera pan keeps moving with inertial glide")
+	var pinch_cam := IsoCamera.new()
+	add_child(pinch_cam)
+	var pinch_start := pinch_cam.distance
+	var finger_a := InputEventScreenTouch.new()
+	finger_a.index = 0
+	finger_a.position = Vector2(300, 300)
+	finger_a.pressed = true
+	pinch_cam._unhandled_input(finger_a)
+	var finger_b := InputEventScreenTouch.new()
+	finger_b.index = 1
+	finger_b.position = Vector2(400, 300)
+	finger_b.pressed = true
+	pinch_cam._unhandled_input(finger_b)
+	var pinch_drag := InputEventScreenDrag.new()
+	pinch_drag.index = 1
+	pinch_drag.position = Vector2(450, 300)
+	pinch_cam._unhandled_input(pinch_drag)
+	_check(pinch_cam.distance < pinch_start, "Native two-finger pinch zooms the camera in")
+	pinch_cam.free()
+	home_cam.double_tap_recenter = true
+	home_cam.focus = Vector3(5, 0, 5)
+	home_cam._last_tap_ms = Time.get_ticks_msec()
+	home_cam._last_tap_pos = Vector2(10, 10)
+	home_cam._emit_tap(Vector2(14, 12))
+	_check(home_cam._recenter_t > 0.0, "Double-tap recenters the kingdom camera")
+	home_cam.double_tap_recenter = false
+	home_cam._recenter_t = 0.0
+	home_cam.focus = Vector3(5, 0, 5)
+	home_cam._last_tap_ms = Time.get_ticks_msec()
+	home_cam._last_tap_pos = Vector2(10, 10)
+	home_cam._emit_tap(Vector2(14, 12))
+	_check(is_equal_approx(home_cam._recenter_t, 0.0), "Battle taps do not steal the army move with a recenter")
+	home_cam.queue_free()
+	var touch_btn := UIKit.gold_button("x", 40)
+	_check(touch_btn.custom_minimum_size.x >= 56.0 and touch_btn.custom_minimum_size.y >= 56.0, "Gold buttons keep a 56px touch target")
+	touch_btn.free()
+	var icon_btn := UIKit.icon_button("!")
+	_check(icon_btn.custom_minimum_size.y >= 56.0, "Nav icons keep a thumb-sized hit area")
+	icon_btn.free()
+	var meter := App.overlay.get_node_or_null("PerformanceMeter")
+	_check(meter != null, "App overlay hosts the FPS / quality meter")
+	var q_saved := str(GameState.settings.get("quality", "med"))
+	var fps_saved: bool = bool(GameState.settings.get("show_fps", true))
+	GameState.settings["quality"] = "low"
+	App._apply_quality()
+	_check(Engine.max_fps == 30, "Low quality caps FPS at 30")
+	GameState.settings["quality"] = "med"
+	App._apply_quality()
+	_check(Engine.max_fps == 45, "Medium quality caps FPS at 45")
+	GameState.settings["quality"] = "high"
+	App._apply_quality()
+	_check(Engine.max_fps == 60, "High quality allows 60 FPS")
+	GameState.settings["show_fps"] = false
+	if meter:
+		meter._process(0.0)
+		_check(not meter.visible, "Settings can hide the FPS meter")
+		GameState.settings["show_fps"] = true
+		meter._process(0.0)
+		_check(meter.visible, "FPS meter is on for device profiling")
+	GameState.settings["quality"] = q_saved
+	GameState.settings["show_fps"] = fps_saved
+	App._apply_quality()
+
+	# Release test-created nodes and static model/material caches before exit.
+	for child in get_children():
+		child.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ModelLibrary._cache.clear()
+	ArtMaterials._cache.clear()
+	MeshFactory._mats.clear()
+	await get_tree().process_frame
+	if failures == 0:
+		print("RUNTIME_SCENE_TESTS_PASSED")
+	else:
+		push_error("RUNTIME_SCENE_TESTS_FAILED=%d" % failures)
+	get_tree().quit(0 if failures == 0 else 1)

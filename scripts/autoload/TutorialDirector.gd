@@ -1,0 +1,230 @@
+extends Node
+
+signal step_changed
+
+var hud: CanvasLayer
+var arrow: Control
+var panel: PanelContainer
+var text_lbl: Label
+var next_b: Button
+var kingdom: Node
+
+
+func _ready() -> void:
+	if GameState:
+		if not GameState.buildings_changed.is_connected(_on_buildings):
+			GameState.buildings_changed.connect(_on_buildings)
+		if not GameState.army_changed.is_connected(_on_army):
+			GameState.army_changed.connect(_on_army)
+		if not GameState.campaign_changed.is_connected(_on_campaign):
+			GameState.campaign_changed.connect(_on_campaign)
+
+
+func is_active() -> bool:
+	return not GameState.tutorial_done and GameState.tutorial_step < ProgressRules.step_count()
+
+
+func current() -> Dictionary:
+	return ProgressRules.step_at(GameState.tutorial_step)
+
+
+func attach_kingdom(k: Node, host: CanvasLayer) -> void:
+	kingdom = k
+	_ensure_hud(host)
+	_sync_satisfied()
+	_refresh()
+
+
+func allow_building(id: String) -> bool:
+	if not is_active():
+		return true
+	var st := current()
+	var target := str(st.get("target", ""))
+	if target == "":
+		return true
+	return id == target
+
+
+func allow_tab(id: String) -> bool:
+	if not is_active():
+		return true
+	if id == "kingdom":
+		return true
+	var st := current()
+	var tab := str(st.get("tab", ""))
+	if tab == "":
+		return false
+	return id == tab
+
+
+func notify_opened(building_id: String) -> void:
+	_try_event("open_building", {"target": building_id})
+
+
+func notify_tab(tab_id: String) -> void:
+	_try_event("tab", {"tab": tab_id})
+
+
+func notify_trained(unit_id: String) -> void:
+	_try_event("train", {"unit": unit_id})
+	if QuestManager:
+		QuestManager.notify_train(unit_id)
+
+
+func notify_research() -> void:
+	_try_event("research", {})
+	if QuestManager:
+		QuestManager.notify_research()
+
+
+func notify_equip() -> void:
+	_try_event("equip", {})
+
+
+func notify_battle(win: bool, stage_id: String) -> void:
+	if win:
+		_try_event("battle_win", {"stage": stage_id})
+	if QuestManager:
+		QuestManager.notify_battle(win, stage_id)
+
+
+func skip() -> void:
+	AudioManager.play_click()
+	GameState.tutorial_done = true
+	GameState.tutorial_step = ProgressRules.step_count()
+	if GameState.building_level("farm") <= 0:
+		GameState.buildings["farm"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	if GameState.building_level("barracks") <= 0:
+		GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	if GameState.building_level("lumber") <= 0:
+		GameState.buildings["lumber"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	if GameState.army_count("swordsman") < 8:
+		GameState.army["swordsman"] = 8
+	GameState.buildings_changed.emit()
+	GameState.army_changed.emit()
+	SaveSystem.save_game()
+	UnlockManager.refresh()
+	_refresh()
+	step_changed.emit()
+
+
+func _on_buildings() -> void:
+	_sync_satisfied()
+	if QuestManager:
+		QuestManager.notify_buildings()
+
+
+func _on_army() -> void:
+	pass
+
+
+func _on_campaign() -> void:
+	_sync_satisfied()
+
+
+func _sync_satisfied() -> void:
+	var guard := 0
+	while is_active() and _satisfied(current()) and guard < 20:
+		guard += 1
+		_advance()
+
+
+func _satisfied(st: Dictionary) -> bool:
+	if st.is_empty():
+		return false
+	var ev := str(st.get("event", ""))
+	match ev:
+		"level_ready":
+			return GameState.building_level(str(st.get("target", ""))) >= int(st.get("min_level", 1))
+		"battle_win":
+			return int(GameState.campaign_stars.get(str(st.get("stage", "")), 0)) >= 1
+		"equip":
+			for hid in GameState.heroes_state.keys():
+				var gear: Dictionary = GameState.heroes_state[hid].get("gear", {})
+				if not gear.is_empty():
+					return true
+			return false
+		"train":
+			return GameState.army_count("swordsman") > 4 or (not GameState.training.is_empty())
+		"research":
+			return GameState.research_level("food_prod") > 0 or not GameState.researching.is_empty()
+		_:
+			return false
+
+
+func _try_event(ev: String, payload: Dictionary) -> void:
+	if not is_active():
+		return
+	var st := current()
+	if str(st.get("event", "")) != ev:
+		return
+	if ev == "open_building" and str(st.get("target", "")) != str(payload.get("target", "")):
+		return
+	if ev == "tab" and str(st.get("tab", "")) != str(payload.get("tab", "")):
+		return
+	if ev == "train":
+		var need := str(st.get("unit", ""))
+		if need != "" and need != str(payload.get("unit", "")):
+			return
+	if ev == "battle_win":
+		var need_s := str(st.get("stage", ""))
+		if need_s != "" and need_s != str(payload.get("stage", "")):
+			return
+	_advance()
+
+
+func _advance() -> void:
+	GameState.tutorial_step = ProgressRules.clamp_step(GameState.tutorial_step + 1)
+	if GameState.tutorial_step >= ProgressRules.step_count():
+		GameState.tutorial_done = true
+	SaveSystem.save_game()
+	UnlockManager.refresh()
+	_refresh()
+	step_changed.emit()
+
+
+func _ensure_hud(host: CanvasLayer) -> void:
+	if hud != null and is_instance_valid(hud) and hud == host:
+		return
+	hud = host
+	panel = UIKit.panel()
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	panel.offset_left = 16
+	panel.offset_right = -16
+	panel.offset_top = -250
+	panel.offset_bottom = -90
+	host.add_child(panel)
+	var v := UIKit.vbox(8)
+	panel.add_child(v)
+	text_lbl = UIKit.label("", 16, UIKit.CREAM)
+	text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(text_lbl)
+	var row := UIKit.hbox(8)
+	next_b = UIKit.gold_button(Loc.t("continue"), 140)
+	next_b.visible = false
+	row.add_child(next_b)
+	var skip_b := UIKit.gold_button(Loc.t("skip_tutorial"), 160)
+	skip_b.pressed.connect(skip)
+	row.add_child(skip_b)
+	v.add_child(row)
+	arrow = UIKit.label("▼", 36, UIKit.GOLD)
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.add_child(arrow)
+
+
+func _refresh() -> void:
+	if panel == null:
+		return
+	if not is_active():
+		panel.visible = false
+		if arrow:
+			arrow.visible = false
+		return
+	panel.visible = true
+	var st := current()
+	text_lbl.text = Loc.t(str(st.get("text_key", "")))
+	if next_b:
+		next_b.visible = false
+	var target := str(st.get("target", ""))
+	if arrow:
+		arrow.visible = target != "" or str(st.get("tab", "")) != ""
