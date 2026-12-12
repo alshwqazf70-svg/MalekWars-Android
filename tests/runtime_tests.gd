@@ -925,6 +925,55 @@ func _run() -> void:
 	ArtMaterials._cache.clear()
 	MeshFactory._mats.clear()
 	await get_tree().process_frame
+	# --- Audit regression: unified battle time (pause/speed) ---
+	var bc := BattleController.new()
+	bc.running = true
+	bc.speed = 3.0
+	_check(is_equal_approx(bc.combat_delta(0.1), 0.3), "combat_delta scales with battle speed")
+	bc.running = false
+	_check(bc.combat_delta(0.1) == 0.0, "combat_delta freezes while paused")
+	bc.free()
+
+	# --- Audit regression: white flash never corrupts shared materials ---
+	var ua := UnitActor.new()
+	add_child(ua)
+	var shared := MeshFactory.mat(Color(0.2, 0.4, 0.6), 0.0, 0.4)
+	var original_color := shared.albedo_color
+	var mi := MeshInstance3D.new()
+	mi.mesh = BoxMesh.new()
+	mi.material_override = shared
+	ua.add_child(mi)
+	ua._pulse_white(0.05)
+	ua._pulse_white(0.05)
+	_check(shared.albedo_color == original_color, "white flash never writes to shared cached material")
+	ua.free()
+
+	# --- Audit regression: monster training API guard ---
+	GameState.reset_new_game()
+	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	GameState.resources = {"food": 99999, "wood": 99999, "stone": 99999, "iron": 99999, "gold": 99999, "gems": 99}
+	_check(not GameState.start_training("dragon", 1), "monsters cannot be trained via API")
+	_check(not GameState.start_training("bandit", 1), "bandits cannot be trained via API")
+
+	# --- Audit regression: heal cost actually scales ---
+	GameState.wounded = {"swordsman": 10}
+	var hc_a := GameState.heal_cost_now()
+	GameState.wounded = {"swordsman": 20}
+	var hc_b := GameState.heal_cost_now()
+	_check(int(hc_b["food"]) == int(hc_a["food"]) * 2, "heal cost scales with wounded count")
+	GameState.wounded = {}
+
+	# --- Audit regression: tutorial survives a freed kingdom host ---
+	var host := CanvasLayer.new()
+	add_child(host)
+	TutorialDirector.attach_kingdom(null, host)
+	host.free()
+	GameState.tutorial_done = false
+	GameState.tutorial_step = ProgressRules.step_index("win_first")
+	TutorialDirector.notify_battle(true, "c1s1")
+	_check(GameState.tutorial_step > ProgressRules.step_index("win_first"), "tutorial advances after battle with freed HUD host")
+	GameState.reset_new_game()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
