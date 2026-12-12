@@ -17,9 +17,11 @@ func ensure() -> void:
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
 	add_child(sfx)
+	sfx.max_polyphony = 8
 	sfx2 = AudioStreamPlayer.new()
 	sfx2.bus = "Master"
 	add_child(sfx2)
+	sfx2.max_polyphony = 4
 	music = AudioStreamPlayer.new()
 	music.bus = "Master"
 	music.volume_db = -18
@@ -51,7 +53,8 @@ func _drone() -> AudioStreamWAV:
 	data.resize(n * 2)
 	for i in n:
 		var t := float(i) / float(rate)
-		var s := int((sin(t * 110.0 * TAU) * 0.35 + sin(t * 164.8 * TAU) * 0.22) * 4000.0)
+		# 165Hz completes exactly 660 cycles in 4s → seamless loop (164.8 clicked).
+		var s := int((sin(t * 110.0 * TAU) * 0.35 + sin(t * 165.0 * TAU) * 0.22) * 4000.0)
 		data[i * 2] = s & 255
 		data[i * 2 + 1] = (s >> 8) & 255
 	var stream := AudioStreamWAV.new()
