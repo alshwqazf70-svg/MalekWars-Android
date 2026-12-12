@@ -88,7 +88,7 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	is_boss = bool(stats.get("is_boss", false))
 	is_structure = false
 	skill = stats.get("skill", {})
-	attack_cd = 0.75 if attack_range < 2.0 else 1.05
+	attack_cd = float(stats.get("cd", 0.75 if attack_range < 2.0 else 1.05))
 	if is_hero:
 		attack_cd *= 0.9
 	var vis := MeshFactory.make_unit(visual_kind, team, is_hero)

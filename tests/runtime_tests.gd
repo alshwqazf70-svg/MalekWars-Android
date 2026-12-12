@@ -1154,6 +1154,18 @@ func _run() -> void:
 	_check(is_equal_approx(spine_y, 0.70), "walk spine baseline matches CharacterFactory")
 	walk_rig.free()
 
+	# --- Phase 0e: attack cooldown honors Catalog stats ---
+	var cd_unit := UnitActor.new()
+	add_child(cd_unit)
+	cd_unit.setup("swordsman", 0, {"hp": 100, "range": 1.2, "cd": 2.5, "visual": "swordsman"}, RandomNumberGenerator.new())
+	_check(is_equal_approx(cd_unit.attack_cd, 2.5), "attack_cd honors Catalog cd")
+	cd_unit.free()
+	var cd_hero := UnitActor.new()
+	add_child(cd_hero)
+	cd_hero.setup("malik", 0, {"hp": 100, "range": 1.4, "cd": 2.0, "is_hero": true, "visual": "hero_malik"}, RandomNumberGenerator.new())
+	_check(is_equal_approx(cd_hero.attack_cd, 1.8), "hero attack_cd applies 0.9 multiplier")
+	cd_hero.free()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
