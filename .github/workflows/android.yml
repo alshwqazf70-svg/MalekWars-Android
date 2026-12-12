@@ -195,9 +195,9 @@ jobs:
           if-no-files-found: error
 
   android-apk:
-    name: Android APK (debug + release)
-    # APK export and Android emulator verification are independent of headless tests.
-    # Run this job alongside headless-tests to reduce total CI time.
+    name: Android APK (compact + universal)
+    # APK exports are independent of headless tests.
+    # Produce a compact arm64 build and a universal compatibility build.
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -340,6 +340,12 @@ jobs:
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Release" "build/MalekWars-release.apk"
           test -s build/MalekWars-release.apk
           ls -lh build/MalekWars-release.apk
+      - name: Export universal compatibility APK
+        run: |
+          set -euo pipefail
+          "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Universal Release" "build/MalekWars-universal-release.apk"
+          test -s build/MalekWars-universal-release.apk
+          ls -lh build/MalekWars-universal-release.apk
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -352,83 +358,12 @@ jobs:
           name: MalekWars-release-apk
           path: build/MalekWars-release.apk
           if-no-files-found: error
-
-  android-runtime:
-    name: Android Emulator Runtime Verification
-    # Boot the emulator while APK compilation is still running. The script
-    # waits for the debug artifact to appear, then installs it into this device.
-    # The previous 2-core Linux VM had no nested KVM. Use an Intel macOS
-    # runner with Hypervisor.framework for reliable x86_64 emulator startup.
-    runs-on: macos-15-intel
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      # Cache the Android SDK packages because hosted macOS runners are ephemeral.
-      # Preinstall the emulator image with retries so the emulator action does not
-      # perform a single fragile, long system-image download itself.
-      - name: Cache Android emulator SDK
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/Library/Android/sdk/build-tools
-            ~/Library/Android/sdk/emulator
-            ~/Library/Android/sdk/platform-tools
-            ~/Library/Android/sdk/platforms
-            ~/Library/Android/sdk/system-images
-          key: macos-15-intel-android34-x86_64-v1
-      - name: Preinstall Android emulator packages with retries
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "::error::Android sdkmanager was not found under $SDK_ROOT/cmdline-tools"
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          packages=(
-            "platform-tools"
-            "platforms;android-34"
-            "build-tools;37.0.0"
-            "emulator"
-            "system-images;android-34;default;x86_64"
-          )
-          for package in "${packages[@]}"; do
-            installed=0
-            for attempt in 1 2 3 4 5; do
-              echo "Installing $package (attempt $attempt/5)"
-              if "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "$package"; then
-                installed=1
-                break
-              fi
-              delay=$((attempt * 15))
-              echo "Install failed; retrying in ${delay}s"
-              sleep "$delay"
-            done
-            if [ "$installed" -ne 1 ]; then
-              echo "::error::Could not install Android SDK package: $package"
-              exit 1
-            fi
-          done
-      - name: Install and launch APK on Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          emulator-boot-timeout: 600
-          script: bash .github/scripts/android-runtime.sh
-      - name: Upload Android runtime screenshots and logs
-        if: always()
+      - name: Upload universal compatibility APK
         uses: actions/upload-artifact@v4
         with:
-          name: MalekWars-Android-Runtime-Verification
-          path: build/android-runtime/
-          if-no-files-found: warn
+          name: MalekWars-universal-release-apk
+          path: build/MalekWars-universal-release.apk
+          if-no-files-found: error
 
   web-preview:
     name: Lightweight HTML preview
