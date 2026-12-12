@@ -74,15 +74,17 @@ func _ready() -> void:
 
 
 func slot_pos(id: String) -> Vector3:
-	return SLOTS.get(id, Vector3.ZERO)
+	if SLOTS.has(id):
+		return SLOTS[id]
+	return Vector3.ZERO
 
 
 func _on_resources_gained(deltas: Dictionary, source: String) -> void:
 	if world == null:
 		return
-	var at := SLOTS.get("warehouse", Vector3.ZERO) + Vector3(0, 1.4, 0)
+	var at: Vector3 = SLOTS["warehouse"] + Vector3(0, 1.4, 0)
 	if source == "gather":
-		at = SLOTS.get("gold_mine", at) + Vector3(0, 1.4, 0)
+		at = SLOTS["gold_mine"] + Vector3(0, 1.4, 0)
 	for k in deltas.keys():
 		var amt := int(deltas[k])
 		if amt == 0:

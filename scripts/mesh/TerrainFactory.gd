@@ -80,6 +80,7 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var h := height_at(px, pz, biome, size)
 			pts.append(Vector3(px, h, pz))
 			var c := grass
+			var detail := detail_noise.get_noise_2d(px, pz)
 			var mottling := detail_noise.get_noise_2d(px * 1.8, pz * 1.8) * 0.055 + macro_noise.get_noise_2d(px * 0.55, pz * 0.55) * 0.035
 			c = Color(clampf(grass.r + mottling, 0.0, 1.0), clampf(grass.g + mottling, 0.0, 1.0), clampf(grass.b + mottling * 0.6, 0.0, 1.0))
 			if biome in ["kingdom", "meadow", "forest"]:
