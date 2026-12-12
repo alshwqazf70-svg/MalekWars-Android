@@ -22,7 +22,7 @@ func _capture() -> void:
 	name_screen.set_anchors_preset(Control.PRESET_FULL_RECT)
 	name_screen.size = get_viewport_rect().size
 	await get_tree().process_frame
-	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
 	var name_buttons: Array[Button] = []
 	_collect_buttons(name_screen, name_buttons)
 	if name_buttons.is_empty() or not _all_buttons_connected(name_buttons):
@@ -42,7 +42,12 @@ func _capture() -> void:
 	var title_screen: Node3D = load("res://scenes/title.tscn").instantiate() as Node3D
 	add_child(title_screen)
 	await get_tree().create_timer(0.8).timeout
-	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var title_camera := get_viewport().get_camera_3d()
+	if title_camera == null or not title_camera.is_current():
+		push_error("Title screen did not activate its 3D camera")
+		get_tree().quit(1)
+		return
 	var title_buttons: Array[Button] = []
 	_collect_buttons(title_screen, title_buttons)
 	if title_buttons.size() < 3 or not _all_buttons_connected(title_buttons):
@@ -69,9 +74,22 @@ func _capture() -> void:
 		if child is CanvasLayer:
 			(child as CanvasLayer).visible = false
 	await get_tree().process_frame
-	await get_tree().process_frame
 	await get_tree().create_timer(0.6).timeout
+	await RenderingServer.frame_post_draw
+	var kingdom_camera := get_viewport().get_camera_3d()
+	if kingdom_camera == null or kingdom_camera != kingdom.get("camera") or not kingdom_camera.is_current():
+		push_error("Kingdom camera is not the active camera for the root viewport")
+		get_tree().quit(1)
+		return
+	if not kingdom_camera.is_position_in_frustum(Vector3(0.0, 1.0, 0.0)):
+		push_error("Starter keep origin is outside the active kingdom camera frustum")
+		get_tree().quit(1)
+		return
 	var image := get_viewport().get_texture().get_image()
+	if not _has_rendered_3d_content(image):
+		push_error("Kingdom capture appears blank: rendered pixel diversity/coverage is below threshold")
+		get_tree().quit(1)
+		return
 	var err := image.save_png(output_dir.path_join("kingdom-scene-preview.png"))
 	if err != OK:
 		push_error("Failed to save kingdom preview: %s" % err)
@@ -100,3 +118,24 @@ func _all_buttons_connected(buttons: Array[Button]) -> bool:
 		if button.pressed.get_connections().is_empty():
 			return false
 	return true
+
+
+func _has_rendered_3d_content(image: Image) -> bool:
+	if image == null or image.is_empty():
+		return false
+	var clear_value: Variant = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color", Color(0.07, 0.12, 0.14, 1.0))
+	var clear_color: Color = clear_value if clear_value is Color else Color(0.07, 0.12, 0.14, 1.0)
+	var distinct := {}
+	var non_clear := 0
+	var sampled := 0
+	for y in range(0, image.get_height(), 4):
+		for x in range(0, image.get_width(), 4):
+			var color := image.get_pixel(x, y)
+			var key := "%d:%d:%d" % [int(color.r * 31.0), int(color.g * 31.0), int(color.b * 31.0)]
+			distinct[key] = true
+			sampled += 1
+			if color.distance_squared_to(clear_color) > 0.012:
+				non_clear += 1
+	var coverage := float(non_clear) / maxf(1.0, float(sampled))
+	print("KINGDOM_RENDER_DIAGNOSTIC: sampled=", sampled, " distinct_colors=", distinct.size(), " non_clear_coverage=", snappedf(coverage, 0.001))
+	return distinct.size() >= 24 and coverage >= 0.05
