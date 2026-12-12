@@ -1214,13 +1214,13 @@ func _run() -> void:
 		_check(btn != null, "naming confirm button exists")
 		if btn:
 			_check(btn.custom_minimum_size.y >= 56.0, "confirm touch target >= 56px")
-			var blocked := false
+			var overlay_blocked := false
 			for layer in get_tree().root.get_children():
 				if layer is CanvasLayer:
 					for cc in layer.get_children():
 						if cc is ColorRect and cc.visible and cc.mouse_filter != Control.MOUSE_FILTER_IGNORE:
-							blocked = true
-			_check(not blocked, "no visible blocking ColorRect overlay")
+							overlay_blocked = true
+			_check(not overlay_blocked, "no visible blocking ColorRect overlay")
 			GameState.kingdom_named = false
 			btn.pressed.emit()
 			_check(GameState.kingdom_named == true, "confirm tap names kingdom and advances")
