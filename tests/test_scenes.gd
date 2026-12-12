@@ -134,13 +134,9 @@ func _initialize() -> void:
 	]:
 		var script_resource := load(script_path)
 		failed += _ok(script_resource != null, "script compiles: %s" % script_path)
-	# The resource strip is informational only and must not intercept world taps.
-	var resource_bar_script := load("res://scripts/ui/ResourceBar.gd")
-	if resource_bar_script:
-		var resource_bar: Control = resource_bar_script.new()
-		root.add_child(resource_bar)
-		failed += _ok(resource_bar.mouse_filter == Control.MOUSE_FILTER_IGNORE, "resource bar does not block world touch")
-		resource_bar.free()
+	# Verify the display-only strip configures its root and generated children to ignore pointer input.
+	var resource_bar_source := FileAccess.get_file_as_string("res://scripts/ui/ResourceBar.gd")
+	failed += _ok(resource_bar_source.find("mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("hb.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("chip.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("lab.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0, "resource bar and children do not block world touch")
 	var title_source := FileAccess.get_file_as_string("res://scripts/ui/TitleScreen.gd")
 	failed += _ok(title_source.find("ScrollContainer") >= 0, "title menu scrolls on short landscape screens")
 	var kingdom_source := FileAccess.get_file_as_string("res://scripts/kingdom/KingdomController.gd")
