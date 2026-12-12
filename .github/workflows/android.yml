@@ -339,6 +339,38 @@ jobs:
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Release" "build/MalekWars-release.apk"
           test -s build/MalekWars-release.apk
           ls -lh build/MalekWars-release.apk
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-debug-apk
+          path: build/MalekWars-debug.apk
+          if-no-files-found: error
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-release-apk
+          path: build/MalekWars-release.apk
+          if-no-files-found: error
+
+  android-runtime:
+    name: Android Emulator Runtime Verification
+    # Keep the emulator independent from APK compilation; it consumes the
+    # debug artifact after the build job has published it.
+    needs: android-apk
+    # The previous 2-core Linux VM had no nested KVM. Use an Intel macOS
+    # runner with Hypervisor.framework for reliable x86_64 emulator startup.
+    runs-on: macos-15-intel
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: MalekWars-debug-apk
+          path: build
+      - name: Verify APK artifact
+        run: |
+          set -euo pipefail
+          test -s build/MalekWars-debug.apk
+          ls -lh build/MalekWars-debug.apk
       - name: Install and launch APK on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -346,6 +378,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-boot-timeout: 600
           script: |
             set -euo pipefail
             mkdir -p build/android-runtime
@@ -357,7 +390,6 @@ jobs:
             sleep 15
             adb shell screencap -p /sdcard/malekwars-startup.png
             adb pull /sdcard/malekwars-startup.png build/android-runtime/startup.png
-            # Confirm the first-run screen, then proceed through the real UI to gameplay.
             adb shell input tap 540 945
             sleep 6
             adb shell input tap 540 900
@@ -371,9 +403,9 @@ jobs:
               echo "Android runtime reported a fatal/script/graphics error"
               exit 1
             fi
-            sudo apt-get update
-            sudo apt-get install -y python3-pil
-            python3 - <<'PY'
+            python3 -m venv /tmp/malekwars-pillow
+            /tmp/malekwars-pillow/bin/pip install --disable-pip-version-check pillow
+            /tmp/malekwars-pillow/bin/python - <<'PY'
             from PIL import Image
             from pathlib import Path
             for name in ("startup.png", "kingdom.png"):
@@ -390,23 +422,12 @@ jobs:
                     raise SystemExit(f"Android screen appears blank: {name}")
             PY
       - name: Upload Android runtime screenshots and logs
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: MalekWars-Android-Runtime-Verification
           path: build/android-runtime/
-          if-no-files-found: error
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MalekWars-debug-apk
-          path: build/MalekWars-debug.apk
-          if-no-files-found: error
-      - name: Upload release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MalekWars-release-apk
-          path: build/MalekWars-release.apk
-          if-no-files-found: error
+          if-no-files-found: warn
 
   web-preview:
     name: Lightweight HTML preview
