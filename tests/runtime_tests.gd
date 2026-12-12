@@ -115,6 +115,20 @@ func _run() -> void:
 	_check(CombatMath.scale_losses(20, 10, 5) == 10, "Losses scale from spawned deaths")
 	_check(FileAccess.file_exists("res://assets/models/kenney/wall.glb"), "Kenney wall GLB")
 	_check(FileAccess.file_exists("res://assets/models/malek/swordsman.glb"), "Malek swordsman GLB")
+	var farm_tex := ModelLibrary.building("farm", 1, "med")
+	var farm_textured := 0
+	if farm_tex:
+		for farm_part in farm_tex.find_children("*", "MeshInstance3D", true, false):
+			var farm_mi := farm_part as MeshInstance3D
+			var farm_mat := farm_mi.material_override as StandardMaterial3D if farm_mi else null
+			if farm_mat and farm_mat.albedo_texture != null:
+				farm_textured += 1
+		farm_tex.free()
+	_check(farm_textured >= 2, "Farm barn uses authored wood or roof textures")
+	var sword_unit := MeshFactory.make_unit("swordsman", 0, false)
+	_check(sword_unit != null and sword_unit.find_child("blob_shadow", true, false) != null, "Soldiers cast a ground shadow")
+	if sword_unit:
+		sword_unit.free()
 	_check(FileAccess.file_exists("res://assets/models/malek/hero_malik.glb"), "Malek hero GLB")
 	_check(ModelLibrary.has_kenney("gate") and ModelLibrary.has_unit("swordsman"), "ModelLibrary sees GLBs")
 	_check(ModelLibrary.has_unit("wolf") and ModelLibrary.has_unit("dragon"), "Monster GLBs present")

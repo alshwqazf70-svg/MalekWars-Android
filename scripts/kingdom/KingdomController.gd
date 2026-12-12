@@ -342,6 +342,17 @@ func _spawn_wanderers() -> void:
 		var target := SLOTS["farm"] + Vector3(-1.0 if worker_index == 0 else 1.0, 0, 0.8)
 		wanderers.append({"n": worker, "t": home + Vector3(0.7, 0, 0.3), "home": home, "target": target, "worker": true, "index": worker_index, "bob": rng.randf() * TAU, "still": false})
 
+	if not starter_visuals_active and GameState.building_level("barracks") > 0:
+		var yard := SLOTS["barracks"]
+		for gi in 3:
+			var guard := Node3D.new()
+			guard.name = "KingdomYardGuard_%d" % gi
+			var model := MeshFactory.make_unit("swordsman" if gi != 1 else "spearman", 0, false)
+			guard.add_child(model)
+			guard.position = yard + Vector3(-1.4 + float(gi) * 1.35, 0, 2.15)
+			guard.rotation_degrees.y = 180.0
+			world.add_child(guard)
+			wanderers.append({"n": guard, "t": guard.position, "bob": rng.randf() * TAU, "still": true})
 	# Entrance guards are part of the established kingdom, not its first minute.
 	if not starter_visuals_active:
 		for side in [-1.0, 1.0]:

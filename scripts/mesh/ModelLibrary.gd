@@ -47,7 +47,9 @@ static func instance_kenney(id: String) -> Node3D:
 	var packed := _packed(path)
 	if packed == null:
 		return null
-	return packed.instantiate() as Node3D
+	var n := packed.instantiate() as Node3D
+	_polish_kenney_piece(n)
+	return n
 
 
 static func instance_unit(visual: String) -> Node3D:
@@ -244,9 +246,12 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		root.add_child(pole)
 	_add_building_identity_details(root, id, tier, quality)
 	_tier_dress(root, id, tier, dense)
+	_texturize_building(root, quality)
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
 	if id == "castle":
 		lv_scale = minf(1.0 + 0.04 * float(mini(level, 10)), 1.28)
+	elif id in ["farm", "barracks", "lumber", "warehouse", "workshop"]:
+		lv_scale *= 1.10
 	root.scale = Vector3(lv_scale, (1.0 + 0.06 * float(tier - 1)) * (1.18 if id == "castle" else 1.0), lv_scale)
 	return root
 
@@ -491,6 +496,14 @@ static func _barracks(root: Node3D, tier: int, dense: bool) -> void:
 	add_piece(root, "flag-banner-short", Vector3(-0.8, 2.65, 0.1), 0, 0.9)
 	add_piece(root, "stairs-stone", Vector3(-0.8, 0, 1.25), 0, 0.8)
 	add_piece(root, "tower-square-mid-windows", Vector3(0.7, 0, 0.6), 90, 0.72)
+	var hall := MeshFactory.add_box(root, Vector3(0.55, 0.82, 0.05), Vector3(2.85, 1.55, 1.85), Color(0.48, 0.32, 0.18))
+	hall.material_override = ArtMaterials.wood(Color(0.50, 0.34, 0.18), "med")
+	var hall_roof := MeshFactory.add_prism(root, Vector3(0.55, 1.78, 0.05), Vector3(3.15, 0.72, 2.15), Color(0.48, 0.16, 0.12))
+	hall_roof.material_override = ArtMaterials.roof(Color(0.52, 0.18, 0.12), "med")
+	MeshFactory.add_box(root, Vector3(0.55, 0.62, 0.98), Vector3(0.55, 1.15, 0.10), Color(0.22, 0.12, 0.06))
+	for i in 4:
+		var blade := MeshFactory.add_box(root, Vector3(-1.55, 0.55 + float(i) * 0.22, 1.15), Vector3(0.08, 0.06, 0.72), Color(0.55, 0.58, 0.62), Vector3(0, 12, 0), 0.45)
+		blade.name = "barracks_weapon"
 	if tier >= 2:
 		add_piece(root, "tower-square-base", Vector3(1.4, 0, -0.2))
 		add_piece(root, "tower-square-mid", Vector3(1.4, 1.02, -0.2))
@@ -510,10 +523,16 @@ static func _farm(root: Node3D, tier: int, dense: bool) -> void:
 	add_piece(root, "wall-narrow-wood", Vector3(1.2, 0, -1.0), 180)
 	add_piece(root, "tree-small", Vector3(0.9, 0, 0.2))
 	add_piece(root, "tree-log", Vector3(-0.85, 0.06, 0.85), 90, 0.7)
-	# L1 already reads as a barn, not a fenced empty lot.
-	MeshFactory.add_box(root, Vector3(-0.15, 0.62, -0.35), Vector3(1.55, 1.15, 1.25), Color(0.62, 0.46, 0.26))
-	MeshFactory.add_prism(root, Vector3(-0.15, 1.38, -0.35), Vector3(1.85, 0.62, 1.45), Color(0.55, 0.20, 0.12))
-	MeshFactory.add_box(root, Vector3(-0.15, 0.48, 0.28), Vector3(0.42, 0.78, 0.08), Color(0.28, 0.16, 0.08))
+	# Timber barn with a tiled roof, open door and loft window.
+	var barn := MeshFactory.add_box(root, Vector3(-0.15, 0.78, -0.35), Vector3(2.15, 1.45, 1.65), Color(0.58, 0.40, 0.22))
+	barn.material_override = ArtMaterials.wood(Color(0.58, 0.40, 0.22), "med")
+	var barn_roof := MeshFactory.add_prism(root, Vector3(-0.15, 1.72, -0.35), Vector3(2.55, 0.78, 1.95), Color(0.52, 0.18, 0.12))
+	barn_roof.material_override = ArtMaterials.roof(Color(0.55, 0.18, 0.12), "med")
+	MeshFactory.add_box(root, Vector3(-0.15, 0.58, 0.48), Vector3(0.62, 1.05, 0.10), Color(0.24, 0.14, 0.07))
+	var loft := MeshFactory.add_box(root, Vector3(-0.15, 1.28, 0.48), Vector3(0.38, 0.32, 0.08), Color(0.16, 0.28, 0.34))
+	loft.material_override = ArtMaterials.stone(Color(0.18, 0.30, 0.36), "med")
+	var trough := MeshFactory.add_box(root, Vector3(1.15, 0.22, 0.85), Vector3(0.95, 0.28, 0.42), Color(0.36, 0.24, 0.12))
+	trough.material_override = ArtMaterials.wood(Color(0.36, 0.24, 0.12), "med")
 	if dense:
 		add_piece(root, "tree-small", Vector3(-0.8, 0, -0.3), 40)
 		add_piece(root, "tree-large", Vector3(1.45, 0, -0.9), -18, 0.72)
@@ -592,11 +611,55 @@ static func _tune_imported_materials(n: Node) -> void:
 				if cols is PackedColorArray:
 					has_color = (cols as PackedColorArray).size() > 0
 		mat.vertex_color_use_as_albedo = has_color
+		mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.38, 0.78)
+		if mat.metallic < 0.06:
+			mat.metallic = 0.08
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if mat.metallic > 0.45 and mat.albedo_texture == null:
 			var tex := ArtMaterials.texture(ArtMaterials.METAL_TEX)
 			if tex:
 				mat.albedo_texture = tex
 				mat.uv1_scale = Vector3(1.6, 1.6, 1.6)
+
+
+static func _polish_kenney_piece(n: Node) -> void:
+	if n == null:
+		return
+	var meshes := n.find_children("*", "MeshInstance3D", true, false)
+	for item in meshes:
+		var mi := item as MeshInstance3D
+		if mi == null:
+			continue
+		var mat := mi.material_override as StandardMaterial3D
+		if mat == null:
+			var active := mi.get_active_material(0)
+			if active is StandardMaterial3D:
+				mat = (active as StandardMaterial3D).duplicate() as StandardMaterial3D
+				mi.material_override = mat
+		if mat == null:
+			continue
+		mat.roughness = 0.84
+		mat.metallic = minf(mat.metallic, 0.08)
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+static func _texturize_building(root: Node3D, quality: String) -> void:
+	if root == null:
+		return
+	var meshes := root.find_children("*", "MeshInstance3D", true, false)
+	for item in meshes:
+		var mi := item as MeshInstance3D
+		if mi == null:
+			continue
+		var mat := mi.material_override as StandardMaterial3D
+		if mat == null:
+			continue
+		if mat.albedo_texture != null:
+			continue
+		mi.material_override = ArtMaterials.from_color(mat.albedo_color, quality, mat.metallic)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality != "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func _packed(path: String) -> PackedScene:

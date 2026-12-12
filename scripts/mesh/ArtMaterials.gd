@@ -76,6 +76,19 @@ static func leather(tint: Color, quality := "med") -> StandardMaterial3D:
 	return make(LEATHER_TEX, tint, 0.02, 0.86, 2.0, quality)
 
 
+static func from_color(c: Color, quality := "med", metallic := 0.05) -> StandardMaterial3D:
+	# Map untextured procedural parts onto the authored albedo set.
+	if metallic >= 0.28 or (c.r > 0.72 and c.g > 0.55 and c.b < 0.38):
+		return metal(c, quality)
+	if c.r > c.g + 0.12 and c.r > c.b + 0.14 and c.g < 0.48:
+		return roof(c, quality)
+	if c.g > c.r + 0.06 and c.g > c.b:
+		return grass(c, quality)
+	if c.r > 0.28 and c.b < 0.24 and c.g > 0.12 and c.r >= c.g * 0.92:
+		return wood(c, quality)
+	return stone(c, quality)
+
+
 static func ground_splat(quality := "med") -> Material:
 	# Mix grass/dirt albedos from vertex colour (r > g => dirt). GLES3 Compatibility.
 	var key := "ground_splat_%s" % quality

@@ -597,6 +597,10 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 			glb.scale = Vector3(1.32, 1.28, 1.32)
 		elif is_hero:
 			glb.scale = Vector3(1.12, 1.12, 1.12)
+		elif visual in ["swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"]:
+			glb.scale = Vector3(1.12, 1.12, 1.12)
+		if glb.find_child("blob_shadow", true, false) == null:
+			glb.add_child(make_blob_shadow(0.50 if is_hero else 0.38))
 		return glb
 	if visual in ["knight", "rider", "hero_faris"]:
 		var mounted := make_mounted_cavalry(visual, col, is_hero)
@@ -1303,13 +1307,13 @@ static func make_troop_blob(count: int, team: int, visual: String) -> Node3D:
 		var u: Node3D
 		if i < full:
 			u = make_unit(visual, team, false)
-			u.scale = Vector3(0.42, 0.42, 0.42)
+			u.scale = Vector3(0.68, 0.68, 0.68)
 		else:
 			u = make_unit_impostor(visual, team)
-			u.scale = Vector3(0.38, 0.38, 0.38)
+			u.scale = Vector3(0.58, 0.58, 0.58)
 		var cx := float(i % cols) - float(cols - 1) * 0.5
 		var cz := float(int(i / cols)) - float(cols - 1) * 0.5
-		u.position = Vector3(cx * 0.28 + (float(i % 3) - 1.0) * jitter, 0, cz * 0.28 + (float(i % 2) - 0.5) * jitter)
+		u.position = Vector3(cx * 0.46 + (float(i % 3) - 1.0) * jitter, 0, cz * 0.46 + (float(i % 2) - 0.5) * jitter)
 		root.add_child(u)
 	root.add_child(make_blob_shadow(1.2))
 	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.18, 0.48, 0.88)
