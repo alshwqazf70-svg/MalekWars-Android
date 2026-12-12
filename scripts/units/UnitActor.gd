@@ -50,6 +50,7 @@ var attack_pulse: float = 0.0
 var anim: AnimationPlayer
 var rider_anim: AnimationPlayer
 var battle: Node = null
+var _clip_lock := 0.0
 
 signal died(unit: UnitActor)
 signal struck(unit: UnitActor, amount: float)
@@ -161,6 +162,7 @@ func _process(delta: float) -> void:
 		delta = battle.combat_delta(delta)
 		if delta <= 0.0:
 			return
+	_clip_lock = maxf(0.0, _clip_lock - delta)
 	attack_timer = maxf(0.0, attack_timer - delta)
 	skill_cd = maxf(0.0, skill_cd - delta)
 	attack_pulse = maxf(0.0, attack_pulse - delta * 3.0)
@@ -175,6 +177,8 @@ func _process(delta: float) -> void:
 
 func _anim_limbs(moving: bool) -> void:
 	if anim:
+		if _clip_lock > 0.0:
+			return
 		var want := "walk" if is_climbing else "idle"
 		if not alive:
 			want = "death"
@@ -314,6 +318,7 @@ func take_damage(amount: float) -> void:
 		var hurt := _anim_clip("hurt")
 		if hurt != "":
 			anim.play(hurt)
+			_clip_lock = 0.35
 	var tw := create_tween()
 	tw.tween_property(self, "scale", base_scale * 1.08, 0.05)
 	tw.tween_property(self, "scale", base_scale, 0.08)
@@ -436,6 +441,8 @@ func begin_attack() -> void:
 	attack_pulse = 1.0
 	state = ST_ATTACK
 	_squash_flash()
+	play_clip("attack")
+	_clip_lock = 0.45
 
 
 func play_clip(clip: String) -> void:
@@ -444,4 +451,7 @@ func play_clip(clip: String) -> void:
 	var resolved := _anim_clip(clip)
 	if resolved != "":
 		anim.play(resolved)
+		var played := anim.get_animation(resolved)
+		if played:
+			_clip_lock = played.length
 	_play_rider_animation(clip)

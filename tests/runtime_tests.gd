@@ -1125,6 +1125,21 @@ func _run() -> void:
 	_check(MeshFactory._mats.size() == mats_before, "_mats size stable across many _refresh_bar calls")
 	bar_unit.free()
 
+	# --- Phase 0c: one-shot clips are not overwritten next frame ---
+	var vic := UnitActor.new()
+	add_child(vic)
+	var vic_rng := RandomNumberGenerator.new()
+	vic.setup("swordsman", 0, {"hp": 100, "visual": "swordsman"}, vic_rng)
+	vic.play_clip("victory")
+	_check(vic._clip_lock >= 1.0, "victory clip lock lasts at least 1s")
+	var locked := ""
+	if vic.anim:
+		locked = vic.anim.current_animation
+	vic.state = UnitActor.ST_MOVE
+	vic._anim_limbs(true)
+	_check(vic.anim != null and vic.anim.current_animation == locked and locked != "", "victory clip persists while locked")
+	vic.free()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
