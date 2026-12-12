@@ -268,7 +268,6 @@ jobs:
           name: MalekWars-3D-Assets
           path: |
             assets/models/malek/
-            preview/models/malek/
           if-no-files-found: error
       - name: Download Godot + export templates
         run: |
@@ -400,8 +399,13 @@ jobs:
           grep -q "M='models/malek/'" preview/kingdom3d.html
           grep -q "unit('hero_malik'" preview/kingdom3d.html
           grep -q 'name_kingdom' index.html
-          mkdir -p preview/materials build/preview
+          mkdir -p preview/models preview/materials build/preview
+          cp -a assets/models/. preview/models/
           cp assets/materials/*.jpg preview/materials/
+          test -s preview/models/malek/hero_malik.glb
+          test -s preview/models/kenney/wall.glb
+          test -s preview/models/external/horse_animations.glb
+          test -s preview/materials/grass_ground.jpg
           cp -a preview/. build/preview/
           cp index.html build/preview/onboarding.html
           echo "Preview size:"
