@@ -405,7 +405,6 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 		for step in range(4):
 			var stone := MeshFactory.add_box(home, Vector3(0.0, 0.045, 2.75 + float(step) * 0.48), Vector3(0.52, 0.09, 0.34), Color(0.52, 0.49, 0.42))
 			stone.rotation_degrees.y = rng.randf_range(-8.0, 8.0)
-		MeshFactory.merge_sibling_meshes(home)
 
 
 static func _dress_kingdom_orchard(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:

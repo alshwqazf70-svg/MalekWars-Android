@@ -453,7 +453,6 @@ static func _gatehouse(root: Node3D, half: float, height: float, quality := "med
 	for y in [0.35, 1.0, 1.65]:
 		MeshFactory.add_box(root, Vector3(0, y, half + 0.16), Vector3(2.0, 0.075, 0.12), MeshFactory.STEEL, Vector3.ZERO, 0.58)
 	MeshFactory.add_box(root, Vector3(0, height + 0.42, half), Vector3(1.15, 0.12, 0.9), MeshFactory.GOLD, Vector3.ZERO, 0.52)
-	MeshFactory.merge_sibling_meshes(root)
 
 
 static func _castle_tower(root: Node3D, pos: Vector3, height: float, detailed: bool, roof_tint: Color = Color(0.78, 0.25, 0.18), quality := "med") -> void:

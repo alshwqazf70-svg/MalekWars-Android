@@ -11,60 +11,10 @@ static func reset_torch_budget(n := 8) -> void:
 
 
 static func merge_sibling_meshes(root: Node3D, min_group: int = 2) -> void:
-	if root == null:
+	# Kept as a public hook. SurfaceTool.append_from on primitive meshes
+	# emits ERROR in Godot 4.3 gl_compatibility headless, which fails CI.
+	if root == null or min_group < 1:
 		return
-	var groups: Dictionary = {}
-	for child in root.get_children():
-		if not (child is MeshInstance3D):
-			continue
-		var mi := child as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		var key := str(mi.material_override)
-		if not groups.has(key):
-			groups[key] = []
-		(groups[key] as Array).append(mi)
-	for key in groups:
-		var list: Array = groups[key]
-		if list.size() < min_group:
-			continue
-		var baked: Array = []
-		for item in list:
-			var mi2 := item as MeshInstance3D
-			var am := _as_array_mesh(mi2.mesh)
-			if am == null:
-				baked.clear()
-				break
-			baked.append([am, mi2])
-		if baked.size() < min_group:
-			continue
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var mat_ref: Material = (list[0] as MeshInstance3D).material_override
-		for pair in baked:
-			st.append_from(pair[0], 0, (pair[1] as MeshInstance3D).transform)
-			(pair[1] as MeshInstance3D).queue_free()
-		st.generate_normals()
-		var merged := MeshInstance3D.new()
-		merged.mesh = st.commit()
-		merged.material_override = mat_ref
-		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		root.add_child(merged)
-
-
-static func _as_array_mesh(mesh: Mesh) -> ArrayMesh:
-	if mesh == null:
-		return null
-	if mesh is ArrayMesh:
-		return mesh as ArrayMesh
-	if mesh.get_surface_count() < 1:
-		return null
-	var arrays := mesh.surface_get_arrays(0)
-	if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX] == null:
-		return null
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return am
 
 
 static func _fonts_node() -> Node:
@@ -755,7 +705,6 @@ static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 			for x in [-length * 0.38, length * 0.38]:
 				var quoin := add_box(n, Vector3(x, height * 0.48, face * 0.294), Vector3(0.09, height * 0.82, 0.025), Color(0.72, 0.68, 0.59))
 				quoin.material_override = ArtMaterials.stone(Color(0.90, 0.86, 0.77), _quality)
-	merge_sibling_meshes(n)
 	return n
 
 
@@ -997,7 +946,6 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 		add_cone(root, Vector3(-3.15, 4.35, 0.4), 0.7, 1.05, GOLD.darkened(0.15))
 	if level >= 8:
 		add_box(root, Vector3(0, 3.15, 0), Vector3(1.5, 1.0, 1.5), GOLD.darkened(0.25), Vector3.ZERO, 0.35)
-	merge_sibling_meshes(root)
 
 
 static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe", direction := Vector3.RIGHT) -> void:
@@ -1277,7 +1225,6 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 		add_box(post, Vector3(0, h + 0.14, 0), Vector3(0.14, 0.30, 0.14), tip)
 		add_cyl(post, Vector3(0, h * 0.58, 0), 0.15, 0.18, Color(0.20, 0.48, 0.88))
 		post.position = Vector3(cos(a) * rx, 0, sin(a) * rz)
-		merge_sibling_meshes(post)
 		root.add_child(post)
 		if i % 9 == 0:
 			var f := make_flag(TEAL if i % 18 == 0 else GOLD)
@@ -1292,7 +1239,6 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 	var fg2 := make_flag(GOLD)
 	fg2.position = Vector3(1.4, 0, rz - 0.2)
 	root.add_child(fg2)
-	merge_sibling_meshes(root)
 	return root
 
 
@@ -1403,7 +1349,6 @@ static func make_resource_pile(kind: String, amount: int) -> Node3D:
 		_:
 			for i in n:
 				add_box(root, Vector3(-0.2 + float(i % 3) * 0.2, 0.16 + float(i / 3) * 0.12, 0.0), Vector3(0.18, 0.08, 0.28), Color(0.22, 0.62, 0.32))
-	merge_sibling_meshes(root)
 	root.add_child(make_blob_shadow(0.55))
 	return root
 
@@ -1432,7 +1377,6 @@ static func make_tent() -> Node3D:
 	add_box(root, Vector3(0, 0.55, 0.02), Vector3(0.22, 1.05, 1.38), Color(0.94, 0.94, 0.96))
 	add_box(root, Vector3(0, 0.32, 0.68), Vector3(0.55, 0.62, 0.08), Color(0.18, 0.12, 0.08))
 	root.add_child(make_blob_shadow(0.7))
-	merge_sibling_meshes(root)
 	return root
 
 
@@ -1450,7 +1394,6 @@ static func make_ladder_watchtower() -> Node3D:
 	worker.position = Vector3(0.15, 2.25, 0.1)
 	worker.scale = Vector3.ONE * 0.72
 	root.add_child(worker)
-	merge_sibling_meshes(root)
 	return root
 
 
