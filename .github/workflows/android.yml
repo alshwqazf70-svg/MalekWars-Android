@@ -195,7 +195,8 @@ jobs:
 
   android-apk:
     name: Android APK (debug + release)
-    needs: headless-tests
+    # APK export and Android emulator verification are independent of headless tests.
+    # Run this job alongside headless-tests to reduce total CI time.
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
