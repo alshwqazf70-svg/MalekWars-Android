@@ -334,9 +334,9 @@ func _run() -> void:
 		for child in candidate.get_children():
 			kingdom_nodes.append(child)
 	_check(kingdom_env != null and kingdom_env.environment != null, "Kingdom scene has a configured WorldEnvironment")
-	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.ambient_light_energy >= 0.70 and kingdom_env.environment.ambient_light_energy <= 0.80, "Kingdom ambient lighting is bright without washing out")
-	_check(kingdom_sun != null and kingdom_sun.light_energy >= 1.00 and kingdom_sun.light_energy <= 1.12, "Kingdom key light matches the saturated daylight pass")
-	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.tonemap_exposure >= 1.10 and kingdom_env.environment.tonemap_exposure <= 1.20, "Kingdom exposure follows the cartoon daylight pass")
+	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.ambient_light_energy <= 0.42, "Kingdom ambient lighting stays below the overexposure threshold")
+	_check(kingdom_sun != null and kingdom_sun.light_energy <= 0.72, "Kingdom key light is balanced for readable stone detail")
+	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.tonemap_exposure <= 0.80, "Kingdom exposure is reduced to protect pale stone highlights")
 	var art := _scan_kingdom_art(kingdom_scene)
 	print("STARTER_KINGDOM_ART ", art)
 	_check(bool(art.get("hills", false)), "Starter kingdom retains the height mesh")
