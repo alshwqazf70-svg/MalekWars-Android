@@ -523,9 +523,9 @@ func _open_shell(title: String) -> VBoxContainer:
 	var panel := UIKit.panel()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	# Keep modal bounds inside the real viewport on compact landscape phones.
-	var viewport := get_viewport_rect().size
-	var panel_width := minf(600.0, viewport.x - 24.0)
-	var panel_height := minf(640.0, viewport.y - 24.0)
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	var panel_width := minf(600.0, viewport_size.x - 24.0)
+	var panel_height := minf(640.0, viewport_size.y - 24.0)
 	panel.offset_left = -panel_width * 0.5
 	panel.offset_right = panel_width * 0.5
 	panel.offset_top = -panel_height * 0.5
