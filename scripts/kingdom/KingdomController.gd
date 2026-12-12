@@ -276,7 +276,7 @@ func _army_signature() -> String:
 	for hid in GameState.unlocked_hero_ids():
 		heroes.append(str(hid))
 	heroes.sort()
-	return "%s|%s|%s|%d" % [",".join(parts), ",".join(heroes), starter_visuals_active, GameState.building_level("hero_hall")]
+	return "%s|%s|%s|%d|%d:%d:%d:%d:%d" % [",".join(parts), ",".join(heroes), starter_visuals_active, GameState.building_level("hero_hall"), GameState.building_level("farm"), GameState.building_level("lumber"), GameState.building_level("quarry"), GameState.building_level("iron_mine"), GameState.building_level("gold_mine")]
 
 
 func _spawn_wanderers() -> void:
@@ -340,7 +340,18 @@ func _spawn_wanderers() -> void:
 		world.add_child(worker)
 		var home := worker.position
 		var target := SLOTS["farm"] + Vector3(-1.0 if worker_index == 0 else 1.0, 0, 0.8)
-		wanderers.append({"n": worker, "t": home + Vector3(0.7, 0, 0.3), "home": home, "target": target, "worker": true, "index": worker_index, "bob": rng.randf() * TAU, "still": false})
+		wanderers.append({"n": worker, "t": home + Vector3(0.7, 0, 0.3), "home": home, "target": target, "worker": true, "site": "farm", "index": worker_index, "bob": rng.randf() * TAU, "still": false})
+	if not starter_visuals_active:
+		var sites: Array = []
+		for sid in ["farm", "lumber", "quarry", "iron_mine", "gold_mine"]:
+			if GameState.building_level(str(sid)) > 0:
+				sites.append(str(sid))
+		for si in sites.size():
+			var site_id := str(sites[si])
+			var site_worker := _make_worker(worker_spots.size() + si)
+			site_worker.position = SLOTS[site_id] + Vector3(1.15, 0, 0.85)
+			world.add_child(site_worker)
+			wanderers.append({"n": site_worker, "t": site_worker.position, "home": site_worker.position, "worker": true, "site": site_id, "index": worker_spots.size() + si, "bob": rng.randf() * TAU, "still": false})
 
 	if not starter_visuals_active and GameState.building_level("barracks") > 0:
 		var yard := SLOTS["barracks"]
@@ -399,8 +410,9 @@ func _process(delta: float) -> void:
 			continue
 		if n.position.distance_to(dest) < 0.2:
 			if bool(w.get("worker", false)):
-				if GameState.building_busy("farm"):
-					w["t"] = SLOTS["farm"] + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.1, 1.1))
+				var site := str(w.get("site", "farm"))
+				if SLOTS.has(site) and (GameState.building_busy(site) or GameState.building_level(site) > 0):
+					w["t"] = SLOTS[site] + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.1, 1.1))
 				else:
 					var home: Vector3 = w.get("home", n.position)
 					w["t"] = home + Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-0.8, 0.8))
@@ -510,7 +522,7 @@ func _on_tap(point: Vector3) -> void:
 		if d < best:
 			best = d
 			best_id = id
-		if best_id != "":
+	if best_id != "":
 		if TutorialDirector.is_active() and not TutorialDirector.allow_building(best_id):
 			_toast(Loc.t("tut_tap_castle") if TutorialDirector.current().get("target", "") == "castle" else Loc.t("tut_build_farm"))
 			return

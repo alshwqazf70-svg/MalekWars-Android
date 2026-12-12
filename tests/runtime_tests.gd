@@ -120,8 +120,10 @@ func _run() -> void:
 	if farm_tex:
 		for farm_part in farm_tex.find_children("*", "MeshInstance3D", true, false):
 			var farm_mi := farm_part as MeshInstance3D
-			var farm_mat := farm_mi.material_override as StandardMaterial3D if farm_mi else null
-			if farm_mat and farm_mat.albedo_texture != null:
+			if farm_mi == null:
+				continue
+			var farm_mat := farm_mi.material_override as StandardMaterial3D
+			if farm_mat != null and farm_mat.albedo_texture != null:
 				farm_textured += 1
 		farm_tex.free()
 	_check(farm_textured >= 2, "Farm barn uses authored wood or roof textures")
