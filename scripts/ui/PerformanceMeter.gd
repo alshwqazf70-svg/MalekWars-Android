@@ -22,7 +22,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var show := true
 	if GameState:
-		show = bool(GameState.settings.get("show_fps", true))
+		show = bool(GameState.settings.get("show_fps", false))
 	visible = show
 	if not show:
 		return
