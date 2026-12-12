@@ -128,6 +128,7 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	var rc := MeshFactory.PLAYER if team == 0 else MeshFactory.ENEMY
 	ring.material_override = MeshFactory.mat(Color(rc.r, rc.g, rc.b, 0.55), 0.0, 0.4)
 	add_child(ring)
+	add_child(MeshFactory.make_blob_shadow(0.5))
 
 
 func setup_structure(p_id: String, p_hp: float, building_id: String) -> void:

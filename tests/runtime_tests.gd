@@ -1014,11 +1014,26 @@ func _run() -> void:
 	var badge := MeshFactory.make_count_badge(12, Color(0.18, 0.48, 0.88))
 	add_child(badge)
 	_check(badge.name == "count_badge", "troop blob has a count badge")
+	var has_tail := false
+	for ch in badge.get_children():
+		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh is CylinderMesh:
+			var cyl := (ch as MeshInstance3D).mesh as CylinderMesh
+			if cyl.top_radius < 0.05 and absf((ch as MeshInstance3D).rotation_degrees.x) >= 170.0:
+				has_tail = true
+	_check(has_tail, "badge has a pointer tail")
 	badge.free()
 	var shadow := MeshFactory.make_blob_shadow(0.4)
 	add_child(shadow)
 	_check(shadow.name == "blob_shadow", "troop blob has a blob shadow")
 	shadow.free()
+	var impostor := MeshFactory.make_unit_impostor("swordsman", 0)
+	add_child(impostor)
+	var quads := 0
+	for ch in impostor.get_children():
+		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh is QuadMesh:
+			quads += 1
+	_check(quads == 2, "impostor two quads")
+	impostor.free()
 	var pal := MeshFactory.make_palisade_ring(4.0, 4.0, 12, 1.2)
 	add_child(pal)
 	_check(pal.get_child_count() > 4, "palisade ring builds posts and a gate")

@@ -1249,7 +1249,8 @@ static func make_count_badge(n: int, fill: Color) -> Node3D:
 	root.name = "count_badge"
 	var pill := add_cyl(root, Vector3(0, 0, 0), 0.42, 0.22, fill, Vector3(90, 0, 0))
 	pill.material_override = mat(fill, 0.0, 1.0)
-	add_box(root, Vector3(0, -0.28, 0), Vector3(0.16, 0.22, 0.08), fill)
+	var tail := add_cone(root, Vector3(0, -0.38, 0), 0.14, 0.26, fill)
+	tail.rotation_degrees.x = 180
 	var lab := Label3D.new()
 	lab.text = str(n)
 	lab.font_size = 56
@@ -1300,7 +1301,7 @@ static func make_troop_blob(count: int, team: int, visual: String) -> Node3D:
 		var cz := float(int(i / cols)) - float(cols - 1) * 0.5
 		u.position = Vector3(cx * 0.28 + (float(i % 3) - 1.0) * jitter, 0, cz * 0.28 + (float(i % 2) - 0.5) * jitter)
 		root.add_child(u)
-	root.add_child(make_blob_shadow(0.55 + 0.02 * float(mini(shown, 20))))
+	root.add_child(make_blob_shadow(1.2))
 	var fill := Color(0.78, 0.14, 0.16) if team != 0 else Color(0.18, 0.48, 0.88)
 	var badge := make_count_badge(count, fill)
 	badge.position = Vector3(0, 1.85, 0)
