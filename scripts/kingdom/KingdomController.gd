@@ -141,7 +141,8 @@ func _build_city_frame() -> void:
 		return
 	var wall_lv := maxi(1, GameState.building_level("walls"))
 	var posts := 28 if GameState.quality() == "low" else (40 if GameState.quality() == "med" else 52)
-	var outer := MeshFactory.make_palisade_ring(18.4, 16.2, posts, 1.45 + 0.08 * float(wall_lv))
+	var ring := 11.0 + 3.6 * float(GameState.districts_unlocked)
+	var outer := MeshFactory.make_palisade_ring(ring, ring * 0.88, posts, 1.45 + 0.08 * float(wall_lv))
 	outer.name = "kingdom_palisade"
 	city_frame_root.add_child(outer)
 	var castle_pen := MeshFactory.make_palisade_ring(6.2, 6.2, 22 if GameState.quality() != "low" else 14, 1.15)
@@ -196,21 +197,40 @@ func _build_city_frame() -> void:
 
 
 func _building_visible(id: String) -> bool:
+	if not GameState.is_district_open(id):
+		return false
 	if GameState.building_level(id) > 0 or GameState.building_busy(id):
 		return true
 	if id == "castle":
 		return true
-	if not _is_starter_mode():
-		return true
-	if id == "farm":
-		return GameState.tutorial_step >= 1
-	if id == "barracks":
-		return GameState.tutorial_step >= 3
-	return false
+	if _is_starter_mode():
+		if id == "farm":
+			return GameState.tutorial_step >= 1
+		if id == "barracks":
+			return GameState.tutorial_step >= 3
+		return false
+	return true
 
 func _place_buildings() -> void:
 	for id in SLOTS.keys():
 		_spawn_building(id)
+	_spawn_locked_plots()
+
+
+func _spawn_locked_plots() -> void:
+	for id in SLOTS.keys():
+		var marker_name := "KingdomLocked_%s" % id
+		var old := world.get_node_or_null(marker_name)
+		if is_instance_valid(old):
+			world.remove_child(old)
+			old.free()
+		if _is_starter_mode() or GameState.is_district_open(id) or id == "castle":
+			continue
+		var pad := MeshFactory.make_plot()
+		pad.name = marker_name
+		pad.position = SLOTS[id]
+		pad.scale = Vector3(0.85, 0.7, 0.85)
+		world.add_child(pad)
 
 
 func _spawn_building(id: String) -> void:
@@ -241,6 +261,7 @@ func _rebuild_buildings() -> void:
 		else:
 			_building_sigs.erase(id)
 		_spawn_building(id)
+	_spawn_locked_plots()
 
 
 func _army_signature() -> String:
@@ -541,11 +562,14 @@ func _on_tap(point: Vector3) -> void:
 		if d < best:
 			best = d
 			best_id = id
-	if best_id != "":
+		if best_id != "":
 		if TutorialDirector.is_active() and not TutorialDirector.allow_building(best_id):
 			_toast(Loc.t("tut_tap_castle") if TutorialDirector.current().get("target", "") == "castle" else Loc.t("tut_build_farm"))
 			return
 		AudioManager.play_click()
+		if not GameState.is_district_open(best_id):
+			_open_expand()
+			return
 		_open_building(best_id)
 		TutorialDirector.notify_opened(best_id)
 
@@ -602,6 +626,34 @@ func _open_shell(title: String) -> VBoxContainer:
 	return v
 
 
+func _open_expand() -> void:
+	var v := _open_shell(Loc.t("expand_land"))
+	v.add_child(UIKit.label("%s — %s" % [Loc.t("district_%d" % GameState.districts_unlocked), Loc.t("land_locked")], 15))
+	if GameState.building_level("castle") < GameState.districts_unlocked:
+		v.add_child(UIKit.label(Loc.t("expand_need_castle"), 15, UIKit.GOLD))
+	var cost := GameState.expand_cost()
+	if not cost.is_empty():
+		v.add_child(UIKit.label("%s: %s" % [Loc.t("cost"), _cost_text(cost)], 14))
+	var go := UIKit.gold_button(Loc.t("expand_land"))
+	go.pressed.connect(_on_expand)
+	v.add_child(go)
+
+
+func _on_expand() -> void:
+	AudioManager.play_click()
+	if GameState.expand_district():
+		_build_city_frame()
+		_rebuild_buildings()
+		if resource_bar:
+			resource_bar.refresh()
+		_toast(Loc.t("expand_done"))
+		_clear_modal()
+	elif GameState.building_level("castle") < GameState.districts_unlocked:
+		_toast(Loc.t("expand_need_castle"))
+	else:
+		_toast(Loc.t("not_enough"))
+
+
 func _open_building(id: String) -> void:
 	if id == "alliance":
 		var v0 := _open_shell(Loc.building_name(id))
@@ -611,6 +663,15 @@ func _open_building(id: String) -> void:
 	var lv := GameState.building_level(id)
 	var v := _open_shell("%s  %s %d" % [Loc.building_name(id), Loc.t("level"), lv])
 	v.add_child(UIKit.label(str(def.get("desc_ar", "")), 15))
+	var hint_key := "hint_%s" % id
+	var hint := Loc.t(hint_key)
+	if hint == hint_key:
+		hint = Loc.t("hint_generic")
+	v.add_child(UIKit.label(hint, 14, UIKit.GOLD))
+	if id == "castle" and GameState.districts_unlocked < 4:
+		var land := UIKit.gold_button(Loc.t("expand_land"))
+		land.pressed.connect(_open_expand)
+		v.add_child(land)
 	var missing := GameState.requirement_missing(id)
 	if missing != "":
 		v.add_child(UIKit.label("%s: %s" % [Loc.t("need_building"), Loc.building_name(missing)], 15, UIKit.GOLD))
@@ -685,11 +746,10 @@ func _open_army() -> void:
 	if not GameState.training.is_empty() and float(GameState.training.get("finish_at", 0)) > GameState.now():
 		var left := int(float(GameState.training["finish_at"]) - GameState.now())
 		v.add_child(UIKit.label("%s %s x%d — %ds" % [Loc.t("in_progress"), Loc.unit_name(str(GameState.training.get("unit", ""))), int(GameState.training.get("count", 0)), left], 15))
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(540, 420)
-	v.add_child(scroll)
+	v.add_child(UIKit.label(Loc.t("hint_barracks"), 14, UIKit.GOLD))
 	var list := UIKit.vbox(6)
-	scroll.add_child(list)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(list)
 	for id in ["swordsman", "spearman", "shieldguard", "archer", "crossbow", "rider", "knight", "catapult", "ballista", "ram", "trebuchet", "mage"]:
 		var def: Dictionary = Catalog.units[id]
 		var row := UIKit.hbox(8)

@@ -12,11 +12,11 @@ const CHIP := {
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	set_anchors_preset(Control.PRESET_TOP_WIDE)
 	offset_left = 8
 	offset_top = 8
-	offset_right = 430
-	offset_bottom = 78
+	offset_right = -88
+	offset_bottom = 96
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	GameState.resources_changed.connect(refresh)
 	refresh()
@@ -25,9 +25,13 @@ func _ready() -> void:
 func refresh() -> void:
 	for c in get_children():
 		c.queue_free()
-	var hb := UIKit.hbox(6)
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(hb)
+	var wrap := UIKit.vbox(4)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(wrap)
+	var top := UIKit.hbox(8)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(top)
 	var portrait := PanelContainer.new()
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pst := StyleBoxFlat.new()
@@ -43,9 +47,9 @@ func refresh() -> void:
 	var pv := UIKit.vbox(0)
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.add_child(pv)
-	pv.add_child(UIKit.label("الملك", 11, UIKit.GOLD))
+	pv.add_child(UIKit.label(GameState.player_name, 11, UIKit.GOLD))
 	pv.add_child(UIKit.label("Lv %d" % maxi(1, GameState.building_level("castle")), 13, UIKit.CREAM))
-	hb.add_child(portrait)
+	top.add_child(portrait)
 	var badge := PanelContainer.new()
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bst := StyleBoxFlat.new()
@@ -58,8 +62,14 @@ func refresh() -> void:
 	bst.content_margin_top = 6
 	bst.content_margin_bottom = 6
 	badge.add_theme_stylebox_override("panel", bst)
-	badge.add_child(UIKit.label("ملك", 14, Color(1, 0.92, 0.55)))
-	hb.add_child(badge)
+	badge.add_child(UIKit.label(Loc.t("district_%d" % GameState.districts_unlocked), 14, Color(1, 0.92, 0.55)))
+	top.add_child(badge)
+	var hb := HFlowContainer.new()
+	hb.add_theme_constant_override("h_separation", 6)
+	hb.add_theme_constant_override("v_separation", 4)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wrap.add_child(hb)
 	for k in EconomyMath.RES_KEYS:
 		var chip := PanelContainer.new()
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,12 +78,12 @@ func refresh() -> void:
 		st.border_color = CHIP.get(k, UIKit.GOLD)
 		st.set_border_width_all(2)
 		st.set_corner_radius_all(10)
-		st.content_margin_left = 7
-		st.content_margin_right = 7
-		st.content_margin_top = 4
-		st.content_margin_bottom = 4
+		st.content_margin_left = 8
+		st.content_margin_right = 8
+		st.content_margin_top = 6
+		st.content_margin_bottom = 6
 		chip.add_theme_stylebox_override("panel", st)
-		var lab := UIKit.label("%s %s" % [Loc.t(k), _short(int(GameState.resources.get(k, 0)))], 12, UIKit.CREAM)
+		var lab := UIKit.label("%s %s" % [Loc.t(k), _short(int(GameState.resources.get(k, 0)))], 13, UIKit.CREAM)
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.add_child(lab)

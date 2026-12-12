@@ -102,3 +102,12 @@ On-device visual/FPS/touch validation is STILL PENDING.
 - Battle draw-call budget target remains ≤ ~300 on medium. Counts above are mesh instances, not GPU profiler samples.
 
 On-device visual/FPS/touch validation is STILL PENDING.
+
+## Phase 0 audit + A/B slice (this branch)
+
+Working: save v3, economy tick, scaffold upgrades, tutorial, campaign/battle/siege, Malek GLBs, Kenney kit buildings, Arabic RTL.
+
+Still prototype: fixed `SLOTS` (no free placement/rotation), workers are mostly cosmetic, kit-bash architecture, no in-kingdom army orders.
+
+Phase A/B now in game: wrapping resource bar, beginner building hints, camp→village→town→fort districts that grow the palisade and unlock plots. Old saves with a farm keep the full town. Not a complete city builder and not device-certified.
+

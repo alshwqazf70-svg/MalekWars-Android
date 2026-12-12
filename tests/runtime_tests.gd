@@ -334,9 +334,9 @@ func _run() -> void:
 		for child in candidate.get_children():
 			kingdom_nodes.append(child)
 	_check(kingdom_env != null and kingdom_env.environment != null, "Kingdom scene has a configured WorldEnvironment")
-	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.ambient_light_energy <= 0.42, "Kingdom ambient lighting stays below the overexposure threshold")
-	_check(kingdom_sun != null and kingdom_sun.light_energy <= 0.72, "Kingdom key light is balanced for readable stone detail")
-	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.tonemap_exposure <= 0.80, "Kingdom exposure is reduced to protect pale stone highlights")
+	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.ambient_light_energy >= 0.70 and kingdom_env.environment.ambient_light_energy <= 0.80, "Kingdom ambient lighting is bright without washing out")
+	_check(kingdom_sun != null and kingdom_sun.light_energy >= 1.00 and kingdom_sun.light_energy <= 1.12, "Kingdom key light matches the saturated daylight pass")
+	_check(kingdom_env != null and kingdom_env.environment != null and kingdom_env.environment.tonemap_exposure >= 1.10 and kingdom_env.environment.tonemap_exposure <= 1.20, "Kingdom exposure follows the cartoon daylight pass")
 	var art := _scan_kingdom_art(kingdom_scene)
 	print("STARTER_KINGDOM_ART ", art)
 	_check(bool(art.get("hills", false)), "Starter kingdom retains the height mesh")
@@ -377,6 +377,7 @@ func _run() -> void:
 	# The developed settlement must still receive the full environment and defenses.
 	GameState.tutorial_done = true
 	GameState.tutorial_step = ProgressRules.step_count()
+	GameState.districts_unlocked = 4
 	var developed_kingdom: Node = load("res://scenes/kingdom.tscn").instantiate()
 	add_child(developed_kingdom)
 	var developed_art := _scan_kingdom_art(developed_kingdom)
@@ -404,6 +405,13 @@ func _run() -> void:
 			_check(building_node.find_child("workshop_anvil", true, false) != null, "Workshop has a smithing anvil")
 		building_node.free()
 	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0, "New game starts castle-only")
+	_check(GameState.districts_unlocked == 1, "New game starts as a camp district")
+	_check(GameState.is_district_open("farm") and not GameState.is_district_open("academy"), "Academy stays locked until later districts")
+	GameState.resources["wood"] = 400
+	GameState.resources["stone"] = 400
+	GameState.resources["gold"] = 400
+	_check(GameState.expand_district() and GameState.districts_unlocked == 2, "Expanding the camp opens the village district")
+	GameState.reset_new_game()
 	_check(GameState.army_count("swordsman") == 0, "New game begins without a trained garrison")
 	_check(bool(GameState.heroes_state["malik"].get("unlocked", false)) and GameState.selected_heroes.has("malik"), "King Malik is the starting playable hero")
 

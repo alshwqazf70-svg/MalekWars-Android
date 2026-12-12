@@ -2,6 +2,12 @@ extends Node
 
 const SAVE_VERSION := 3
 const OFFLINE_CAP_SECONDS := 8.0 * 3600.0
+const DISTRICT_OF := {
+	"castle": 1, "farm": 1, "barracks": 1, "walls": 1,
+	"lumber": 2, "warehouse": 2, "quarry": 2, "gold_mine": 2,
+	"iron_mine": 3, "hospital": 3, "training_grounds": 3, "watchtower": 3,
+	"academy": 4, "hero_hall": 4, "workshop": 4, "alliance": 4,
+}
 
 var resources: Dictionary = {}
 var buildings: Dictionary = {}
@@ -27,6 +33,7 @@ var tutorial_done: bool = false
 var tutorial_step: int = 0
 var intro_seen: bool = false
 var kingdom_named: bool = false
+var districts_unlocked: int = 1
 var prod_frac: Dictionary = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 var heal_frac: float = 0.0
 var quest_claimed: Dictionary = {}
@@ -77,6 +84,7 @@ func reset_new_game() -> void:
 	tutorial_step = 0
 	intro_seen = false
 	kingdom_named = false
+	districts_unlocked = 1
 	quest_claimed = {}
 	daily_day = ""
 	daily_claimed = {}
@@ -111,6 +119,7 @@ func to_save() -> Dictionary:
 		"tutorial_step": tutorial_step,
 		"intro_seen": intro_seen,
 		"kingdom_named": kingdom_named,
+		"districts_unlocked": districts_unlocked,
 		"quest_claimed": quest_claimed,
 		"daily_day": daily_day,
 		"daily_claimed": daily_claimed,
@@ -149,6 +158,7 @@ func apply_save(data: Dictionary) -> void:
 	tutorial_step = int(data.get("tutorial_step", 0))
 	intro_seen = bool(data.get("intro_seen", false))
 	kingdom_named = bool(data.get("kingdom_named", false))
+	districts_unlocked = int(data.get("districts_unlocked", 0))
 	var ver := int(data.get("version", 1))
 	if ver < 2:
 		# Old saves already had a kingdom; do not force intro/tutorial again.
@@ -160,6 +170,12 @@ func apply_save(data: Dictionary) -> void:
 			player_name = "المالك"
 	elif not kingdom_named:
 		kingdom_named = player_name != "" and player_name != "المالك"
+	if districts_unlocked < 1:
+		if tutorial_done or building_level("farm") > 0 or building_level("barracks") > 0:
+			districts_unlocked = 4
+		else:
+			districts_unlocked = 1
+	districts_unlocked = clampi(districts_unlocked, 1, 4)
 	quest_claimed = data.get("quest_claimed", {})
 	daily_day = str(data.get("daily_day", ""))
 	daily_claimed = data.get("daily_claimed", {})
@@ -388,6 +404,45 @@ func start_upgrade(id: String) -> bool:
 	var secs := EconomyMath.build_seconds(next_lv, bonus)
 	buildings[id]["pending_level"] = next_lv
 	buildings[id]["busy_until"] = now() + float(secs)
+	resources_changed.emit()
+	buildings_changed.emit()
+	SaveSystem.save_game()
+	return true
+
+
+func district_for(id: String) -> int:
+	return int(DISTRICT_OF.get(id, 1))
+
+
+func is_district_open(id: String) -> bool:
+	return district_for(id) <= districts_unlocked
+
+
+func expand_cost() -> Dictionary:
+	match districts_unlocked:
+		1:
+			return {"wood": 120, "stone": 60, "gold": 40}
+		2:
+			return {"wood": 220, "stone": 160, "gold": 80}
+		3:
+			return {"stone": 280, "iron": 80, "gold": 120}
+		_:
+			return {}
+
+
+func can_expand_district() -> bool:
+	if districts_unlocked >= 4:
+		return false
+	if building_level("castle") < districts_unlocked:
+		return false
+	return EconomyMath.can_afford(resources, expand_cost())
+
+
+func expand_district() -> bool:
+	if not can_expand_district():
+		return false
+	EconomyMath.sub_res(resources, expand_cost())
+	districts_unlocked += 1
 	resources_changed.emit()
 	buildings_changed.emit()
 	SaveSystem.save_game()
