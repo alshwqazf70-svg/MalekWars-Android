@@ -74,7 +74,6 @@ func _ready() -> void:
 	_confirm.mouse_filter = Control.MOUSE_FILTER_STOP
 	UIKit.bind_tap(_confirm, _on_confirm)
 	v.add_child(_confirm)
-	_field.grab_focus()
 	print("NAME_KINGDOM_UI_READY")
 
 
