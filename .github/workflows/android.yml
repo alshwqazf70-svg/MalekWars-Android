@@ -129,16 +129,26 @@ jobs:
           set -euo pipefail
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 120 2>&1 | tee boot.log
           cat boot.log
-          grep -q "BOOT_RESOURCES_READY" boot.log
-          grep -q "BOOT_SAVE_READY" boot.log
-          grep -q "INITIAL_SCENE_READY: res://scenes/name_kingdom.tscn" boot.log
-          grep -q "NAME_KINGDOM_UI_READY" boot.log
-          grep -Eq "(NAME_KINGDOM_UI_READY|TITLE_MENU_UI_READY)" boot.log
+          missing=0
+          for pat in "BOOT_RESOURCES_READY" "BOOT_SAVE_READY" "INITIAL_SCENE_READY: res://scenes/name_kingdom.tscn" "NAME_KINGDOM_UI_READY"; do
+            if ! grep -q "$pat" boot.log; then
+              echo "::error::missing marker: $pat"
+              missing=1
+            fi
+          done
+          if ! grep -Eq "(NAME_KINGDOM_UI_READY|TITLE_MENU_UI_READY)" boot.log; then
+            echo "::error::missing NAME_KINGDOM_UI_READY or TITLE_MENU_UI_READY"
+            missing=1
+          fi
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
-            grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log | while IFS= read -r line; do
+            grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log | head -40 | while IFS= read -r line; do
               echo "::error::$line"
             done
             echo "Godot boot reported script/parse errors"
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            tail -n 30 boot.log | while IFS= read -r line; do echo "::error::boot: $line"; done
             exit 1
           fi
       - name: Capture in-game siege screenshots
