@@ -21,9 +21,9 @@ func _ready() -> void:
 	menu_panel.set_anchors_preset(Control.PRESET_CENTER)
 	# Fit the menu to the actual Android viewport instead of assuming 1280x720.
 	# A scrollable content area keeps every option reachable on short landscape screens.
-	var viewport := get_viewport_rect().size
-	var panel_width := minf(572.0, viewport.x - 24.0)
-	var panel_height := minf(504.0, viewport.y - 24.0)
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	var panel_width := minf(572.0, viewport_size.x - 24.0)
+	var panel_height := minf(504.0, viewport_size.y - 24.0)
 	menu_panel.offset_left = -panel_width * 0.5
 	menu_panel.offset_right = panel_width * 0.5
 	menu_panel.offset_top = -panel_height * 0.5
