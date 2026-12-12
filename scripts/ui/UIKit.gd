@@ -124,10 +124,12 @@ static func hbox(sep := 8) -> HBoxContainer:
 	var b := HBoxContainer.new()
 	b.add_theme_constant_override("separation", sep)
 	b.alignment = BoxContainer.ALIGNMENT_CENTER
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
 
 
 static func vbox(sep := 8) -> VBoxContainer:
 	var b := VBoxContainer.new()
 	b.add_theme_constant_override("separation", sep)
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b

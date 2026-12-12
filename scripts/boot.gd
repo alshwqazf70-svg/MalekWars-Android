@@ -10,10 +10,12 @@ func _ready() -> void:
 	add_child(layer)
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
 	var bg := ColorRect.new()
 	bg.color = Color(0.04, 0.10, 0.11, 1)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bg)
 	Fonts.ensure()
 	UIKit.apply(root)

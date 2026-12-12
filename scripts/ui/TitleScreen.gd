@@ -13,6 +13,7 @@ func _ready() -> void:
 	add_child(layer)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UIKit.apply(root)
 	layer.add_child(root)
 	# Keep every title/menu label readable over the animated 3D castle.
