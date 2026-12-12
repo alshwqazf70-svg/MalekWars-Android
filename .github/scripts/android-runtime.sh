@@ -34,14 +34,14 @@ adb logcat -c
 adb shell am force-stop com.malekwars.android
 adb shell monkey -p com.malekwars.android -c android.intent.category.LAUNCHER 1
 sleep 15
-adb shell screencap -p /sdcard/malekwars-startup.png
-adb pull /sdcard/malekwars-startup.png build/android-runtime/startup.png
+adb exec-out screencap -p > build/android-runtime/startup.png
+test -s build/android-runtime/startup.png
 adb shell input tap 540 945
 sleep 6
 adb shell input tap 540 900
 sleep 25
-adb shell screencap -p /sdcard/malekwars-kingdom.png
-adb pull /sdcard/malekwars-kingdom.png build/android-runtime/kingdom.png
+adb exec-out screencap -p > build/android-runtime/kingdom.png
+test -s build/android-runtime/kingdom.png
 adb logcat -d > build/android-runtime/logcat.txt
 grep -q "NAME_KINGDOM_UI_READY" build/android-runtime/logcat.txt
 grep -q "SCENE_READY: res://scenes/kingdom.tscn" build/android-runtime/logcat.txt
