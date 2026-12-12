@@ -118,7 +118,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var emu := bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", true))
 	# Keep native touch events for pinch/drag. GUI controls consume their own touches;
 	# ignore only the emulated mouse copy so the camera never handles one finger twice.
-	if emu and (event is InputEventMouseButton or event is InputEventMouseMotion):
+	if emu and event.device == InputEvent.DEVICE_ID_EMULATION and (event is InputEventMouseButton or event is InputEventMouseMotion):
 		return
 	if event is InputEventScreenTouch:
 		var st0 := event as InputEventScreenTouch
