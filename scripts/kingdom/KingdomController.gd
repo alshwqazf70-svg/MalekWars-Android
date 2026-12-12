@@ -606,9 +606,16 @@ func _open_shell(title: String) -> VBoxContainer:
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_child(layout)
-	var head := UIKit.hbox()
-	head.add_child(UIKit.title(title))
-	var close := UIKit.gold_button(Loc.t("close"), 90)
+	var head := UIKit.hbox(8)
+	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var title_l := UIKit.title(title)
+	title_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title_l)
+	var close := UIKit.gold_button(Loc.t("close"), 110)
+	close.custom_minimum_size = Vector2(110, 56)
+	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close.pressed.connect(_clear_modal)
 	head.add_child(close)
 	layout.add_child(head)
@@ -662,12 +669,12 @@ func _open_building(id: String) -> void:
 	var def: Dictionary = Catalog.buildings.get(id, {})
 	var lv := GameState.building_level(id)
 	var v := _open_shell("%s  %s %d" % [Loc.building_name(id), Loc.t("level"), lv])
-	v.add_child(UIKit.label(str(def.get("desc_ar", "")), 15))
+	v.add_child(UIKit.label(str(def.get("desc_ar", "")), 16, UIKit.CREAM, true))
 	var hint_key := "hint_%s" % id
 	var hint := Loc.t(hint_key)
 	if hint == hint_key:
 		hint = Loc.t("hint_generic")
-	v.add_child(UIKit.label(hint, 14, UIKit.GOLD))
+	v.add_child(UIKit.label(hint, 15, UIKit.GOLD, true))
 	if id == "castle" and GameState.districts_unlocked < 4:
 		var land := UIKit.gold_button(Loc.t("expand_land"))
 		land.pressed.connect(_open_expand)

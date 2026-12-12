@@ -16,7 +16,8 @@ func _ready() -> void:
 	offset_left = 8
 	offset_top = 8
 	offset_right = -88
-	offset_bottom = 96
+	offset_bottom = 64
+	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	GameState.resources_changed.connect(refresh)
 	refresh()
@@ -25,20 +26,19 @@ func _ready() -> void:
 func refresh() -> void:
 	for c in get_children():
 		c.queue_free()
-	var wrap := UIKit.vbox(4)
-	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(wrap)
-	var top := UIKit.hbox(8)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wrap.add_child(top)
+	var hb := UIKit.hbox(6)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.alignment = BoxContainer.ALIGNMENT_BEGIN
+	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(hb)
 	var portrait := PanelContainer.new()
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait.custom_minimum_size = Vector2(88, 44)
 	var pst := StyleBoxFlat.new()
 	pst.bg_color = Color(0.10, 0.22, 0.28, 0.94)
 	pst.border_color = UIKit.GOLD
 	pst.set_border_width_all(2)
-	pst.set_corner_radius_all(12)
+	pst.set_corner_radius_all(10)
 	pst.content_margin_left = 8
 	pst.content_margin_right = 8
 	pst.content_margin_top = 4
@@ -47,32 +47,17 @@ func refresh() -> void:
 	var pv := UIKit.vbox(0)
 	pv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	portrait.add_child(pv)
-	pv.add_child(UIKit.label(GameState.player_name, 11, UIKit.GOLD))
-	pv.add_child(UIKit.label("Lv %d" % maxi(1, GameState.building_level("castle")), 13, UIKit.CREAM))
-	top.add_child(portrait)
-	var badge := PanelContainer.new()
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var bst := StyleBoxFlat.new()
-	bst.bg_color = Color(0.55, 0.16, 0.16, 0.95)
-	bst.border_color = UIKit.GOLD
-	bst.set_border_width_all(2)
-	bst.set_corner_radius_all(16)
-	bst.content_margin_left = 10
-	bst.content_margin_right = 10
-	bst.content_margin_top = 6
-	bst.content_margin_bottom = 6
-	badge.add_theme_stylebox_override("panel", bst)
-	badge.add_child(UIKit.label(Loc.t("district_%d" % GameState.districts_unlocked), 14, Color(1, 0.92, 0.55)))
-	top.add_child(badge)
-	var hb := HFlowContainer.new()
-	hb.add_theme_constant_override("h_separation", 6)
-	hb.add_theme_constant_override("v_separation", 4)
-	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	wrap.add_child(hb)
+	var name_l := UIKit.label(GameState.player_name, 12, UIKit.GOLD)
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pv.add_child(name_l)
+	var lv_l := UIKit.label("%s %d" % [Loc.t("district_%d" % GameState.districts_unlocked), maxi(1, GameState.building_level("castle"))], 12, UIKit.CREAM)
+	lv_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pv.add_child(lv_l)
+	hb.add_child(portrait)
 	for k in EconomyMath.RES_KEYS:
 		var chip := PanelContainer.new()
 		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.custom_minimum_size = Vector2(78, 44)
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color(0.07, 0.10, 0.10, 0.92)
 		st.border_color = CHIP.get(k, UIKit.GOLD)
