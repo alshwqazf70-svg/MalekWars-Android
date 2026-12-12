@@ -6,7 +6,6 @@ var hud: CanvasLayer
 var arrow: Control
 var panel: PanelContainer
 var text_lbl: Label
-var next_b: Button
 var kingdom: Node
 
 
@@ -200,9 +199,6 @@ func _ensure_hud(host: CanvasLayer) -> void:
 	text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(text_lbl)
 	var row := UIKit.hbox(8)
-	next_b = UIKit.gold_button(Loc.t("continue"), 140)
-	next_b.visible = false
-	row.add_child(next_b)
 	var skip_b := UIKit.gold_button(Loc.t("skip_tutorial"), 160)
 	skip_b.pressed.connect(skip)
 	row.add_child(skip_b)
@@ -210,21 +206,31 @@ func _ensure_hud(host: CanvasLayer) -> void:
 	arrow = UIKit.label("▼", 36, UIKit.GOLD)
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(arrow)
+	if not host.tree_exiting.is_connected(_on_host_exiting):
+		host.tree_exiting.connect(_on_host_exiting)
+
+
+func _on_host_exiting() -> void:
+	hud = null
+	panel = null
+	text_lbl = null
+	arrow = null
+	kingdom = null
 
 
 func _refresh() -> void:
-	if panel == null:
+	if panel == null or not is_instance_valid(panel):
 		return
 	if not is_active():
 		panel.visible = false
-		if arrow:
+		if arrow and is_instance_valid(arrow):
 			arrow.visible = false
 		return
 	panel.visible = true
 	var st := current()
-	text_lbl.text = Loc.t(str(st.get("text_key", "")))
-	if next_b:
-		next_b.visible = false
-	var target := str(st.get("target", ""))
-	if arrow:
-		arrow.visible = target != "" or str(st.get("tab", "")) != ""
+	if text_lbl and is_instance_valid(text_lbl):
+		text_lbl.text = Loc.t(str(st.get("text_key", "")))
+	if arrow and is_instance_valid(arrow):
+		# TODO: position the arrow above the current target (building / nav tab).
+		# Until implemented, keep it hidden instead of floating at the corner.
+		arrow.visible = false
