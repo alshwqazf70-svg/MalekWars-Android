@@ -33,6 +33,8 @@ static func merge_sibling_meshes(root: Node3D, min_group: int = 2) -> void:
 		var mat_ref: Material = (list[0] as MeshInstance3D).material_override
 		for item in list:
 			var mi2 := item as MeshInstance3D
+			if mi2.mesh.get_surface_count() <= 0:
+				continue
 			st.append_from(mi2.mesh, 0, mi2.transform)
 			mi2.queue_free()
 		st.generate_normals()

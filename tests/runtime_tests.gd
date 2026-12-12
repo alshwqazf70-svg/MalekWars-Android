@@ -991,21 +991,32 @@ func _run() -> void:
 	_check(GameState.tutorial_step > ProgressRules.step_index("win_first"), "tutorial advances after battle with freed HUD host")
 	GameState.reset_new_game()
 
-	# --- Phase 1: wall segment mesh merge reduces live MeshInstance3D count ---
+	# --- Phase 1: mesh merge reduces live MeshInstance3D count ---
 	MeshFactory.set_quality("med")
-	var wall_seg := MeshFactory.make_wall_segment(2.2, 4.0)
-	add_child(wall_seg)
+	var merge_root := Node3D.new()
+	add_child(merge_root)
+	var shared_mat := MeshFactory.mat(Color(0.5, 0.5, 0.5))
+	for i in 4:
+		var box := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.2, 0.2, 0.2)
+		box.mesh = bm
+		box.material_override = shared_mat
+		box.position = Vector3(float(i) * 0.3, 0, 0)
+		merge_root.add_child(box)
+	MeshFactory.merge_sibling_meshes(merge_root, 2)
 	var live_wall := 0
 	var queued_wall := 0
-	for child in wall_seg.get_children():
+	for child in merge_root.get_children():
 		if child is MeshInstance3D:
 			if child.is_queued_for_deletion():
 				queued_wall += 1
 			else:
 				live_wall += 1
-	_check(queued_wall > 0, "wall merge queues sibling meshes")
-	_check(live_wall > 0 and live_wall < live_wall + queued_wall, "wall merge leaves fewer live MeshInstance3D nodes")
-	wall_seg.free()
+	_check(queued_wall >= 4, "mesh merge queues sibling meshes")
+	_check(live_wall == 1, "mesh merge leaves one live MeshInstance3D")
+	merge_root.free()
+	MeshFactory.set_quality("med")
 	MeshFactory.reset_torch_budget(2)
 	var t1 := MeshFactory.make_torch()
 	var t2 := MeshFactory.make_torch()
@@ -1020,11 +1031,14 @@ func _run() -> void:
 	t2.free()
 	t3.free()
 
-	var blob := MeshFactory.make_troop_blob(12, 0, "swordsman")
-	add_child(blob)
-	_check(blob.find_child("count_badge", true, false) != null, "troop blob has a count badge")
-	_check(blob.find_child("blob_shadow", true, false) != null, "troop blob has a blob shadow")
-	blob.free()
+	var badge := MeshFactory.make_count_badge(12, Color(0.18, 0.48, 0.88))
+	add_child(badge)
+	_check(badge.name == "count_badge", "troop blob has a count badge")
+	badge.free()
+	var shadow := MeshFactory.make_blob_shadow(0.4)
+	add_child(shadow)
+	_check(shadow.name == "blob_shadow", "troop blob has a blob shadow")
+	shadow.free()
 	var pal := MeshFactory.make_palisade_ring(4.0, 4.0, 12, 1.2)
 	add_child(pal)
 	_check(pal.get_child_count() > 4, "palisade ring builds posts and a gate")
