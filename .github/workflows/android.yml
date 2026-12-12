@@ -135,6 +135,9 @@ jobs:
           grep -q "NAME_KINGDOM_UI_READY" boot.log
           grep -Eq "(NAME_KINGDOM_UI_READY|TITLE_MENU_UI_READY)" boot.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
+            grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log | while IFS= read -r line; do
+              echo "::error::$line"
+            done
             echo "Godot boot reported script/parse errors"
             exit 1
           fi

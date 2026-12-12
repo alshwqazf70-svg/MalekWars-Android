@@ -20,7 +20,7 @@ const GALLERY := "res://scenes/gallery.tscn"
 
 
 func _input(event: InputEvent) -> void:
-	if GameState == null or not bool(GameState.settings.get("show_input_debug", false)):
+	if not is_instance_valid(GameState) or not bool(GameState.settings.get("show_input_debug", false)):
 		return
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
 		return
