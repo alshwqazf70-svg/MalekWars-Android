@@ -14,6 +14,7 @@ var _trail_acc: float = 0.0
 var _spin: float = 0.0
 var _visual: Node3D
 var _visuals: Dictionary = {}
+var battle: Node = null
 
 
 func launch(p_kind: String, p_team: int, p_damage: float, p_target: UnitActor, origin: Vector3) -> void:
@@ -177,6 +178,10 @@ func _set_visual_kind(p_kind: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if battle != null and is_instance_valid(battle) and battle.has_method("combat_delta"):
+		delta = battle.combat_delta(delta)
+		if delta <= 0.0:
+			return
 	life -= delta
 	if life <= 0.0:
 		_retire()

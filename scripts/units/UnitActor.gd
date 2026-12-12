@@ -49,6 +49,7 @@ var weapon: Node3D
 var attack_pulse: float = 0.0
 var anim: AnimationPlayer
 var rider_anim: AnimationPlayer
+var battle: Node = null
 
 signal died(unit: UnitActor)
 signal struck(unit: UnitActor, amount: float)
@@ -154,6 +155,10 @@ func setup_structure(p_id: String, p_hp: float, building_id: String) -> void:
 func _process(delta: float) -> void:
 	if not alive or is_structure:
 		return
+	if battle != null and is_instance_valid(battle) and battle.has_method("combat_delta"):
+		delta = battle.combat_delta(delta)
+		if delta <= 0.0:
+			return
 	attack_timer = maxf(0.0, attack_timer - delta)
 	skill_cd = maxf(0.0, skill_cd - delta)
 	attack_pulse = maxf(0.0, attack_pulse - delta * 3.0)

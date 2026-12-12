@@ -118,6 +118,7 @@ func _spawn_siege_defenses() -> void:
 		var structure := UnitActor.new()
 		structure.position = entry["pos"]
 		structure.setup_structure(str(entry["id"]), float(entry["hp"]), str(entry["building"]))
+		structure.battle = self
 		structure.died.connect(_on_died)
 		world_root.add_child(structure)
 		enemy_units.append(structure)
@@ -162,6 +163,7 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			u.formation_slot = slot
 			u.has_formation_slot = true
 			u.setup(k, team, stats, rng)
+			u.battle = self
 			u.rally = slot
 			u.died.connect(_on_died)
 			if team == 0:
@@ -202,6 +204,7 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 		u.has_formation_slot = true
 		hi += 1
 		u.setup(str(hid), team, h, rng)
+		u.battle = self
 		u.rally = hero_slot
 		u.died.connect(_on_died)
 		world_root.add_child(u)
@@ -501,6 +504,7 @@ func _launch_projectile(kind: String, team: int, damage: float, target: UnitActo
 			p.get_parent().remove_child(p)
 		world_root.add_child(p)
 	p.recycler = Callable(self, "_recycle_projectile")
+	p.battle = self
 	p.launch(kind, team, damage, target, origin)
 
 
@@ -662,6 +666,14 @@ func actual_losses() -> Dictionary:
 		if lost > 0:
 			losses[k] = lost
 	return losses
+
+
+func combat_delta(raw_delta: float) -> float:
+	# Single battle time source: pause freezes and speed scales ALL combat
+	# timers and projectile motion, not only the brains.
+	if not running or ended:
+		return 0.0
+	return raw_delta * speed
 
 
 func set_speed(s: float) -> void:
