@@ -1113,6 +1113,18 @@ func _run() -> void:
 	_check(attack_clip.loop_mode == Animation.LOOP_NONE, "attack clip stays one-shot")
 	loop_host.free()
 
+	# --- Phase 0b: HP bar recolors a duplicated per-unit material ---
+	var bar_unit := UnitActor.new()
+	add_child(bar_unit)
+	var bar_rng := RandomNumberGenerator.new()
+	bar_unit.setup("swordsman", 0, {"hp": 100, "atk": 10, "range": 1.2, "visual": "swordsman"}, bar_rng)
+	var mats_before := MeshFactory._mats.size()
+	for i in 24:
+		bar_unit.hp = 100.0 - float(i) * 3.0
+		bar_unit._refresh_bar()
+	_check(MeshFactory._mats.size() == mats_before, "_mats size stable across many _refresh_bar calls")
+	bar_unit.free()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:

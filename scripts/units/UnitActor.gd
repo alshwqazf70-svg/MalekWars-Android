@@ -107,6 +107,7 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	if skel and anim == null:
 		anim = ModelLibrary.find_anim(skel)
 	hp_bar = MeshFactory.make_hp_bar()
+	hp_bar.material_override = (hp_bar.material_override as StandardMaterial3D).duplicate()
 	hp_bar.position.y = 1.9 if not is_boss else 3.4
 	if is_hero:
 		hp_bar.position.y = 2.15
@@ -146,6 +147,7 @@ func setup_structure(p_id: String, p_hp: float, building_id: String) -> void:
 	model.name = "structure_visual"
 	add_child(model)
 	hp_bar = MeshFactory.make_hp_bar()
+	hp_bar.material_override = (hp_bar.material_override as StandardMaterial3D).duplicate()
 	hp_bar.position.y = 3.4
 	add_child(hp_bar)
 	base_scale = scale
@@ -331,7 +333,9 @@ func _refresh_bar() -> void:
 		return
 	var r := clampf(hp / maxf(1.0, max_hp), 0.0, 1.0)
 	hp_bar.scale = Vector3(r, 1, 1)
-	hp_bar.material_override = MeshFactory.mat(Color(0.75 - r * 0.5, 0.15 + r * 0.65, 0.12), 0.0, 0.45)
+	var m := hp_bar.material_override as StandardMaterial3D
+	if m:
+		m.albedo_color = Color(0.75 - r * 0.5, 0.15 + r * 0.65, 0.12)
 
 
 func _die() -> void:
