@@ -15,13 +15,19 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	UIKit.apply(root)
 	layer.add_child(root)
+	# Keep every title/menu label readable over the animated 3D castle.
+	# PanelContainer uses the shared dark teal + gold theme from UIKit.
+	var menu_panel := UIKit.panel()
+	menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+	menu_panel.offset_left = -286
+	menu_panel.offset_right = 286
+	menu_panel.offset_top = -252
+	menu_panel.offset_bottom = 252
+	root.add_child(menu_panel)
 	var v := UIKit.vbox(14)
-	v.set_anchors_preset(Control.PRESET_CENTER)
-	v.offset_left = -260
-	v.offset_right = 260
-	v.offset_top = -280
-	v.offset_bottom = 320
-	root.add_child(v)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	menu_panel.add_child(v)
 	v.add_child(UIKit.title(Loc.t("app_title")))
 	v.add_child(UIKit.label(Loc.t("subtitle"), 18, UIKit.CREAM))
 	v.add_child(UIKit.label(Loc.t("new_game_hint"), 15))
