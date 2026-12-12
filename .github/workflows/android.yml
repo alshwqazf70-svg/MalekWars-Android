@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -354,23 +355,14 @@ jobs:
 
   android-runtime:
     name: Android Emulator Runtime Verification
-    # Keep the emulator independent from APK compilation; it consumes the
-    # debug artifact after the build job has published it.
-    needs: android-apk
+    # Boot the emulator while APK compilation is still running. The script
+    # waits for the debug artifact to appear, then installs it into this device.
     # The previous 2-core Linux VM had no nested KVM. Use an Intel macOS
     # runner with Hypervisor.framework for reliable x86_64 emulator startup.
     runs-on: macos-15-intel
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Download debug APK
-        uses: actions/download-artifact@v4
-        with:
-          name: MalekWars-debug-apk
-          path: build
-      - name: Verify APK artifact
-        run: |
-          set -euo pipefail
-          test -s build/MalekWars-debug.apk
-          ls -lh build/MalekWars-debug.apk
       - name: Install and launch APK on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -381,7 +373,32 @@ jobs:
           emulator-boot-timeout: 600
           script: |
             set -euo pipefail
+            # The emulator boots in parallel with android-apk. Wait for that
+            # job to publish its debug APK artifact without serializing boot.
             mkdir -p build/android-runtime
+            APK_READY=0
+            for attempt in $(seq 1 90); do
+              rm -rf /tmp/malekwars-apk-artifact
+              if gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+                --name MalekWars-debug-apk --dir /tmp/malekwars-apk-artifact \
+                >/tmp/malekwars-artifact-download.log 2>&1; then
+                APK_PATH="$(find /tmp/malekwars-apk-artifact -type f -name 'MalekWars-debug.apk' -print -quit)"
+                if [ -n "$APK_PATH" ]; then
+                  cp "$APK_PATH" build/MalekWars-debug.apk
+                  APK_READY=1
+                  break
+                fi
+              fi
+              echo "Waiting for parallel APK build artifact ($attempt/90)..."
+              sleep 10
+            done
+            if [ "$APK_READY" -ne 1 ]; then
+              cat /tmp/malekwars-artifact-download.log || true
+              echo "Timed out waiting for MalekWars-debug-apk artifact"
+              exit 1
+            fi
+            test -s build/MalekWars-debug.apk
+            ls -lh build/MalekWars-debug.apk
             adb wait-for-device
             adb install -r build/MalekWars-debug.apk
             adb logcat -c
