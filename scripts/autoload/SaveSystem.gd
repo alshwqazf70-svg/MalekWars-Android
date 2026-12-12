@@ -38,7 +38,14 @@ func load_game() -> void:
 func _read_json(p: String) -> Variant:
 	if not FileAccess.file_exists(p):
 		return null
-	return JSON.parse_string(FileAccess.get_file_as_string(p))
+	# JSON.parse_string() logs malformed user data as an engine ERROR even when
+	# corruption is expected and handled. Use the parser API so invalid saves
+	# return null quietly and can fall back to the verified backup.
+	var parser := JSON.new()
+	var parse_error := parser.parse(FileAccess.get_file_as_string(p))
+	if parse_error != OK:
+		return null
+	return parser.data
 
 
 func _is_valid_save_file(p: String) -> bool:
