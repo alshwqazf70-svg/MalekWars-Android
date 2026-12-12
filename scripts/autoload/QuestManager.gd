@@ -37,9 +37,7 @@ func _grant(reward: Dictionary) -> void:
 	for k in reward.keys():
 		if k == "xp":
 			GameState._grant_hero_xp(int(reward[k]))
-		elif GameState.resources.has(k):
-			GameState.resources[k] = int(GameState.resources[k]) + int(reward[k])
-	GameState.resources_changed.emit()
+	GameState.grant_resources(reward)
 
 
 func _try_claim(list: Array, id_key: String, claimed: Dictionary, ev: String, payload: Dictionary) -> void:
