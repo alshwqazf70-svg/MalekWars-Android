@@ -372,21 +372,27 @@ func _squash_flash() -> void:
 
 
 func _pulse_white(sec: float) -> void:
-	var mats: Array = []
+	# Never write to shared cached materials (MeshFactory.mat): duplicate per
+	# instance, then restore the original reference. Overlapping flashes are
+	# safe because the shared resource itself is never mutated.
+	var unit := self
+	var restored: Array = []
 	for item in find_children("*", "MeshInstance3D", true, false):
 		var mi := item as MeshInstance3D
-		var mat := mi.material_override as StandardMaterial3D
-		if mat == null:
+		var original := mi.material_override as StandardMaterial3D
+		if original == null:
 			continue
-		mats.append([mat, mat.albedo_color])
-		mat.albedo_color = Color(1, 1, 1, mat.albedo_color.a)
+		var flash_mat := original.duplicate() as StandardMaterial3D
+		flash_mat.albedo_color = Color(1, 1, 1, original.albedo_color.a)
+		mi.material_override = flash_mat
+		restored.append([mi, original])
 	var tw := create_tween()
 	tw.tween_interval(sec)
 	tw.tween_callback(func() -> void:
-		for pair in mats:
-			var mat2: StandardMaterial3D = pair[0]
-			if is_instance_valid(mat2):
-				mat2.albedo_color = pair[1]
+		for pair in restored:
+			var node: MeshInstance3D = pair[0]
+			if is_instance_valid(node) and is_instance_valid(unit) and unit.alive:
+				node.material_override = pair[1]
 	)
 
 
