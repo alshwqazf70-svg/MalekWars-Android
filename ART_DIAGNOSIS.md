@@ -25,9 +25,9 @@ Google Drive folder `مجلد بلا عنوان` holds seven Google Play Store s
 | Kingdom | `KingdomController.gd` | Slots, wanderers, HUD |
 | Preview | `preview/kingdom3d.html`, `gallery3d.html` | Same GLBs as APK |
 
-Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. `App._apply_quality` sets FPS cap (30/45/60) + MeshFactory only — do not mutate root MSAA/3D scale at runtime on GLES (blank 3D). `project.godot` keeps anisotropic 2 and `msaa_3d=0`. Glow stays off (Compatibility). `show_fps` defaults on.
+Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. `App._apply_quality` sets FPS cap (30/45/60) + MeshFactory only — do not mutate root MSAA/3D scale at runtime on GLES (blank 3D). `project.godot` keeps anisotropic 2 and `msaa_3d=0`. Glow stays off (Compatibility). `show_fps` defaults **off**.
 
-Last green CI: run `48827643595` (#292; asset validation, Godot import, unit/scene/runtime tests, main-scene boot, siege + kingdom screenshots, Pages deployment). Android APK export is intentionally skipped on this branch.
+Last green CI before this restyle: run `48992072792` (headless tests + Android APK compact/universal + HTML preview). APKs **are** built in CI. Device FPS/touch remains unmeasured.
 
 ## Strengths
 
