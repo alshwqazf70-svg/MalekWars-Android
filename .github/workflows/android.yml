@@ -365,6 +365,54 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+      # Cache the Android SDK packages because hosted macOS runners are ephemeral.
+      # Preinstall the emulator image with retries so the emulator action does not
+      # perform a single fragile, long system-image download itself.
+      - name: Cache Android emulator SDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Android/sdk/build-tools
+            ~/Library/Android/sdk/emulator
+            ~/Library/Android/sdk/platform-tools
+            ~/Library/Android/sdk/platforms
+            ~/Library/Android/sdk/system-images
+          key: macos-15-intel-android34-x86_64-v1
+      - name: Preinstall Android emulator packages with retries
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Android sdkmanager was not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          packages=(
+            "platform-tools"
+            "platforms;android-34"
+            "build-tools;37.0.0"
+            "emulator"
+            "system-images;android-34;default;x86_64"
+          )
+          for package in "${packages[@]}"; do
+            installed=0
+            for attempt in 1 2 3 4 5; do
+              echo "Installing $package (attempt $attempt/5)"
+              if "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "$package"; then
+                installed=1
+                break
+              fi
+              delay=$((attempt * 15))
+              echo "Install failed; retrying in ${delay}s"
+              sleep "$delay"
+            done
+            if [ "$installed" -ne 1 ]; then
+              echo "::error::Could not install Android SDK package: $package"
+              exit 1
+            fi
+          done
       - name: Install and launch APK on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
