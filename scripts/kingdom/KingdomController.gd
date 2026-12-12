@@ -522,19 +522,36 @@ func _open_shell(title: String) -> VBoxContainer:
 	modal.add_child(dim)
 	var panel := UIKit.panel()
 	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -300
-	panel.offset_right = 300
-	panel.offset_top = -340
-	panel.offset_bottom = 300
+	# Keep modal bounds inside the real viewport on compact landscape phones.
+	var viewport := get_viewport_rect().size
+	var panel_width := minf(600.0, viewport.x - 24.0)
+	var panel_height := minf(640.0, viewport.y - 24.0)
+	panel.offset_left = -panel_width * 0.5
+	panel.offset_right = panel_width * 0.5
+	panel.offset_top = -panel_height * 0.5
+	panel.offset_bottom = panel_height * 0.5
 	modal.add_child(panel)
-	var v := UIKit.vbox(8)
-	panel.add_child(v)
+	var layout := UIKit.vbox(8)
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(layout)
 	var head := UIKit.hbox()
 	head.add_child(UIKit.title(title))
 	var close := UIKit.gold_button(Loc.t("close"), 90)
 	close.pressed.connect(_clear_modal)
 	head.add_child(close)
-	v.add_child(head)
+	layout.add_child(head)
+	# All modal content remains reachable by touch/scroll, even on short screens.
+	var body_scroll := ScrollContainer.new()
+	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_scroll.custom_minimum_size = Vector2(0, maxf(120.0, panel_height - 110.0))
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	layout.add_child(body_scroll)
+	var v := UIKit.vbox(8)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body_scroll.add_child(v)
 	return v
 
 
