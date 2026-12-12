@@ -46,7 +46,7 @@ static func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> Me
 	return mi
 
 
-static func _fade(parent: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, sec: float, scale_to: Vector3, rise := Vector3.ZERO) -> void:
+static func _fade(parent: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, sec: float, scale_to: Vector3, rise := Vector3.ZERO, recycle := false) -> void:
 	if parent == null or mi == null:
 		return
 	var tw := parent.create_tween()
@@ -59,8 +59,41 @@ static func _fade(parent: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, s
 	tw.set_parallel(false)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(mi):
-			mi.queue_free()
+			if recycle:
+				mi.visible = false
+				mi.set_meta("fx_busy", false)
+			else:
+				mi.queue_free()
 	)
+
+
+static func _acquire_pool(parent: Node3D, key: String, cap: int, mesh: Mesh, mat: Material) -> MeshInstance3D:
+	if parent == null:
+		return null
+	var pool: Array = parent.get_meta(key, [])
+	for i in range(pool.size() - 1, -1, -1):
+		if not is_instance_valid(pool[i]):
+			pool.remove_at(i)
+	var mi: MeshInstance3D = null
+	for candidate in pool:
+		var item := candidate as MeshInstance3D
+		if is_instance_valid(item) and not bool(item.get_meta("fx_busy", false)):
+			mi = item
+			break
+	if mi == null:
+		if pool.size() >= cap:
+			return null
+		mi = _mesh(parent, mesh, Vector3.ZERO, mat)
+		mi.set_meta("fx_busy", false)
+		pool.append(mi)
+		parent.set_meta(key, pool)
+	else:
+		mi.mesh = mesh
+		mi.material_override = mat
+	mi.visible = true
+	mi.scale = Vector3.ONE
+	mi.set_meta("fx_busy", true)
+	return mi
 
 
 static func skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe", direction := Vector3.RIGHT) -> void:
@@ -140,19 +173,18 @@ static func melee_hit(parent: Node3D, from: Vector3, to: Vector3, color: Color) 
 	if parent == null:
 		return
 	var mid := from.lerp(to, 0.62) + Vector3(0, 0.98, 0)
-	var slash := MeshInstance3D.new()
-	slash.mesh = _make_slash_arc(1.12, 0.14, 20)
+	var sm := _fx_mat(Color(color.r, color.g, color.b, 0.94), 2.8)
+	var slash := _acquire_pool(parent, "combat_vfx_slash_pool", 6, _make_slash_arc(1.12, 0.14, 20), sm)
+	if slash == null:
+		_spray(parent, to + Vector3(0, 0.9, 0), color, maxi(4, _budget() - 2))
+		return
 	slash.position = mid
-	parent.add_child(slash)
 	var facing := to - from
 	facing.y = 0.0
 	if facing.length() > 0.04:
 		slash.look_at(mid + facing, Vector3.UP)
 	slash.rotation_degrees.z = 22.0
-	var sm := _fx_mat(Color(color.r, color.g, color.b, 0.94), 2.8)
-	slash.material_override = sm
-	slash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fade(parent, slash, sm, 0.2, Vector3(1.3, 1.3, 1.0))
+	_fade(parent, slash, sm, 0.2, Vector3(1.3, 1.3, 1.0), Vector3.ZERO, true)
 	_spray(parent, to + Vector3(0, 0.9, 0), color, maxi(4, _budget() - 2))
 
 
@@ -187,17 +219,15 @@ static func unit_hit(unit: Node3D) -> void:
 	if unit is UnitActor and (unit as UnitActor).team != 0:
 		col = Color(0.95, 0.28, 0.18, 0.9)
 	_spray(parent as Node3D, unit.global_position + Vector3(0, 0.95, 0), col, maxi(3, _budget() - 4))
-	var flash := MeshInstance3D.new()
 	var sph := SphereMesh.new()
 	sph.radius = 0.22
 	sph.height = 0.44
-	flash.mesh = sph
-	flash.position = unit.global_position + Vector3(0, 1.0, 0)
 	var fm := _fx_mat(Color(1.0, 0.92, 0.75, 0.55), 2.8)
-	flash.material_override = fm
-	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	(parent as Node3D).add_child(flash)
-	_fade(parent as Node3D, flash, fm, 0.16, Vector3(2.2, 2.2, 2.2))
+	var flash := _acquire_pool(parent as Node3D, "combat_vfx_flash_pool", 8, sph, fm)
+	if flash == null:
+		return
+	flash.position = unit.global_position + Vector3(0, 1.0, 0)
+	_fade(parent as Node3D, flash, fm, 0.16, Vector3(2.2, 2.2, 2.2), Vector3.ZERO, true)
 
 
 static func death_burst(parent: Node3D, pos: Vector3, team: int) -> void:
@@ -357,15 +387,19 @@ static func _crater(parent: Node3D, pos: Vector3) -> void:
 
 
 static func _spray(parent: Node3D, pos: Vector3, color: Color, count: int) -> void:
+	var cap := 24 if _quality() == "high" else (16 if _quality() == "med" else 8)
 	for i in range(count):
 		var a := TAU * float(i) / float(maxi(1, count)) + float(i) * 0.17
 		var sph := SphereMesh.new()
 		sph.radius = 0.055
 		sph.height = 0.11
 		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.92), 2.0)
-		var mi := _mesh(parent, sph, pos, mat)
+		var mi := _acquire_pool(parent, "combat_vfx_spray_pool", cap, sph, mat)
+		if mi == null:
+			break
+		mi.position = pos
 		var fly := Vector3(cos(a) * 0.85, 0.35 + float(i % 3) * 0.18, sin(a) * 0.85)
-		_fade(parent, mi, mat, 0.34, Vector3(0.15, 0.15, 0.15), fly)
+		_fade(parent, mi, mat, 0.34, Vector3(0.15, 0.15, 0.15), fly, true)
 
 
 static func _rising_wisps(parent: Node3D, pos: Vector3, color: Color) -> void:

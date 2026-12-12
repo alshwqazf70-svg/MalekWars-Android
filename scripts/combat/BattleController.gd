@@ -69,6 +69,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	rng.randomize()
 	MeshFactory.set_quality(GameState.quality())
+	MeshFactory.reset_torch_budget(8)
 	world_root = Node3D.new()
 	add_child(world_root)
 	EnvironmentBuilder.build(world_root, biome, Vector2(22, 16), GameState.quality(), rng)

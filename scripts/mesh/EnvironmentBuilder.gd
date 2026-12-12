@@ -4,6 +4,7 @@ extends RefCounted
 
 static func build(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, starter_mode := false) -> void:
 	MeshFactory.set_quality(quality)
+	MeshFactory.reset_torch_budget(8)
 	var ground_col := Color(0.27, 0.42, 0.22)
 	var sky_top := Color(0.45, 0.62, 0.78)
 	match biome:
@@ -391,6 +392,7 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 		for step in range(4):
 			var stone := MeshFactory.add_box(home, Vector3(0.0, 0.045, 2.75 + float(step) * 0.48), Vector3(0.52, 0.09, 0.34), Color(0.52, 0.49, 0.42))
 			stone.rotation_degrees.y = rng.randf_range(-8.0, 8.0)
+		MeshFactory.merge_sibling_meshes(home)
 
 
 static func _dress_kingdom_orchard(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:

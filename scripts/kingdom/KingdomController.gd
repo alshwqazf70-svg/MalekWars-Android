@@ -30,6 +30,8 @@ var modal: Control
 var resource_bar: ResourceBar
 var nav: NavBar
 var wanderers: Array = []
+var _building_sigs: Dictionary = {}
+var _army_sig := ""
 
 
 func _ready() -> void:
@@ -205,14 +207,39 @@ func _spawn_building(id: String) -> void:
 	vis.position = SLOTS[id]
 	world.add_child(vis)
 	visuals[id] = vis
+	_building_sigs[id] = "%d_%s" % [lv, busy]
 
 
 func _rebuild_buildings() -> void:
 	for id in SLOTS.keys():
+		var vis_now := _building_visible(id)
+		var sig := "%d_%s" % [GameState.building_level(id), GameState.building_busy(id)]
+		if vis_now and str(_building_sigs.get(id, "")) == sig and visuals.has(id) and is_instance_valid(visuals[id]):
+			continue
+		if vis_now:
+			_building_sigs[id] = sig
+		else:
+			_building_sigs.erase(id)
 		_spawn_building(id)
 
 
+func _army_signature() -> String:
+	var parts: PackedStringArray = []
+	for uid in GameState.army.keys():
+		parts.append("%s:%d" % [str(uid), GameState.available_army(str(uid))])
+	parts.sort()
+	var heroes: PackedStringArray = []
+	for hid in GameState.unlocked_hero_ids():
+		heroes.append(str(hid))
+	heroes.sort()
+	return "%s|%s|%s|%d" % [",".join(parts), ",".join(heroes), starter_visuals_active, GameState.building_level("hero_hall")]
+
+
 func _spawn_wanderers() -> void:
+	var sig := _army_signature()
+	if sig == _army_sig and wanderers.size() > 0:
+		return
+	_army_sig = sig
 	for w in wanderers:
 		if w.has("n") and is_instance_valid(w["n"]):
 			w["n"].queue_free()

@@ -3,6 +3,44 @@ extends RefCounted
 
 static var _mats: Dictionary = {}
 static var _quality: String = "med"
+static var _torch_lights_left := 8
+
+
+static func reset_torch_budget(n := 8) -> void:
+	_torch_lights_left = n
+
+
+static func merge_sibling_meshes(root: Node3D, min_group: int = 2) -> void:
+	if root == null:
+		return
+	var groups: Dictionary = {}
+	for child in root.get_children():
+		if not (child is MeshInstance3D):
+			continue
+		var mi := child as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var key := str(mi.material_override)
+		if not groups.has(key):
+			groups[key] = []
+		(groups[key] as Array).append(mi)
+	for key in groups:
+		var list: Array = groups[key]
+		if list.size() < min_group:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var mat_ref: Material = (list[0] as MeshInstance3D).material_override
+		for item in list:
+			var mi2 := item as MeshInstance3D
+			st.append_from(mi2.mesh, 0, mi2.transform)
+			mi2.queue_free()
+		st.generate_normals()
+		var merged := MeshInstance3D.new()
+		merged.mesh = st.commit()
+		merged.material_override = mat_ref
+		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(merged)
 
 
 static func _fonts_node() -> Node:
@@ -668,6 +706,7 @@ static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 			for x in [-length * 0.38, length * 0.38]:
 				var quoin := add_box(n, Vector3(x, height * 0.48, face * 0.294), Vector3(0.09, height * 0.82, 0.025), Color(0.72, 0.68, 0.59))
 				quoin.material_override = ArtMaterials.stone(Color(0.90, 0.86, 0.77), _quality)
+	merge_sibling_meshes(n)
 	return n
 
 
@@ -909,6 +948,7 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 		add_cone(root, Vector3(-3.15, 4.35, 0.4), 0.7, 1.05, GOLD.darkened(0.15))
 	if level >= 8:
 		add_box(root, Vector3(0, 3.15, 0), Vector3(1.5, 1.0, 1.5), GOLD.darkened(0.25), Vector3.ZERO, 0.35)
+	merge_sibling_meshes(root)
 
 
 static func spawn_skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe", direction := Vector3.RIGHT) -> void:
@@ -942,7 +982,8 @@ static func make_torch() -> Node3D:
 	add_cyl(n, Vector3(0, 0.55, 0), 0.04, 1.1, WOOD)
 	var flame := add_sphere(n, Vector3(0, 1.15, 0), 0.10, Color(1.0, 0.45, 0.08))
 	flame.material_override = mat(Color(1.0, 0.55, 0.12), 0.0, 0.35, Color(1.0, 0.42, 0.08))
-	if _quality != "low":
+	if _quality != "low" and _torch_lights_left > 0:
+		_torch_lights_left -= 1
 		var light := OmniLight3D.new()
 		light.position = Vector3(0, 1.2, 0)
 		light.light_color = Color(1.0, 0.62, 0.28)
@@ -981,38 +1022,7 @@ static func _chimney_smoke(root: Node3D, pos: Vector3) -> void:
 
 
 static func _dress_fallback_building(root: Node3D) -> void:
-	# Merge sibling MeshInstance3D sharing one material into one ArrayMesh.
-	# Documented merge: SurfaceTool concatenates surfaces per albedo key.
-	if _quality == "low":
-		return
-	var groups: Dictionary = {}
-	for child in root.get_children():
-		if not (child is MeshInstance3D):
-			continue
-		var mi := child as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		var key := str(mi.material_override)
-		if not groups.has(key):
-			groups[key] = []
-		(groups[key] as Array).append(mi)
-	for key in groups:
-		var list: Array = groups[key]
-		if list.size() < 3:
-			continue
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var mat_ref: Material = (list[0] as MeshInstance3D).material_override
-		for item in list:
-			var mi2 := item as MeshInstance3D
-			st.append_from(mi2.mesh, 0, mi2.transform)
-			mi2.queue_free()
-		st.generate_normals()
-		var merged := MeshInstance3D.new()
-		merged.mesh = st.commit()
-		merged.material_override = mat_ref
-		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		root.add_child(merged)
+	merge_sibling_meshes(root, 3)
 
 
 static func make_unit_impostor(visual: String, team: int) -> Node3D:
@@ -1203,6 +1213,7 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 		add_cyl(post, Vector3(0, h * 0.5, 0), 0.13, h, wood)
 		add_box(post, Vector3(0, h + 0.14, 0), Vector3(0.14, 0.30, 0.14), tip)
 		post.position = Vector3(cos(a) * rx, 0, sin(a) * rz)
+		merge_sibling_meshes(post)
 		root.add_child(post)
 		if i % 9 == 0:
 			var f := make_flag(TEAL if i % 18 == 0 else GOLD)
@@ -1217,6 +1228,7 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 	var fg2 := make_flag(GOLD)
 	fg2.position = Vector3(1.4, 0, rz - 0.2)
 	root.add_child(fg2)
+	merge_sibling_meshes(root)
 	return root
 
 

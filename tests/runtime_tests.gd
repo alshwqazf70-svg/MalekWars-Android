@@ -991,6 +991,35 @@ func _run() -> void:
 	_check(GameState.tutorial_step > ProgressRules.step_index("win_first"), "tutorial advances after battle with freed HUD host")
 	GameState.reset_new_game()
 
+	# --- Phase 1: wall segment mesh merge reduces live MeshInstance3D count ---
+	MeshFactory.set_quality("med")
+	var wall_seg := MeshFactory.make_wall_segment(2.2, 4.0)
+	add_child(wall_seg)
+	var live_wall := 0
+	var queued_wall := 0
+	for child in wall_seg.get_children():
+		if child is MeshInstance3D:
+			if child.is_queued_for_deletion():
+				queued_wall += 1
+			else:
+				live_wall += 1
+	_check(queued_wall > 0, "wall merge queues sibling meshes")
+	_check(live_wall > 0 and live_wall < live_wall + queued_wall, "wall merge leaves fewer live MeshInstance3D nodes")
+	wall_seg.free()
+	MeshFactory.reset_torch_budget(2)
+	var t1 := MeshFactory.make_torch()
+	var t2 := MeshFactory.make_torch()
+	var t3 := MeshFactory.make_torch()
+	var lights := 0
+	for torch in [t1, t2, t3]:
+		for child in torch.get_children():
+			if child is OmniLight3D:
+				lights += 1
+	_check(lights == 2, "torch light budget stops at the reset cap")
+	t1.free()
+	t2.free()
+	t3.free()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
