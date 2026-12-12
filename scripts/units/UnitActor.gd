@@ -377,28 +377,32 @@ func _squash_flash() -> void:
 
 
 func _pulse_white(sec: float) -> void:
-	# Never write to shared cached materials (MeshFactory.mat): duplicate per
-	# instance, then restore the original reference. Overlapping flashes are
-	# safe because the shared resource itself is never mutated.
-	var unit := self
-	var restored: Array = []
+	# Keep the original material in per-instance metadata. Every new flash gets
+	# its own duplicate; an older tween may restore only if it still owns the
+	# visible override, so overlapping flashes cannot restore stale white mats.
 	for item in find_children("*", "MeshInstance3D", true, false):
 		var mi := item as MeshInstance3D
-		var original := mi.material_override as StandardMaterial3D
+		var original := mi.get_meta("unit_flash_base_material", null) as StandardMaterial3D
 		if original == null:
-			continue
+			original = mi.material_override as StandardMaterial3D
+			if original == null:
+				continue
+			mi.set_meta("unit_flash_base_material", original)
 		var flash_mat := original.duplicate() as StandardMaterial3D
 		flash_mat.albedo_color = Color(1, 1, 1, original.albedo_color.a)
 		mi.material_override = flash_mat
-		restored.append([mi, original])
-	var tw := create_tween()
-	tw.tween_interval(sec)
-	tw.tween_callback(func() -> void:
-		for pair in restored:
-			var node: MeshInstance3D = pair[0]
-			if is_instance_valid(node) and is_instance_valid(unit) and unit.alive:
-				node.material_override = pair[1]
-	)
+		var unit := self
+		var node := mi
+		var base := original
+		var tw := create_tween()
+		tw.tween_interval(sec)
+		tw.tween_callback(func() -> void:
+			if not is_instance_valid(unit) or not is_instance_valid(node):
+				return
+			if node.material_override == flash_mat:
+				node.material_override = base
+				node.remove_meta("unit_flash_base_material")
+		)
 
 
 func _fade_albedo(sec: float) -> void:

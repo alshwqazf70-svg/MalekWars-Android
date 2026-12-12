@@ -991,6 +991,56 @@ func _run() -> void:
 	_check(GameState.tutorial_step > ProgressRules.step_index("win_first"), "tutorial advances after battle with freed HUD host")
 	GameState.reset_new_game()
 
+	# --- Regression: overlapping hit flashes restore the true instance material ---
+	var flash_unit := UnitActor.new()
+	add_child(flash_unit)
+	var flash_mesh := MeshInstance3D.new()
+	flash_mesh.mesh = BoxMesh.new()
+	var flash_base := StandardMaterial3D.new()
+	flash_base.albedo_color = Color(0.18, 0.32, 0.48)
+	flash_mesh.material_override = flash_base
+	flash_unit.add_child(flash_mesh)
+	flash_unit._pulse_white(0.06)
+	flash_unit._pulse_white(0.16)
+	await get_tree().create_timer(0.08).timeout
+	_check(flash_mesh.material_override != flash_base, "older flash tween cannot restore a newer flash early")
+	await get_tree().create_timer(0.12).timeout
+	_check(flash_mesh.material_override == flash_base, "overlapping flashes restore the original per-unit material")
+	flash_unit.free()
+
+	# --- Regression: direct skill calls cannot change combat state while paused ---
+	var paused_battle := BattleController.new()
+	var paused_caster := UnitActor.new()
+	var paused_victim := UnitActor.new()
+	paused_caster.skill = {"kind": "aoe", "radius": 8.0, "power": 2.0}
+	paused_caster.atk = 100.0
+	paused_caster.team = 0
+	paused_victim.team = 1
+	paused_victim.hp = 100.0
+	paused_victim.max_hp = 100.0
+	paused_battle.player_units = [paused_caster]
+	paused_battle.enemy_units = [paused_victim]
+	paused_battle.world_root = Node3D.new()
+	var victim_hp_before := paused_victim.hp
+	paused_battle.cast_skill(paused_caster)
+	_check(is_equal_approx(paused_victim.hp, victim_hp_before), "paused battle rejects direct skill damage")
+	paused_battle.free()
+	paused_caster.free()
+	paused_victim.free()
+
+	# --- Regression: high-frequency spray effects reuse a bounded particle pool ---
+	var vfx_host := Node3D.new()
+	add_child(vfx_host)
+	CombatVfx._spray(vfx_host, Vector3.ZERO, Color(1.0, 0.5, 0.2), 6)
+	var first_pool: Array = vfx_host.get_meta("combat_vfx_particle_pool", [])
+	var first_pool_size := first_pool.size()
+	_check(first_pool_size == 6, "first spray creates its six pooled particles")
+	await get_tree().create_timer(0.42).timeout
+	CombatVfx._spray(vfx_host, Vector3.ZERO, Color(0.2, 0.6, 1.0), 6)
+	var second_pool: Array = vfx_host.get_meta("combat_vfx_particle_pool", [])
+	_check(second_pool.size() == first_pool_size, "subsequent spray reuses particles without allocating more nodes")
+	vfx_host.free()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:

@@ -410,7 +410,9 @@ func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
 
 
 func cast_skill(caster: UnitActor) -> void:
-	if caster == null or not caster.alive:
+	# Skills are combat actions too: reject direct/API calls while paused or
+	# after the battle has ended, not only calls routed through the HUD.
+	if not running or ended or caster == null or not caster.alive:
 		return
 	var sk: Dictionary = caster.skill
 	if sk.is_empty():
@@ -526,6 +528,8 @@ func _recycle_projectile(p: Projectile) -> void:
 
 
 func player_cast(hero_id: String) -> void:
+	if not running or ended:
+		return
 	for u in player_units:
 		if u.def_id == hero_id and u.alive and u.skill_cd <= 0.0:
 			cast_skill(u)
@@ -630,6 +634,7 @@ func _check_end() -> void:
 		return
 	ended = true
 	running = false
+	speed = 1.0
 	var win := pa > 0
 	var remaining := CombatMath.remaining_ratio(pa, maxi(1, initial_player))
 	var st: Dictionary = Catalog.stage(stage_id)
@@ -677,13 +682,19 @@ func combat_delta(raw_delta: float) -> float:
 
 
 func set_speed(s: float) -> void:
-	speed = s
-	hud.refresh_speed(s)
+	if ended:
+		return
+	speed = clampf(s, 1.0, 3.0)
+	if is_instance_valid(hud):
+		hud.refresh_speed(speed)
 
 
 func toggle_pause() -> void:
+	if ended:
+		return
 	running = not running
-	hud.refresh_pause(running)
+	if is_instance_valid(hud):
+		hud.refresh_pause(running)
 
 
 func retreat() -> void:
@@ -692,6 +703,7 @@ func retreat() -> void:
 		return
 	ended = true
 	running = false
+	speed = 1.0
 	# Flee: no stars/rewards. Dead troops stay lost; the rest of the march returns.
 	GameState.apply_battle_outcome(false, actual_losses(), stage_id, 0)
 	App.go_kingdom()
