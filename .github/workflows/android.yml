@@ -338,6 +338,62 @@ jobs:
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Release" "build/MalekWars-release.apk"
           test -s build/MalekWars-release.apk
           ls -lh build/MalekWars-release.apk
+      - name: Install and launch APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set -euo pipefail
+            mkdir -p build/android-runtime
+            adb wait-for-device
+            adb install -r build/MalekWars-debug.apk
+            adb logcat -c
+            adb shell am force-stop com.malekwars.android
+            adb shell monkey -p com.malekwars.android -c android.intent.category.LAUNCHER 1
+            sleep 15
+            adb shell screencap -p /sdcard/malekwars-startup.png
+            adb pull /sdcard/malekwars-startup.png build/android-runtime/startup.png
+            # Confirm the first-run screen, then proceed through the real UI to gameplay.
+            adb shell input tap 540 1100
+            sleep 6
+            adb shell input tap 540 990
+            sleep 25
+            adb shell screencap -p /sdcard/malekwars-kingdom.png
+            adb pull /sdcard/malekwars-kingdom.png build/android-runtime/kingdom.png
+            adb logcat -d > build/android-runtime/logcat.txt
+            grep -q "NAME_KINGDOM_UI_READY" build/android-runtime/logcat.txt
+            grep -q "SCENE_READY: res://scenes/kingdom.tscn" build/android-runtime/logcat.txt
+            if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Parse Error|EGL_BAD|OpenGL ES.*failed|Vulkan.*failed" build/android-runtime/logcat.txt; then
+              echo "Android runtime reported a fatal/script/graphics error"
+              exit 1
+            fi
+            sudo apt-get update
+            sudo apt-get install -y python3-pil
+            python3 - <<'PY'
+            from PIL import Image
+            from pathlib import Path
+            for name in ("startup.png", "kingdom.png"):
+                p = Path("build/android-runtime") / name
+                im = Image.open(p).convert("RGB")
+                im.thumbnail((240, 400))
+                colors = im.quantize(colors=64).getcolors(240 * 400) or []
+                distinct = len(colors)
+                pixels = list(im.getdata())
+                bright = sum(1 for r,g,b in pixels if max(r,g,b) > 35)
+                coverage = bright / max(1, len(pixels))
+                print(f"ANDROID_SCREEN_CHECK {name}: size={im.size} distinct={distinct} non_dark={coverage:.3f}")
+                if distinct < 18 or coverage < 0.08:
+                    raise SystemExit(f"Android screen appears blank: {name}")
+            PY
+      - name: Upload Android runtime screenshots and logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Android-Runtime-Verification
+          path: build/android-runtime/
+          if-no-files-found: error
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
