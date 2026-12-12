@@ -32,6 +32,7 @@ var heal_frac: float = 0.0
 var quest_claimed: Dictionary = {}
 var daily_day: String = ""
 var daily_claimed: Dictionary = {}
+var _drop_rng := RandomNumberGenerator.new()
 
 signal resources_changed
 signal buildings_changed
@@ -41,7 +42,7 @@ signal campaign_changed
 
 func _ready() -> void:
 	# SaveSystem loads after autoloads are ready.
-	pass
+	_drop_rng.randomize()
 
 
 func reset_new_game() -> void:
@@ -179,6 +180,7 @@ func _to_int_dict(d: Dictionary) -> Dictionary:
 
 
 func now() -> float:
+	# Wall-clock timers are accepted for this single-player build.
 	return Time.get_unix_time_from_system()
 
 
@@ -215,12 +217,12 @@ func _produce(seconds: float) -> void:
 	per_hour["wood"] = int(per_hour["wood"] * (1.0 + 0.06 * research_level("wood_prod")))
 	per_hour["stone"] = int(per_hour["stone"] * (1.0 + 0.06 * research_level("stone_prod")))
 	per_hour["gold"] = int(per_hour["gold"] * (1.0 + 0.06 * research_level("gold_prod")))
-	var cap := EconomyMath.storage_cap(building_level("castle"), building_level("warehouse"))
-	cap["food"] = int(cap["food"] * (1.0 + 0.08 * research_level("storage")))
+	var cap := storage_caps()
 	var hours := seconds / 3600.0
 	var changed := false
 	var upkeep := float(total_army() + wounded_total()) * 0.12 * hours
-	prod_frac["food"] = float(prod_frac.get("food", 0.0)) - upkeep
+	# Clamp upkeep debt: a starving army must not accumulate unbounded hidden debt.
+	prod_frac["food"] = maxf(-1.0, float(prod_frac.get("food", 0.0)) - upkeep)
 	for k in prod_frac.keys():
 		prod_frac[k] = float(prod_frac[k]) + float(per_hour.get(k, 0)) * hours
 		var whole := int(prod_frac[k])
@@ -242,6 +244,22 @@ func production_per_hour() -> Dictionary:
 	per_hour["stone"] = int(per_hour["stone"] * (1.0 + 0.06 * research_level("stone_prod")))
 	per_hour["gold"] = int(per_hour["gold"] * (1.0 + 0.06 * research_level("gold_prod")))
 	return per_hour
+
+
+func storage_caps() -> Dictionary:
+	var cap := EconomyMath.storage_cap(building_level("castle"), building_level("warehouse"))
+	cap["food"] = int(cap["food"] * (1.0 + 0.08 * research_level("storage")))
+	return cap
+
+
+func grant_resources(reward: Dictionary) -> void:
+	for k in reward.keys():
+		if k == "xp" or k == "hero":
+			continue
+		if resources.has(k):
+			resources[k] = int(resources[k]) + int(reward[k])
+	EconomyMath.clamp_res(resources, storage_caps())
+	resources_changed.emit()
 
 
 func _heal_wounded(seconds: float) -> void:
@@ -329,9 +347,8 @@ func can_upgrade(id: String) -> bool:
 	var def: Dictionary = Catalog.buildings.get(id, {})
 	if lv >= int(def.get("max_level", 10)):
 		return false
-	if id != "castle" and lv >= castle_cap() and lv > 0:
-		if lv >= castle_cap():
-			return false
+	if id != "castle" and lv > 0 and lv >= castle_cap():
+		return false
 	if building_busy(id):
 		return false
 	if id == "alliance":
@@ -385,6 +402,11 @@ func start_training(unit_id: String, count: int) -> bool:
 	if not training.is_empty() and float(training.get("finish_at", 0)) > now():
 		return false
 	if not Catalog.units.has(unit_id):
+		return false
+	var udef: Dictionary = Catalog.units[unit_id]
+	if str(udef.get("role", "")) == "monster":
+		return false
+	if float(udef.get("train_time", 0.0)) <= 0.0 or (udef.get("cost", {}) as Dictionary).is_empty():
 		return false
 	if str(Catalog.units[unit_id].get("role", "")) == "siege" and building_level("workshop") <= 0:
 		return false
@@ -483,8 +505,7 @@ func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String
 			for k in gained.keys():
 				if k == "xp":
 					_grant_hero_xp(int(gained[k]))
-				elif resources.has(k):
-					resources[k] = int(resources[k]) + int(gained[k])
+			grant_resources(gained)
 			var nxt := Catalog.next_stage(stage_id)
 			if nxt != "":
 				var order: Array = Catalog.stage_ids_in_order()
@@ -536,7 +557,7 @@ func _maybe_drop_item(stars: int) -> void:
 	var ids := Catalog.equipment.keys()
 	if ids.is_empty():
 		return
-	var pick: String = str(ids[randi() % ids.size()])
+	var pick: String = str(ids[_drop_rng.randi() % ids.size()])
 	_add_item(pick, 1)
 
 
