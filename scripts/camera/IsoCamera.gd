@@ -73,10 +73,10 @@ func _process(delta: float) -> void:
 			distance = home_distance
 			_recenter_t = 0.0
 		dirty = true
-	elif _pan_vel.length() > 0.04:
+	elif not _dragging and _touches.is_empty() and _pan_vel.length() > 0.04:
+		# Inertia only after release; applying it during the drag doubled pan speed.
 		set_focus_clamped(focus + _pan_vel * delta)
 		_pan_vel *= exp(-delta * 7.4)
-		dirty = false
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 3.2)
 		dirty = true
