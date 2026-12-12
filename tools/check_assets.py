@@ -59,11 +59,17 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         if pos is not None and pos < len(doc.get("accessors", [])):
             vertices += doc["accessors"][pos].get("count", 0)
     check(bool(primitives), f"{name}: has mesh primitives")
+    check(len(primitives) == 1, f"{name}: single merged primitive ({len(primitives)})")
+    check(any("COLOR_0" in pr.get("attributes", {}) for pr in primitives), f"{name}: COLOR_0 present")
     minimum_vertices = 500 if name in {"wolf", "spider", "giant", "dragon"} else 800
     check(vertices >= minimum_vertices, f"{name}: vertex count {vertices} >= {minimum_vertices}")
-    # The GLB writer intentionally packs all skinned parts into one mesh primitive;
-    # semantic part names are preserved as material names, not mesh names.
+    # Semantic part names live in mesh extras after the single-material merge.
+    extras_parts = set()
+    for mesh in meshes:
+        extras = mesh.get("extras") or {}
+        extras_parts.update(str(p).lower() for p in extras.get("malek_parts", []))
     material_parts = {str(m.get("name", "")).lower().removesuffix("_mat") for m in doc.get("materials", [])}
+    material_parts |= extras_parts
     if name in {"hero_malik", "hero_wardun", "swordsman", "shield"}:
         required_character_parts = {"nostrils", "gorget", "faulds", "articulated_armor"}
         check(required_character_parts.issubset(material_parts),
@@ -78,6 +84,7 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         check(required_human_clips.issubset(actual_human_clips),
               f"{name}: complete eight-clip human animation set")
     mats = doc.get("materials", [])
+    check(len(mats) == 1, f"{name}: single atlas material ({len(mats)})")
     textured = any(m.get("pbrMetallicRoughness", {}).get("baseColorTexture") for m in mats)
     check(textured if require_texture else True, f"{name}: base color texture")
     check(bool(doc.get("images")) and bool(doc.get("textures")) if require_texture else True, f"{name}: embedded texture image")
@@ -93,9 +100,9 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
             required_clips = {"idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"}
             check(required_clips.issubset(animation_names), f"{name}: mounted gait and combat animation set present")
             if name in {"knight", "hero_faris"}:
-                material_names = {str(m.get("name", "")).lower() for m in doc.get("materials", [])}
-                required_armor = {"barding_mat", "horse_shoulder_plates_mat", "barding_trim_mat", "barding_heraldry_mat", "horse_chamfron_mat"}
-                check(required_armor.issubset(material_names), f"{name}: detailed warhorse armor and heraldry present")
+                armor_parts = extras_parts | {str(m.get("name", "")).lower().removesuffix("_mat") for m in doc.get("materials", [])}
+                required_armor = {"barding", "horse_shoulder_plates", "barding_trim", "barding_heraldry", "horse_chamfron"}
+                check(required_armor.issubset(armor_parts), f"{name}: detailed warhorse armor and heraldry present")
     names = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
     check(bool(names.intersection({"idle", "idle_a"})), f"{name}: idle animation present")
     node_count = len(doc.get("nodes", []))

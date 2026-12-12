@@ -713,39 +713,68 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         views.append({"buffer": 0, "byteOffset": img_off, "byteLength": len(image_png)})
         tex_index = 0
 
-    materials = []
-    primitives = []
+    pos: list[float] = []
+    norm: list[float] = []
+    uv: list[float] = []
+    joints: list[int] = []
+    weights: list[float] = []
+    colors: list[float] = []
+    idx: list[int] = []
+    part_names: list[str] = []
+    need_double = False
     for m in meshes:
         if not m.idx:
             continue
-        if max(m.idx) > 65535:
-            raise RuntimeError(f"{m.name} too many verts for u16")
-        px, py, pz = m.pos[0::3], m.pos[1::3], m.pos[2::3]
-        ai = add_accessor(pack_f32(m.pos), 5126, len(m.pos) // 3, "VEC3", ([min(px), min(py), min(pz)], [max(px), max(py), max(pz)]))
-        an = add_accessor(pack_f32(m.norm), 5126, len(m.norm) // 3, "VEC3")
-        au = add_accessor(pack_f32(m.uv), 5126, len(m.uv) // 2, "VEC2")
-        aj = add_accessor(pack_u16(m.joints), 5123, len(m.joints) // 4, "VEC4")
-        aw = add_accessor(pack_f32(m.weights), 5126, len(m.weights) // 4, "VEC4")
-        ad = add_accessor(pack_u16(m.idx), 5123, len(m.idx), "SCALAR")
-        mi = len(materials)
-        pbr = {
-            "baseColorFactor": [m.color[0], m.color[1], m.color[2], 1.0],
-            "metallicFactor": m.metal,
-            "roughnessFactor": m.rough,
-        }
-        if tex_index is not None:
-            pbr["baseColorTexture"] = {"index": tex_index}
-        mat = {"name": m.name + "_mat", "pbrMetallicRoughness": pbr}
+        part_names.append(m.name)
         if m.name in ("cape", "hood", "hair", "wing"):
-            mat["doubleSided"] = True
-        materials.append(mat)
-        primitives.append(
-            {
-                "attributes": {"POSITION": ai, "NORMAL": an, "TEXCOORD_0": au, "JOINTS_0": aj, "WEIGHTS_0": aw},
-                "indices": ad,
-                "material": mi,
-            }
-        )
+            need_double = True
+        base = len(pos) // 3
+        pos.extend(m.pos)
+        norm.extend(m.norm)
+        uv.extend(m.uv)
+        joints.extend(m.joints)
+        weights.extend(m.weights)
+        cr, cg, cb = float(m.color[0]), float(m.color[1]), float(m.color[2])
+        for _ in range(len(m.pos) // 3):
+            colors.extend((cr, cg, cb, 1.0))
+        idx.extend(i + base for i in m.idx)
+    if not idx:
+        raise RuntimeError("no mesh primitives to write")
+    if max(idx) > 65535:
+        raise RuntimeError("merged mesh too many verts for u16")
+    px, py, pz = pos[0::3], pos[1::3], pos[2::3]
+    ai = add_accessor(pack_f32(pos), 5126, len(pos) // 3, "VEC3", ([min(px), min(py), min(pz)], [max(px), max(py), max(pz)]))
+    an = add_accessor(pack_f32(norm), 5126, len(norm) // 3, "VEC3")
+    au = add_accessor(pack_f32(uv), 5126, len(uv) // 2, "VEC2")
+    aj = add_accessor(pack_u16(joints), 5123, len(joints) // 4, "VEC4")
+    aw = add_accessor(pack_f32(weights), 5126, len(weights) // 4, "VEC4")
+    ac = add_accessor(pack_f32(colors), 5126, len(colors) // 4, "VEC4")
+    ad = add_accessor(pack_u16(idx), 5123, len(idx), "SCALAR")
+    pbr = {
+        "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+        "metallicFactor": 0.08,
+        "roughnessFactor": 0.62,
+    }
+    if tex_index is not None:
+        pbr["baseColorTexture"] = {"index": tex_index}
+    mat = {"name": "atlas_mat", "pbrMetallicRoughness": pbr}
+    if need_double:
+        mat["doubleSided"] = True
+    materials = [mat]
+    primitives = [
+        {
+            "attributes": {
+                "POSITION": ai,
+                "NORMAL": an,
+                "TEXCOORD_0": au,
+                "JOINTS_0": aj,
+                "WEIGHTS_0": aw,
+                "COLOR_0": ac,
+            },
+            "indices": ad,
+            "material": 0,
+        }
+    ]
 
     ibm = []
     for jn in joint_nodes:
@@ -784,7 +813,7 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         "scene": 0,
         "scenes": [{"nodes": [0], "name": "Scene"}],
         "nodes": gl_nodes,
-        "meshes": [{"name": "skinned", "primitives": primitives}],
+        "meshes": [{"name": "skinned", "primitives": primitives, "extras": {"malek_parts": part_names}}],
         "materials": materials,
         "skins": [{"name": "rigSkin", "joints": joint_nodes, "inverseBindMatrices": ibm_acc, "skeleton": 0}],
         "accessors": accessors,

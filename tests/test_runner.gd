@@ -198,6 +198,7 @@ func _test_skinned_glb() -> int:
 		var txt := _glb_json_text(p)
 		f += _ok(txt.find("JOINTS_0") >= 0, "JOINTS_0 in %s" % p)
 		f += _ok(txt.find("WEIGHTS_0") >= 0, "WEIGHTS_0 in %s" % p)
+		f += _ok(txt.find("COLOR_0") >= 0, "COLOR_0 in %s" % p)
 		f += _ok(txt.find("inverseBindMatrices") >= 0, "IBM in %s" % p)
 		f += _ok(txt.find("\"skins\"") >= 0, "skins array in %s" % p)
 	return f
