@@ -46,16 +46,19 @@ func _ready() -> void:
 	_place_buildings()
 	_spawn_wanderers()
 	camera = IsoCamera.new()
-	# The opening view is closer: the keep, Malik and the first build plot must read clearly.
-	camera.distance = 25.0 if starter_visuals_active else 32.0
-	camera.height_ratio = 1.18
-	camera.yaw = 38.0
-	camera.fov = 40.0
-	camera.bounds = Rect2(-20, -18, 40, 36)
-	camera.focus = Vector3(0, 0, 1.5)
+	# Close enough to read Malik and the keep; far zoom is capped so the map edge stays hidden.
+	camera.distance = 18.0 if starter_visuals_active else 22.0
+	camera.min_distance = 10.0
+	camera.max_distance = 30.0
+	camera.height_ratio = 1.05
+	camera.yaw = 42.0
+	camera.fov = 36.0
+	camera.bounds = Rect2(-16, -14, 32, 28)
+	camera.focus = Vector3(0, 0, 1.2)
 	camera.set_home(camera.focus, camera.distance)
 	camera.double_tap_recenter = true
 	add_child(camera)
+	camera.fov = 36.0
 	camera.world_tapped.connect(_on_tap)
 	if not TutorialDirector.step_changed.is_connected(_on_tutorial_step_changed):
 		TutorialDirector.step_changed.connect(_on_tutorial_step_changed)
@@ -483,9 +486,9 @@ func _build_hud() -> void:
 	var gear := UIKit.gold_button("⚙", 56)
 	gear.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	gear.offset_left = -72
-	gear.offset_top = 64
+	gear.offset_top = 68
 	gear.offset_right = -12
-	gear.offset_bottom = 120
+	gear.offset_bottom = 124
 	gear.pressed.connect(_open_settings)
 	root.add_child(gear)
 	var rot := UIKit.gold_button("⟳", 56)
@@ -596,15 +599,13 @@ func _open_shell(title: String) -> VBoxContainer:
 	)
 	modal.add_child(dim)
 	var panel := UIKit.panel()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	# Keep modal bounds inside the real viewport on compact landscape phones.
+	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
-	var panel_width := minf(600.0, viewport_size.x - 24.0)
-	var panel_height := minf(640.0, viewport_size.y - 24.0)
-	panel.offset_left = -panel_width * 0.5
-	panel.offset_right = panel_width * 0.5
-	panel.offset_top = -panel_height * 0.5
-	panel.offset_bottom = panel_height * 0.5
+	var sheet_h := minf(300.0, maxf(200.0, viewport_size.y * 0.46))
+	panel.offset_left = 12
+	panel.offset_right = -12
+	panel.offset_top = -sheet_h - 96.0
+	panel.offset_bottom = -96.0
 	modal.add_child(panel)
 	var layout := UIKit.vbox(8)
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -627,7 +628,7 @@ func _open_shell(title: String) -> VBoxContainer:
 	var body_scroll := ScrollContainer.new()
 	body_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body_scroll.custom_minimum_size = Vector2(0, maxf(120.0, panel_height - 110.0))
+	body_scroll.custom_minimum_size = Vector2(0, maxf(100.0, sheet_h - 80.0))
 	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	layout.add_child(body_scroll)
@@ -690,8 +691,10 @@ func _open_building(id: String) -> void:
 		var left := int(float(GameState.buildings[id]["busy_until"]) - GameState.now())
 		v.add_child(UIKit.label("%s: %ds" % [Loc.t("in_progress"), maxi(0, left)], 16, UIKit.GOLD))
 	var cost := GameState.upgrade_cost(id)
-	v.add_child(UIKit.label(_cost_text(cost), 14))
-	var up := UIKit.gold_button(Loc.t("build") if lv <= 0 else Loc.t("upgrade"))
+	v.add_child(UIKit.label("%s: %s" % [Loc.t("cost"), _cost_text(cost)], 16))
+	var up := UIKit.gold_button(Loc.t("build") if lv <= 0 else Loc.t("upgrade"), 220)
+	up.custom_minimum_size = Vector2(220, 64)
+	up.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	up.pressed.connect(_on_upgrade_building.bind(id))
 	v.add_child(up)
 	match id:

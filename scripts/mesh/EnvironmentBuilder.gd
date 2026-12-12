@@ -37,6 +37,12 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	ground.position.y = -0.28
 	parent.add_child(ground)
 	if biome == "kingdom":
+		# Cover the sky-ground hemisphere so zoom-out never shows a neon void.
+		var skirt := MeshFactory.make_ground(half * 5.2, Color(0.14, 0.26, 0.12))
+		skirt.name = "kingdom_skirt"
+		skirt.position.y = -0.55
+		parent.add_child(skirt)
+	if biome == "kingdom":
 		# Keep only the central stone plaza as a separate surface. Large grass
 		# planes here used to cover the height mesh and erase the surrounding hills.
 		var plaza := MeshFactory.make_stone_ground(Vector2(11, 11), Color(0.82, 0.76, 0.64))
@@ -217,8 +223,12 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var ps := ProceduralSkyMaterial.new()
 	ps.sky_top_color = sky_top
 	ps.sky_horizon_color = sky_top.lightened(0.22)
-	ps.ground_bottom_color = ground_col.darkened(0.28)
-	ps.ground_horizon_color = sky_top.lightened(0.12)
+	if biome == "kingdom":
+		ps.ground_bottom_color = Color(0.10, 0.16, 0.09)
+		ps.ground_horizon_color = Color(0.42, 0.58, 0.36)
+	else:
+		ps.ground_bottom_color = ground_col.darkened(0.28)
+		ps.ground_horizon_color = sky_top.lightened(0.12)
 	ps.sun_angle_max = 22.0
 	ps.sun_curve = 0.08
 	sky.sky_material = ps
