@@ -95,6 +95,19 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 func _run() -> void:
 	App.setup()
 	GameState.reset_new_game()
+	var save_probe_path := "user://malekwars_save_validation_probe.tmp"
+	var save_probe := FileAccess.open(save_probe_path, FileAccess.WRITE)
+	if save_probe:
+		save_probe.store_string(JSON.stringify({"probe": true}))
+		save_probe.close()
+	_check(SaveSystem._is_valid_save_file(save_probe_path), "SaveSystem accepts a complete JSON dictionary")
+	var invalid_save_probe := FileAccess.open(save_probe_path, FileAccess.WRITE)
+	if invalid_save_probe:
+		invalid_save_probe.store_string("{invalid")
+		invalid_save_probe.close()
+	_check(not SaveSystem._is_valid_save_file(save_probe_path), "SaveSystem rejects malformed JSON before backup or restore")
+	if FileAccess.file_exists(save_probe_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_probe_path))
 	_check(Fonts.regular != null and Fonts.bold != null and Fonts.title != null, "Arabic fonts load")
 	_check(Loc.lang == "ar" and Loc.is_rtl(), "Arabic-only RTL locale")
 	_check(Loc.t("app_title") == "مالك وورز", "Arabic title string")
@@ -889,6 +902,10 @@ func _run() -> void:
 	var touch_btn := UIKit.gold_button("x", 40)
 	_check(touch_btn.custom_minimum_size.x >= 56.0 and touch_btn.custom_minimum_size.y >= 56.0, "Gold buttons keep a 56px touch target")
 	touch_btn.free()
+	# The headless runner cannot reproduce Android's OS-level touch-to-mouse
+	# conversion or reliably dispatch synthetic pointer events through the GUI.
+	# Keep the project configuration assertion here; validate real button taps on-device.
+	_check(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", false)), "Android touch-to-mouse emulation is enabled in project settings")
 	var icon_btn := UIKit.icon_button("!")
 	_check(icon_btn.custom_minimum_size.y >= 56.0, "Nav icons keep a thumb-sized hit area")
 	icon_btn.free()

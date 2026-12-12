@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import math
-import shutil
 import sys
 from pathlib import Path
 
@@ -21,7 +20,6 @@ from malek_geom import (  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "models" / "malek"
-PREV = ROOT / "preview" / "models" / "malek"
 ATLAS_PATH = OUT / "atlas.png"
 
 
@@ -1761,11 +1759,6 @@ def main():
         bones, meshes, joints = builder()
         write_skinned_glb(OUT / f"{name}.glb", bones, meshes, siege_idle, joints, atlas)
         print("siege", name, "verts", sum(len(m.pos) // 3 for m in meshes))
-    PREV.mkdir(parents=True, exist_ok=True)
-    for p in OUT.glob("*.glb"):
-        shutil.copy2(p, PREV / p.name)
-    shutil.copy2(ATLAS_PATH, PREV / "atlas.png")
-    print("copied to", PREV)
 
 
 if __name__ == "__main__":

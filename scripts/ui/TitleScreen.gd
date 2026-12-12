@@ -15,13 +15,29 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	UIKit.apply(root)
 	layer.add_child(root)
-	var v := UIKit.vbox(14)
-	v.set_anchors_preset(Control.PRESET_CENTER)
-	v.offset_left = -260
-	v.offset_right = 260
-	v.offset_top = -280
-	v.offset_bottom = 320
-	root.add_child(v)
+	# Keep every title/menu label readable over the animated 3D castle.
+	# PanelContainer uses the shared dark teal + gold theme from UIKit.
+	var menu_panel := UIKit.panel()
+	menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+	# Fit the menu to the actual Android viewport instead of assuming 1280x720.
+	# A scrollable content area keeps every option reachable on short landscape screens.
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	var panel_width := minf(572.0, viewport_size.x - 24.0)
+	var panel_height := minf(504.0, viewport_size.y - 24.0)
+	menu_panel.offset_left = -panel_width * 0.5
+	menu_panel.offset_right = panel_width * 0.5
+	menu_panel.offset_top = -panel_height * 0.5
+	menu_panel.offset_bottom = panel_height * 0.5
+	root.add_child(menu_panel)
+	var menu_scroll := ScrollContainer.new()
+	menu_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	menu_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	menu_panel.add_child(menu_scroll)
+	var v := UIKit.vbox(12)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_scroll.add_child(v)
 	v.add_child(UIKit.title(Loc.t("app_title")))
 	v.add_child(UIKit.label(Loc.t("subtitle"), 18, UIKit.CREAM))
 	v.add_child(UIKit.label(Loc.t("new_game_hint"), 15))
@@ -71,6 +87,7 @@ func _build_title_world() -> void:
 	cam.position = Vector3(10, 14, 16)
 	add_child(cam)
 	cam.look_at(Vector3(0, 1.5, 0), Vector3.UP)
+	cam.make_current()
 
 
 func _go_kingdom() -> void:

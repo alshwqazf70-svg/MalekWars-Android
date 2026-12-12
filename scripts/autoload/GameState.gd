@@ -68,7 +68,7 @@ func reset_new_game() -> void:
 	occupied = {"home": true}
 	marches = []
 	army_away = {}
-	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": true}
+	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false}
 	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 	heal_frac = 0.0
 	last_tick_unix = Time.get_unix_time_from_system()
@@ -138,6 +138,8 @@ func apply_save(data: Dictionary) -> void:
 	item_seq = int(data.get("item_seq", 1))
 	settings = _merge_dict(settings, data.get("settings", {}))
 	settings["lang"] = "ar"
+	# This is a developer diagnostic, not player HUD; keep it hidden in old saves too.
+	settings["show_fps"] = false
 	last_tick_unix = float(data.get("last_tick_unix", Time.get_unix_time_from_system()))
 	prod_frac = _merge_dict(prod_frac, data.get("prod_frac", {}))
 	heal_frac = clampf(float(data.get("heal_frac", 0.0)), 0.0, 0.999999)

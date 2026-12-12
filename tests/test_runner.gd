@@ -26,6 +26,7 @@ func _init() -> void:
 	failed += _test_anim_clip_names()
 	failed += _test_scale_losses()
 	failed += _test_skinned_glb()
+	failed += _test_landscape_startup()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
 	quit(0 if failed == 0 else 1)
@@ -198,6 +199,16 @@ func _test_skinned_glb() -> int:
 		f += _ok(txt.find("WEIGHTS_0") >= 0, "WEIGHTS_0 in %s" % p)
 		f += _ok(txt.find("inverseBindMatrices") >= 0, "IBM in %s" % p)
 		f += _ok(txt.find("\"skins\"") >= 0, "skins array in %s" % p)
+	return f
+
+
+func _test_landscape_startup() -> int:
+	var orientation := int(ProjectSettings.get_setting("display/window/handheld/orientation", -1))
+	var width := int(ProjectSettings.get_setting("display/window/size/viewport_width", 0))
+	var height := int(ProjectSettings.get_setting("display/window/size/viewport_height", 0))
+	var f := 0
+	f += _ok(orientation == 0, "Android startup orientation is landscape")
+	f += _ok(width > height, "game viewport is landscape")
 	return f
 
 

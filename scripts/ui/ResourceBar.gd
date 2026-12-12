@@ -17,7 +17,8 @@ func _ready() -> void:
 	offset_right = -6
 	offset_top = 6
 	offset_bottom = 64
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	# This is a display-only overlay; do not swallow taps intended for the 3D world.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	GameState.resources_changed.connect(refresh)
 	refresh()
 
@@ -26,9 +27,11 @@ func refresh() -> void:
 	for c in get_children():
 		c.queue_free()
 	var hb := UIKit.hbox(5)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hb)
 	for k in EconomyMath.RES_KEYS:
 		var chip := PanelContainer.new()
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var st := StyleBoxFlat.new()
 		st.bg_color = Color(0.07, 0.10, 0.10, 0.92)
 		st.border_color = CHIP.get(k, UIKit.GOLD)
@@ -41,6 +44,7 @@ func refresh() -> void:
 		chip.add_theme_stylebox_override("panel", st)
 		var lab := UIKit.label("%s  %s" % [Loc.t(k), _short(int(GameState.resources.get(k, 0)))], 13, UIKit.CREAM)
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		chip.add_child(lab)
 		hb.add_child(chip)
 

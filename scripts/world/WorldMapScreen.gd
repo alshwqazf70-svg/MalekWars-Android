@@ -180,6 +180,38 @@ func _on_tap(point: Vector3) -> void:
 		_open_node(best)
 
 
+func _responsive_modal_panel(max_width: float, max_height: float) -> PanelContainer:
+	var viewport_size := get_viewport().get_visible_rect().size
+	var panel_width := minf(max_width, maxf(220.0, viewport_size.x - 24.0))
+	var panel_height := minf(max_height, maxf(220.0, viewport_size.y - 24.0))
+	var panel := UIKit.panel()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -panel_width * 0.5
+	panel.offset_right = panel_width * 0.5
+	panel.offset_top = -panel_height * 0.5
+	panel.offset_bottom = panel_height * 0.5
+	return panel
+
+
+func _modal_scroll_layout(panel: PanelContainer) -> Dictionary:
+	var layout := UIKit.vbox(8)
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.add_child(layout)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(scroll)
+	var body := UIKit.vbox(8)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
+	var footer := UIKit.vbox(8)
+	footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	layout.add_child(footer)
+	return {"body": body, "footer": footer}
+
+
 func _open_node(id: String) -> void:
 	if id == "home":
 		return
@@ -197,35 +229,31 @@ func _open_node(id: String) -> void:
 	var dim := UIKit.dimmer()
 	dim.gui_input.connect(_on_dim)
 	modal.add_child(dim)
-	var panel := UIKit.panel()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -260
-	panel.offset_right = 260
-	panel.offset_top = -240
-	panel.offset_bottom = 240
+	var panel := _responsive_modal_panel(560.0, 520.0)
 	modal.add_child(panel)
-	var v := UIKit.vbox(8)
-	panel.add_child(v)
-	v.add_child(UIKit.title(str(node.get("name_ar", id))))
+	var layout := _modal_scroll_layout(panel)
+	var body: VBoxContainer = layout["body"]
+	var footer: VBoxContainer = layout["footer"]
+	body.add_child(UIKit.title(str(node.get("name_ar", id))))
 	var occ := bool(GameState.occupied.get(id, false))
-	v.add_child(UIKit.label(Loc.t("occupied") if occ else Loc.t("neutral"), 14))
+	body.add_child(UIKit.label(Loc.t("occupied") if occ else Loc.t("neutral"), 14))
 	var m := GameState.active_march_for_node(id)
 	if not m.is_empty():
 		var st := str(m.get("status", ""))
 		if st == "marching":
 			var left := int(float(m.get("arrive", 0)) - GameState.now())
-			v.add_child(UIKit.label("%s %d%s" % [Loc.t("eta"), maxi(0, left), Loc.t("seconds")], 15, UIKit.GOLD))
+			body.add_child(UIKit.label("%s %d%s" % [Loc.t("eta"), maxi(0, left), Loc.t("seconds")], 15, UIKit.GOLD))
 		elif st == "arrived":
 			if node.has("reward") and str(node.get("stage", "")) == "":
 				var gath := UIKit.gold_button(Loc.t("gather"))
 				gath.pressed.connect(_gather_arrived.bind(str(m.get("id", ""))))
-				v.add_child(gath)
+				footer.add_child(gath)
 			else:
 				var fight := UIKit.gold_button(Loc.t("start_battle"))
 				fight.pressed.connect(_start_arrived.bind(str(m.get("id", ""))))
-				v.add_child(fight)
+				footer.add_child(fight)
 		elif st == "in_battle":
-			v.add_child(UIKit.label(Loc.t("wait_arrive"), 14))
+			body.add_child(UIKit.label(Loc.t("wait_arrive"), 14))
 	else:
 		var stage_id := str(node.get("stage", ""))
 		var stage_valid := stage_id != "" and Catalog.stages.has(stage_id)
@@ -233,16 +261,16 @@ func _open_node(id: String) -> void:
 		var can_gather := node.has("reward")
 		var can_send := can_gather or stage_unlocked
 		if stage_valid and not stage_unlocked:
-			v.add_child(UIKit.label(Loc.t("locked"), 15))
+			body.add_child(UIKit.label(Loc.t("locked"), 15))
 		if can_send:
 			var send := UIKit.gold_button(Loc.t("send"))
 			send.pressed.connect(_send_to.bind(id))
-			v.add_child(send)
+			footer.add_child(send)
 		elif occ:
-			v.add_child(UIKit.label(Loc.t("occupied"), 14))
+			body.add_child(UIKit.label(Loc.t("occupied"), 14))
 	var close := UIKit.gold_button(Loc.t("close"))
 	close.pressed.connect(_close_modal)
-	v.add_child(close)
+	footer.add_child(close)
 
 
 func _on_dim(_ev: InputEvent) -> void:
@@ -291,17 +319,13 @@ func _open_march_picker() -> void:
 	var dim := UIKit.dimmer()
 	dim.gui_input.connect(_on_dim)
 	modal.add_child(dim)
-	var panel := UIKit.panel()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.offset_left = -280
-	panel.offset_right = 280
-	panel.offset_top = -260
-	panel.offset_bottom = 260
+	var panel := _responsive_modal_panel(600.0, 560.0)
 	modal.add_child(panel)
-	var v := UIKit.vbox(8)
-	panel.add_child(v)
-	v.add_child(UIKit.title(Loc.t("march")))
-	v.add_child(UIKit.label(Loc.t("troops"), 15, UIKit.GOLD))
+	var layout := _modal_scroll_layout(panel)
+	var body: VBoxContainer = layout["body"]
+	var footer: VBoxContainer = layout["footer"]
+	body.add_child(UIKit.title(Loc.t("march")))
+	body.add_child(UIKit.label(Loc.t("troops"), 15, UIKit.GOLD))
 	for k in pick_comp.keys():
 		var row := UIKit.hbox(8)
 		var lab := UIKit.label("%s  %d" % [Loc.unit_name(str(k)), int(pick_comp[k])], 15)
@@ -313,13 +337,13 @@ func _open_march_picker() -> void:
 		var plus := UIKit.gold_button("+", 56)
 		plus.pressed.connect(_pick_delta.bind(str(k), 5, lab))
 		row.add_child(plus)
-		v.add_child(row)
+		body.add_child(row)
 	var go := UIKit.gold_button(Loc.t("send"))
 	go.pressed.connect(_confirm_march)
-	v.add_child(go)
+	footer.add_child(go)
 	var close := UIKit.gold_button(Loc.t("close"))
 	close.pressed.connect(_close_modal)
-	v.add_child(close)
+	footer.add_child(close)
 
 
 func _pick_delta(uid: String, d: int, lab: Label) -> void:

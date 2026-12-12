@@ -13,7 +13,7 @@ func _initialize() -> void:
 	if err != OK:
 		ff.data = FileAccess.get_file_as_bytes("res://assets/fonts/NotoSansArabic-Regular.ttf")
 	failed += _ok(err == OK or ff.data.size() > 1000, "arabic font loads")
-	failed += _ok(not bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")), "native touch input preserves multi-touch gestures")
+	failed += _ok(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch")), "Android touch is mapped to GUI mouse clicks")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/stone_wall.jpg"), "stone albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/dirt_path.jpg"), "dirt albedo")
@@ -119,6 +119,8 @@ func _initialize() -> void:
 	for script_path in [
 		"res://scripts/camera/IsoCamera.gd",
 		"res://scripts/ui/PerformanceMeter.gd",
+		"res://scripts/ui/TitleScreen.gd",
+		"res://scripts/ui/ResourceBar.gd",
 		"res://scripts/ui/BattleHUD.gd",
 		"res://scripts/ui/NavBar.gd",
 		"res://scripts/kingdom/KingdomController.gd",
@@ -132,6 +134,17 @@ func _initialize() -> void:
 	]:
 		var script_resource := load(script_path)
 		failed += _ok(script_resource != null, "script compiles: %s" % script_path)
+	# Verify the display-only strip configures its root and generated children to ignore pointer input.
+	var resource_bar_source := FileAccess.get_file_as_string("res://scripts/ui/ResourceBar.gd")
+	failed += _ok(resource_bar_source.find("mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("hb.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("chip.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("lab.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0, "resource bar and children do not block world touch")
+	var title_source := FileAccess.get_file_as_string("res://scripts/ui/TitleScreen.gd")
+	failed += _ok(title_source.find("ScrollContainer") >= 0, "title menu scrolls on short landscape screens")
+	var name_screen_source := FileAccess.get_file_as_string("res://scripts/ui/NameKingdomScreen.gd")
+	failed += _ok(name_screen_source.find("ScrollContainer") >= 0 and name_screen_source.find("get_visible_rect().size") >= 0, "kingdom naming form fits and scrolls on short screens")
+	var performance_source := FileAccess.get_file_as_string("res://scripts/ui/PerformanceMeter.gd")
+	failed += _ok(performance_source.find('get("show_fps", false)') >= 0, "performance overlay is hidden by default")
+	var kingdom_source := FileAccess.get_file_as_string("res://scripts/kingdom/KingdomController.gd")
+	failed += _ok(kingdom_source.find("body_scroll") >= 0, "kingdom dialogs scroll on short screens")
 	var scenes := [
 		"res://scenes/boot.tscn",
 		"res://scenes/title.tscn",

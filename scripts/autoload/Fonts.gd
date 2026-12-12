@@ -1,7 +1,8 @@
 extends Node
 
-## Loads bundled Arabic fonts from disk bytes so the game never depends
-## on a generated .import cache or on a font installed on the phone.
+## Load imported font resources through ResourceLoader. Godot exports imported
+## TTF files as .fontdata resources inside APKs; the original source TTF path is
+## not guaranteed to exist as a raw FileAccess file in an exported PCK.
 
 var regular: FontFile
 var bold: FontFile
@@ -14,29 +15,25 @@ func _ready() -> void:
 
 
 func ensure() -> void:
-	if ok and regular != null:
+	if ok and regular != null and bold != null and title != null:
 		return
 	regular = _load("res://assets/fonts/NotoSansArabic-Regular.ttf")
 	bold = _load("res://assets/fonts/NotoSansArabic-Bold.ttf")
 	title = _load("res://assets/fonts/NotoNaskhArabic-Bold.ttf")
-	ok = regular != null
+	ok = regular != null and bold != null and title != null
 	if not ok:
 		push_error("فشل تحميل الخط العربي المضمّن.")
 
 
 func _load(path: String) -> FontFile:
-	if not FileAccess.file_exists(path):
-		push_error("ملف الخط غير موجود: %s" % path)
+	if not ResourceLoader.exists(path):
+		push_error("مورد الخط غير موجود: %s" % path)
 		return null
-	var f := FontFile.new()
-	var err := f.load_dynamic_font(path)
-	if err != OK:
-		# Fallback: raw bytes
-		f.data = FileAccess.get_file_as_bytes(path)
-		if f.data.is_empty():
-			push_error("تعذر قراءة الخط: %s (%s)" % [path, err])
-			return null
-	f.allow_system_fallback = false
-	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-	f.hinting = TextServer.HINTING_LIGHT
-	return f
+	var font := ResourceLoader.load(path) as FontFile
+	if font == null:
+		push_error("تعذر تحميل مورد الخط: %s" % path)
+		return null
+	font.allow_system_fallback = true
+	font.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	font.hinting = TextServer.HINTING_LIGHT
+	return font
