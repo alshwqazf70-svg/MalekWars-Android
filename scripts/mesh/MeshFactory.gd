@@ -28,21 +28,43 @@ static func merge_sibling_meshes(root: Node3D, min_group: int = 2) -> void:
 		var list: Array = groups[key]
 		if list.size() < min_group:
 			continue
+		var baked: Array = []
+		for item in list:
+			var mi2 := item as MeshInstance3D
+			var am := _as_array_mesh(mi2.mesh)
+			if am == null:
+				baked.clear()
+				break
+			baked.append([am, mi2])
+		if baked.size() < min_group:
+			continue
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var mat_ref: Material = (list[0] as MeshInstance3D).material_override
-		for item in list:
-			var mi2 := item as MeshInstance3D
-			if mi2.mesh.get_surface_count() <= 0:
-				continue
-			st.append_from(mi2.mesh, 0, mi2.transform)
-			mi2.queue_free()
+		for pair in baked:
+			st.append_from(pair[0], 0, (pair[1] as MeshInstance3D).transform)
+			(pair[1] as MeshInstance3D).queue_free()
 		st.generate_normals()
 		var merged := MeshInstance3D.new()
 		merged.mesh = st.commit()
 		merged.material_override = mat_ref
 		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(merged)
+
+
+static func _as_array_mesh(mesh: Mesh) -> ArrayMesh:
+	if mesh == null:
+		return null
+	if mesh is ArrayMesh:
+		return mesh as ArrayMesh
+	if mesh.get_surface_count() < 1:
+		return null
+	var arrays := mesh.surface_get_arrays(0)
+	if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX] == null:
+		return null
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return am
 
 
 static func _fonts_node() -> Node:
