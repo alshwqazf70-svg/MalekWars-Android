@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# The emulator boots in parallel with android-apk. Wait for that job to
-# publish its debug APK artifact without serializing boot.
+# Wait for the parallel Android APK job to publish its debug artifact.
 mkdir -p build/android-runtime
 APK_READY=0
 for attempt in $(seq 1 90); do
@@ -30,23 +29,51 @@ test -s build/MalekWars-debug.apk
 ls -lh build/MalekWars-debug.apk
 adb wait-for-device
 adb install -r build/MalekWars-debug.apk
+adb shell pm clear com.malekwars.android
 adb logcat -c
-adb shell am force-stop com.malekwars.android
 adb shell monkey -p com.malekwars.android -c android.intent.category.LAUNCHER 1
-sleep 15
+
+wait_for_log() {
+  local marker="$1"
+  local timeout_seconds="$2"
+  local elapsed=0
+  while [ "$elapsed" -lt "$timeout_seconds" ]; do
+    if adb logcat -d -s godot:I godot:E | grep -Fq "$marker"; then
+      return 0
+    fi
+    sleep 2
+    elapsed=$((elapsed + 2))
+  done
+  echo "Timed out waiting for Android runtime marker: $marker"
+  adb logcat -d > build/android-runtime/logcat.txt
+  return 1
+}
+
+# Godot can take longer to initialize on a virtualized Android GPU. Wait for
+# the actual first-run screen instead of tapping through a boot/ANR dialog.
+wait_for_log "NAME_KINGDOM_UI_READY" 90
 adb exec-out screencap -p > build/android-runtime/startup.png
 test -s build/android-runtime/startup.png
-adb shell input tap 540 945
-sleep 6
-adb shell input tap 540 900
-sleep 25
+
+# Dismiss Android's one-time immersive-mode confirmation, then confirm the
+# initial kingdom name using the known 1080x1920 emulator layout.
+adb shell input tap 875 540
+sleep 2
+adb shell input tap 540 965
+wait_for_log "TITLE_MENU_UI_READY" 45
+adb exec-out screencap -p > build/android-runtime/title.png
+test -s build/android-runtime/title.png
+
+# Open Play from the title screen and wait for the actual 3D kingdom scene.
+adb shell input tap 540 855
+wait_for_log "SCENE_READY: res://scenes/kingdom.tscn" 75
+sleep 8
 adb exec-out screencap -p > build/android-runtime/kingdom.png
 test -s build/android-runtime/kingdom.png
 adb logcat -d > build/android-runtime/logcat.txt
-grep -q "NAME_KINGDOM_UI_READY" build/android-runtime/logcat.txt
-grep -q "SCENE_READY: res://scenes/kingdom.tscn" build/android-runtime/logcat.txt
-if grep -E "FATAL EXCEPTION|SCRIPT ERROR|Parse Error|EGL_BAD|OpenGL ES.*failed|Vulkan.*failed" build/android-runtime/logcat.txt; then
-  echo "Android runtime reported a fatal/script/graphics error"
+
+if grep -E "FATAL EXCEPTION|Fatal signal|SIGSEGV|SCRIPT ERROR|Parse Error|EGL_BAD|OpenGL ES.*failed|Vulkan.*failed|مورد الخط غير موجود|تعذر تحميل مورد الخط" build/android-runtime/logcat.txt; then
+  echo "Android runtime reported a fatal/script/font/graphics error"
   exit 1
 fi
 
@@ -56,7 +83,7 @@ python3 -m venv /tmp/malekwars-pillow
 from PIL import Image
 from pathlib import Path
 
-for name in ("startup.png", "kingdom.png"):
+for name in ("startup.png", "title.png", "kingdom.png"):
     path = Path("build/android-runtime") / name
     image = Image.open(path).convert("RGB")
     image.thumbnail((240, 400))
