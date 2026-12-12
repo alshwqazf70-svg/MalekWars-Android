@@ -19,15 +19,25 @@ func _ready() -> void:
 	# PanelContainer uses the shared dark teal + gold theme from UIKit.
 	var menu_panel := UIKit.panel()
 	menu_panel.set_anchors_preset(Control.PRESET_CENTER)
-	menu_panel.offset_left = -286
-	menu_panel.offset_right = 286
-	menu_panel.offset_top = -252
-	menu_panel.offset_bottom = 252
+	# Fit the menu to the actual Android viewport instead of assuming 1280x720.
+	# A scrollable content area keeps every option reachable on short landscape screens.
+	var viewport := get_viewport_rect().size
+	var panel_width := minf(572.0, viewport.x - 24.0)
+	var panel_height := minf(504.0, viewport.y - 24.0)
+	menu_panel.offset_left = -panel_width * 0.5
+	menu_panel.offset_right = panel_width * 0.5
+	menu_panel.offset_top = -panel_height * 0.5
+	menu_panel.offset_bottom = panel_height * 0.5
 	root.add_child(menu_panel)
-	var v := UIKit.vbox(14)
+	var menu_scroll := ScrollContainer.new()
+	menu_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	menu_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	menu_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	menu_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	menu_panel.add_child(menu_scroll)
+	var v := UIKit.vbox(12)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	menu_panel.add_child(v)
+	menu_scroll.add_child(v)
 	v.add_child(UIKit.title(Loc.t("app_title")))
 	v.add_child(UIKit.label(Loc.t("subtitle"), 18, UIKit.CREAM))
 	v.add_child(UIKit.label(Loc.t("new_game_hint"), 15))
