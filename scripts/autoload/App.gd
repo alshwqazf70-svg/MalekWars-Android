@@ -19,6 +19,19 @@ const NAME_KINGDOM := "res://scenes/name_kingdom.tscn"
 const GALLERY := "res://scenes/gallery.tscn"
 
 
+func _input(event: InputEvent) -> void:
+	if GameState == null or not bool(GameState.settings.get("show_input_debug", false)):
+		return
+	if event is InputEventMouseMotion or event is InputEventScreenDrag:
+		return
+	var pos := Vector2.ZERO
+	if event is InputEventMouse:
+		pos = (event as InputEventMouse).position
+	elif event is InputEventScreenTouch:
+		pos = (event as InputEventScreenTouch).position
+	print("INPUT_DEBUG class=%s device=%d pos=%s" % [event.get_class(), event.device, str(pos)])
+
+
 func _ready() -> void:
 	overlay = CanvasLayer.new()
 	overlay.layer = 128
@@ -42,6 +55,27 @@ func setup() -> void:
 	_apply_quality()
 	AudioManager.ensure()
 	AudioManager.apply_music()
+	_sanitize_input_blockers()
+
+
+func _sanitize_input_blockers() -> void:
+	# Buttons on Android receive touch ONLY via touch->mouse emulation. Force it on.
+	ProjectSettings.set_setting("input_devices/pointing/emulate_mouse_from_touch", true)
+	ProjectSettings.set_setting("input_devices/pointing/emulate_touch_from_mouse", true)
+	# Decorative full-rect ColorRects (fade/scrim) must NEVER swallow input, even at
+	# alpha 0. PerformanceMeter is a read-out, not a control.
+	var tree := get_tree()
+	if tree == null or tree.root == null:
+		return
+	for layer in tree.root.get_children():
+		if layer is CanvasLayer:
+			for c in layer.get_children():
+				if c is ColorRect:
+					c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					if c.color.a <= 0.01:
+						c.visible = false
+				elif c is Control and String(c.name) == "PerformanceMeter":
+					c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func _apply_quality() -> void:
@@ -117,7 +151,7 @@ func go_results_then_kingdom(result: Dictionary) -> void:
 
 # Used only by boot.gd: initial routing must not depend on a fade tween.
 # This avoids a startup deadlock before the first interactive screen appears.
-func open_initial_scene(path: String) -> void:
+func open_initial_scene(path: String = NAME_KINGDOM) -> void:
 	var err := get_tree().change_scene_to_file(path)
 	if err != OK:
 		push_error("Initial scene change failed (%s): %s" % [path, error_string(err)])
@@ -129,6 +163,7 @@ func open_initial_scene(path: String) -> void:
 		push_error("Initial scene did not become current: %s" % path)
 		return
 	Loc.apply_tree(current)
+	_sanitize_input_blockers()
 	print("INITIAL_SCENE_READY: ", current.scene_file_path)
 
 
@@ -155,18 +190,23 @@ func _change(path: String) -> void:
 	Loc.apply_tree(current)
 	print("SCENE_READY: ", current.scene_file_path)
 	await _fade_to(0.0)
+	_sanitize_input_blockers()
 	_changing_scene = false
 
 
 func _fade_to(a: float) -> void:
-	if fade == null:
+	if fade == null or not is_instance_valid(fade):
 		return
-	fade.visible = true
-	fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.visible = a > 0.001 or fade.color.a > 0.001
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", a, 0.18)
+	if a <= 0.001:
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(fade):
+				fade.visible = false
+		)
 	await tw.finished
-	if a <= 0.02:
-		fade.color.a = 0.0
-		fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if a <= 0.001 and is_instance_valid(fade):
 		fade.visible = false
+		fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
