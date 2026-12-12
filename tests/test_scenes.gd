@@ -139,6 +139,10 @@ func _initialize() -> void:
 	failed += _ok(resource_bar_source.find("mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("hb.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("chip.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("lab.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0, "resource bar and children do not block world touch")
 	var title_source := FileAccess.get_file_as_string("res://scripts/ui/TitleScreen.gd")
 	failed += _ok(title_source.find("ScrollContainer") >= 0, "title menu scrolls on short landscape screens")
+	var name_screen_source := FileAccess.get_file_as_string("res://scripts/ui/NameKingdomScreen.gd")
+	failed += _ok(name_screen_source.find("ScrollContainer") >= 0 and name_screen_source.find("get_visible_rect().size") >= 0, "kingdom naming form fits and scrolls on short screens")
+	var performance_source := FileAccess.get_file_as_string("res://scripts/ui/PerformanceMeter.gd")
+	failed += _ok(performance_source.find('get("show_fps", false)') >= 0, "performance overlay is hidden by default")
 	var kingdom_source := FileAccess.get_file_as_string("res://scripts/kingdom/KingdomController.gd")
 	failed += _ok(kingdom_source.find("body_scroll") >= 0, "kingdom dialogs scroll on short screens")
 	var scenes := [
