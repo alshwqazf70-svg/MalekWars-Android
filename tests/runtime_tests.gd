@@ -1178,6 +1178,11 @@ func _run() -> void:
 	_check(fb.find_child("anim", true, false) != null, "fallback anim remains after merge")
 	fb.free()
 
+	# --- Phase 2a: enemy vs player fallback colors differ ---
+	var pcol := MeshFactory.hero_color("hero_malik", 0)
+	var ecol := MeshFactory.hero_color("hero_malik", 1)
+	_check(pcol != ecol, "enemy vs player fallback colors differ")
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:

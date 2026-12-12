@@ -370,23 +370,27 @@ static func make_stone_ground(size: Vector2, tint: Color) -> MeshInstance3D:
 
 
 static func hero_color(visual: String, team: int) -> Color:
+	var base := PLAYER
 	match visual:
 		"hero_malik":
-			return Color(0.12, 0.38, 0.40)
+			base = Color(0.12, 0.38, 0.40)
 		"hero_layla":
-			return Color(0.18, 0.42, 0.22)
+			base = Color(0.18, 0.42, 0.22)
 		"hero_faris":
-			return Color(0.55, 0.48, 0.28)
+			base = Color(0.55, 0.48, 0.28)
 		"hero_zahra":
-			return Color(0.25, 0.55, 0.62)
+			base = Color(0.25, 0.55, 0.62)
 		"hero_wardun":
-			return Color(0.32, 0.34, 0.40)
+			base = Color(0.32, 0.34, 0.40)
 		"hero_rami":
-			return Color(0.55, 0.18, 0.10)
+			base = Color(0.55, 0.18, 0.10)
 		"bandit":
-			return Color(0.42, 0.28, 0.18)
+			base = Color(0.42, 0.28, 0.18)
 		_:
-			return PLAYER if team == 0 else ENEMY
+			base = PLAYER if team == 0 else ENEMY
+	if team != 0:
+		return base.lerp(Color(0.62, 0.16, 0.16), 0.45)
+	return base
 
 
 static func make_humanoid(kind: String, team_color: Color, scale := 1.0, is_hero := false) -> Node3D:

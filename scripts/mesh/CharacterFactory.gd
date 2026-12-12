@@ -11,6 +11,9 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 	var kit := _kit(kind, is_hero)
 	var armor: Color = kit.get("armor", team_color.darkened(0.1))
 	var cloth: Color = kit.get("cloth", team_color)
+	if not is_hero:
+		cloth = cloth.lerp(team_color, 0.55)
+		armor = armor.lerp(team_color.darkened(0.1), 0.35)
 	var metal: Color = kit.get("metal", MeshFactory.GOLD if is_hero else MeshFactory.STEEL)
 	var skin: Color = kit.get("skin", MeshFactory.SKIN)
 	var helm: String = str(kit.get("helm", "open"))
