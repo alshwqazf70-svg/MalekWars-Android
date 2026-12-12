@@ -992,7 +992,10 @@ func _run() -> void:
 	GameState.reset_new_game()
 
 	# --- Phase 1: mesh-merge API remains (implementation is CI-safe) ---
-	_check(MeshFactory.has_method("merge_sibling_meshes"), "mesh merger exists")
+	var merge_probe := Node3D.new()
+	MeshFactory.merge_sibling_meshes(merge_probe, 3)
+	_check(merge_probe.get_child_count() == 0, "static mesh merger API is callable and safe on an empty root")
+	merge_probe.free()
 	MeshFactory.set_quality("med")
 	MeshFactory.reset_torch_budget(2)
 	var t1 := MeshFactory.make_torch()
