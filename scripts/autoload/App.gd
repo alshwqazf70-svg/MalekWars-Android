@@ -46,23 +46,15 @@ func setup() -> void:
 
 func _apply_quality() -> void:
 	var q := GameState.quality() if is_instance_valid(GameState) else "med"
-	var root_vp := get_tree().root if get_tree() else null
+	# Never mutate root MSAA / 3D scale at runtime on gl_compatibility.
+	# Recreating those buffers on Android leaves a live 2D overlay on a blank 3D view.
 	match q:
 		"low":
 			Engine.max_fps = 30
-			if root_vp:
-				root_vp.msaa_3d = Viewport.MSAA_DISABLED
-				root_vp.scaling_3d_scale = 0.75
 		"high":
 			Engine.max_fps = 60
-			if root_vp:
-				root_vp.msaa_3d = Viewport.MSAA_2X
-				root_vp.scaling_3d_scale = 1.0
 		_:
 			Engine.max_fps = 45
-			if root_vp:
-				root_vp.msaa_3d = Viewport.MSAA_2X
-				root_vp.scaling_3d_scale = 0.9
 	MeshFactory.set_quality(q)
 
 

@@ -27,6 +27,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			sky_top = Color(0.42, 0.63, 0.82)
 		_:
 			pass
+	_add_sky_and_lights(parent, biome, quality, sky_top, ground_col)
 	# The terrain mesh carries the hills. Keep the broad ground sheet below it,
 	# otherwise a coplanar plane hides most of the relief and makes the world flat.
 	var hills := TerrainFactory.make_hills(half * 2.0, quality, biome, rng)
@@ -175,6 +176,9 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		else:
 			pond.position = Vector3(half.x * 0.42, 0.05, -half.y * 0.28)
 		parent.add_child(pond)
+
+
+static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, sky_top: Color, ground_col: Color) -> void:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-52, 38, 0)
 	light.light_color = Color(1.0, 0.93, 0.78) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
@@ -217,18 +221,14 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
 	e.ambient_light_energy = 0.32 if biome == "kingdom" else 0.56
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = 0.76 if biome == "kingdom" else 0.92
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	e.tonemap_exposure = 0.76 if biome == "kingdom" else 1.0
 	e.fog_enabled = true
 	e.fog_light_color = sky_top.lerp(ground_col, 0.25)
 	e.fog_density = 0.009 if biome in ["forest", "cave"] else 0.0032
 	e.fog_aerial_perspective = 0.35
-	if quality != "low":
-		e.glow_enabled = true
-		e.glow_intensity = 0.035 if biome == "kingdom" else 0.14
-		e.glow_bloom = 0.008 if biome == "kingdom" else 0.035
-		e.glow_hdr_threshold = 1.45 if biome == "kingdom" else 1.15
-	# SSAO is Forward+/Mobile only. This project ships gl_compatibility.
+	# Glow is Forward+/Mobile only. Enabling it on gl_compatibility can blank the 3D view.
+	e.glow_enabled = false
 	env.environment = e
 	parent.add_child(env)
 

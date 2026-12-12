@@ -898,16 +898,13 @@ func _run() -> void:
 	var fps_saved: bool = bool(GameState.settings.get("show_fps", true))
 	GameState.settings["quality"] = "low"
 	App._apply_quality()
-	_check(Engine.max_fps == 30 and get_tree().root.msaa_3d == Viewport.MSAA_DISABLED, "Low quality caps FPS and turns off MSAA")
-	_check(is_equal_approx(get_tree().root.scaling_3d_scale, 0.75), "Low quality downscales the 3D viewport")
+	_check(Engine.max_fps == 30, "Low quality caps FPS at 30")
 	GameState.settings["quality"] = "med"
 	App._apply_quality()
-	_check(Engine.max_fps == 45 and get_tree().root.msaa_3d == Viewport.MSAA_2X, "Medium quality uses 45 FPS and 2x MSAA")
-	_check(is_equal_approx(get_tree().root.scaling_3d_scale, 0.9), "Medium quality slightly downscales 3D")
+	_check(Engine.max_fps == 45, "Medium quality caps FPS at 45")
 	GameState.settings["quality"] = "high"
 	App._apply_quality()
-	_check(Engine.max_fps == 60 and get_tree().root.msaa_3d == Viewport.MSAA_2X, "High quality allows 60 FPS with MSAA")
-	_check(is_equal_approx(get_tree().root.scaling_3d_scale, 1.0), "High quality keeps full 3D resolution")
+	_check(Engine.max_fps == 60, "High quality allows 60 FPS")
 	GameState.settings["show_fps"] = false
 	if meter:
 		meter._process(0.0)

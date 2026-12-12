@@ -25,7 +25,7 @@ Google Drive folder `مجلد بلا عنوان` holds seven Google Play Store s
 | Kingdom | `KingdomController.gd` | Slots, wanderers, HUD |
 | Preview | `preview/kingdom3d.html`, `gallery3d.html` | Same GLBs as APK |
 
-Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. `App._apply_quality` now also sets FPS cap, MSAA, 3D scale, and MeshFactory quality. Anisotropic 2 remains the project default.
+Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. `App._apply_quality` sets FPS cap + MeshFactory only — do not mutate root MSAA/3D scale at runtime on GLES (blank 3D). Anisotropic 2 + MSAA 2x stay in `project.godot`. Glow stays off (Compatibility).
 
 Last green CI: run `48827643595` (#292; asset validation, Godot import, unit/scene/runtime tests, main-scene boot, siege + kingdom screenshots, Pages deployment). Android APK export is intentionally skipped on this branch.
 
