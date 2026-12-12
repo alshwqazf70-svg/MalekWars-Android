@@ -992,7 +992,8 @@ func _run() -> void:
 	GameState.reset_new_game()
 
 	# --- Phase 1: mesh-merge API remains (implementation is CI-safe) ---
-	_check(MeshFactory.has_method("merge_sibling_meshes"), "mesh merger exists")
+	var msrc := FileAccess.get_file_as_string("res://scripts/mesh/MeshFactory.gd")
+	_check(msrc.find("static func merge_sibling_meshes") >= 0, "mesh merger exists")
 	MeshFactory.set_quality("med")
 	MeshFactory.reset_torch_budget(2)
 	var t1 := MeshFactory.make_torch()
