@@ -14,7 +14,7 @@ static var _cache: Dictionary = {}
 
 
 static func texture(path: String) -> Texture2D:
-	if not FileAccess.file_exists(path):
+	if not ResourceLoader.exists(path):
 		return null
 	var res = load(path)
 	if res is Texture2D:

@@ -27,6 +27,7 @@ func _init() -> void:
 	failed += _test_scale_losses()
 	failed += _test_skinned_glb()
 	failed += _test_landscape_startup()
+	failed += _test_export_remap_gates()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
 	quit(0 if failed == 0 else 1)
@@ -199,6 +200,31 @@ func _test_skinned_glb() -> int:
 		f += _ok(txt.find("WEIGHTS_0") >= 0, "WEIGHTS_0 in %s" % p)
 		f += _ok(txt.find("inverseBindMatrices") >= 0, "IBM in %s" % p)
 		f += _ok(txt.find("\"skins\"") >= 0, "skins array in %s" % p)
+	return f
+
+
+func _test_export_remap_gates() -> int:
+	# Exported APK remaps imported .glb/.jpg; FileAccess.file_exists() does not
+	# follow remaps and would silently drop all authored art on device.
+	var f := 0
+	for rel in [
+		"res://scripts/mesh/ModelLibrary.gd",
+		"res://scripts/mesh/ArtMaterials.gd",
+		"res://scripts/mesh/MeshFactory.gd",
+		"res://scripts/mesh/TerrainFactory.gd",
+		"res://scripts/mesh/CharacterFactory.gd",
+		"res://scripts/mesh/EnvironmentBuilder.gd",
+		"res://scripts/mesh/AnimFactory.gd",
+		"res://scripts/mesh/WindSway.gd",
+	]:
+		var src := FileAccess.get_file_as_string(rel)
+		f += _ok(src.find("FileAccess.file_exists") < 0, "no FileAccess.file_exists in %s" % rel.get_file())
+	var lib := FileAccess.get_file_as_string("res://scripts/mesh/ModelLibrary.gd")
+	f += _ok(lib.find("ResourceLoader.exists(KENNEY") >= 0, "has_kenney uses ResourceLoader")
+	f += _ok(lib.find("ResourceLoader.exists(MALEK") >= 0, "has_unit uses ResourceLoader")
+	f += _ok(lib.find("ResourceLoader.exists(path)") >= 0, "_packed uses ResourceLoader")
+	var mats := FileAccess.get_file_as_string("res://scripts/mesh/ArtMaterials.gd")
+	f += _ok(mats.find("ResourceLoader.exists(path)") >= 0, "texture() uses ResourceLoader")
 	return f
 
 

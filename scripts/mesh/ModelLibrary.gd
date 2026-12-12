@@ -34,12 +34,12 @@ static var _cache: Dictionary = {}
 
 
 static func has_kenney(id: String) -> bool:
-	return FileAccess.file_exists(KENNEY % id)
+	return ResourceLoader.exists(KENNEY % id)
 
 
 static func has_unit(visual: String) -> bool:
 	var key := str(UNIT_FILE.get(visual, ""))
-	return key != "" and FileAccess.file_exists(MALEK % key)
+	return key != "" and ResourceLoader.exists(MALEK % key)
 
 
 static func instance_kenney(id: String) -> Node3D:
@@ -599,7 +599,7 @@ static func _tune_imported_materials(n: Node) -> void:
 static func _packed(path: String) -> PackedScene:
 	if _cache.has(path):
 		return _cache[path]
-	if not FileAccess.file_exists(path):
+	if not ResourceLoader.exists(path):
 		return null
 	var res = load(path)
 	if res is PackedScene:
