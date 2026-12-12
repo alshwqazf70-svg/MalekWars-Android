@@ -25,13 +25,23 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate original Malek Wars 3D assets
         run: python3 tools/gen_malek_glb.py
+      - name: Deduplicate shared character atlases
+        run: python3 tools/dedupe_character_atlases.py
+      - name: Assemble transient preview assets for validation
+        run: |
+          set -euo pipefail
+          mkdir -p preview/models preview/materials
+          cp -a assets/models/. preview/models/
+          cp assets/materials/*.jpg preview/materials/
+          test -s preview/models/malek/atlas.png
+          test -s preview/models/external/horse_animations.glb
+          test -s preview/models/kenney/wall.glb
+          test -s preview/materials/grass_ground.jpg
       - name: Validate GLB art assets
         run: |
           set -euo pipefail
           python3 tools/check_assets.py | tee asset-validation.log
           grep -q "ASSET_VALIDATION_PASSED" asset-validation.log
-      - name: Deduplicate shared character atlases
-        run: python3 tools/dedupe_character_atlases.py
       - name: Download Godot 4.3
         run: |
           set -euo pipefail
