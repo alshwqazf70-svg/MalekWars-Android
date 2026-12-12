@@ -31,18 +31,26 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 	var macro := macro_noise.get_noise_2d(px, pz)
 	var detail := detail_noise.get_noise_2d(px, pz)
 	var ridge_field := 1.0 - absf(macro_noise.get_noise_2d(px * 1.35 + 83.0, pz * 1.35 - 41.0))
-	var h := macro * 2.15 + detail * 0.24 + pow(ridge_field, 3.0) * 0.34
 	var dist := Vector2(px, pz).length()
+	var h := 0.0
 	if biome == "kingdom":
-		var relief := clampf((dist - 17.5) / 8.0, 0.0, 1.0)
-		h *= relief
-		if dist > 17.5:
-			var rim_noise := detail_noise.get_noise_2d(px * 1.7, pz * 1.7) * 0.22
-			h += rim_noise * relief
-	elif dist < 9.0:
+		# Walkable bowl around the keep, then a rising rim and far ridges.
+		var bowl := clampf((dist - 15.0) / 7.0, 0.0, 1.0)
+		var far := clampf((dist - 22.0) / 16.0, 0.0, 1.0)
+		h = detail * 0.05 * (1.0 - clampf(1.0 - dist / 15.5, 0.0, 1.0) * 0.85)
+		h += 1.45 * bowl + 3.2 * far
+		h += macro * 0.55 * bowl + maxf(0.0, macro) * 2.8 * far
+		h += pow(ridge_field, 2.15) * (0.9 * bowl + 1.6 * far)
+		# South approach stays a valley so the gate road does not climb a wall.
+		var gate := clampf(1.0 - absf(px) / 3.4, 0.0, 1.0) * clampf((pz - 7.0) / 20.0, 0.0, 1.0)
+		h *= (1.0 - gate * 0.78)
+		var pond := Vector2(px - 12.8, pz + 8.6).length()
+		if pond < 5.2:
+			h -= (1.0 - pond / 5.2) * 0.62
+		return h
+	h = macro * 2.15 + detail * 0.24 + pow(ridge_field, 3.0) * 0.34
+	if dist < 9.0:
 		h *= dist / 9.0
-	if biome == "kingdom" and absf(px) < 2.2:
-		h *= 0.12
 	return h
 
 
@@ -54,12 +62,15 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 		res = 34
 	elif quality == "high":
 		res = 48
+	if biome == "kingdom":
+		res = 24 if quality == "low" else (42 if quality == "med" else 58)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols: Array = []
 	var pts: Array = []
-	var grass := Color(0.30, 0.82, 0.22) if biome == "kingdom" else Color(0.36, 0.72, 0.28)
-	var dirt := Color(0.93, 0.80, 0.50)
+	var grass := Color(0.34, 0.48, 0.26) if biome == "kingdom" else Color(0.36, 0.72, 0.28)
+	var dirt := Color(0.72, 0.58, 0.38) if biome == "kingdom" else Color(0.93, 0.80, 0.50)
+	var rock := Color(0.46, 0.42, 0.36)
 	var macro_noise := _macro_noise(biome)
 	var detail_noise := _detail_noise()
 	match biome:
@@ -83,13 +94,25 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var detail := detail_noise.get_noise_2d(px, pz)
 			var mottling := detail_noise.get_noise_2d(px * 1.8, pz * 1.8) * 0.055 + macro_noise.get_noise_2d(px * 0.55, pz * 0.55) * 0.035
 			c = Color(clampf(grass.r + mottling, 0.0, 1.0), clampf(grass.g + mottling, 0.0, 1.0), clampf(grass.b + mottling * 0.6, 0.0, 1.0))
+			if biome == "kingdom":
+				var hx := height_at(px + 0.9, pz, biome, size) - height_at(px - 0.9, pz, biome, size)
+				var hz := height_at(px, pz + 0.9, biome, size) - height_at(px, pz - 0.9, biome, size)
+				var slope := sqrt(hx * hx + hz * hz)
+				if h < -0.12:
+					c = Color(0.22, 0.34, 0.22)
+				elif slope > 0.55 or h > 3.4:
+					c = rock.lerp(dirt, clampf(slope, 0.0, 1.0))
+				elif h > 1.6:
+					c = c.lerp(dirt, 0.35)
 			if biome in ["kingdom", "meadow", "forest"]:
-				var straight := absf(px) < 2.4
-				# Curved noise-driven road from the gate (south) toward the world edge.
-				var bend := sin(pz * 0.085) * 2.8 + detail * 1.35
-				var curved := absf(px - bend) < 2.0 and pz > -2.0
-				if straight or curved:
-					c = dirt
+				var radial := Vector2(px, pz).length()
+				var allow_road := biome != "kingdom" or radial < 20.0
+				if allow_road:
+					var straight := absf(px) < 2.4
+					var bend := sin(pz * 0.085) * 2.8 + detail * 1.35
+					var curved := absf(px - bend) < 2.0 and pz > -2.0
+					if straight or curved:
+						c = dirt
 			cols.append(c)
 	var stride := res + 1
 	for z in range(res):

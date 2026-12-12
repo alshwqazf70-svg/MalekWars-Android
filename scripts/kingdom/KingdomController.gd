@@ -49,11 +49,11 @@ func _ready() -> void:
 	# Close enough to read Malik and the keep; far zoom is capped so the map edge stays hidden.
 	camera.distance = 18.0 if starter_visuals_active else 22.0
 	camera.min_distance = 10.0
-	camera.max_distance = 30.0
+	camera.max_distance = 34.0
 	camera.height_ratio = 1.05
 	camera.yaw = 42.0
 	camera.fov = 36.0
-	camera.bounds = Rect2(-16, -14, 32, 28)
+	camera.bounds = Rect2(-18, -16, 36, 32)
 	camera.focus = Vector3(0, 0, 1.2)
 	camera.set_home(camera.focus, camera.distance)
 	camera.double_tap_recenter = true

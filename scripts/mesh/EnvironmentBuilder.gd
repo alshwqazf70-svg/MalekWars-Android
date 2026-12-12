@@ -24,24 +24,26 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			ground_col = Color(0.18, 0.16, 0.2)
 			sky_top = Color(0.12, 0.1, 0.16)
 		"kingdom":
-			ground_col = Color(0.30, 0.82, 0.22)
-			sky_top = Color(0.40, 0.70, 1.00)
+			ground_col = Color(0.24, 0.40, 0.20)
+			sky_top = Color(0.38, 0.62, 0.92)
 		_:
 			pass
 	_add_sky_and_lights(parent, biome, quality, sky_top, ground_col)
 	# The terrain mesh carries the hills. Keep the broad ground sheet below it,
 	# otherwise a coplanar plane hides most of the relief and makes the world flat.
-	var hills := TerrainFactory.make_hills(half * 2.0, quality, biome, rng)
+	var hills_size := half * 3.4 if biome == "kingdom" else half * 2.0
+	var hills := TerrainFactory.make_hills(hills_size, quality, biome, rng)
 	parent.add_child(hills)
 	var ground := MeshFactory.make_ground(half * 2.0, ground_col)
-	ground.position.y = -0.28
+	ground.position.y = -1.15 if biome == "kingdom" else -0.28
 	parent.add_child(ground)
 	if biome == "kingdom":
-		# Cover the sky-ground hemisphere so zoom-out never shows a neon void.
-		var skirt := MeshFactory.make_ground(half * 5.2, Color(0.14, 0.26, 0.12))
+		# Dirt-toned underlay, not neon grass, fills any gap under the far ridges.
+		var skirt := MeshFactory.make_ground(half * 6.0, Color(0.16, 0.14, 0.10))
 		skirt.name = "kingdom_skirt"
-		skirt.position.y = -0.55
+		skirt.position.y = -1.65
 		parent.add_child(skirt)
+		_add_kingdom_horizon(parent, quality, rng)
 	if biome == "kingdom":
 		# Keep only the central stone plaza as a separate surface. Large grass
 		# planes here used to cover the height mesh and erase the surrounding hills.
@@ -89,10 +91,10 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	var mm_xforms: Array = []
 	for i in tree_n:
 		var ang := rng.randf() * TAU
-		var rad := rng.randf_range(19.5, 26.0) if biome == "kingdom" else 8.0 + rng.randf() * (mini(half.x, half.y) - 10.0)
+		var rad := rng.randf_range(21.0, 36.0) if biome == "kingdom" else 8.0 + rng.randf() * (mini(half.x, half.y) - 10.0)
 		var pos := Vector3(cos(ang) * rad, 0, sin(ang) * rad)
-		pos.y = TerrainFactory.height_at(pos.x, pos.z, biome, half * 2.0)
-		if biome == "kingdom" and (absf(pos.x) > half.x - 2.0 or absf(pos.z) > half.y - 2.0):
+		pos.y = TerrainFactory.height_at(pos.x, pos.z, biome, hills_size)
+		if biome == "kingdom" and Vector2(pos.x, pos.z).length() < 18.5:
 			continue
 		if biome != "kingdom" and pos.length() < 7.0:
 			continue
@@ -113,7 +115,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var r := MeshFactory.make_rock(rng)
 		var rx := rng.randf_range(-half.x + 4, half.x - 4)
 		var rz := rng.randf_range(-half.y + 4, half.y - 4)
-		r.position = Vector3(rx, TerrainFactory.height_at(rx, rz, biome, half * 2.0), rz)
+		r.position = Vector3(rx, TerrainFactory.height_at(rx, rz, biome, hills_size), rz)
 		parent.add_child(r)
 	# Keep a few unique tufts, then instance the rest (draw-call friendly).
 	var grass_n := 8 if quality == "low" else (14 if quality == "high" else 10)
@@ -127,7 +129,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		if biome == "kingdom" and Vector2(gx - 12.8, gz + 8.6).length() < 3.8:
 			continue
 		var tuft := MeshFactory.make_grass_tuft(ground_col.darkened(0.12))
-		tuft.position = Vector3(gx, TerrainFactory.height_at(gx, gz, biome, half * 2.0) + 0.02, gz)
+		tuft.position = Vector3(gx, TerrainFactory.height_at(gx, gz, biome, hills_size) + 0.02, gz)
 		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(tuft)
 	var grass_holes: Array = []
@@ -145,8 +147,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var shrub := MeshFactory.make_tree("meadow", rng)
 		shrub.scale = Vector3.ONE * rng.randf_range(0.28, 0.52)
 		shrub.position = Vector3(cos(ang) * rad, 0, sin(ang) * rad)
-		shrub.position.y = TerrainFactory.height_at(shrub.position.x, shrub.position.z, biome, half * 2.0)
-		if biome == "kingdom" and Vector2(shrub.position.x, shrub.position.z).length() < 18.0:
+		shrub.position.y = TerrainFactory.height_at(shrub.position.x, shrub.position.z, biome, hills_size)
+		if biome == "kingdom" and Vector2(shrub.position.x, shrub.position.z).length() < 19.0:
 			continue
 		parent.add_child(shrub)
 	if biome in ["kingdom", "meadow", "forest"] and not (biome == "kingdom" and starter_mode):
@@ -183,7 +185,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var pond := TerrainFactory.make_water(pond_size, quality)
 		if biome == "kingdom":
 			pond.name = "kingdom_pond"
-			pond.position = Vector3(12.8, 0.12, -8.6)
+			var pond_h := TerrainFactory.height_at(12.8, -8.6, "kingdom", hills_size)
+			pond.position = Vector3(12.8, pond_h + 0.08, -8.6)
 		else:
 			pond.position = Vector3(half.x * 0.42, 0.12, -half.y * 0.28)
 		parent.add_child(pond)
@@ -249,14 +252,34 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 		e.adjustment_enabled = false
 
 	e.fog_enabled = true
-	e.fog_light_color = sky_top.lerp(ground_col, 0.18)
-	# Kingdom only: thinner aerial haze. Forest/cave density stays as before.
-	e.fog_density = 0.0008 if biome == "kingdom" else (0.009 if biome in ["forest", "cave"] else 0.0015)
-	e.fog_aerial_perspective = 0.12 if biome == "kingdom" else 0.35
+	e.fog_light_color = sky_top.lerp(ground_col, 0.22)
+	# Kingdom: enough aerial depth to recede the far ridges, not a soup.
+	e.fog_density = 0.0017 if biome == "kingdom" else (0.009 if biome in ["forest", "cave"] else 0.0015)
+	e.fog_aerial_perspective = 0.22 if biome == "kingdom" else 0.35
 	e.glow_enabled = false
 	env.environment = e
 	parent.add_child(env)
 
+
+static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	var n := 5 if quality == "low" else (7 if quality == "med" else 9)
+	for i in n:
+		var ang := float(i) * TAU / float(n) + 0.21
+		var rad := 44.0 + rng.randf() * 7.0
+		var pos := Vector3(cos(ang) * rad, 0.0, sin(ang) * rad)
+		pos.y = TerrainFactory.height_at(pos.x, pos.z, "kingdom")
+		var ridge := Node3D.new()
+		ridge.name = "kingdom_ridge_%02d" % i
+		ridge.position = pos
+		ridge.rotation_degrees.y = rad_to_deg(ang) + 90.0
+		parent.add_child(ridge)
+		var w := rng.randf_range(11.0, 17.0)
+		var ht := rng.randf_range(5.0, 9.0)
+		var d := rng.randf_range(5.5, 9.5)
+		var body := MeshFactory.add_box(ridge, Vector3(0, ht * 0.38, 0), Vector3(w, ht, d), Color(0.28, 0.36, 0.22))
+		body.material_override = ArtMaterials.grass(Color(0.30, 0.40, 0.22), quality)
+		var cap := MeshFactory.add_prism(ridge, Vector3(0, ht * 0.88, 0), Vector3(w * 0.9, ht * 0.42, d * 0.86), Color(0.42, 0.40, 0.34))
+		cap.material_override = ArtMaterials.stone(Color(0.50, 0.46, 0.40), quality)
 
 
 static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
@@ -322,7 +345,9 @@ static func _dress_kingdom_life(parent: Node3D, quality: String, rng: RandomNumb
 	for i in (3 if quality == "low" else 7):
 		var reed := MeshFactory.make_grass_tuft(Color(0.16, 0.38, 0.22))
 		var a := float(i) * 0.9
-		reed.position = Vector3(12.8 + cos(a) * 3.1, 0.02, -8.6 + sin(a) * 2.3)
+		var rx := 12.8 + cos(a) * 3.1
+		var rz := -8.6 + sin(a) * 2.3
+		reed.position = Vector3(rx, TerrainFactory.height_at(rx, rz, "kingdom") + 0.02, rz)
 		parent.add_child(reed)
 	var well := MeshFactory.make_well()
 	well.position = Vector3(2.4, 0, 3.1)
@@ -442,7 +467,9 @@ static func _dress_kingdom_orchard(parent: Node3D, quality: String, rng: RandomN
 	for i in (2 if quality == "low" else 5):
 		var bed := Node3D.new()
 		bed.name = "village_flower_bed_%02d" % i
-		bed.position = Vector3(-25.0 + float(i) * 1.3, 0.02, 13.5 + float(i % 2) * 1.1)
+		var bx := -25.0 + float(i) * 1.3
+		var bz := 13.5 + float(i % 2) * 1.1
+		bed.position = Vector3(bx, TerrainFactory.height_at(bx, bz, "kingdom") + 0.02, bz)
 		parent.add_child(bed)
 		MeshFactory.add_box(bed, Vector3.ZERO, Vector3(0.92, 0.08, 0.62), Color(0.34, 0.25, 0.16))
 		for j in 4:
