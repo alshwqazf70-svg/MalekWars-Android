@@ -14,7 +14,10 @@ static func write_dict(data: Dictionary) -> void:
 static func read_dict() -> Dictionary:
 	if not FileAccess.file_exists(PATH):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(PATH)) != OK:
+		return {}
+	var parsed: Variant = j.data
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return {}
 	return parsed

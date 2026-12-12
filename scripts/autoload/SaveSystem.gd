@@ -30,7 +30,13 @@ func load_game() -> void:
 func _read_json(p: String) -> Variant:
 	if not FileAccess.file_exists(p):
 		return null
-	return JSON.parse_string(FileAccess.get_file_as_string(p))
+	# Silent validation: JSON.parse_string() prints an engine ERROR on failure,
+	# which the CI awk filter treats as a test failure even for expected
+	# negative-path probes. JSON.new().parse() reports errors without printing.
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(p)) != OK:
+		return null
+	return j.data
 
 
 func save_game() -> void:
