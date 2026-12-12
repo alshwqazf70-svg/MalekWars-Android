@@ -71,6 +71,7 @@ func _build_title_world() -> void:
 	cam.position = Vector3(10, 14, 16)
 	add_child(cam)
 	cam.look_at(Vector3(0, 1.5, 0), Vector3.UP)
+	cam.make_current()
 
 
 func _go_kingdom() -> void:
