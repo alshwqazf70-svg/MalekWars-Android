@@ -87,12 +87,12 @@ func _on_confirm() -> void:
 	_busy = true
 	GameState.player_name = n
 	GameState.kingdom_named = true
-	SaveSystem.save_game()
-	AudioManager.play_click()
 	var cs := get_tree().current_scene
 	var path := str(cs.scene_file_path) if cs else ""
 	if path.find("runtime_harness") >= 0 or path.find("test_") >= 0:
 		return
+	SaveSystem.save_game()
+	AudioManager.play_click()
 	App.go_title()
 
 

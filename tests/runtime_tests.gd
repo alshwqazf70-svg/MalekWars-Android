@@ -1231,6 +1231,7 @@ func _run() -> void:
 	var ksrc_hud := FileAccess.get_file_as_string("res://scripts/kingdom/KingdomController.gd")
 	_check(ksrc_hud.find("root.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0, "kingdom HUD root ignores taps")
 	GameState.reset_new_game()
+	SaveSystem.save_game()
 
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
