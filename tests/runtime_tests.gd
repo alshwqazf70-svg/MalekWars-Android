@@ -1166,6 +1166,18 @@ func _run() -> void:
 	_check(is_equal_approx(cd_hero.attack_cd, 1.8), "hero attack_cd applies 0.9 multiplier")
 	cd_hero.free()
 
+	# --- Phase 1b: fallback units merge descendant meshes per rig node ---
+	var fb := CharacterFactory.build("swordsman", Color(0.10, 0.32, 0.32))
+	add_child(fb)
+	var live_mi := 0
+	for item in fb.find_children("*", "MeshInstance3D", true, false):
+		if not (item as MeshInstance3D).is_queued_for_deletion():
+			live_mi += 1
+	_check(live_mi > 0 and live_mi <= 20, "fallback unit MeshInstance3D count drops")
+	_check(fb.find_child("weapon", true, false) != null, "fallback weapon node remains")
+	_check(fb.find_child("anim", true, false) != null, "fallback anim remains after merge")
+	fb.free()
+
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:

@@ -75,6 +75,7 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 	_face(head, skin, kit)
 	_helm(head, helm, metal, cloth)
 
+	MeshFactory.merge_character_meshes(root)
 	AnimFactory.attach(root)
 	return root
 

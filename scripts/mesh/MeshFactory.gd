@@ -17,6 +17,100 @@ static func merge_sibling_meshes(root: Node3D, min_group: int = 2) -> void:
 		return
 
 
+static func _rel_transform(mi: Node3D, ancestor: Node3D) -> Transform3D:
+	var t := mi.transform
+	var p := mi.get_parent()
+	while p != null and p != ancestor:
+		t = p.transform * t
+		p = p.get_parent()
+	return t
+
+
+static func merge_character_meshes(rig: Node3D) -> void:
+	if rig == null:
+		return
+	var rig_names := ["spine", "leg_l", "leg_r", "arm_l", "arm_r", "head", "weapon"]
+	for nm in rig_names:
+		var node := rig.find_child(nm, true, false) as Node3D
+		if node == null:
+			continue
+		var list: Array = []
+		var stack: Array = [node]
+		while not stack.is_empty():
+			var cur: Node3D = stack.pop_back()
+			for ch in cur.get_children():
+				if ch is MeshInstance3D:
+					var mi := ch as MeshInstance3D
+					if mi.mesh == null:
+						continue
+					list.append(mi)
+				elif ch is Node3D and not rig_names.has(String(ch.name)):
+					stack.append(ch)
+		if list.size() < 2:
+			continue
+		var verts := PackedVector3Array()
+		var norms := PackedVector3Array()
+		var colors := PackedColorArray()
+		var indices := PackedInt32Array()
+		var ok := true
+		for item in list:
+			var mi2 := item as MeshInstance3D
+			if mi2.mesh.get_surface_count() < 1:
+				ok = false
+				break
+			var arrays := mi2.mesh.surface_get_arrays(0)
+			if arrays.is_empty() or arrays[Mesh.ARRAY_VERTEX] == null:
+				ok = false
+				break
+			var src_v := PackedVector3Array(arrays[Mesh.ARRAY_VERTEX])
+			var src_n := PackedVector3Array()
+			if arrays[Mesh.ARRAY_NORMAL] != null:
+				src_n = PackedVector3Array(arrays[Mesh.ARRAY_NORMAL])
+			var src_i := PackedInt32Array()
+			if arrays[Mesh.ARRAY_INDEX] != null:
+				src_i = PackedInt32Array(arrays[Mesh.ARRAY_INDEX])
+			var col := Color.WHITE
+			if mi2.material_override is StandardMaterial3D:
+				col = (mi2.material_override as StandardMaterial3D).albedo_color
+			var xf := _rel_transform(mi2, node)
+			var basis := xf.basis
+			var base := verts.size()
+			for v in src_v:
+				verts.append(xf * v)
+				colors.append(col)
+			if src_n.size() == src_v.size():
+				for nrm in src_n:
+					norms.append((basis * nrm).normalized())
+			else:
+				for _v in src_v:
+					norms.append(Vector3.UP)
+			if src_i.size() > 0:
+				for ii in src_i:
+					indices.append(base + int(ii))
+			else:
+				for j in range(src_v.size()):
+					indices.append(base + j)
+		if not ok or verts.size() < 3:
+			continue
+		var out_arrays: Array = []
+		out_arrays.resize(Mesh.ARRAY_MAX)
+		out_arrays[Mesh.ARRAY_VERTEX] = verts
+		out_arrays[Mesh.ARRAY_NORMAL] = norms
+		out_arrays[Mesh.ARRAY_COLOR] = colors
+		out_arrays[Mesh.ARRAY_INDEX] = indices
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
+		var baked := StandardMaterial3D.new()
+		baked.vertex_color_use_as_albedo = true
+		baked.roughness = 0.72
+		for item in list:
+			(item as MeshInstance3D).queue_free()
+		var merged := MeshInstance3D.new()
+		merged.mesh = am
+		merged.material_override = baked
+		node.add_child(merged)
+
+
 static func _fonts_node() -> Node:
 	var main_loop := Engine.get_main_loop()
 	if main_loop is SceneTree:
