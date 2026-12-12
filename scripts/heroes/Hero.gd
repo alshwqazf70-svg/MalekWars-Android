@@ -1,6 +1,8 @@
 class_name Hero
 extends RefCounted
 
+static var _missing_gear_warned: Dictionary = {}
+
 var id: String = ""
 var level: int = 1
 var xp: int = 0
@@ -36,6 +38,9 @@ func battle_stats() -> Dictionary:
 			it = GameState.find_item(uid)
 		var def_id := str(it.get("def_id", uid))
 		var e: Dictionary = Catalog.equipment.get(def_id, {})
+		if e.is_empty() and not _missing_gear_warned.has(uid):
+			_missing_gear_warned[uid] = true
+			push_warning("Hero gear uid %s resolved to no item" % uid)
 		h["hp"] = float(h["hp"]) + float(e.get("hp", 0))
 		h["atk"] = float(h["atk"]) + float(e.get("atk", 0))
 		h["def"] = float(h["def"]) + float(e.get("def", 0))
