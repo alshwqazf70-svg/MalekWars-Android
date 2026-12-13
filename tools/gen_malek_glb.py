@@ -1500,6 +1500,145 @@ def horse_meshes(heavy: bool, rider_kit):
     return bones, meshes, joints
 
 
+def monster_anims(kind: str):
+    """Clip names stay idle/walk/run/attack/... but channels target this skeleton."""
+    if kind == "wolf":
+        # 1 spine, 2 head, 3 tail, 4 hind L, 5 hind R, 6 front L, 7 front R
+        return [
+            {
+                "name": "idle",
+                "channels": [
+                    rot_ch(1, [(0, (0, 0, 0)), (0.8, (3, 0, 0)), (1.6, (0, 0, 0))]),
+                    rot_ch(2, [(0, (0, 0, 0)), (0.8, (4, 8, 0)), (1.6, (0, 0, 0))]),
+                    rot_ch(3, [(0, (0, 12, 0)), (0.8, (0, -12, 0)), (1.6, (0, 12, 0))]),
+                ],
+            },
+            {
+                "name": "walk",
+                "channels": [
+                    rot_ch(6, [(0, (-26, 0, 0)), (0.5, (26, 0, 0)), (1.0, (-26, 0, 0))]),
+                    rot_ch(7, [(0, (26, 0, 0)), (0.5, (-26, 0, 0)), (1.0, (26, 0, 0))]),
+                    rot_ch(4, [(0, (26, 0, 0)), (0.5, (-26, 0, 0)), (1.0, (26, 0, 0))]),
+                    rot_ch(5, [(0, (-26, 0, 0)), (0.5, (26, 0, 0)), (1.0, (-26, 0, 0))]),
+                    rot_ch(1, [(0, (0, 0, 4)), (0.5, (0, 0, -4)), (1.0, (0, 0, 4))]),
+                    rot_ch(3, [(0, (0, 18, 0)), (0.5, (0, -18, 0)), (1.0, (0, 18, 0))]),
+                ],
+            },
+            {
+                "name": "run",
+                "channels": [
+                    rot_ch(6, [(0, (-40, 0, 0)), (0.28, (40, 0, 0)), (0.55, (-40, 0, 0))]),
+                    rot_ch(7, [(0, (40, 0, 0)), (0.28, (-40, 0, 0)), (0.55, (40, 0, 0))]),
+                    rot_ch(4, [(0, (40, 0, 0)), (0.28, (-40, 0, 0)), (0.55, (40, 0, 0))]),
+                    rot_ch(5, [(0, (-40, 0, 0)), (0.28, (40, 0, 0)), (0.55, (-40, 0, 0))]),
+                    rot_ch(1, [(0, (6, 0, 0)), (0.28, (2, 0, 0)), (0.55, (6, 0, 0))]),
+                ],
+            },
+            {
+                "name": "attack",
+                "channels": [
+                    rot_ch(2, [(0, (0, 0, 0)), (0.08, (-18, 0, 0)), (0.18, (28, 0, 0)), (0.4, (0, 0, 0))]),
+                    rot_ch(1, [(0, (0, 0, 0)), (0.08, (-8, 0, 0)), (0.18, (12, 0, 0)), (0.4, (0, 0, 0))]),
+                ],
+            },
+            {"name": "defend", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.2, (-6, 0, 0)), (0.5, (0, 0, 0))])]},
+            {"name": "hurt", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (-16, 0, 0)), (0.35, (0, 0, 0))])]},
+            {"name": "death", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.5, (0, 0, 70)), (0.8, (0, 0, 82))])]},
+            {"name": "victory", "channels": [rot_ch(2, [(0, (0, 0, 0)), (0.4, (-12, 0, 0)), (1.0, (0, 0, 0))])]},
+        ]
+    if kind == "spider":
+        # 1 spine, 2 head, 3 leg_l, 4 leg_r, 5 arm_l, 6 arm_r, 8 weapon
+        return [
+            {
+                "name": "idle",
+                "channels": [
+                    rot_ch(1, [(0, (0, 0, 0)), (0.7, (4, 0, 0)), (1.4, (0, 0, 0))]),
+                    rot_ch(2, [(0, (0, 0, 0)), (0.7, (0, 8, 0)), (1.4, (0, 0, 0))]),
+                ],
+            },
+            {
+                "name": "walk",
+                "channels": [
+                    rot_ch(3, [(0, (0, 0, 22)), (0.4, (0, 0, -22)), (0.8, (0, 0, 22))]),
+                    rot_ch(4, [(0, (0, 0, -22)), (0.4, (0, 0, 22)), (0.8, (0, 0, -22))]),
+                    rot_ch(5, [(0, (0, 0, -18)), (0.4, (0, 0, 18)), (0.8, (0, 0, -18))]),
+                    rot_ch(6, [(0, (0, 0, 18)), (0.4, (0, 0, -18)), (0.8, (0, 0, 18))]),
+                    rot_ch(1, [(0, (0, 0, 0)), (0.4, (3, 0, 0)), (0.8, (0, 0, 0))]),
+                ],
+            },
+            {
+                "name": "run",
+                "channels": [
+                    rot_ch(3, [(0, (0, 0, 32)), (0.22, (0, 0, -32)), (0.44, (0, 0, 32))]),
+                    rot_ch(4, [(0, (0, 0, -32)), (0.22, (0, 0, 32)), (0.44, (0, 0, -32))]),
+                    rot_ch(5, [(0, (0, 0, -28)), (0.22, (0, 0, 28)), (0.44, (0, 0, -28))]),
+                    rot_ch(6, [(0, (0, 0, 28)), (0.22, (0, 0, -28)), (0.44, (0, 0, 28))]),
+                ],
+            },
+            {
+                "name": "attack",
+                "channels": [
+                    rot_ch(2, [(0, (0, 0, 0)), (0.08, (12, 0, 0)), (0.2, (-10, 0, 0)), (0.4, (0, 0, 0))]),
+                    rot_ch(8, [(0, (0, 0, 0)), (0.12, (18, 0, 0)), (0.4, (0, 0, 0))]),
+                ],
+            },
+            {"name": "defend", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.3, (-8, 0, 0)), (0.55, (0, 0, 0))])]},
+            {"name": "hurt", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (12, 0, 0)), (0.32, (0, 0, 0))])]},
+            {"name": "death", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.6, (0, 0, 90))])]},
+            {"name": "victory", "channels": [rot_ch(2, [(0, (0, 0, 0)), (0.4, (-16, 0, 0)), (0.9, (0, 0, 0))])]},
+        ]
+    if kind == "dragon":
+        # 1 spine, 2 head, 3 tail, 4 wing L, 5 wing R, 7 leg_l, 8 leg_r
+        return [
+            {
+                "name": "idle",
+                "channels": [
+                    rot_ch(4, [(0, (0, 0, 8)), (0.9, (0, 0, -10)), (1.8, (0, 0, 8))]),
+                    rot_ch(5, [(0, (0, 0, -8)), (0.9, (0, 0, 10)), (1.8, (0, 0, -8))]),
+                    rot_ch(2, [(0, (0, 0, 0)), (0.9, (4, 6, 0)), (1.8, (0, 0, 0))]),
+                    rot_ch(3, [(0, (0, 10, 0)), (0.9, (0, -10, 0)), (1.8, (0, 10, 0))]),
+                ],
+            },
+            {
+                "name": "walk",
+                "channels": [
+                    rot_ch(7, [(0, (-22, 0, 0)), (0.5, (22, 0, 0)), (1.0, (-22, 0, 0))]),
+                    rot_ch(8, [(0, (22, 0, 0)), (0.5, (-22, 0, 0)), (1.0, (22, 0, 0))]),
+                    rot_ch(4, [(0, (0, 0, 12)), (0.5, (0, 0, -8)), (1.0, (0, 0, 12))]),
+                    rot_ch(5, [(0, (0, 0, -12)), (0.5, (0, 0, 8)), (1.0, (0, 0, -12))]),
+                    rot_ch(1, [(0, (2, 0, 0)), (0.5, (0, 0, 0)), (1.0, (2, 0, 0))]),
+                ],
+            },
+            {
+                "name": "run",
+                "channels": [
+                    rot_ch(7, [(0, (-34, 0, 0)), (0.28, (34, 0, 0)), (0.55, (-34, 0, 0))]),
+                    rot_ch(8, [(0, (34, 0, 0)), (0.28, (-34, 0, 0)), (0.55, (34, 0, 0))]),
+                    rot_ch(4, [(0, (0, 0, 22)), (0.28, (0, 0, -16)), (0.55, (0, 0, 22))]),
+                    rot_ch(5, [(0, (0, 0, -22)), (0.28, (0, 0, 16)), (0.55, (0, 0, -22))]),
+                ],
+            },
+            {
+                "name": "attack",
+                "channels": [
+                    rot_ch(2, [(0, (0, 0, 0)), (0.1, (-16, 0, 0)), (0.22, (22, 0, 0)), (0.45, (0, 0, 0))]),
+                    rot_ch(1, [(0, (0, 0, 0)), (0.1, (-8, 0, 0)), (0.22, (10, 0, 0)), (0.45, (0, 0, 0))]),
+                ],
+            },
+            {"name": "defend", "channels": [rot_ch(4, [(0, (0, 0, 0)), (0.2, (0, 0, 18)), (0.5, (0, 0, 0))])]},
+            {"name": "hurt", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (-14, 0, 0)), (0.35, (0, 0, 0))])]},
+            {"name": "death", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.7, (0, 0, 78))])]},
+            {
+                "name": "victory",
+                "channels": [
+                    rot_ch(4, [(0, (0, 0, 0)), (0.4, (0, 0, -28)), (1.0, (0, 0, 0))]),
+                    rot_ch(5, [(0, (0, 0, 0)), (0.4, (0, 0, 28)), (1.0, (0, 0, 0))]),
+                ],
+            },
+        ]
+    return human_anims()
+
+
 def _quad_leg(mesh: Mesh, bone: int, origin, front: bool, parent=1):
     x, y, z = origin
     knee = (x, y - 0.16, z + (0.10 if front else -0.10))
@@ -1609,7 +1748,7 @@ def monster_quad(kind: str):
         eyes = Mesh("iris", (0.86, 0.52, 0.12), 0.08, 0.28, "gem")
         eyes.ellipsoid((hx - 0.05, hy + 0.05, hz - 0.12), 0.018, 0.016, 0.014, 6, 8, 2, 1, 1)
         eyes.ellipsoid((hx + 0.05, hy + 0.05, hz - 0.12), 0.018, 0.016, 0.014, 6, 8, 2, 1, 1)
-        return bones, [fur, mane, belly, tail, legs, fangs, nose, eyes], ["spine", "head", "weapon", "leg_l", "leg_r", "arm_l", "arm_r", "hips"], human_anims()
+        return bones, [fur, mane, belly, tail, legs, fangs, nose, eyes], ["spine", "head", "weapon", "leg_l", "leg_r", "arm_l", "arm_r", "hips"], monster_anims("wolf")
 
     if kind == "spider":
         bones = [
@@ -1664,7 +1803,7 @@ def monster_quad(kind: str):
         eyes = Mesh("iris", (0.92, 0.18, 0.10), 0.1, 0.28, "gem")
         for ox, oy in ((-0.05, 0.04), (0.05, 0.04), (-0.08, 0.01), (0.08, 0.01), (0.0, 0.06), (-0.03, 0.02), (0.03, 0.02)):
             eyes.ellipsoid((hx + ox, hy + oy, hz + 0.12), 0.016, 0.014, 0.012, 5, 7, 2, 1, 1)
-        return bones, [abd, mark, ceph, legs, fangs, eyes], ["spine", "head", "leg_l", "leg_r", "arm_l", "arm_r", "hips", "weapon"], human_anims()
+        return bones, [abd, mark, ceph, legs, fangs, eyes], ["spine", "head", "leg_l", "leg_r", "arm_l", "arm_r", "hips", "weapon"], monster_anims("spider")
 
     if kind == "giant":
         bones = human_bones()
@@ -1857,7 +1996,7 @@ def monster_quad(kind: str):
         legs.capsule((x, y, z), knee, 0.08, 0.06, 8, 5, bi, 1, 0.4, 0.85)
         legs.capsule(knee, foot, 0.055, 0.04, 8, 5, bi, 1, 0.9, 1)
         legs.ellipsoid((foot[0], foot[1] - 0.02, foot[2] + 0.05), 0.05, 0.03, 0.08, 6, 8, bi, 1, 1)
-    return bones, [body, belly, wing, bone_w, tail, barb, legs, fangs, eyes], ["spine", "head", "weapon", "arm_l", "arm_r", "hips", "leg_l", "leg_r"], human_anims()
+    return bones, [body, belly, wing, bone_w, tail, barb, legs, fangs, eyes], ["spine", "head", "weapon", "arm_l", "arm_r", "hips", "leg_l", "leg_r"], monster_anims("dragon")
 
 
 def beam(mesh: Mesh, a, b, r, bone=1):

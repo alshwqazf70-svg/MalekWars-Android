@@ -1226,6 +1226,28 @@ func _run() -> void:
 	var pcol := MeshFactory.hero_color("hero_malik", 0)
 	var ecol := MeshFactory.hero_color("hero_malik", 1)
 	_check(pcol != ecol, "enemy vs player fallback colors differ")
+	var ally_soldier := MeshFactory.make_unit("swordsman", 0, false)
+	var foe_soldier := MeshFactory.make_unit("swordsman", 1, false)
+	var ally_mat: StandardMaterial3D = null
+	var foe_mat: StandardMaterial3D = null
+	if ally_soldier:
+		for item in ally_soldier.find_children("*", "MeshInstance3D", true, false):
+			var mi := item as MeshInstance3D
+			if mi and mi.material_override is StandardMaterial3D:
+				ally_mat = mi.material_override as StandardMaterial3D
+				break
+	if foe_soldier:
+		for item in foe_soldier.find_children("*", "MeshInstance3D", true, false):
+			var mi := item as MeshInstance3D
+			if mi and mi.material_override is StandardMaterial3D:
+				foe_mat = mi.material_override as StandardMaterial3D
+				break
+	_check(ally_mat != null and foe_mat != null and ally_mat != foe_mat, "enemy soldier material is an independent clone")
+	_check(foe_mat != null and ally_mat != null and foe_mat.albedo_color != ally_mat.albedo_color, "enemy soldier tint differs from player")
+	if ally_soldier:
+		ally_soldier.free()
+	if foe_soldier:
+		foe_soldier.free()
 
 	# --- Audit regression: naming confirm actually advances on tap ---
 	GameState.kingdom_named = false

@@ -578,6 +578,8 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 				mon.scale = Vector3(1.15, 1.15, 1.15)
 			elif visual == "dragon":
 				mon.scale = Vector3(1.25, 1.25, 1.25)
+			if mon.find_child("blob_shadow", true, false) == null:
+				mon.add_child(make_blob_shadow(0.55 if visual == "dragon" else 0.42))
 			return mon
 		return make_monster(visual)
 	if visual in ["catapult", "ballista", "ram", "trebuchet"]:

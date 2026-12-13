@@ -625,6 +625,7 @@ static func _tune_imported_materials(n: Node) -> void:
 
 static func apply_team_tint(n: Node, team: int) -> void:
 	# Same authored mesh for both armies. Enemy copies get an independent material.
+	# Team 0 is the player in BattleController / UnitActor; never mutate a shared resource.
 	if n == null or team == 0:
 		return
 	var meshes := n.find_children("*", "MeshInstance3D", true, false)
@@ -633,6 +634,10 @@ static func apply_team_tint(n: Node, team: int) -> void:
 		if mi == null:
 			continue
 		var mat := mi.material_override as StandardMaterial3D
+		if mat == null:
+			var active := mi.get_active_material(0)
+			if active is StandardMaterial3D:
+				mat = active as StandardMaterial3D
 		if mat == null:
 			continue
 		mat = mat.duplicate() as StandardMaterial3D
@@ -691,12 +696,18 @@ static func _packed(path: String) -> PackedScene:
 	return null
 
 
+static func _clip_basename(clip: String) -> String:
+	var normalized := str(clip).to_lower()
+	var slash := normalized.get_slice("/", normalized.get_slice_count("/") - 1)
+	return slash.get_slice("|", slash.get_slice_count("|") - 1)
+
+
 static func idle_animation_name(ap: AnimationPlayer) -> String:
 	if ap == null:
 		return ""
 	for clip in ap.get_animation_list():
-		var normalized := str(clip).to_lower()
-		if normalized == "idle" or normalized == "malek/idle" or normalized.ends_with("|idle_a") or normalized.ends_with("/idle_a") or normalized == "idle_a":
+		var base := _clip_basename(str(clip))
+		if base == "idle" or base == "idle_a" or base == "malek/idle":
 			return str(clip)
 	return ""
 
@@ -705,8 +716,8 @@ static func walk_animation_name(ap: AnimationPlayer) -> String:
 	if ap == null:
 		return ""
 	for clip in ap.get_animation_list():
-		var normalized := str(clip).to_lower()
-		if normalized == "walk" or normalized == "malek/walk" or normalized.ends_with("|walk") or normalized.ends_with("/walk"):
+		var base := _clip_basename(str(clip))
+		if base == "walk" or base == "walking_a" or base == "trot" or base == "malek/walk":
 			return str(clip)
 	return ""
 
