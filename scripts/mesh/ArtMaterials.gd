@@ -122,6 +122,8 @@ void fragment() {
 	vec3 d = sample_land(dirt_tex, UV * 1.12);
 	vec3 rk = sample_land(rock_tex, UV * 0.78) * vec3(0.82, 0.78, 0.72);
 	vec3 land = g * w.g + d * w.r + rk * w.b;
+	float mac = 0.5 + 0.5 * sin(UV.x * 5.4 + UV.y * 3.7);
+	land *= mix(vec3(0.96, 0.98, 0.94), vec3(1.04, 1.01, 0.97), mac);
 	ALBEDO = land;
 	ROUGHNESS = mix(0.96, 0.74, w.b);
 }

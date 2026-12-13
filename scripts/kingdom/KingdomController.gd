@@ -48,9 +48,9 @@ func _ready() -> void:
 	camera = IsoCamera.new()
 	# Close enough to read Malik and the keep; far zoom is capped so the map edge stays hidden.
 	camera.distance = 18.0 if starter_visuals_active else 22.0
-	camera.min_distance = 10.0
+	camera.min_distance = 7.5
 	camera.max_distance = 34.0
-	camera.height_ratio = 1.05
+	camera.height_ratio = 1.02
 	camera.yaw = 42.0
 	camera.fov = 36.0
 	camera.bounds = Rect2(-18, -16, 36, 32)

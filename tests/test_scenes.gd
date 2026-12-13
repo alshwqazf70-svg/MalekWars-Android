@@ -104,6 +104,8 @@ func _initialize() -> void:
 	failed += _ok(_mesh_count(castle_l1) > 0 and _mesh_count(castle_l7) > _mesh_count(castle_l1), "castle L7 has more architecture than L1")
 	failed += _ok(castle_l1.find_child("castle_wall_merlon", true, false) != null, "developed castle curtain merlons")
 	failed += _ok(castle_l1.find_child("castle_gate_banner", true, false) != null, "developed castle gate banner")
+	failed += _ok(castle_l1.find_child("castle_earth_apron", true, false) != null, "developed castle earth apron")
+	failed += _ok(castle_l1.find_child("castle_gate_chain", true, false) != null, "developed castle gate chains")
 	if castle_l1:
 		castle_l1.free()
 	if castle_l7:

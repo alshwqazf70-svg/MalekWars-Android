@@ -85,7 +85,8 @@ func _ready() -> void:
 	world_root.add_child(arena)
 	camera = IsoCamera.new()
 	camera.distance = 24.0
-	camera.height_ratio = 1.12
+	camera.min_distance = 8.0
+	camera.height_ratio = 1.06
 	camera.bounds = Rect2(-16, -12, 32, 24)
 	camera.focus = Vector3(0, 0, 0)
 	camera.set_home(camera.focus, camera.distance)

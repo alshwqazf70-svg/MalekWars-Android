@@ -734,6 +734,8 @@ static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String)
 	inst.multimesh = mm
 	inst.material_override = mat(leaf, 0.0, 0.92)
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	inst.visibility_range_end = 68.0
+	inst.visibility_range_end_margin = 8.0
 	parent.add_child(inst)
 	var trunk_mm := MultiMesh.new()
 	trunk_mm.transform_format = MultiMesh.TRANSFORM_3D

@@ -90,6 +90,9 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		var river_bank := exp(-pow((river_distance - 3.15) / 1.25, 2.0))
 		h += river_bank * 0.22
 		h -= river_channel * 1.05
+		# Earthworks ring under the curtain so masonry sits in the hillside, not on a slab.
+		# Peak is well outside the keep plaza so height_at(0,0) stays a level bowl.
+		h += exp(-pow((dist - 7.15) / 2.55, 2.0)) * 0.16
 		return h
 	h = macro * 2.15 + detail * 0.24 + micro * 0.095 + pow(ridge_field, 3.0) * 0.34
 	if dist < 9.0:
@@ -123,6 +126,11 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 			var plaza := 1.0 - radial / 12.0
 			rock_w *= 1.0 - plaza
 			dirt_w = lerpf(dirt_w, 0.12, plaza)
+		# Packed earth around the curtain (not at the plaza centre).
+		var earthwork := exp(-pow((radial - 7.2) / 2.4, 2.0))
+		if radial > 4.5:
+			dirt_w = maxf(dirt_w, earthwork * 0.38)
+			rock_w *= 1.0 - earthwork * 0.35
 		grass_w = 1.0 - dirt_w - rock_w
 	else:
 		if slope > 0.42:
@@ -211,7 +219,21 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 	p.subdivide_depth = 4 if quality == "low" else 10
 	root_mi.mesh = p
 	var sh := Shader.new()
-	sh.code = "shader_type spatial;\nrender_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;\nuniform vec4 water_color : source_color = vec4(0.20, 0.62, 0.85, 0.84);\nvoid vertex() {\n\tVERTEX.y += sin(TIME * 1.35 + VERTEX.x * 2.4) * 0.045 + sin(TIME * 0.85 + VERTEX.z * 1.9) * 0.032;\n}\nvoid fragment() {\n\tALBEDO = water_color.rgb;\n\tALPHA = water_color.a;\n\tROUGHNESS = 0.08;\n\tMETALLIC = 0.16;\n\tEMISSION = water_color.rgb * 0.20;\n}\n"
+	sh.code = """shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;
+uniform vec4 water_color : source_color = vec4(0.18, 0.48, 0.62, 0.78);
+void vertex() {
+	VERTEX.y += sin(TIME * 1.35 + VERTEX.x * 2.4) * 0.045 + sin(TIME * 0.85 + VERTEX.z * 1.9) * 0.032;
+}
+void fragment() {
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	ALBEDO = mix(water_color.rgb, vec3(0.70, 0.84, 0.90), fres * 0.42);
+	ALPHA = mix(water_color.a, 0.52, fres);
+	ROUGHNESS = mix(0.10, 0.28, 1.0 - fres);
+	METALLIC = 0.12;
+	EMISSION = water_color.rgb * 0.08;
+}
+"""
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	root_mi.material_override = sm
@@ -282,7 +304,8 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 			continue
 		var xf := Transform3D.IDENTITY
 		xf.origin = Vector3(gx, height_at(gx, gz, biome, half * 2.0) + 0.12, gz)
-		xf.basis = Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(0.8 + rng.randf() * 0.5, 0.7 + rng.randf() * 0.7, 0.8))
+		var blade_h := 0.55 + rng.randf() * 0.95
+		xf.basis = Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))).scaled(Vector3(0.7 + rng.randf() * 0.7, blade_h, 0.7 + rng.randf() * 0.55))
 		mm.set_instance_transform(placed, xf)
 		placed += 1
 	if placed <= 0:

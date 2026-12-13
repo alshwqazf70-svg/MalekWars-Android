@@ -317,8 +317,20 @@ static func projectile_impact(parent: Node3D, pos: Vector3, kind: String) -> voi
 		_shock_ring(parent, pos, Color(0.45, 0.75, 1.0), 3.8)
 		_core_flash(parent, pos + Vector3(0, 0.7, 0), Color(0.55, 0.82, 1.0))
 		_spray(parent, pos + Vector3(0, 0.8, 0), Color(0.5, 0.8, 1.0, 0.95), _budget())
+		_soft_dome(parent, pos, Color(0.42, 0.72, 1.0, 0.55), 0.85)
 		return
 	_spray(parent, pos + Vector3(0, 0.85, 0), Color(0.95, 0.82, 0.35, 0.9), maxi(3, _budget() - 3))
+	var dust := MeshInstance3D.new()
+	var puff := SphereMesh.new()
+	puff.radius = 0.22
+	puff.height = 0.36
+	dust.mesh = puff
+	dust.position = pos + Vector3(0, 0.18, 0)
+	var dust_mat := _fx_mat(Color(0.48, 0.40, 0.28, 0.55), 0.0)
+	dust.material_override = dust_mat
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(dust)
+	_fade(parent, dust, dust_mat, 0.55, Vector3(2.2, 1.4, 2.2), Vector3(0, 0.35, 0))
 	var spark := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.05, 0.05, 0.42)

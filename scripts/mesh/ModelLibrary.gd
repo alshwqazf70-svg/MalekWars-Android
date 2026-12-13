@@ -541,8 +541,8 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> v
 		var torch := MeshFactory.make_torch()
 		torch.position = Vector3(x, 0, 1.05)
 		root.add_child(torch)
-	# Raised foundation and courtyard paving.
-	var foundation := MeshFactory.add_box(root, Vector3(0, -0.08, 0), Vector3(8.8, 0.20, 8.8), Color(0.38, 0.34, 0.29))
+	# Raised foundation sunk into earthworks so the keep is not a floating slab.
+	var foundation := MeshFactory.add_box(root, Vector3(0, -0.22, 0), Vector3(8.8, 0.48, 8.8), Color(0.38, 0.34, 0.29))
 	foundation.material_override = ArtMaterials.stone(Color(0.78, 0.73, 0.63), quality)
 	if dense:
 		for p in [Vector3(-2.35, 0, 1.9), Vector3(2.35, 0, 1.9), Vector3(-2.45, 0, -2.2), Vector3(2.45, 0, -2.2)]:
@@ -557,15 +557,41 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> v
 	chimney.material_override = ArtMaterials.stone(Color(0.62, 0.54, 0.46), quality)
 	var chimney_cap := MeshFactory.add_box(root, Vector3(0.85, keep_h + 1.62, -1.15), Vector3(0.42, 0.10, 0.42), Color(0.48, 0.42, 0.36))
 	chimney_cap.material_override = ArtMaterials.stone(Color(0.52, 0.46, 0.40), quality)
+	_add_castle_site_integration(root, half, quality)
+
+
+static func _add_castle_site_integration(root: Node3D, half: float, quality: String) -> void:
+	# Concentric earth/stone aprons bury the curtain into the hillside.
+	var apron_inner := MeshFactory.add_box(root, Vector3(0, -0.16, 0), Vector3(9.7, 0.12, 9.7), Color(0.58, 0.52, 0.42))
+	apron_inner.name = "castle_earth_apron"
+	apron_inner.material_override = ArtMaterials.stone(Color(0.70, 0.64, 0.52), quality)
+	var apron_mid := MeshFactory.add_box(root, Vector3(0, -0.28, 0), Vector3(11.4, 0.14, 11.4), Color(0.46, 0.40, 0.30))
+	apron_mid.name = "castle_earth_apron"
+	apron_mid.material_override = ArtMaterials.dirt(Color(0.58, 0.48, 0.34), quality)
+	var apron_outer := MeshFactory.add_box(root, Vector3(0, -0.40, 0), Vector3(13.2, 0.16, 13.2), Color(0.36, 0.32, 0.22))
+	apron_outer.name = "castle_earth_apron"
+	apron_outer.material_override = ArtMaterials.dirt(Color(0.50, 0.42, 0.28), quality)
+	var path := MeshFactory.add_box(root, Vector3(0, 0.045, 1.55), Vector3(1.55, 0.04, 2.6), Color(0.58, 0.50, 0.40))
+	path.name = "castle_inner_path"
+	path.material_override = ArtMaterials.dirt(Color(0.64, 0.54, 0.40), quality)
+	var ramp := MeshFactory.add_box(root, Vector3(0, -0.02, half + 1.15), Vector3(2.4, 0.14, 1.85), Color(0.55, 0.48, 0.38))
+	ramp.name = "castle_gate_ramp"
+	ramp.material_override = ArtMaterials.stone(Color(0.70, 0.64, 0.52), quality)
+	for i in range(3):
+		var step := MeshFactory.add_box(root, Vector3(0, 0.04 + float(i) * 0.07, half + 0.55 + float(i) * 0.22), Vector3(2.05 - float(i) * 0.12, 0.10, 0.38), Color(0.72, 0.66, 0.56))
+		step.name = "castle_gate_approach_step"
+		step.material_override = ArtMaterials.stone(Color(0.78, 0.72, 0.60), quality)
 
 
 static func _stone_wall(root: Node3D, pos: Vector3, yaw: float, height: float, length: float, quality := "med") -> void:
 	var segment := MeshFactory.make_wall_segment(height, length)
 	segment.position = pos
 	segment.rotation_degrees.y = yaw
+	var wall_shift := 0.035 * sin(pos.x * 1.7 + pos.z * 0.9)
+	var wall_tint := Color(0.78 + wall_shift, 0.72, 0.62 - wall_shift * 0.4)
 	for child in segment.get_children():
 		if child is MeshInstance3D:
-			child.material_override = ArtMaterials.stone(Color(0.78, 0.72, 0.62), quality)
+			child.material_override = ArtMaterials.stone(wall_tint, quality)
 	root.add_child(segment)
 	# Layered ashlar face: corner quoins, string courses and shadow joints.
 	var wall_basis := Basis(Vector3.UP, deg_to_rad(yaw))
@@ -609,6 +635,11 @@ static func _stone_wall(root: Node3D, pos: Vector3, yaw: float, height: float, l
 		merlon.name = "castle_wall_merlon"
 		merlon.rotation_degrees.y = yaw
 		merlon.material_override = ArtMaterials.stone(Color(0.80, 0.74, 0.64), quality)
+		if quality != "low":
+			var mach := MeshFactory.add_box(root, pos + wall_basis * Vector3(mx, height + 0.02, 0.22), Vector3(0.16, 0.10, 0.14), Color(0.68, 0.62, 0.52))
+			mach.name = "castle_wall_machicolation"
+			mach.rotation_degrees.y = yaw
+			mach.material_override = ArtMaterials.stone(Color(0.70, 0.64, 0.54), quality)
 
 
 static func _gatehouse(root: Node3D, half: float, height: float, quality := "med") -> void:
@@ -665,10 +696,20 @@ static func _gatehouse(root: Node3D, half: float, height: float, quality := "med
 	gate_banner.position = Vector3(0.0, height + 0.15, half - 0.15)
 	gate_banner.scale = Vector3(0.62, 0.62, 0.62)
 	root.add_child(gate_banner)
+	for x in [-0.85, 0.85]:
+		var chain := MeshFactory.add_cyl(root, Vector3(x, height * 0.62, half + 0.22), 0.022, height * 0.78, Color(0.42, 0.44, 0.46))
+		chain.name = "castle_gate_chain"
+		chain.material_override = ArtMaterials.metal(Color(0.46, 0.48, 0.50), quality)
+		for y in [0.55, 1.10, 1.65]:
+			var link := MeshFactory.add_sphere(root, Vector3(x, y, half + 0.22), 0.038, Color(0.50, 0.52, 0.54), 0.62)
+			link.name = "castle_gate_chain_link"
 
 
 static func _castle_tower(root: Node3D, pos: Vector3, height: float, detailed: bool, roof_tint: Color = Color(0.78, 0.25, 0.18), quality := "med") -> void:
 	var stone := Color(0.78, 0.72, 0.62)
+	var plinth := MeshFactory.add_cyl(root, pos + Vector3(0, 0.18, 0), 1.08, 0.36, Color(0.70, 0.64, 0.54))
+	plinth.name = "castle_tower_plinth"
+	plinth.material_override = ArtMaterials.stone(Color(0.72, 0.66, 0.56), quality)
 	var base := MeshFactory.add_cyl(root, pos + Vector3(0, height * 0.34, 0), 0.82, height * 0.68, stone)
 	base.material_override = ArtMaterials.stone(stone, quality)
 	var crown := MeshFactory.add_cyl(root, pos + Vector3(0, height * 0.70, 0), 0.98, 0.24, Color(0.82, 0.75, 0.64))
