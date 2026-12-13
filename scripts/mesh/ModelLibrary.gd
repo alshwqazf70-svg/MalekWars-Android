@@ -572,6 +572,24 @@ static func _stone_wall(root: Node3D, pos: Vector3, yaw: float, height: float, l
 		course.name = "castle_wall_string_course"
 		course.rotation_degrees.y = yaw
 		course.material_override = ArtMaterials.stone(Color(0.85, 0.79, 0.68), quality)
+	# Recessed arrow slits on both faces make each curtain-wall segment defensive,
+	# not merely a decorative stone fence.
+	for face in [-1.0, 1.0]:
+		var slit := MeshFactory.add_box(root, pos + wall_basis * Vector3(0.0, height * 0.57, face * 0.302), Vector3(0.075, 0.36, 0.035), Color(0.075, 0.105, 0.12))
+		slit.name = "castle_wall_arrow_slit"
+		slit.rotation_degrees.y = yaw
+		slit.material_override = ArtMaterials.stone(Color(0.12, 0.16, 0.17), quality)
+	# A narrow timber fighting walk runs along the inner face of the wall.
+	# Its supports and deck are separate meshes so the parapet reads in profile.
+	var deck := MeshFactory.add_box(root, pos + wall_basis * Vector3(0.0, height * 0.69, -0.56), Vector3(length * 0.88, 0.10, 0.72), Color(0.34, 0.22, 0.13))
+	deck.name = "castle_wall_fighting_walk"
+	deck.rotation_degrees.y = yaw
+	deck.material_override = ArtMaterials.wood(Color(0.38, 0.25, 0.15), quality)
+	for side in [-1.0, 1.0]:
+		var bracket := MeshFactory.add_box(root, pos + wall_basis * Vector3(side * length * 0.31, height * 0.55, -0.48), Vector3(0.10, 0.38, 0.12), Color(0.40, 0.28, 0.17))
+		bracket.name = "castle_wall_walk_bracket"
+		bracket.rotation_degrees.y = yaw
+		bracket.material_override = ArtMaterials.wood(Color(0.38, 0.25, 0.15), quality)
 	if quality != "low":
 		for side in [-1.0, 1.0]:
 			var buttress := MeshFactory.add_box(root, pos + wall_basis * Vector3(side * length * 0.38, height * 0.38, 0.47), Vector3(0.24, height * 0.76, 0.22), Color(0.70, 0.65, 0.56))
