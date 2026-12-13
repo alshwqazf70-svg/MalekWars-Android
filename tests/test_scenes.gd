@@ -57,7 +57,11 @@ func _initialize() -> void:
 	var starter_turrets := 0
 	var starter_merlons := 0
 	var starter_gate_planks := 0
-	for starter_part in starter_keep.find_children("*", "MeshInstance3D", true, false):
+	# Traverse by node name rather than find_children's native-class filter;
+	# this also catches mesh subclasses consistently in headless Godot.
+	var starter_stack: Array[Node] = [starter_keep]
+	while not starter_stack.is_empty():
+		var starter_part: Node = starter_stack.pop_back()
 		match str(starter_part.name):
 			"starter_keep_corner_tower":
 				starter_turrets += 1
@@ -65,6 +69,8 @@ func _initialize() -> void:
 				starter_merlons += 1
 			"starter_keep_gate_plank":
 				starter_gate_planks += 1
+		for starter_child in starter_part.get_children():
+			starter_stack.append(starter_child)
 	var starter_body := starter_keep.find_child("starter_keep_body", true, false) as MeshInstance3D
 	var starter_body_mat := starter_body.material_override as StandardMaterial3D if starter_body else null
 	failed += _ok(starter_turrets == 4, "starter keep has four integrated corner turrets")
