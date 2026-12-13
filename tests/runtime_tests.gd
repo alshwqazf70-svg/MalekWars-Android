@@ -1448,6 +1448,18 @@ func _run() -> void:
 	_check(walk_clip.loop_mode == Animation.LOOP_LINEAR, "walk loop_mode LINEAR")
 	_check(attack_clip.loop_mode == Animation.LOOP_NONE, "attack clip stays one-shot")
 	loop_host.free()
+	# Rider clips are sometimes namespaced by the imported glTF animation library.
+	var rider_probe := UnitActor.new()
+	var rider_probe_anim := AnimationPlayer.new()
+	var rider_probe_library := AnimationLibrary.new()
+	rider_probe_library.add_animation("Walking_A", Animation.new())
+	rider_probe_anim.add_animation_library("horse", rider_probe_library)
+	rider_probe.add_child(rider_probe_anim)
+	rider_probe.rider_anim = rider_probe_anim
+	add_child(rider_probe)
+	rider_probe._anim_limbs(true)
+	_check(rider_probe_anim.current_animation == "horse/Walking_A", "Mounted rider resolves namespaced GLB locomotion clips even without a root animation player")
+	rider_probe.free()
 
 	# --- Phase 0b: HP bar recolors a duplicated per-unit material ---
 	var bar_unit := UnitActor.new()
