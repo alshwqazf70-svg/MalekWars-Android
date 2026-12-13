@@ -658,6 +658,7 @@ func _open_building(id: String) -> void:
 	var lv := GameState.building_level(id)
 	var v := _open_shell("%s  %s %d" % [Loc.building_name(id), Loc.t("level"), lv])
 	v.add_child(UIKit.label(str(def.get("desc_ar", "")), 16, UIKit.CREAM, true))
+	_add_building_status(v, id, lv)
 	var hint_key := "hint_%s" % id
 	var hint := Loc.t(hint_key)
 	if hint == hint_key:
@@ -741,6 +742,33 @@ func _open_hero_details(hero_id: String) -> void:
 	skill.disabled = GameState.hero_skill_level(hero_id) >= 5
 	skill.pressed.connect(_on_upgrade_skill.bind(hero_id))
 	v.add_child(skill)
+
+
+func _add_building_status(v: VBoxContainer, id: String, level: int) -> void:
+	v.add_child(UIKit.label("معلومات المبنى", 15, UIKit.GOLD))
+	match id:
+		"castle":
+			v.add_child(UIKit.label("مستوى القلعة: %d / 10" % level, 14))
+			v.add_child(UIKit.label("الحد الأعلى لمستوى المباني: %d" % GameState.castle_cap(), 14))
+			v.add_child(UIKit.label("المناطق المفتوحة: %d / 4" % GameState.districts_unlocked, 14))
+			v.add_child(UIKit.label("إجمالي الجنود: %d" % GameState.total_army(), 14))
+		"walls", "watchtower":
+			v.add_child(UIKit.label("مستوى التحصين: %d" % level, 14))
+		"farm", "lumber", "quarry", "iron_mine", "gold_mine":
+			v.add_child(UIKit.label("الإنتاج في الساعة: %s" % _cost_text(EconomyMath.production_for(id, level)), 14))
+			v.add_child(UIKit.label("الموارد المتاحة: %s" % _cost_text(GameState.resources), 13))
+		"barracks":
+			v.add_child(UIKit.label("إجمالي الجيش: %d" % GameState.total_army(), 14))
+			var active_training := not GameState.training.is_empty() and float(GameState.training.get("finish_at", 0)) > GameState.now()
+			v.add_child(UIKit.label("حالة التدريب: %s" % ("جارٍ التدريب" if active_training else "لا يوجد تدريب"), 14))
+		"hospital":
+			v.add_child(UIKit.label("الجنود الجرحى: %d" % GameState.wounded_total(), 14))
+		"academy":
+			v.add_child(UIKit.label("الأبحاث المسجلة: %d" % GameState.research_lv.size(), 14))
+		"hero_hall":
+			v.add_child(UIKit.label("الأبطال المفتوحون: %d" % GameState.unlocked_hero_ids().size(), 14))
+		"workshop":
+			v.add_child(UIKit.label("المعدات في المخزون: %d" % GameState.inventory.size(), 14))
 
 
 func _fill_hospital(v: VBoxContainer) -> void:
