@@ -50,6 +50,10 @@ static func _micro_noise() -> FastNoiseLite:
 	return micro_noise
 
 
+static func kingdom_river_x(pz: float) -> float:
+	return 27.0 + sin(pz * 0.075) * 3.8 + sin(pz * 0.19 + 0.7) * 0.75
+
+
 static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vector2(64, 56)) -> float:
 	var macro_noise := _macro_noise(biome)
 	var detail_noise := _detail_noise()
@@ -76,6 +80,13 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		var pond := Vector2(px - 12.8, pz + 8.6).length()
 		if pond < 5.2:
 			h -= (1.0 - pond / 5.2) * 0.62
+		# A meandering eastern stream cuts a shallow valley through the outer slopes.
+		# The broad shoulders rise gently, while the narrow channel sits below grade.
+		var river_distance := absf(px - kingdom_river_x(pz))
+		var river_channel := exp(-pow(river_distance / 2.15, 2.0))
+		var river_bank := exp(-pow((river_distance - 3.15) / 1.25, 2.0))
+		h += river_bank * 0.22
+		h -= river_channel * 1.05
 		return h
 	h = macro * 2.15 + detail * 0.24 + micro * 0.095 + pow(ridge_field, 3.0) * 0.34
 	if dist < 9.0:
@@ -252,6 +263,8 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 				blocked = true
 				break
 		if blocked:
+			continue
+		if biome == "kingdom" and absf(gx - kingdom_river_x(gz)) < 3.1:
 			continue
 		var xf := Transform3D.IDENTITY
 		xf.origin = Vector3(gx, height_at(gx, gz, biome, half * 2.0) + 0.12, gz)

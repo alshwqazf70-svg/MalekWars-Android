@@ -46,6 +46,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		_add_kingdom_horizon(parent, quality, rng)
 		_add_kingdom_rocky_outcrops(parent, quality, rng)
 		_add_kingdom_gate_approach(parent, quality, rng)
+		_add_kingdom_river(parent, quality, rng)
 	if biome == "kingdom":
 		# Keep only the central stone plaza as a separate surface. Large grass
 		# planes here used to cover the height mesh and erase the surrounding hills.
@@ -320,6 +321,73 @@ static func _add_kingdom_gate_approach(parent: Node3D, quality: String, rng: Ran
 		var stone := MeshFactory.add_box(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.045, z), Vector3(rng.randf_range(0.42, 0.68), 0.09, rng.randf_range(0.32, 0.48)), Color(0.55, 0.51, 0.44), Vector3(0, rng.randf_range(-12.0, 12.0), 0))
 		stone.name = "kingdom_path_cobble"
 		stone.material_override = ArtMaterials.stone(Color(0.68 + rng.randf_range(-0.06, 0.05), 0.63 + rng.randf_range(-0.05, 0.05), 0.54 + rng.randf_range(-0.04, 0.04)), quality)
+
+
+static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# A single continuous ribbon follows the carved valley instead of a flat pond plane.
+	var segments := 18 if quality == "low" else (28 if quality == "med" else 40)
+	var half_width := 1.18
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(segments):
+		var z0 := lerpf(-43.0, 43.0, float(i) / float(segments))
+		var z1 := lerpf(-43.0, 43.0, float(i + 1) / float(segments))
+		var x0 := TerrainFactory.kingdom_river_x(z0)
+		var x1 := TerrainFactory.kingdom_river_x(z1)
+		var l0 := Vector3(x0 - half_width, TerrainFactory.height_at(x0 - half_width, z0, "kingdom") + 0.075, z0)
+		var r0 := Vector3(x0 + half_width, TerrainFactory.height_at(x0 + half_width, z0, "kingdom") + 0.075, z0)
+		var l1 := Vector3(x1 - half_width, TerrainFactory.height_at(x1 - half_width, z1, "kingdom") + 0.075, z1)
+		var r1 := Vector3(x1 + half_width, TerrainFactory.height_at(x1 + half_width, z1, "kingdom") + 0.075, z1)
+		st.set_uv(Vector2(0.0, float(i) / float(segments)))
+		st.add_vertex(l0)
+		st.set_uv(Vector2(1.0, float(i + 1) / float(segments)))
+		st.add_vertex(r1)
+		st.set_uv(Vector2(1.0, float(i) / float(segments)))
+		st.add_vertex(r0)
+		st.set_uv(Vector2(0.0, float(i) / float(segments)))
+		st.add_vertex(l0)
+		st.set_uv(Vector2(0.0, float(i + 1) / float(segments)))
+		st.add_vertex(l1)
+		st.set_uv(Vector2(1.0, float(i + 1) / float(segments)))
+		st.add_vertex(r1)
+	st.generate_normals()
+	var river := MeshInstance3D.new()
+	river.name = "kingdom_river"
+	river.mesh = st.commit()
+	var water := StandardMaterial3D.new()
+	water.albedo_color = Color(0.10, 0.31, 0.43, 0.88)
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water.roughness = 0.19
+	water.metallic = 0.10
+	water.cull_mode = BaseMaterial3D.CULL_DISABLED
+	water.emission_enabled = true
+	water.emission = Color(0.035, 0.12, 0.18)
+	river.material_override = water
+	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(river)
+	# Bank stones and reeds sit outside the water edge, grounded against the new slope.
+	var bank_count := 8 if quality == "low" else (14 if quality == "med" else 20)
+	for i in bank_count:
+		var z := lerpf(-39.0, 39.0, rng.randf())
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var bx := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.9, 3.1)
+		var by := TerrainFactory.height_at(bx, z, "kingdom")
+		var stone := MeshFactory.make_rock(rng)
+		stone.name = "kingdom_riverbank_stone"
+		stone.position = Vector3(bx, by - 0.05, z)
+		stone.scale *= rng.randf_range(0.30, 0.62)
+		parent.add_child(stone)
+	if quality != "low":
+		var reeds := 5 if quality == "med" else 9
+		for i in reeds:
+			var z := lerpf(-37.0, 37.0, float(i) / float(maxi(reeds - 1, 1)))
+			for side in [-1.0, 1.0]:
+				var rx := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.55, 2.15)
+				var reed := MeshFactory.make_grass_tuft(Color(0.22, 0.40, 0.19))
+				reed.name = "kingdom_river_reeds"
+				reed.position = Vector3(rx, TerrainFactory.height_at(rx, z, "kingdom") + 0.015, z)
+				reed.scale = Vector3.ONE * rng.randf_range(0.72, 1.08)
+				parent.add_child(reed)
 
 
 static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
