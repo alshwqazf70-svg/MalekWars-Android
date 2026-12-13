@@ -427,7 +427,7 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 		for i in reeds:
 			var z := lerpf(-37.0, 37.0, float(i) / float(maxi(reeds - 1, 1)))
 			for side in [-1.0, 1.0]:
-				var rx := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.55, 2.15)
+				var rx: float = TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.55, 2.15)
 				var reed := MeshFactory.make_grass_tuft(Color(0.22, 0.40, 0.19))
 				reed.name = "kingdom_river_reeds"
 				reed.position = Vector3(rx, TerrainFactory.height_at(rx, z, "kingdom") + 0.015, z)
