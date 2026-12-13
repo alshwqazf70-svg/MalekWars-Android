@@ -241,20 +241,35 @@ func _formation_position(role: String, team: int, origin: Vector3, index: int, u
 	var direction := 1.0 if team == 0 else -1.0
 	var depth := 1.8
 	var z_shift := 0.0
+	var columns := 5
+	var lateral_spacing := 1.15
+	var rank_spacing := 0.85
 	match role:
 		"archer", "magic":
-			depth = -4.0
+			depth = -4.2
+			rank_spacing = 0.95
 		"siege":
 			depth = 2.0 if unit_id == "ram" else -6.2
+			columns = 3
+			lateral_spacing = 1.55
 		"cavalry":
-			depth = 1.0
-			z_shift = -4.0 if index % 2 == 0 else 4.0
+			# Cavalry deploys on both wings with a wider charge lane instead of
+			# standing in the infantry's shield-wall footprint.
+			depth = 3.0
+			z_shift = -5.6 if index % 2 == 0 else 5.6
+			columns = 3
+			lateral_spacing = 1.8
+		"infantry":
+			# A tighter, slightly staggered line gives infantry a readable front.
+			columns = 6
+			lateral_spacing = 0.92
+			rank_spacing = 0.72
 		_:
 			depth = 1.8
-	var column := (index % 5) - 2
-	var row := int(index / 5)
-	var x := origin.x + direction * depth - direction * float(row) * 0.85
-	var z := origin.z + z_shift + float(column) * 1.15 + float(row) * 0.8
+	var column := (index % columns) - int(columns / 2)
+	var row := int(index / columns)
+	var x := origin.x + direction * depth - direction * float(row) * rank_spacing
+	var z := origin.z + z_shift + float(column) * lateral_spacing + float(row) * 0.8
 	return Vector3(x, 0, z)
 
 
@@ -641,13 +656,15 @@ func _on_died(u: UnitActor) -> void:
 		if not bool(tower_debris_ids.get(tower_key, false)):
 			tower_debris_ids[tower_key] = true
 			_spawn_structure_wreckage(u, "tower")
-	# Nearby losses shake formation cohesion; heroes and distant units do not share one morale pool.
-	var allies := player_units if u.team == 0 else enemy_units
-	for ally in allies:
-		if not is_instance_valid(ally) or not ally.alive or ally == u or ally.is_structure:
-			continue
-		if ally.global_position.distance_to(u.global_position) <= 7.0:
-			ally.morale = maxf(0.0, ally.morale - (14.0 if u.is_hero else 8.0))
+	# Only fallen combatants shake nearby formation cohesion; destroyed walls
+	# and towers do not cause morale shocks to their own defending army.
+	if not u.is_structure:
+		var allies := player_units if u.team == 0 else enemy_units
+		for ally in allies:
+			if not is_instance_valid(ally) or not ally.alive or ally == u or ally.is_structure:
+				continue
+			if ally.global_position.distance_to(u.global_position) <= 7.0:
+				ally.morale = maxf(0.0, ally.morale - (14.0 if u.is_hero else 8.0))
 	if u.team == 0 and not u.is_hero:
 		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + 1
 
