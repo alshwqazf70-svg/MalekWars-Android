@@ -245,6 +245,15 @@ func _run() -> void:
 		if skel:
 			_check(skel.get_bone_count() >= 6, "Bone count: " + visual)
 		visual_node.free()
+	var detailed_soldier := ModelLibrary.instance_unit("swordsman")
+	_check(detailed_soldier != null and detailed_soldier.find_child("field_kit_pouches", true, false) != null, "Imported swordsman has fitted belt pouches")
+	_check(detailed_soldier != null and detailed_soldier.find_child("field_kit_cuirass_rivets", true, false) != null, "Imported swordsman has individual cuirass rivets")
+	if detailed_soldier:
+		detailed_soldier.free()
+	var detailed_hero := ModelLibrary.instance_unit("hero_malik")
+	_check(detailed_hero != null and detailed_hero.find_child("field_kit_buckle_and_rivets", true, false) != null, "King Malik has bespoke royal belt hardware")
+	if detailed_hero:
+		detailed_hero.free()
 	# Every runtime visual must come from its matching authored Malek GLB.
 	# This catches CI-only asset overrides that make the shipped game differ from the gallery.
 	for runtime_visual_id in ModelLibrary.UNIT_FILE.keys():
@@ -292,6 +301,10 @@ func _run() -> void:
 				if model and building_level == 10 and quality_mode == "high" and building_id in ["barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "watchtower"]:
 					_check(model.find_child("building_tier4_heraldic_shield", true, false) != null, "Tier 4 gains heraldic identity: " + building_id)
 					_check(model.find_child("building_tier7_upgrade_banner", true, false) != null, "Tier 7 gains upgrade banners: " + building_id)
+				if model and building_level == 1 and quality_mode == "high" and building_id not in ["walls", "training_grounds", "castle"]:
+					_check(model.find_child("building_foundation_course", true, false) != null, "Building has a raised stone foundation: " + building_id)
+				if model and building_level == 1 and quality_mode == "high" and building_id in ["farm", "lumber", "warehouse", "workshop"]:
+					_check(model.find_child("building_timber_brace", true, false) != null, "Timber building has diagonal structural braces: " + building_id)
 				if model and building_level == 1 and quality_mode == "high":
 					var signature_names := {
 						"barracks": "barracks_weapon_rack", "farm": "farm_irrigation_channel",

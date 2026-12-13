@@ -852,6 +852,37 @@ def add_armor_accents(sx, sy, sz, al, ar, ll, lr, kit):
     return [m for m in (accents, leather) if m.idx]
 
 
+
+def add_field_kit_details(sx, sy, sz, al, ar, ll, lr, kit):
+    """Small field-worn fittings: paired belt pouches, buckles, rivets and boot straps."""
+    out = []
+    if kit.get("belt"):
+        leather = Mesh("field_kit_pouches", (0.24, 0.15, 0.085), 0.03, 0.86, "leather")
+        metal = Mesh("field_kit_buckle_and_rivets", kit.get("metal", (0.72, 0.72, 0.72)), 0.78, 0.30, "gold" if kit.get("royal") else "steel")
+        for side in (-1, 1):
+            px = sx + side * 0.205
+            leather.ellipsoid((px, sy - 0.105, sz + 0.025), 0.052, 0.068, 0.045, 8, 10, H, S, 0.88)
+            leather.capsule((px - 0.038, sy - 0.055, sz + 0.055),
+                            (px + 0.038, sy - 0.055, sz + 0.055), 0.008, 0.008, 6, 3, H, S, 0.9, 1.0)
+            metal.ellipsoid((px, sy - 0.105, sz + 0.071), 0.009, 0.010, 0.006, 5, 7, H, S, 0.9)
+        metal.ellipsoid((sx, sy - 0.025, sz + 0.190), 0.034, 0.027, 0.012, 7, 9, S, H, 0.88)
+        metal.ellipsoid((sx, sy - 0.025, sz + 0.203), 0.016, 0.013, 0.007, 6, 8, S, H, 0.92)
+        out.extend([leather, metal])
+    if kit.get("plate"):
+        rivets = Mesh("field_kit_cuirass_rivets", kit.get("metal", (0.72, 0.72, 0.72)), 0.82, 0.26, "gold" if kit.get("royal") else "steel")
+        for row_y in (0.245, 0.105):
+            for side in (-1, 1):
+                rivets.ellipsoid((sx + side * 0.168, sy + row_y, sz + 0.145), 0.010, 0.010, 0.007, 5, 7, S, H, 0.96)
+        out.append(rivets)
+    if kit.get("greaves"):
+        straps = Mesh("field_kit_boot_straps", (0.22, 0.14, 0.08), 0.04, 0.78, "leather")
+        for leg, bone in ((ll, LL), (lr, LR)):
+            x, y, z = leg
+            straps.torus((x, y - 0.30, z + 0.015), (0, 1, 0), 0.043, 0.008, 10, 4, bone, H, 0.92)
+        out.append(straps)
+    return out
+
+
 def add_niqab(hdx, hdy, hdz, kit):
     """A face veil with a real eye slit; the eyes remain visible from gameplay angles."""
     cx, cy, cz = hdx, hdy + 0.10, hdz
@@ -960,6 +991,7 @@ def build_human_meshes(kit, bones):
 
     out.extend(add_armor_detail_meshes(sx, sy, sz, kit))
     out.extend(add_armor_accents(sx, sy, sz, al, ar, ll, lr, kit))
+    out.extend(add_field_kit_details(sx, sy, sz, al, ar, ll, lr, kit))
 
     if kit.get("belt"):
         belt = Mesh("belt", (0.28, 0.18, 0.10), 0.08, 0.65, "leather")

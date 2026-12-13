@@ -1273,6 +1273,32 @@ static func _add_settlement_signature(root: Node3D, id: String, tier: int, level
 static func _add_architectural_finish(root: Node3D, id: String, tier: int, quality: String) -> void:
 	# Shared architectural language across the settlement: raised stone plinths,
 	# timber framing, window surrounds, and proper roof-edge trim.
+
+	# Raised ashlar footing: a believable load-bearing base around each small structure.
+	if id not in ["walls", "training_grounds", "castle"]:
+		var footing := ArtMaterials.stone(Color(0.48, 0.46, 0.42), quality)
+		for side in [-1.0, 1.0]:
+			var front_back := MeshFactory.add_box(root, Vector3(0, 0.16, side * 1.68), Vector3(3.62, 0.22, 0.22), Color(0.53, 0.51, 0.46))
+			front_back.name = "building_foundation_course"
+			front_back.material_override = footing
+			var left_right := MeshFactory.add_box(root, Vector3(side * 1.68, 0.16, 0), Vector3(0.22, 0.22, 3.38), Color(0.53, 0.51, 0.46))
+			left_right.name = "building_foundation_course"
+			left_right.material_override = footing
+		for side_x in [-1.0, 1.0]:
+			for side_z in [-1.0, 1.0]:
+				var corner := MeshFactory.add_box(root, Vector3(side_x * 1.58, 0.31, side_z * 1.58), Vector3(0.34, 0.30, 0.34), Color(0.68, 0.64, 0.56))
+				corner.name = "building_foundation_corner_block"
+				corner.material_override = footing
+	# Timber-framed service buildings receive diagonal braces and visible joints.
+	if id in ["farm", "lumber", "warehouse", "workshop"]:
+		var brace_mat := ArtMaterials.wood(Color(0.30, 0.19, 0.11), quality)
+		for side in [-1.0, 1.0]:
+			var brace := MeshFactory.add_box(root, Vector3(side * 1.10, 0.88, 1.055), Vector3(0.105, 0.92, 0.105), Color(0.34, 0.22, 0.13), Vector3(0, 0, side * 34.0))
+			brace.name = "building_timber_brace"
+			brace.material_override = brace_mat
+			var joint := MeshFactory.add_sphere(root, Vector3(side * 1.10, 1.27, 1.12), 0.045, MeshFactory.STEEL, 0.72)
+			joint.name = "building_timber_brace_bolt"
+
 	if id in ["barracks", "warehouse", "academy", "hospital", "workshop", "hero_hall", "watchtower", "alliance"]:
 		for side in [-1.0, 1.0]:
 			var pilaster := MeshFactory.add_box(root, Vector3(side * 1.48, 0.92, 0.82), Vector3(0.16, 1.84, 0.14), Color(0.83, 0.77, 0.66))
