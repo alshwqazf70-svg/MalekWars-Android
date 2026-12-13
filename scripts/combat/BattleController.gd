@@ -410,7 +410,13 @@ func _move_actor_toward(unit: UnitActor, point: Vector3, delta: float) -> void:
 func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
 	if attacker == null or defender == null or not attacker.alive or not defender.alive:
 		return
-	var dmg := CombatMath.roll_damage(attacker.atk * attacker.buff_atk, defender.defense, attacker.role, defender.role, rng)
+	var morale_mul := attacker.morale_multiplier()
+	var positional := 1.0
+	if not defender.is_structure:
+		var forward := -defender.global_transform.basis.z
+		var incoming := attacker.global_position - defender.global_position
+		positional = CombatMath.positional_mul(forward, incoming)
+	var dmg := CombatMath.roll_damage(attacker.atk * attacker.buff_atk * morale_mul, defender.defense, attacker.role, defender.role, rng) * positional
 	if defender.is_structure:
 		if attacker.def_id == "ram":
 			dmg *= 3.2 if defender.def_id == "gate" else 2.4
@@ -635,6 +641,13 @@ func _on_died(u: UnitActor) -> void:
 		if not bool(tower_debris_ids.get(tower_key, false)):
 			tower_debris_ids[tower_key] = true
 			_spawn_structure_wreckage(u, "tower")
+	# Nearby losses shake formation cohesion; heroes and distant units do not share one morale pool.
+	var allies := player_units if u.team == 0 else enemy_units
+	for ally in allies:
+		if not is_instance_valid(ally) or not ally.alive or ally == u or ally.is_structure:
+			continue
+		if ally.global_position.distance_to(u.global_position) <= 7.0:
+			ally.morale = maxf(0.0, ally.morale - (14.0 if u.is_hero else 8.0))
 	if u.team == 0 and not u.is_hero:
 		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + 1
 

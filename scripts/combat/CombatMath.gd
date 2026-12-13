@@ -27,6 +27,20 @@ static func roll_damage(atk: float, defense: float, attacker_type: String, defen
 	return maxf(1.0, raw * variance)
 
 
+## Positional attack modifier: rear attacks are decisive, flanks are useful.
+static func positional_mul(defender_forward: Vector3, attacker_direction: Vector3) -> float:
+	var forward := Vector2(defender_forward.x, defender_forward.z)
+	var incoming := Vector2(attacker_direction.x, attacker_direction.z)
+	if forward.length_squared() < 0.001 or incoming.length_squared() < 0.001:
+		return 1.0
+	var alignment := forward.normalized().dot(incoming.normalized())
+	if alignment <= -0.55:
+		return 1.25
+	if absf(alignment) <= 0.45:
+		return 1.10
+	return 1.0
+
+
 static func remaining_ratio(alive: int, total: int) -> float:
 	if total <= 0:
 		return 0.0

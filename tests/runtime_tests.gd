@@ -170,6 +170,13 @@ func _run() -> void:
 	_check(Loc.t("app_title") == "مالك وورز", "Arabic title string")
 	_check(Loc.t("losses") == "خسائر" and Loc.t("no_losses") == "لا خسائر", "Battle loss strings")
 	_check(CombatMath.scale_losses(20, 10, 5) == 10, "Losses scale from spawned deaths")
+	_check(is_equal_approx(CombatMath.positional_mul(Vector3(0, 0, 1), Vector3(0, 0, -1)), 1.25), "Rear attacks reward successful flanking")
+	_check(is_equal_approx(CombatMath.positional_mul(Vector3(0, 0, 1), Vector3(1, 0, 0)), 1.10), "Side attacks gain a smaller positional advantage")
+	_check(is_equal_approx(CombatMath.positional_mul(Vector3(0, 0, 1), Vector3(0, 0, 1)), 1.0), "Front attacks do not receive a flanking bonus")
+	var morale_probe := UnitActor.new()
+	morale_probe.morale = 50.0
+	_check(morale_probe.morale_multiplier() < 1.0 and morale_probe.morale_multiplier() > 0.72, "Battle morale affects combat output without disabling unit control")
+	morale_probe.free()
 	_check(FileAccess.file_exists("res://assets/models/kenney/wall.glb"), "Kenney wall GLB")
 	_check(FileAccess.file_exists("res://assets/models/malek/swordsman.glb"), "Malek swordsman GLB")
 	var farm_tex := ModelLibrary.building("farm", 1, "med")

@@ -13,6 +13,7 @@ var max_hp: float = 100.0
 var hp: float = 100.0
 var atk: float = 10.0
 var defense: float = 5.0
+var morale: float = 100.0
 var move_speed: float = 3.0
 var attack_range: float = 1.3
 var attack_cd: float = 0.9
@@ -300,6 +301,10 @@ func look_flat(to: Vector3) -> void:
 	look_at(p, Vector3.UP)
 
 
+func morale_multiplier() -> float:
+	return lerpf(0.72, 1.0, clampf(morale / 100.0, 0.0, 1.0))
+
+
 func take_damage(amount: float) -> void:
 	if not alive:
 		return
@@ -312,6 +317,7 @@ func take_damage(amount: float) -> void:
 		CombatVfx.unit_hit(self)
 		return
 	hp -= amount
+	morale = maxf(0.0, morale - minf(5.0, amount / maxf(1.0, max_hp) * 12.0))
 	_refresh_bar()
 	struck.emit(self, amount)
 	CombatVfx.unit_hit(self)
