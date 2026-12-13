@@ -702,6 +702,47 @@ func _open_building(id: String) -> void:
 			v.add_child(UIKit.label("%s: %s" % [Loc.t("prod_hour"), _cost_text(prod)], 14))
 
 
+func _open_unit_details(unit_id: String, count: int) -> void:
+	var def: Dictionary = Catalog.units.get(unit_id, {})
+	if def.is_empty():
+		return
+	var v := _open_shell("%s — تفاصيل الجنود" % Loc.unit_name(unit_id))
+	v.add_child(UIKit.label("العدد الموجود: %d" % count, 16, UIKit.GOLD))
+	v.add_child(UIKit.label("الفئة: %s" % Loc.t(str(def.get("role", ""))), 14))
+	v.add_child(UIKit.label("الصحة: %d   الهجوم: %d   الدفاع: %d" % [int(def.get("hp", 0)), int(def.get("atk", 0)), int(def.get("def", 0))], 14))
+	v.add_child(UIKit.label("السرعة: %.1f   المدى: %.1f" % [float(def.get("speed", 0.0)), float(def.get("range", 0.0))], 14))
+	v.add_child(UIKit.label("تكلفة تدريب 5: %s" % _cost_text(GameState.train_cost(unit_id, 5)), 14))
+	v.add_child(UIKit.label("زمن تدريب الوحدة: %.1f ثانية" % float(def.get("train_time", 0.0)), 14))
+	var trainable := float(def.get("train_time", 0.0)) > 0.0 and str(def.get("role", "")) != "monster"
+	var train := UIKit.gold_button("تدريب 5", 150)
+	train.disabled = not trainable or GameState.building_level("barracks") <= 0 or (str(def.get("role", "")) == "siege" and GameState.building_level("workshop") <= 0)
+	train.pressed.connect(_on_train.bind(unit_id))
+	v.add_child(train)
+
+
+func _open_hero_details(hero_id: String) -> void:
+	var def: Dictionary = Catalog.heroes.get(hero_id, {})
+	var state: Dictionary = GameState.heroes_state.get(hero_id, {})
+	if def.is_empty() or not bool(state.get("unlocked", false)):
+		return
+	var hero := Hero.new()
+	hero.from_state(hero_id, state)
+	var stats: Dictionary = hero.battle_stats()
+	var v := _open_shell("%s — معلومات البطل" % Loc.hero_name(hero_id))
+	v.add_child(UIKit.label(str(def.get("lore_ar", "")), 14, UIKit.CREAM, true))
+	v.add_child(UIKit.label("المستوى: %d   الخبرة: %d" % [int(state.get("level", 1)), int(state.get("xp", 0))], 15, UIKit.GOLD))
+	v.add_child(UIKit.label("الصحة: %d   الهجوم: %d   الدفاع: %d" % [int(stats.get("hp", 0)), int(stats.get("atk", 0)), int(stats.get("def", 0))], 14))
+	var skill_def: Dictionary = def.get("skill", {})
+	v.add_child(UIKit.label("المهارة: %s — المستوى %d / 5" % [str(skill_def.get("name_ar", "مهارة البطل")), GameState.hero_skill_level(hero_id)], 14))
+	var gear := UIKit.gold_button(Loc.t("gear"), 150)
+	gear.pressed.connect(_open_hero_gear.bind(hero_id))
+	v.add_child(gear)
+	var skill := UIKit.gold_button("ترقية المهارة", 160)
+	skill.disabled = GameState.hero_skill_level(hero_id) >= 5
+	skill.pressed.connect(_on_upgrade_skill.bind(hero_id))
+	v.add_child(skill)
+
+
 func _fill_hospital(v: VBoxContainer) -> void:
 	var n := GameState.wounded_total()
 	if n <= 0:
@@ -754,7 +795,11 @@ func _open_army() -> void:
 		var info := UIKit.label("%s  ×%d\n%s %s  %s %s  %s" % [Loc.unit_name(id), GameState.army_count(id), Loc.t("hp"), str(def["hp"]), Loc.t("atk"), str(def["atk"]), role_ar], 14)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
+		var details := UIKit.gold_button("التفاصيل", 88)
+		details.pressed.connect(_open_unit_details.bind(id, GameState.army_count(id)))
+		row.add_child(details)
 		var b5 := UIKit.gold_button("+5", 70)
+		b5.disabled = GameState.building_level("barracks") <= 0 or (str(def.get("role", "")) == "siege" and GameState.building_level("workshop") <= 0)
 		b5.pressed.connect(_on_train.bind(id))
 		row.add_child(b5)
 		list.add_child(row)
@@ -777,6 +822,10 @@ func _open_heroes() -> void:
 		var lab := UIKit.label(txt, 14)
 		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lab)
+		if unlocked:
+			var details := UIKit.gold_button("التفاصيل", 88)
+			details.pressed.connect(_open_hero_details.bind(hid))
+			row.add_child(details)
 		if unlocked and GameState.is_active_hero(hid):
 			var is_sel: bool = GameState.selected_heroes.has(hid)
 			var b := UIKit.gold_button(Loc.t("selected") if is_sel else Loc.t("choose"), 90)
