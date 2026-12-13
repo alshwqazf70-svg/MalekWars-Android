@@ -103,7 +103,8 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	elif quality == "high":
 		res = 48
 	if biome == "kingdom":
-		res = 26 if quality == "low" else (46 if quality == "med" else 64)
+		# Higher sampling keeps ridgelines and eroded slopes smooth at strategic camera distance.
+		res = 28 if quality == "low" else (54 if quality == "med" else 72)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols: Array = []
@@ -135,7 +136,14 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var detail := detail_noise.get_noise_2d(px, pz)
 			var micro := micro_noise.get_noise_2d(px, pz)
 			var mottling := detail_noise.get_noise_2d(px * 1.8, pz * 1.8) * 0.055 + macro_noise.get_noise_2d(px * 0.55, pz * 0.55) * 0.035 + micro * 0.022
-			c = Color(clampf(grass.r + mottling, 0.0, 1.0), clampf(grass.g + mottling, 0.0, 1.0), clampf(grass.b + mottling * 0.6, 0.0, 1.0))
+			# Fine mineral variation breaks up broad, uniform colour fields on slopes.
+			var mineral := detail_noise.get_noise_2d(px * 0.42 + 31.0, pz * 0.42 - 17.0)
+			var soil_fleck := micro_noise.get_noise_2d(px * 0.72 - 9.0, pz * 0.72 + 23.0)
+			c = Color(
+				clampf(grass.r + mottling + mineral * 0.018 + soil_fleck * 0.010, 0.0, 1.0),
+				clampf(grass.g + mottling + mineral * 0.014 + soil_fleck * 0.006, 0.0, 1.0),
+				clampf(grass.b + mottling * 0.6 + mineral * 0.010, 0.0, 1.0)
+			)
 			var hx := height_at(px + 0.9, pz, biome, size) - height_at(px - 0.9, pz, biome, size)
 			var hz := height_at(px, pz + 0.9, biome, size) - height_at(px, pz - 0.9, biome, size)
 			var slope := sqrt(hx * hx + hz * hz)
