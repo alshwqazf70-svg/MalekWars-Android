@@ -15,6 +15,21 @@ func _check(condition: bool, label: String) -> void:
 		push_error("TEST FAILED: " + label)
 
 
+func _count_child_name_prefix(root: Node, prefix: String, excluded_prefix := "") -> int:
+	if root == null:
+		return 0
+	var count := 0
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		var node_name := str(node.name)
+		if node_name.begins_with(prefix) and (excluded_prefix == "" or not node_name.begins_with(excluded_prefix)):
+			count += 1
+		for child in node.get_children():
+			stack.append(child)
+	return count
+
+
 func _scan_kingdom_art(root: Node) -> Dictionary:
 	var art := {
 		"hills": false,
@@ -84,7 +99,7 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["kingdom_ridge_trees"] = int(art["kingdom_ridge_trees"]) + 1
 		if node_name.begins_with("kingdom_far_peak_") and node_name != "kingdom_far_peak_rock":
 			art["kingdom_far_peaks"] = int(art["kingdom_far_peaks"]) + 1
-		if node_name == "castle_tower_roof":
+		if node_name.begins_with("castle_tower_roof_") and not node_name.begins_with("castle_tower_roof_tile_course"):
 			art["castle_corner_roofs"] = int(art["castle_corner_roofs"]) + 1
 		if node_name.begins_with("castle_arrow_slit"):
 			art["castle_arrow_slits"] = int(art["castle_arrow_slits"]) + 1
@@ -373,10 +388,10 @@ func _run() -> void:
 	var castle_l6_stage := ModelLibrary.building("castle", 6, "high")
 	var castle_l7_stage := ModelLibrary.building("castle", 7, "high")
 	var castle_l9_stage := ModelLibrary.building("castle", 9, "high")
-	_check(castle_l1_stage.find_child("castle_keep_upper_storey", true, false) == null, "Castle L1 remains a compact frontier keep")
-	_check(castle_l3_stage.find_child("castle_tower_roof", true, false) != null, "Castle L3 unlocks the rear corner tower stage")
+	_check(castle_l1_stage.find_child("castle_keep_upper_storey", true, false) == null and _count_child_name_prefix(castle_l1_stage, "castle_tower_roof_", "castle_tower_roof_tile_course") == 2, "Castle L1 remains a compact frontier keep with two front towers")
+	_check(_count_child_name_prefix(castle_l3_stage, "castle_tower_roof_", "castle_tower_roof_tile_course") >= 4, "Castle L3 unlocks the rear corner tower stage")
 	_check(castle_l4_stage.find_child("castle_keep_upper_storey", true, false) != null, "Castle L4 gains a real upper keep storey")
-	_check(castle_l6_stage.find_child("castle_tower_roof", true, false) != null, "Castle L6 gains additional side bastions")
+	_check(_count_child_name_prefix(castle_l6_stage, "castle_tower_roof_", "castle_tower_roof_tile_course") >= 6, "Castle L6 gains additional side bastions")
 	_check(castle_l7_stage.find_child("castle_keep_side_annex", true, false) != null, "Castle L7 gains a distinct keep annex")
 	_check(castle_l9_stage.find_child("castle_royal_standard", true, false) != null, "Castle L9 gains its royal standard")
 	for stage in [castle_l1_stage, castle_l3_stage, castle_l4_stage, castle_l6_stage, castle_l7_stage, castle_l9_stage]:
@@ -662,7 +677,7 @@ func _run() -> void:
 	var developed_art := _scan_kingdom_art(developed_kingdom)
 	print("DEVELOPED_KINGDOM_ART ", developed_art)
 	_check(int(developed_art.get("building_roads", 0)) >= 8, "Developed kingdom has plaza-to-building roads")
-	_check(int(developed_art.get("castle_corner_roofs", 0)) >= 2, "Level-one developed keep has its two distinct front corner tower roofs")
+	_check(int(developed_art.get("castle_corner_roofs", 0)) >= 2, "Level-one developed keep has two uniquely named front corner tower roofs")
 	_check(int(developed_art.get("gate_torches", 0)) == 2, "Developed kingdom has two torch-lit gate posts")
 	_check(int(developed_art.get("village_houses", 0)) >= 2, "Developed kingdom grows village cottages")
 	var village_paths := developed_kingdom.find_child("kingdom_hamlet_paths", true, false) as Node3D
