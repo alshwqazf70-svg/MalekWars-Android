@@ -50,7 +50,8 @@ func _ready() -> void:
 	camera.distance = 18.0 if starter_visuals_active else 22.0
 	camera.min_distance = 7.5
 	camera.max_distance = 34.0
-	camera.height_ratio = 1.02
+	# A slightly lower isometric angle reveals more facade and character anatomy.
+	camera.height_ratio = 0.82
 	camera.yaw = 42.0
 	camera.fov = 36.0
 	camera.bounds = Rect2(-18, -16, 36, 32)
@@ -326,6 +327,9 @@ func _spawn_wanderers() -> void:
 			hero_root.scale = Vector3(1.42, 1.42, 1.42)
 		var label_text := "الملك مالك" if str(hero_id) == "malik" else str(hero_def.get("name_ar", hero_id))
 		var hero_label := MeshFactory.make_nameplate(label_text)
+		hero_label.name = "HeroNameplate"
+		# The hero model is intentionally enlarged; counter-scale its label so text stays world-sized.
+		hero_label.scale = Vector3(1.0 / hero_root.scale.x, 1.0 / hero_root.scale.y, 1.0 / hero_root.scale.z)
 		hero_label.position = Vector3(0, 2.35 if hero_visual == "hero_faris" else 1.85, 0)
 		hero_root.add_child(hero_label)
 		hero_root.add_child(MeshFactory.make_blob_shadow(0.55))

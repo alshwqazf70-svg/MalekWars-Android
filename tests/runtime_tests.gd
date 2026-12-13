@@ -475,7 +475,8 @@ func _run() -> void:
 	_check(kingdom_scene != null, "kingdom.tscn loads")
 	add_child(kingdom_scene)
 	var kingdom_camera := kingdom_scene.get("camera") as IsoCamera
-	_check(kingdom_camera != null and kingdom_camera.home_distance >= 16.0 and kingdom_camera.home_distance <= 20.0, "Starter home camera frames the keep and king more closely")	
+	_check(kingdom_camera != null and kingdom_camera.home_distance >= 16.0 and kingdom_camera.home_distance <= 20.0, "Starter home camera frames the keep and king more closely")
+	_check(kingdom_camera != null and kingdom_camera.height_ratio >= 0.80 and kingdom_camera.height_ratio <= 0.84, "Starter kingdom camera uses a readable lower isometric angle")	
 	var kingdom_env: WorldEnvironment
 	var kingdom_sun: DirectionalLight3D
 	var kingdom_nodes: Array[Node] = [kingdom_scene]
@@ -511,6 +512,8 @@ func _run() -> void:
 	var malik_node := kingdom_scene.find_child("KingdomHero_malik", true, false) as Node3D
 	_check(malik_node != null, "King Malik stands beside the keep from the first minute")
 	_check(malik_node != null and malik_node.scale.x >= 1.6, "King Malik is large enough to read beside the keep")
+	var malik_label := malik_node.find_child("HeroNameplate", true, false) as Label3D if malik_node else null
+	_check(malik_label != null and malik_node != null and is_equal_approx(malik_label.scale.x * malik_node.scale.x, 1.0), "King Malik nameplate counter-scales to avoid oversized text")
 	var starter_castle := kingdom_scene.find_child("KingdomBuilding_castle", true, false)
 	_check(starter_castle != null and starter_castle.find_child("starter_keep_body", true, false) != null and starter_castle.find_child("starter_keep_corner_tower", true, false) != null, "Opening castle uses the detailed compact frontier keep model")
 	_check(starter_castle != null and starter_castle.find_child("castle_tower_roof", true, false) == null, "Opening keep has no finished fortress corner towers")
