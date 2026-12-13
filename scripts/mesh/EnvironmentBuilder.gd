@@ -159,7 +159,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	if biome in ["kingdom", "meadow", "forest"] and not (biome == "kingdom" and starter_mode):
 		for side in [-1.0, 1.0]:
 			for i in range(12):
-				var z := -half.y + 4.0 + float(i) * (half.y * 2.0 - 8.0) / 11.0
+				var z: float = -half.y + 4.0 + float(i) * (half.y * 2.0 - 8.0) / 11.0
 				var curb := MeshFactory.add_box(parent, Vector3(side * 1.85, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
 				curb.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
 	if biome == "kingdom" and not starter_mode:
@@ -362,7 +362,7 @@ static func _add_kingdom_gate_approach(parent: Node3D, quality: String, rng: Ran
 	# Irregular inset cobbles make the south approach read as a travelled road.
 	var count := 8 if quality == "low" else (14 if quality == "med" else 20)
 	for i in count:
-		var z := 9.0 + float(i / 2) * 1.55
+		var z: float = 9.0 + float(i / 2) * 1.55
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := side * rng.randf_range(1.35, 2.15)
 		var stone := MeshFactory.add_box(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.045, z), Vector3(rng.randf_range(0.42, 0.68), 0.09, rng.randf_range(0.32, 0.48)), Color(0.55, 0.51, 0.44), Vector3(0, rng.randf_range(-12.0, 12.0), 0))
@@ -427,7 +427,7 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	# Bank stones and reeds sit outside the water edge, grounded against the new slope.
 	var bank_count := 8 if quality == "low" else (14 if quality == "med" else 20)
 	for i in bank_count:
-		var z := lerpf(-39.0, 39.0, rng.randf())
+		var z: float = lerpf(-39.0, 39.0, rng.randf())
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var bx := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.9, 3.1)
 		var by := TerrainFactory.height_at(bx, z, "kingdom")
@@ -439,7 +439,7 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	if quality != "low":
 		var reeds := 5 if quality == "med" else 9
 		for i in reeds:
-			var z := lerpf(-37.0, 37.0, float(i) / float(maxi(reeds - 1, 1)))
+			var z: float = lerpf(-37.0, 37.0, float(i) / float(maxi(reeds - 1, 1)))
 			for side in [-1.0, 1.0]:
 				var rx: float = TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.55, 2.15)
 				var reed := MeshFactory.make_grass_tuft(Color(0.22, 0.40, 0.19))
@@ -461,7 +461,7 @@ static func _add_kingdom_river_details(parent: Node3D, quality: String, rng: Ran
 	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	foam.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for i in streak_count:
-		var z := rng.randf_range(-34.0, 34.0)
+		var z: float = rng.randf_range(-34.0, 34.0)
 		var x := TerrainFactory.kingdom_river_x(z)
 		var length := rng.randf_range(0.45, 1.35)
 		var width := rng.randf_range(0.035, 0.075)
@@ -474,7 +474,7 @@ static func _add_kingdom_river_details(parent: Node3D, quality: String, rng: Ran
 	# repetitive spacing of the bank dressing.
 	var pebble_count := 6 if quality == "low" else (12 if quality == "med" else 18)
 	for i in pebble_count:
-		var z := rng.randf_range(-38.0, 38.0)
+		var z: float = rng.randf_range(-38.0, 38.0)
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.35, 2.0)
 		var pebble := MeshFactory.make_rock(rng)
@@ -493,7 +493,7 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 		var angle := rng.randf() * TAU
 		var radius := rng.randf_range(23.0, 36.0)
 		var x := cos(angle) * radius
-		var z := sin(angle) * radius
+		var z: float = sin(angle) * radius
 		if absf(x - TerrainFactory.kingdom_river_x(z)) < 5.0:
 			continue
 		var log_length := rng.randf_range(1.1, 2.1)
@@ -507,7 +507,7 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 		var angle := rng.randf() * TAU
 		var radius := rng.randf_range(20.0, 37.0)
 		var x := cos(angle) * radius
-		var z := sin(angle) * radius
+		var z: float = sin(angle) * radius
 		if Vector2(x, z).length() < 20.0 or absf(x - TerrainFactory.kingdom_river_x(z)) < 4.2:
 			continue
 		var fern := MeshFactory.make_grass_tuft(Color(0.12, 0.31, 0.15))
