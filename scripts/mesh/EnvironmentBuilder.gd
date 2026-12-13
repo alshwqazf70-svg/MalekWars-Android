@@ -502,11 +502,6 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 		log.rotation_degrees = Vector3(rng.randf_range(-7.0, 7.0), rng.randf_range(0.0, 360.0), rng.randf_range(72.0, 88.0))
 		log.material_override = ArtMaterials.wood(Color(0.34, 0.22, 0.13), quality)
 		log.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var cut_end := MeshFactory.add_cyl(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.20, z), 0.12, 0.025, Color(0.56, 0.40, 0.25))
-		cut_end.name = "kingdom_fallen_log_cut"
-		cut_end.rotation_degrees = log.rotation_degrees
-		cut_end.position += Vector3(0.0, 0.0, log_length * 0.48)
-		cut_end.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var fern_count := 4 if quality == "low" else (9 if quality == "med" else 15)
 	for i in fern_count:
 		var angle := rng.randf() * TAU
