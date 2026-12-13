@@ -767,10 +767,12 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 static func _add_kingdom_village_paths(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
 	# Narrow, irregular stone tracks connect the outer cottages to the packed
 	# central road. Each paver follows the sampled terrain height independently.
+	# End at each cottage's actual front step (matching its authored facing),
+	# rather than running the stones through the house footprint.
 	var homes: Array[Vector3] = [
-		Vector3(-20.0, 0, -8.5), Vector3(-20.0, 0, 5.5),
-		Vector3(20.0, 0, -8.5), Vector3(20.0, 0, 5.5),
-		Vector3(-9.5, 0, -19.0), Vector3(9.5, 0, -19.0)
+		Vector3(-16.8, 0, -8.5), Vector3(-23.2, 0, 5.5),
+		Vector3(23.2, 0, -8.5), Vector3(16.8, 0, 5.5),
+		Vector3(-9.5, 0, -22.2), Vector3(9.5, 0, -22.2)
 	]
 	var roadheads: Array[Vector3] = [
 		Vector3(-3.4, 0, -4.0), Vector3(-3.4, 0, 6.0),
