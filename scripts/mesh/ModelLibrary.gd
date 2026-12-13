@@ -373,6 +373,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		pole.scale = Vector3(0.72, 0.72, 0.72)
 		root.add_child(pole)
 	_add_building_identity_details(root, id, tier, quality)
+	_add_settlement_signature(root, id, tier, quality)
 	_add_architectural_finish(root, id, tier, quality)
 	_tier_dress(root, id, tier, dense)
 	_texturize_building(root, quality)
@@ -1135,6 +1136,103 @@ static func _add_keep_roof_tiles(root: Node3D, keep_h: float, tier: int, quality
 				var tile := MeshFactory.add_box(root, Vector3(x, y, z), Vector3(width * 0.17, 0.055, 0.39), Color(0.62, 0.18, 0.13), Vector3(side * 27.0, 0, 0))
 				tile.name = "castle_keep_roof_tile"
 				tile.material_override = ArtMaterials.roof(Color(0.68 + float((row + col) % 2) * 0.035, 0.19, 0.14), quality)
+
+
+
+static func _add_settlement_signature(root: Node3D, id: String, tier: int, quality: String) -> void:
+	# Distinct, gameplay-readable silhouettes for the settlement's core services.
+	# Details are deliberately placed around the footprint edges to avoid hiding doors.
+	var timber := ArtMaterials.wood(Color(0.34, 0.21, 0.12), quality)
+	var stone := ArtMaterials.stone(Color(0.58, 0.54, 0.46), quality)
+	var metal := ArtMaterials.metal(Color(0.42, 0.45, 0.48), quality)
+	match id:
+		"barracks":
+			var rack := MeshFactory.add_box(root, Vector3(0, 0.92, -1.48), Vector3(1.85, 0.10, 0.12), MeshFactory.WOOD)
+			rack.name = "barracks_weapon_rack"
+			rack.material_override = timber
+			for i in range(3):
+				var spear := MeshFactory.add_cyl(root, Vector3(-0.62 + float(i) * 0.62, 1.40, -1.48), 0.035, 0.92, Color(0.46, 0.32, 0.18), Vector3(0, 0, 4.0))
+				spear.name = "barracks_training_spear"
+				var tip := MeshFactory.add_cone(root, Vector3(-0.62 + float(i) * 0.62, 1.91, -1.48), 0.075, 0.22, Color(0.56, 0.59, 0.62))
+				tip.name = "barracks_spear_tip"
+				tip.material_override = metal
+		"farm":
+			var channel := MeshFactory.add_box(root, Vector3(1.42, 0.055, -0.30), Vector3(0.16, 0.07, 2.35), Color(0.24, 0.34, 0.24))
+			channel.name = "farm_irrigation_channel"
+			channel.material_override = ArtMaterials.water(Color(0.22, 0.42, 0.46), quality)
+			for row in range(3):
+				var furrow := MeshFactory.add_box(root, Vector3(-1.05 + float(row) * 0.48, 0.045, -1.62), Vector3(0.10, 0.035, 1.15), Color(0.32, 0.24, 0.14))
+				furrow.name = "farm_crop_furrow"
+		"lumber":
+			for side in [-1.0, 1.0]:
+				var leg := MeshFactory.add_box(root, Vector3(0.92 + side * 0.40, 0.48, -1.30), Vector3(0.10, 0.90, 0.10), MeshFactory.WOOD, Vector3(0, 0, side * 12.0))
+				leg.name = "lumber_sawhorse_leg"
+				leg.material_override = timber
+			var beam := MeshFactory.add_box(root, Vector3(0.92, 0.92, -1.30), Vector3(1.10, 0.12, 0.14), MeshFactory.WOOD)
+			beam.name = "lumber_sawhorse_beam"
+			beam.material_override = timber
+			var blade := MeshFactory.add_box(root, Vector3(0.92, 0.70, -1.37), Vector3(0.72, 0.025, 0.025), Color(0.58, 0.61, 0.64))
+			blade.name = "lumber_saw_blade"
+			blade.material_override = metal
+		"quarry":
+			for row in range(2):
+				for col in range(2):
+					var block := MeshFactory.add_box(root, Vector3(-1.18 + float(col) * 0.54, 0.20 + float(row) * 0.38, -1.42), Vector3(0.48, 0.34, 0.42), Color(0.55 + float(col) * 0.035, 0.56, 0.57), Vector3(0, float(row * 7 + col * 11), 0))
+					block.name = "quarry_cut_stone_block"
+					block.material_override = stone
+			var chisel := MeshFactory.add_cyl(root, Vector3(1.35, 0.34, -1.30), 0.045, 0.72, Color(0.46, 0.48, 0.50), Vector3(0, 0, 18))
+			chisel.name = "quarry_stone_chisel"
+			chisel.material_override = metal
+		"iron_mine", "gold_mine":
+			var rail_color := Color(0.36, 0.38, 0.40) if id == "iron_mine" else Color(0.58, 0.43, 0.18)
+			for side in [-1.0, 1.0]:
+				var rail := MeshFactory.add_box(root, Vector3(side * 0.42, 0.09, 1.30), Vector3(0.055, 0.08, 1.45), rail_color)
+				rail.name = "mine_rail"
+				rail.material_override = metal
+			for sleeper in range(4):
+				var tie := MeshFactory.add_box(root, Vector3(0, 0.045, 0.72 + float(sleeper) * 0.38), Vector3(1.08, 0.07, 0.13), MeshFactory.WOOD)
+				tie.name = "mine_track_sleeper"
+				tie.material_override = timber
+			var lintel := MeshFactory.add_box(root, Vector3(0, 2.05, -1.18), Vector3(2.80, 0.18, 0.18), MeshFactory.WOOD)
+			lintel.name = "mine_timber_portal_lintel"
+			lintel.material_override = timber
+		"warehouse":
+			var ramp := MeshFactory.add_prism(root, Vector3(0, 0.12, 2.03), Vector3(2.25, 0.20, 0.75), Color(0.48, 0.37, 0.25), Vector3(-8, 0, 0))
+			ramp.name = "warehouse_loading_ramp"
+			ramp.material_override = timber
+			var sign := MeshFactory.add_box(root, Vector3(0, 2.08, 1.93), Vector3(1.15, 0.46, 0.08), Color(0.30, 0.19, 0.11))
+			sign.name = "warehouse_trade_sign"
+			sign.material_override = timber
+			MeshFactory.add_box(root, Vector3(0, 2.08, 1.985), Vector3(0.70, 0.08, 0.025), MeshFactory.GOLD)
+		"academy":
+			var support := MeshFactory.add_cyl(root, Vector3(-1.28, 1.05, -1.25), 0.045, 1.75, MeshFactory.WOOD, Vector3(0, 0, -18))
+			support.name = "academy_observatory_support"
+			support.material_override = timber
+			var tube := MeshFactory.add_cyl(root, Vector3(-1.28, 1.82, -1.25), 0.12, 0.82, Color(0.55, 0.43, 0.24), Vector3(0, 0, 70))
+			tube.name = "academy_brass_telescope"
+			tube.material_override = metal
+			MeshFactory.add_sphere(root, Vector3(-1.55, 2.16, -1.25), 0.12, Color(0.30, 0.58, 0.72), 0.25).name = "academy_lens"
+		"hospital":
+			var canopy := MeshFactory.add_box(root, Vector3(-1.32, 1.62, 1.55), Vector3(1.10, 0.10, 0.70), Color(0.78, 0.78, 0.68))
+			canopy.name = "hospital_entry_canopy"
+			canopy.material_override = ArtMaterials.cloth(Color(0.80, 0.80, 0.72), quality)
+			for side in [-1.0, 1.0]:
+				var support := MeshFactory.add_cyl(root, Vector3(-1.32 + side * 0.48, 0.78, 1.78), 0.045, 1.55, MeshFactory.WOOD)
+				support.name = "hospital_canopy_support"
+				support.material_override = timber
+		"workshop":
+			var bench := MeshFactory.add_box(root, Vector3(-1.25, 0.55, -1.28), Vector3(1.05, 0.16, 0.58), MeshFactory.WOOD)
+			bench.name = "workshop_workbench"
+			bench.material_override = timber
+			for i in range(3):
+				var tool := MeshFactory.add_cyl(root, Vector3(-1.55 + float(i) * 0.30, 0.92, -1.28), 0.035, 0.58, Color(0.48, 0.51, 0.54), Vector3(0, 0, 90))
+				tool.name = "workshop_hanging_tool"
+				tool.material_override = metal
+		"hero_hall":
+			var plinth := MeshFactory.add_box(root, Vector3(0, 0.22, -1.58), Vector3(1.25, 0.40, 0.45), Color(0.65, 0.55, 0.34))
+			plinth.name = "hero_hall_hero_pedestal"
+			plinth.material_override = ArtMaterials.stone(Color(0.68, 0.58, 0.40), quality)
+			MeshFactory.add_sphere(root, Vector3(0, 0.72, -1.58), 0.22, MeshFactory.GOLD, 0.45).name = "hero_hall_royal_emblem"
 
 
 static func _add_architectural_finish(root: Node3D, id: String, tier: int, quality: String) -> void:

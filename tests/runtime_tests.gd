@@ -255,6 +255,17 @@ func _run() -> void:
 						for nested in building_part.get_children():
 							building_stack.append(nested)
 				_check(model != null and visible_meshes > 0, "Building geometry: %s L%d %s" % [building_id, building_level, quality_mode])
+				if model and building_level == 1 and quality_mode == "high":
+					var signature_names := {
+						"barracks": "barracks_weapon_rack", "farm": "farm_irrigation_channel",
+						"lumber": "lumber_sawhorse_beam", "quarry": "quarry_cut_stone_block",
+						"iron_mine": "mine_rail", "gold_mine": "mine_track_sleeper",
+						"warehouse": "warehouse_loading_ramp", "academy": "academy_brass_telescope",
+						"hospital": "hospital_entry_canopy", "workshop": "workshop_workbench",
+						"hero_hall": "hero_hall_hero_pedestal"
+					}
+					if signature_names.has(building_id):
+						_check(model.find_child(str(signature_names[building_id]), true, false) != null, "Distinct building identity: " + building_id)
 				if model:
 					model.free()
 	var castle_l1 := ModelLibrary.building("castle", 1, "med")
