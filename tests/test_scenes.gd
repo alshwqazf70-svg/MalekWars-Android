@@ -62,18 +62,17 @@ func _initialize() -> void:
 	var starter_stack: Array[Node] = [starter_keep]
 	while not starter_stack.is_empty():
 		var starter_part: Node = starter_stack.pop_back()
-		match str(starter_part.name):
-			"starter_keep_corner_tower":
-				starter_turrets += 1
-			"starter_keep_merlon":
-				starter_merlons += 1
-			"starter_keep_gate_plank":
-				starter_gate_planks += 1
+		# Godot enforces unique sibling names by suffixing duplicates
+		# (for example, starter_keep_merlon2), so count by stable prefixes.
+		var starter_part_name := str(starter_part.name)
+		if starter_part_name.begins_with("starter_keep_corner_tower"):
+			starter_turrets += 1
+		elif starter_part_name.begins_with("starter_keep_merlon"):
+			starter_merlons += 1
+		elif starter_part_name.begins_with("starter_keep_gate_plank"):
+			starter_gate_planks += 1
 		for starter_child in starter_part.get_children():
 			starter_stack.append(starter_child)
-	print("STARTER_KEEP_DIAGNOSTIC children=", starter_keep.get_child_count(), " turrets=", starter_turrets, " merlons=", starter_merlons, " gate_planks=", starter_gate_planks)
-	for starter_direct_child in starter_keep.get_children():
-		print("STARTER_KEEP_CHILD ", starter_direct_child.name, " class=", starter_direct_child.get_class())
 	var starter_body := starter_keep.find_child("starter_keep_body", true, false) as MeshInstance3D
 	var starter_body_mat := starter_body.material_override as StandardMaterial3D if starter_body else null
 	failed += _ok(starter_turrets == 4, "starter keep has four integrated corner turrets")
