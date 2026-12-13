@@ -149,7 +149,12 @@ func _run() -> void:
 			infantry_node.free()
 	var spider_probe := ModelLibrary.instance_unit("spider")
 	var spider_skel := ModelLibrary.find_skel(spider_probe) if spider_probe else null
-	_check(spider_skel != null and spider_skel.get_bone_count() >= 13, "Spider has eight independently rigged leg joints")
+	var spider_leg_bones := ["leg_l", "leg_r", "arm_l", "arm_r", "leg_back_l", "leg_back_r", "leg_front_l", "leg_front_r"]
+	var spider_has_eight_legs := spider_skel != null
+	if spider_skel:
+		for leg_bone in spider_leg_bones:
+			spider_has_eight_legs = spider_has_eight_legs and spider_skel.find_bone(leg_bone) >= 0
+	_check(spider_has_eight_legs, "Spider has eight named, independently rigged leg joints")
 	if spider_probe:
 		spider_probe.free()
 	# Visual regression smoke tests: ensure authored skinned GLBs and the building catalog instantiate.
