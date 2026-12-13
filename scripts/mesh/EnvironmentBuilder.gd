@@ -233,8 +233,8 @@ static func _kingdom_prop_blocked(x: float, z: float) -> bool:
 static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, sky_top: Color, ground_col: Color) -> void:
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-52, 38, 0)
-	light.light_color = Color(1.0, 0.94, 0.82) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
-	light.light_energy = (0.70 if biome == "kingdom" else (1.12 if biome != "cave" else 0.62))
+	light.light_color = Color(1.0, 0.97, 0.90) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
+	light.light_energy = (0.56 if biome == "kingdom" else (1.12 if biome != "cave" else 0.62))
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -248,7 +248,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-10, 12, -8)
 	fill.light_color = Color(0.55, 0.70, 0.95)
-	fill.light_energy = 0.22 if biome == "kingdom" else 0.20
+	fill.light_energy = 0.13 if biome == "kingdom" else 0.20
 	fill.omni_range = 56
 	fill.shadow_enabled = false
 	parent.add_child(fill)
@@ -256,7 +256,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var bounce := OmniLight3D.new()
 	bounce.position = Vector3(0, 8, 6)
 	bounce.light_color = Color(0.95, 0.88, 0.70)
-	bounce.light_energy = 0.12 if biome == "kingdom" else 0.12
+	bounce.light_energy = 0.07 if biome == "kingdom" else 0.12
 	bounce.omni_range = 42
 	parent.add_child(bounce)
 
@@ -279,15 +279,15 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
-	e.ambient_light_energy = 0.42 if biome == "kingdom" else 0.56
+	e.ambient_light_energy = 0.34 if biome == "kingdom" else 0.56
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES if biome == "kingdom" else Environment.TONE_MAPPER_LINEAR
-	e.tonemap_exposure = 0.78 if biome == "kingdom" else 1.0
+	e.tonemap_exposure = 0.64 if biome == "kingdom" else 1.0
 
 	if biome == "kingdom":
 		e.adjustment_enabled = true
-		e.adjustment_brightness = 1.02
-		e.adjustment_contrast = 1.06
-		e.adjustment_saturation = 1.16
+		e.adjustment_brightness = 0.98
+		e.adjustment_contrast = 1.10
+		e.adjustment_saturation = 1.06
 	else:
 		e.adjustment_enabled = false
 
