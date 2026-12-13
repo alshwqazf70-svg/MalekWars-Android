@@ -34,8 +34,10 @@ body.embed .status{top:8px}
   <button type="button" data-view="side">جانب</button>
   <button type="button" data-view="back">خلف</button>
   <button type="button" data-view="reset">إعادة</button>
+  <button type="button" id="detailView">تفاصيل أقرب</button>
+  <button type="button" id="fullView">إظهار النموذج كاملًا</button>
 </div>
-<p class="note">نفس ملفات models/malek المستخدمة في التطبيق. الإضاءة كمعرض Godot (شمس + تعبئة). المكعبات للمقارنة الاحتياطية فقط.</p>
+<p class="note">نفس ملفات النماذج المستخدمة في التطبيق. اسحب للدوران، وقرّب بإصبعين أو استخدم زر «تفاصيل أقرب». المكعبات للمقارنة الاحتياطية فقط.</p>
 <script type="importmap">
 {"imports":{
   "three": "./vendor/three/three.module.js",
@@ -310,6 +312,21 @@ function applyView(name){
 document.querySelectorAll('[data-view]').forEach(b=>{
   b.onclick = ()=>applyView(b.dataset.view);
 });
+
+// Dedicated close-up controls make real imported geometry inspectable on phones.
+function zoomToModel(factor){
+  const direction = camera.position.clone().sub(controls.target);
+  if(direction.lengthSq() < 0.0001) direction.set(0.62,0.28,0.78);
+  direction.normalize();
+  const distance = Math.max(controls.minDistance, fitDistance * factor);
+  controls.enableDamping = false;
+  camera.position.copy(controls.target).addScaledVector(direction, distance);
+  camera.lookAt(controls.target);
+  controls.update();
+  controls.enableDamping = true;
+}
+document.getElementById('detailView').onclick = ()=>zoomToModel(0.58);
+document.getElementById('fullView').onclick = ()=>zoomToModel(1.0);
 
 let requestToken = 0;
 function disposeObject(root){
