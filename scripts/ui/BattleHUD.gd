@@ -60,9 +60,11 @@ func setup(c: BattleController) -> void:
 	skill_row.offset_bottom = -70
 	skill_row.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(skill_row)
-	var hero_list: Array = ctrl.deploy_heroes if ctrl.deploy_heroes.size() > 0 else GameState.selected_heroes
+	var hero_list: Array = ctrl.deploy_heroes if ctrl.deploy_heroes.size() > 0 else GameState.active_selected_heroes()
 	for hid_v in hero_list:
 		var hid := str(hid_v)
+		if not GameState.is_active_hero(hid):
+			continue
 		if not bool(GameState.heroes_state.get(hid, {}).get("unlocked", false)):
 			continue
 		var h: Dictionary = Catalog.heroes.get(hid, {})

@@ -58,7 +58,13 @@ func configure(cfg: Dictionary) -> void:
 		if home > 0:
 			spawn_plan_player = {"swordsman": home}
 	spawn_plan_enemy = cfg.get("enemy", st.get("enemy", {"bandit": 4}))
-	deploy_heroes = cfg.get("heroes", GameState.selected_heroes.duplicate())
+	var requested_heroes: Array = cfg.get("heroes", GameState.active_selected_heroes())
+	deploy_heroes = []
+	for hid_v in requested_heroes:
+		if GameState.is_active_hero(str(hid_v)):
+			deploy_heroes.append(str(hid_v))
+	if deploy_heroes.is_empty():
+		deploy_heroes = GameState.active_selected_heroes()
 
 
 func _enter_tree() -> void:
@@ -193,6 +199,8 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 		if hid == null or str(hid) == "":
 			continue
 		if team == 0 and not bool(GameState.heroes_state.get(hid, {}).get("unlocked", false)):
+			continue
+		if team == 0 and not GameState.is_active_hero(str(hid)):
 			continue
 		var hero := Hero.new()
 		hero.from_state(str(hid), GameState.heroes_state.get(hid, {"level": 3, "xp": 0, "gear": {}}))

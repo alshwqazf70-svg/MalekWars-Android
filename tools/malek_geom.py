@@ -276,6 +276,7 @@ class Mesh:
         self.metal = metal
         self.rough = rough
         self.tile = tile
+        self.tint = 0.0
         self.pos: list[float] = []
         self.norm: list[float] = []
         self.uv: list[float] = []
@@ -735,8 +736,9 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         joints.extend(m.joints)
         weights.extend(m.weights)
         cr, cg, cb = float(m.color[0]), float(m.color[1]), float(m.color[2])
+        tint = max(0.0, min(1.0, float(getattr(m, "tint", 0.0))))
         for _ in range(len(m.pos) // 3):
-            colors.extend((cr, cg, cb, 1.0))
+            colors.extend((cr, cg, cb, tint))
         idx.extend(i + base for i in m.idx)
     if not idx:
         raise RuntimeError("no mesh primitives to write")

@@ -603,7 +603,8 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 			glb.scale = Vector3(1.12, 1.12, 1.12)
 		if glb.find_child("blob_shadow", true, false) == null:
 			glb.add_child(make_blob_shadow(0.50 if is_hero else 0.38))
-		ModelLibrary.apply_team_tint(glb, team)
+		if not str(visual).begins_with("hero") or team != 0:
+			ModelLibrary.apply_team_tint(glb, team)
 		return glb
 	if visual in ["knight", "rider", "hero_faris"]:
 		var mounted := make_mounted_cavalry(visual, col, is_hero)

@@ -1243,11 +1243,52 @@ func _run() -> void:
 				foe_mat = foe_mi.material_override as StandardMaterial3D
 				break
 	_check(ally_mat != null and foe_mat != null and ally_mat != foe_mat, "enemy soldier material is an independent clone")
-	_check(foe_mat != null and ally_mat != null and foe_mat.albedo_color != ally_mat.albedo_color, "enemy soldier tint differs from player")
+	var ally_dyed := false
+	var foe_dyed := false
+	var dyes_differ := false
+	if ally_soldier and foe_soldier:
+		var ally_body: MeshInstance3D = null
+		var foe_body: MeshInstance3D = null
+		for item in ally_soldier.find_children("*", "MeshInstance3D", true, false):
+			var am := item as MeshInstance3D
+			if am and am.mesh and am.mesh.get_surface_count() > 0:
+				ally_body = am
+				break
+		for item in foe_soldier.find_children("*", "MeshInstance3D", true, false):
+			var fm := item as MeshInstance3D
+			if fm and fm.mesh and fm.mesh.get_surface_count() > 0:
+				foe_body = fm
+				break
+		if ally_body and foe_body and ally_body.mesh != foe_body.mesh:
+			var acols = ally_body.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			var fcols = foe_body.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			if acols is PackedColorArray and fcols is PackedColorArray:
+				var n := mini((acols as PackedColorArray).size(), (fcols as PackedColorArray).size())
+				for ci in n:
+					var ac: Color = acols[ci]
+					var fc: Color = fcols[ci]
+					if ac.b > ac.r + 0.05:
+						ally_dyed = true
+					if fc.r > fc.b + 0.05:
+						foe_dyed = true
+					if ac != fc:
+						dyes_differ = true
+	_check(ally_dyed, "player soldier cloth reads blue")
+	_check(foe_dyed, "enemy soldier cloth reads red")
+	_check(dyes_differ, "team vertex colors are independent")
 	if ally_soldier:
 		ally_soldier.free()
 	if foe_soldier:
 		foe_soldier.free()
+	_check(Catalog.heroes.has("malik") and Catalog.heroes.has("layla") and Catalog.heroes.size() >= 6, "archived six-hero catalog remains")
+	_check(GameState.selectable_hero_ids() == ["malik"], "only Malik is selectable")
+	var old_save := GameState.to_save().duplicate(true)
+	old_save["selected_heroes"] = ["malik", "layla", "wardun"]
+	old_save["heroes_state"]["layla"] = {"unlocked": true, "level": 2, "xp": 10, "gear": {}, "skill_lv": 1}
+	GameState.apply_save(old_save)
+	_check(GameState.active_selected_heroes() == ["malik"], "old save keeps only Malik active")
+	_check(bool(GameState.heroes_state.get("layla", {}).get("unlocked", false)), "archived hero data survives save load")
+	GameState.reset_new_game()
 
 	# --- Audit regression: naming confirm actually advances on tap ---
 	GameState.kingdom_named = false

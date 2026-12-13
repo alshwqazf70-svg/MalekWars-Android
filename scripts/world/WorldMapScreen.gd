@@ -369,7 +369,7 @@ func _confirm_march() -> void:
 	if comp.is_empty():
 		_toast(Loc.t("no_army"))
 		return
-	var mid := GameState.start_march(pick_node, comp, GameState.selected_heroes.duplicate())
+	var mid := GameState.start_march(pick_node, comp, GameState.active_selected_heroes())
 	if mid == "":
 		_toast(Loc.t("no_march"))
 		return

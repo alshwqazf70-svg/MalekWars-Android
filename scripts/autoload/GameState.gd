@@ -580,7 +580,7 @@ func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String
 				if not bool(heroes_state.get(uh, {}).get("unlocked", false)):
 					heroes_state[uh] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1}
 					gained["hero"] = uh
-				if not selected_heroes.has(uh):
+				if is_active_hero(uh) and not selected_heroes.has(uh):
 					selected_heroes.append(uh)
 			_maybe_drop_item(stars)
 			_occupy_stage(stage_id)
@@ -908,6 +908,27 @@ func unlocked_hero_ids() -> Array:
 	return out
 
 
+func is_active_hero(hero_id: String) -> bool:
+	# Archived heroes stay in heroes_state / Catalog for save compatibility.
+	return str(hero_id) == "malik"
+
+
+func selectable_hero_ids() -> Array:
+	if bool(heroes_state.get("malik", {}).get("unlocked", false)):
+		return ["malik"]
+	return []
+
+
+func active_selected_heroes() -> Array:
+	var out: Array = []
+	for hid in selected_heroes:
+		if is_active_hero(str(hid)):
+			out.append(str(hid))
+	if out.is_empty() and bool(heroes_state.get("malik", {}).get("unlocked", true)):
+		out.append("malik")
+	return out
+
+
 func hero_level(id: String) -> int:
 	return int(heroes_state.get(id, {}).get("level", 1))
 
@@ -924,6 +945,13 @@ func _normalize_heroes() -> void:
 		if not hs.has("gear"):
 			hs["gear"] = {}
 		heroes_state[hid] = hs
+	var kept: Array = []
+	for hid in selected_heroes:
+		if is_active_hero(str(hid)):
+			kept.append(str(hid))
+	if kept.is_empty() and bool(heroes_state.get("malik", {}).get("unlocked", true)):
+		kept.append("malik")
+	selected_heroes = kept
 
 
 func hero_skill_level(hero_id: String) -> int:

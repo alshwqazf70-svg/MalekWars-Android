@@ -305,6 +305,8 @@ func _spawn_wanderers() -> void:
 	var hero_spots := [Vector3(8.0, 0, 8.4), Vector3(10.2, 0, 8.4), Vector3(12.4, 0, 8.4), Vector3(8.0, 0, 10.8), Vector3(10.2, 0, 10.8), Vector3(12.4, 0, 10.8)]
 	var hero_index := 0
 	for hero_id in GameState.unlocked_hero_ids():
+		if not GameState.is_active_hero(str(hero_id)):
+			continue
 		if starter_visuals_active and str(hero_id) != "malik":
 			continue
 		if not starter_visuals_active and GameState.building_level("hero_hall") <= 0 and str(hero_id) != "malik":
@@ -751,7 +753,7 @@ func _open_heroes() -> void:
 		var lab := UIKit.label(txt, 14)
 		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lab)
-		if unlocked:
+		if unlocked and GameState.is_active_hero(hid):
 			var is_sel: bool = GameState.selected_heroes.has(hid)
 			var b := UIKit.gold_button(Loc.t("selected") if is_sel else Loc.t("choose"), 90)
 			b.pressed.connect(_on_toggle_hero.bind(hid))
@@ -850,13 +852,14 @@ func _on_train(unit_id: String) -> void:
 
 func _on_toggle_hero(hid: String) -> void:
 	AudioManager.play_click()
+	if not GameState.is_active_hero(hid):
+		return
 	if GameState.selected_heroes.has(hid):
 		GameState.selected_heroes.erase(hid)
 	else:
-		if GameState.selected_heroes.size() >= 3:
-			_toast(Loc.t("max_heroes"))
-			return
 		GameState.selected_heroes.append(hid)
+	if GameState.active_selected_heroes().is_empty():
+		GameState.selected_heroes = ["malik"]
 	SaveSystem.save_game()
 	_open_heroes()
 

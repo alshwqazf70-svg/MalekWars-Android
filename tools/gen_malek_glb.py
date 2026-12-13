@@ -989,19 +989,32 @@ def build_human_meshes(kit, bones):
     out.append(pants)
     if greaves and greaves.idx:
         out.append(greaves)
-    return [m for m in out if m.idx]
+    meshes = [m for m in out if m.idx]
+    mark_team_tints(meshes)
+    return meshes
 
 
-KITS = {
-    "swordsman": dict(
+def mark_team_tints(meshes) -> None:
+    """COLOR_0.a is a team-dye weight: cloth/tabard full, armor partial, skin none."""
+    for m in meshes:
+        n = str(m.name).lower()
+        if any(k in n for k in ("tabard", "cape", "hood", "heraldry", "emblem", "cloth", "tunic")):
+            m.tint = 1.0
+        elif "shield" in n:
+            m.tint = 0.72
+        elif any(k in n for k in ("spine", "plate", "arm", "pauldron", "gorget", "faulds", "articulated")):
+            m.tint = 0.40
+        elif "helm" in n or n in ("nasal", "great", "kettle", "spangen"):
+            m.tint = 0.28
+
+
+def infantry_kit(**gear):
+    body = dict(
         armor=(0.56, 0.60, 0.68),
-        cloth=(0.08, 0.26, 0.58),
+        cloth=(0.14, 0.30, 0.56),
         metal=(0.84, 0.86, 0.90),
         skin=(0.82, 0.62, 0.48),
         pants=(0.22, 0.18, 0.14),
-        helm="nasal",
-        weapon="sword",
-        shield="heater",
         plate=True,
         greaves=True,
         pauldrons=True,
@@ -1010,70 +1023,17 @@ KITS = {
         hair="short",
         armor_kind="plate",
         cloth_tile="cloth",
-    ),
-    "spearman": dict(
-        armor=(0.48, 0.42, 0.34),
-        cloth=(0.55, 0.18, 0.14),
-        metal=(0.70, 0.68, 0.60),
-        skin=(0.80, 0.60, 0.46),
-        pants=(0.28, 0.20, 0.14),
-        helm="spangen",
-        weapon="spear",
-        shield="round",
-        greaves=True,
-        belt=True,
-        hair="short",
-        armor_kind="mail",
-        cloth_tile="cloth2",
-    ),
-    "shield": dict(
-        armor=(0.55, 0.56, 0.60),
-        cloth=(0.16, 0.28, 0.48),
-        metal=(0.82, 0.82, 0.86),
-        skin=(0.81, 0.61, 0.47),
-        pants=(0.18, 0.18, 0.20),
-        helm="great",
-        weapon="mace",
-        shield="tower",
-        plate=True,
-        pauldrons=True,
-        greaves=True,
-        belt=True,
-        heavy=True,
-        hair="none",
-        armor_kind="plate",
-        cloth_tile="cloth",
-    ),
-    "archer": dict(
-        armor=(0.36, 0.32, 0.22),
-        cloth=(0.18, 0.46, 0.28),
-        metal=(0.55, 0.50, 0.42),
-        skin=(0.83, 0.63, 0.48),
-        pants=(0.22, 0.20, 0.14),
-        helm="hood",
-        weapon="bow",
-        quiver=True,
-        cape=True,
-        cape_c=(0.12, 0.38, 0.22),
-        hair="short",
-        armor_kind="leather",
-        cloth_tile="cloth",
-        slim=True,
-    ),
-    "crossbow": dict(
-        armor=(0.40, 0.34, 0.28),
-        cloth=(0.32, 0.22, 0.16),
-        metal=(0.62, 0.60, 0.54),
-        skin=(0.80, 0.60, 0.45),
-        pants=(0.18, 0.16, 0.14),
-        helm="kettle",
-        weapon="crossbow",
-        plate=True,
-        belt=True,
-        hair="short",
-        armor_kind="plate",
-        cloth_tile="leather",
-    ),
+    )
+    body.update(gear)
+    return body
+
+
+KITS = {
+    "swordsman": infantry_kit(helm="nasal", weapon="sword", shield="heater"),
+    "spearman": infantry_kit(helm="spangen", weapon="spear", shield="round"),
+    "shield": infantry_kit(helm="great", weapon="mace", shield="tower"),
+    "archer": infantry_kit(helm="hood", weapon="bow", shield=None, quiver=True, tabard=True),
+    "crossbow": infantry_kit(helm="kettle", weapon="crossbow", shield=None),
     "mage": dict(
         armor=(0.28, 0.20, 0.48),
         cloth=(0.32, 0.18, 0.58),
@@ -1410,9 +1370,15 @@ def horse_meshes(heavy: bool, rider_kit):
         1,
     )
     eyes = Mesh("horse_eyes", (0.04, 0.03, 0.02), 0.0, 0.4, "gem")
-    eyes.ellipsoid((hx - 0.058, hy + 0.98, hz + 0.88), 0.016, 0.014, 0.012, 5, 7, 1)
-    eyes.ellipsoid((hx + 0.058, hy + 0.98, hz + 0.88), 0.016, 0.014, 0.012, 5, 7, 1)
-    meshes = [body, mane, tail, eyes]
+    eyes.ellipsoid((hx - 0.058, hy + 0.98, hz + 0.88), 0.018, 0.016, 0.014, 5, 7, 1)
+    eyes.ellipsoid((hx + 0.058, hy + 0.98, hz + 0.88), 0.018, 0.016, 0.014, 5, 7, 1)
+    jaw = Mesh("horse_jaw", hide_c, 0.02, 0.76, "horse")
+    jaw.capsule((hx, hy + 0.86, hz + 0.96), (hx, hy + 0.78, hz + 1.14), 0.04, 0.028, 8, 4, 1, -1, 1, 1, 0.8)
+    bridle = Mesh("bridle", (0.18, 0.10, 0.06), 0.04, 0.7, "leather")
+    bridle.torus((hx, hy + 0.94, hz + 0.92), (0, 0, 1), 0.08, 0.012, 12, 6, 1)
+    bridle.capsule((hx - 0.06, hy + 0.90, hz + 0.78), (hx - 0.04, hy + 0.82, hz + 1.10), 0.01, 0.01, 6, 3, 1)
+    bridle.capsule((hx + 0.06, hy + 0.90, hz + 0.78), (hx + 0.04, hy + 0.82, hz + 1.10), 0.01, 0.01, 6, 3, 1)
+    meshes = [body, mane, tail, eyes, jaw, bridle]
     saddle = Mesh("saddle", (0.34, 0.20, 0.11), 0.05, 0.7, "leather")
     saddle.loft_rings(
         [
@@ -1476,12 +1442,11 @@ def horse_meshes(heavy: bool, rider_kit):
         rear = bi in (4, 5)
         hip = (x, y + 0.04, z)
         knee = (x, y - 0.16, z + (0.04 if not rear else -0.04))
-        fet = (x, y - 0.32, z + (0.02 if not rear else 0.0))
-        hoof = (x, y - 0.44, z + 0.03)
+        fet = (x, y - 0.34, z + (0.02 if not rear else 0.0))
+        hoof = (x, y - 0.42, z + 0.04)
         legs.capsule(hip, knee, 0.072, 0.048, 12, 6, bi, 1, 0.35, 0.8, 0.72)
         legs.capsule(knee, fet, 0.036, 0.026, 10, 5, bi, 1, 0.8, 1.0, 0.6)
-        legs.ellipsoid((x, y - 0.34, z), 0.03, 0.026, 0.03, 5, 8, bi, 1, 1)
-        legs.ellipsoid(hoof, 0.034, 0.016, 0.052, 5, 8, bi, 1, 1)
+        legs.ellipsoid(hoof, 0.028, 0.016, 0.038, 5, 8, bi, 1, 1)
     meshes.append(legs)
     joints = ["horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "leg_l", "leg_r"]
     if rider_kit is not None:
@@ -1491,12 +1456,13 @@ def horse_meshes(heavy: bool, rider_kit):
         remap_node = {1: 8, 2: 9, 3: 10, 4: 11, 5: 12, 6: 13, 7: 8, 8: 8}
         for m in hm:
             for i in range(0, len(m.pos), 3):
-                m.pos[i] = seat[0] + m.pos[i] * 0.70
-                m.pos[i + 1] = seat[1] + (m.pos[i + 1] - 0.42) * 0.70
-                m.pos[i + 2] = seat[2] + m.pos[i + 2] * 0.70
+                m.pos[i] = seat[0] + m.pos[i] * 0.66
+                m.pos[i + 1] = seat[1] + (m.pos[i + 1] - 0.42) * 0.66 - 0.06
+                m.pos[i + 2] = seat[2] + m.pos[i + 2] * 0.66 + 0.02
             m.joints = [remap_node.get(j, 8) for j in m.joints]
             meshes.append(m)
         joints += ["hips", "spine", "head", "arm_l", "arm_r", "weapon"]
+    mark_team_tints(meshes)
     return bones, meshes, joints
 
 
@@ -1586,6 +1552,64 @@ def monster_anims(kind: str):
             {"name": "hurt", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.12, (12, 0, 0)), (0.32, (0, 0, 0))])]},
             {"name": "death", "channels": [rot_ch(1, [(0, (0, 0, 0)), (0.6, (0, 0, 90))])]},
             {"name": "victory", "channels": [rot_ch(2, [(0, (0, 0, 0)), (0.4, (-16, 0, 0)), (0.9, (0, 0, 0))])]},
+        ]
+    if kind == "giant":
+        # Same bone indices as human_bones, slower heavier motion.
+        return [
+            {
+                "name": "idle",
+                "channels": [
+                    rot_ch(2, [(0, (0, 0, 0)), (1.1, (3, 0, 0)), (2.2, (0, 0, 0))]),
+                    rot_ch(3, [(0, (0, 0, 0)), (1.1, (2, 4, 0)), (2.2, (0, 0, 0))]),
+                    vec3_ch(2, "scale", [(0, (1, 1, 1)), (1.1, (1.03, 1.045, 1.03)), (2.2, (1, 1, 1))]),
+                ],
+            },
+            {
+                "name": "walk",
+                "channels": [
+                    rot_ch(7, [(0, (-18, 0, 0)), (0.7, (18, 0, 0)), (1.4, (-18, 0, 0))]),
+                    rot_ch(8, [(0, (18, 0, 0)), (0.7, (-18, 0, 0)), (1.4, (18, 0, 0))]),
+                    rot_ch(4, [(0, (12, 0, 6)), (0.7, (-12, 0, 6)), (1.4, (12, 0, 6))]),
+                    rot_ch(5, [(0, (-12, 0, -6)), (0.7, (12, 0, -6)), (1.4, (-12, 0, -6))]),
+                    rot_ch(1, [(0, (0, 0, 3)), (0.7, (0, 0, -3)), (1.4, (0, 0, 3))]),
+                    vec3_ch(1, "translation", [
+                        (0, (0.0, 0.42, 0.0)),
+                        (0.35, (0.0, 0.46, 0.0)),
+                        (0.7, (0.0, 0.42, 0.0)),
+                        (1.05, (0.0, 0.46, 0.0)),
+                        (1.4, (0.0, 0.42, 0.0)),
+                    ]),
+                ],
+            },
+            {
+                "name": "run",
+                "channels": [
+                    rot_ch(7, [(0, (-28, 0, 0)), (0.4, (28, 0, 0)), (0.8, (-28, 0, 0))]),
+                    rot_ch(8, [(0, (28, 0, 0)), (0.4, (-28, 0, 0)), (0.8, (28, 0, 0))]),
+                    rot_ch(4, [(0, (18, 0, 8)), (0.4, (-18, 0, 8)), (0.8, (18, 0, 8))]),
+                    rot_ch(5, [(0, (-18, 0, -8)), (0.4, (18, 0, -8)), (0.8, (-18, 0, -8))]),
+                    rot_ch(2, [(0, (6, 0, 0)), (0.4, (2, 0, 0)), (0.8, (6, 0, 0))]),
+                ],
+            },
+            {
+                "name": "attack",
+                "channels": [
+                    rot_ch(5, [(0, (10, 0, -8)), (0.12, (48, 12, 8)), (0.28, (-100, 8, -18)), (0.55, (8, 0, -6))]),
+                    rot_ch(6, [(0, (0, 0, 0)), (0.12, (16, 0, 0)), (0.28, (-36, 0, 0)), (0.55, (0, 0, 0))]),
+                    rot_ch(2, [(0, (0, 0, 0)), (0.12, (-8, -6, 0)), (0.28, (14, 12, 0)), (0.55, (0, 0, 0))]),
+                ],
+            },
+            {"name": "defend", "channels": [rot_ch(4, [(0, (8, 0, 10)), (0.3, (-20, 0, 28)), (0.7, (0, 0, 12))])]},
+            {"name": "hurt", "channels": [rot_ch(2, [(0, (0, 0, 0)), (0.16, (-12, -8, 0)), (0.45, (0, 0, 0))])]},
+            {
+                "name": "death",
+                "channels": [
+                    rot_ch(2, [(0, (0, 0, 0)), (0.35, (0, 0, 28)), (0.9, (0, 0, 78))]),
+                    rot_ch(7, [(0, (0, 0, 0)), (0.9, (16, 0, 8))]),
+                    rot_ch(8, [(0, (0, 0, 0)), (0.9, (-10, 0, -6))]),
+                ],
+            },
+            {"name": "victory", "channels": [rot_ch(5, [(0, (-8, 0, 0)), (0.5, (-150, 0, 8)), (1.2, (-130, 0, 0))])]},
         ]
     if kind == "dragon":
         # 1 spine, 2 head, 3 tail, 4 wing L, 5 wing R, 7 leg_l, 8 leg_r
@@ -1887,7 +1911,7 @@ def monster_quad(kind: str):
         iron = Mesh("giron", (0.48, 0.46, 0.42), 0.55, 0.38, "steel")
         iron.ellipsoid((wx, wy - 0.06, wz + 0.92), 0.16, 0.14, 0.16, 8, 10, 6, 5, 1)
         iron.torus((wx, wy - 0.04, wz + 0.62), (0, 0, 1), 0.10, 0.02, 10, 6, 6)
-        return bones, [torso, hips_m, cloth, neck, head, brow, hair, eyes, tusks, legs, arms, club, iron], JOINTS_HUMAN, human_anims()
+        return bones, [torso, hips_m, cloth, neck, head, brow, hair, eyes, tusks, legs, arms, club, iron], JOINTS_HUMAN, monster_anims("giant")
 
     bones = [
         {"name": "rig", "translation": [0, 0.7, 0], "parent": -1},

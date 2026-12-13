@@ -624,15 +624,38 @@ static func _tune_imported_materials(n: Node) -> void:
 
 
 static func apply_team_tint(n: Node, team: int) -> void:
-	# Same authored mesh for both armies. Enemy copies get an independent material.
-	# Team 0 is the player in BattleController / UnitActor; never mutate a shared resource.
-	if n == null or team == 0:
+	# Same authored mesh for both armies. Each instance gets independent mesh+material.
+	# COLOR_0.a is the dye weight authored in gen_malek_glb (cloth 1, armor partial, skin 0).
+	# Team 0 is the player in BattleController / UnitActor.
+	if n == null:
 		return
+	var team_col := Color(0.14, 0.38, 0.82) if team == 0 else Color(0.82, 0.14, 0.14)
 	var meshes := n.find_children("*", "MeshInstance3D", true, false)
 	for item in meshes:
 		var mi := item as MeshInstance3D
-		if mi == null:
+		if mi == null or mi.mesh == null:
 			continue
+		var src := mi.mesh
+		if src.get_surface_count() < 1:
+			continue
+		var arrays := src.surface_get_arrays(0)
+		if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] != null:
+			var cols = arrays[Mesh.ARRAY_COLOR]
+			if cols is PackedColorArray:
+				var dyed := PackedColorArray()
+				dyed.resize((cols as PackedColorArray).size())
+				var i := 0
+				for c in cols:
+					var w := clampf(c.a, 0.0, 1.0)
+					var rgb := Color(c.r, c.g, c.b)
+					if w > 0.001:
+						rgb = rgb.lerp(team_col, w * 0.86)
+					dyed[i] = Color(rgb.r, rgb.g, rgb.b, 1.0)
+					i += 1
+				arrays[Mesh.ARRAY_COLOR] = dyed
+				var rebuilt := ArrayMesh.new()
+				rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				mi.mesh = rebuilt
 		var mat := mi.material_override as StandardMaterial3D
 		if mat == null:
 			var active := mi.get_active_material(0)
@@ -641,7 +664,7 @@ static func apply_team_tint(n: Node, team: int) -> void:
 		if mat == null:
 			continue
 		mat = mat.duplicate() as StandardMaterial3D
-		mat.albedo_color = Color(1.32, 0.40, 0.36)
+		mat.vertex_color_use_as_albedo = true
 		mi.material_override = mat
 
 

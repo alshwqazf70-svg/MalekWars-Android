@@ -64,7 +64,7 @@ def acc_bytes(js, blob, ai):
     return vals, count, ncomp, acc
 
 
-def collect_tris(js, blob):
+def collect_tris(js, blob, team_col=None):
     tris = []
     mats = js.get("materials", [])
     for mesh in js.get("meshes", []):
@@ -90,10 +90,15 @@ def collect_tris(js, blob):
                 if vertex_colors is None:
                     return base_col
                 offset = index * color_width
-                return tuple(
+                rgb = [
                     max(0.0, min(1.0, vertex_colors[offset + channel] * base_col[channel]))
                     for channel in range(3)
-                )
+                ]
+                if team_col is not None and color_width >= 4:
+                    w = max(0.0, min(1.0, vertex_colors[offset + 3]))
+                    if w > 0.001:
+                        rgb = [rgb[i] * (1.0 - w * 0.86) + team_col[i] * (w * 0.86) for i in range(3)]
+                return tuple(max(0.0, min(1.0, c)) for c in rgb)
 
             for t in range(0, nidx, 3):
                 ia, ib, ic = idx[t], idx[t + 1], idx[t + 2]
@@ -253,6 +258,15 @@ def main():
         for vname, yaw in views:
             png = render(tris, yaw)
             outp = OUT / f"{name}_{vname}.png"
+            outp.write_bytes(png)
+            print(" wrote", outp, len(png))
+    sword = ROOT / "assets" / "models" / "malek" / "swordsman.glb"
+    js, blob = parse_glb(sword)
+    for tag, col in (("blue", (0.14, 0.38, 0.82)), ("red", (0.82, 0.14, 0.14))):
+        tris = collect_tris(js, blob, team_col=col)
+        for vname, yaw in (("front", math.pi), ("quarter", math.pi + 0.7)):
+            png = render(tris, yaw)
+            outp = OUT / f"swordsman_{tag}_{vname}.png"
             outp.write_bytes(png)
             print(" wrote", outp, len(png))
 
