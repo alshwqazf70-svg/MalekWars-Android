@@ -255,6 +255,10 @@ func _run() -> void:
 						for nested in building_part.get_children():
 							building_stack.append(nested)
 				_check(model != null and visible_meshes > 0, "Building geometry: %s L%d %s" % [building_id, building_level, quality_mode])
+				if model and building_level == 4 and quality_mode == "high" and building_id in ["barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "watchtower"]:
+					_check(model.find_child("building_tier2_stone_quoin", true, false) != null, "Tier 2 gains visible stone cornerwork: " + building_id)
+				if model and building_level == 7 and quality_mode == "high" and building_id in ["barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "watchtower"]:
+					_check(model.find_child("building_tier3_roof_finial", true, false) != null, "Tier 3 gains roofline finials: " + building_id)
 				if model and building_level == 1 and quality_mode == "high":
 					var signature_names := {
 						"barracks": "barracks_weapon_rack", "farm": "farm_irrigation_channel",

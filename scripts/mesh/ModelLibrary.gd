@@ -1235,6 +1235,23 @@ static func _add_settlement_signature(root: Node3D, id: String, tier: int, quali
 			MeshFactory.add_sphere(root, Vector3(0, 0.72, -1.58), 0.22, MeshFactory.GOLD, 0.45).name = "hero_hall_royal_emblem"
 
 
+	# Upgrade tiers must be visible in the world, not only in the building scale.
+	# Tier 2 adds dressed stone cornerwork; tier 3 finishes the roofline with
+	# forged finials. The pieces stay close to the footprint and clear entrances.
+	if tier >= 2 and id not in ["walls", "training_grounds", "castle"]:
+		for side_x in [-1.0, 1.0]:
+			for side_z in [-1.0, 1.0]:
+				var quoin := MeshFactory.add_box(root, Vector3(side_x * 1.52, 0.28, side_z * 1.52), Vector3(0.30, 0.42, 0.30), Color(0.78, 0.72, 0.61))
+				quoin.name = "building_tier2_stone_quoin"
+				quoin.material_override = ArtMaterials.stone(Color(0.80, 0.74, 0.63), quality)
+	if tier >= 3 and id not in ["walls", "training_grounds", "castle"]:
+		for side_x in [-1.0, 1.0]:
+			for side_z in [-1.0, 1.0]:
+				var finial := MeshFactory.add_cone(root, Vector3(side_x * 1.48, 2.18, side_z * 1.34), 0.12, 0.30, MeshFactory.GOLD)
+				finial.name = "building_tier3_roof_finial"
+				finial.material_override = ArtMaterials.metal(MeshFactory.GOLD, quality)
+
+
 static func _add_architectural_finish(root: Node3D, id: String, tier: int, quality: String) -> void:
 	# Shared architectural language across the settlement: raised stone plinths,
 	# timber framing, window surrounds, and proper roof-edge trim.
