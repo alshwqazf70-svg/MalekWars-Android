@@ -772,7 +772,7 @@ static func _castle_tower(root: Node3D, pos: Vector3, height: float, detailed: b
 		merlon_cap.name = "castle_tower_merlon_cap"
 		merlon_cap.material_override = ArtMaterials.stone(Color(0.88, 0.82, 0.71), quality)
 	var roof := MeshFactory.add_cone(root, pos + Vector3(0, height * 0.91, 0), 0.88, 1.05, roof_tint)
-	roof.name = "castle_tower_roof"
+	roof.name = "castle_tower_roof_%02d_%02d" % [int(round(pos.x * 10.0)), int(round(pos.z * 10.0))]
 	roof.material_override = ArtMaterials.roof(roof_tint, quality)
 	if quality != "low":
 		for course in range(3):
