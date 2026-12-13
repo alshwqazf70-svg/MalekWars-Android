@@ -1102,9 +1102,17 @@ def infantry_kit(**gear):
 KITS = {
     "swordsman": infantry_kit(helm="nasal", weapon="sword", shield="heater"),
     "spearman": infantry_kit(helm="spangen", weapon="spear", shield="round"),
-    "shield": infantry_kit(helm="great", weapon="mace", shield="tower"),
-    "archer": infantry_kit(helm="hood", weapon="bow", shield=None, quiver=True, tabard=True),
-    "crossbow": infantry_kit(helm="kettle", weapon="crossbow", shield=None),
+    # The shield bearer is deliberately broader and heavier than line infantry.
+    "shield": infantry_kit(helm="great", weapon="mace", shield="tower", heavy=True),
+    # Archers wear a lighter leather harness so their silhouette reads as mobile ranged troops.
+    "archer": infantry_kit(
+        helm="hood", weapon="bow", shield=None, quiver=True, tabard=True,
+        armor=(0.34, 0.42, 0.32), cloth=(0.16, 0.38, 0.22),
+        plate=False, greaves=False, pauldrons=False, slim=True,
+        armor_kind="leather", cloth_tile="cloth",
+    ),
+    # Crossbowmen keep the reinforced plate silhouette to distinguish them from archers.
+    "crossbow": infantry_kit(helm="kettle", weapon="crossbow", shield=None, heavy=True),
     "mage": dict(
         armor=(0.28, 0.20, 0.48),
         cloth=(0.32, 0.18, 0.58),
