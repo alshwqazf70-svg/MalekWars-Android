@@ -234,7 +234,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-52, 38, 0)
 	light.light_color = Color(1.0, 0.94, 0.82) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
-	light.light_energy = (0.72 if biome == "kingdom" else (1.12 if biome != "cave" else 0.62))
+	light.light_energy = (0.70 if biome == "kingdom" else (1.12 if biome != "cave" else 0.62))
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -281,7 +281,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.ambient_light_color = sky_top.lightened(0.12)
 	e.ambient_light_energy = 0.42 if biome == "kingdom" else 0.56
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES if biome == "kingdom" else Environment.TONE_MAPPER_LINEAR
-	e.tonemap_exposure = 0.80 if biome == "kingdom" else 1.0
+	e.tonemap_exposure = 0.78 if biome == "kingdom" else 1.0
 
 	if biome == "kingdom":
 		e.adjustment_enabled = true
@@ -301,6 +301,17 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	parent.add_child(env)
 
 
+static func _set_geometry_visibility_range(node: Node, begin: float, end: float, end_margin: float) -> void:
+	# Visibility ranges belong to GeometryInstance3D, not their Node3D grouping roots.
+	if node is GeometryInstance3D:
+		var geometry := node as GeometryInstance3D
+		geometry.visibility_range_begin = begin
+		geometry.visibility_range_end = end
+		geometry.visibility_range_end_margin = end_margin
+	for child in node.get_children():
+		_set_geometry_visibility_range(child, begin, end, end_margin)
+
+
 static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
 	var n := 5 if quality == "low" else (7 if quality == "med" else 9)
 	for i in n:
@@ -312,9 +323,6 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 		ridge.name = "kingdom_ridge_%02d" % i
 		ridge.position = pos
 		ridge.rotation_degrees.y = rad_to_deg(ang) + 90.0
-		ridge.visibility_range_begin = 16.0
-		ridge.visibility_range_end = 96.0
-		ridge.visibility_range_end_margin = 10.0
 		parent.add_child(ridge)
 		var w := rng.randf_range(11.0, 17.0)
 		var ht := rng.randf_range(5.0, 9.0)
@@ -335,6 +343,8 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 			boulder.position = Vector3(rng.randf_range(-w * 0.34, w * 0.34), -0.12, rng.randf_range(-d * 0.45, d * 0.45))
 			boulder.scale *= rng.randf_range(0.48, 0.78)
 			ridge.add_child(boulder)
+		# Apply distance culling to renderable descendants, never the Node3D container.
+		_set_geometry_visibility_range(ridge, 16.0, 96.0, 10.0)
 		# A sparse treeline gives the mountain ring scale without obscuring the skyline.
 		var tree_count := 1 if quality == "low" else 2
 		for tree_index in tree_count:
@@ -350,6 +360,7 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 			mountain_tree.name = "kingdom_ridge_tree_%02d" % i
 			mountain_tree.position = Vector3(tx, TerrainFactory.height_at(tx, tz, "kingdom"), tz)
 			mountain_tree.scale *= rng.randf_range(0.86, 1.16)
+			_set_geometry_visibility_range(mountain_tree, 16.0, 96.0, 10.0)
 			parent.add_child(mountain_tree)
 	# A second, muted silhouette layer pushes the horizon beyond the playable ridge ring.
 	var far_count := 3 if quality == "low" else (5 if quality == "med" else 7)
@@ -367,6 +378,9 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 		var peak_height := rng.randf_range(7.0, 11.0)
 		var peak_mesh := MeshFactory.add_prism(peak, Vector3(0, peak_height * 0.55, 0), Vector3(peak_width, peak_height, rng.randf_range(5.0, 8.0)), Color(0.34, 0.36, 0.34))
 		peak_mesh.name = "kingdom_far_peak_rock"
+		peak_mesh.visibility_range_begin = 24.0
+		peak_mesh.visibility_range_end = 120.0
+		peak_mesh.visibility_range_end_margin = 12.0
 		peak_mesh.material_override = ArtMaterials.stone(Color(0.40, 0.42, 0.40), quality)
 
 
