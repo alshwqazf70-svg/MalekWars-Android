@@ -1359,6 +1359,40 @@ static func make_troop_blob(count: int, team: int, visual: String) -> Node3D:
 	return root
 
 
+static func make_assault_ladder() -> Node3D:
+	# Timber assault ladder with braced rails, evenly spaced rungs and iron wall hooks.
+	var root := Node3D.new()
+	root.name = "siege_assault_ladder"
+	var timber := ArtMaterials.wood(Color(0.42, 0.27, 0.15), _quality)
+	var iron := ArtMaterials.metal(Color(0.38, 0.42, 0.46), _quality)
+	for side in [-1.0, 1.0]:
+		var rail := add_box(root, Vector3(0, 1.48, side * 0.34), Vector3(0.17, 3.05, 0.16), Color(0.40, 0.26, 0.14))
+		rail.name = "siege_ladder_side_rail"
+		rail.material_override = timber
+		var brace := add_box(root, Vector3(-0.12, 1.08, side * 0.28), Vector3(0.10, 1.75, 0.10), Color(0.34, 0.22, 0.12), Vector3(0, 0, -7.0))
+		brace.name = "siege_ladder_rear_brace"
+		brace.material_override = timber
+		var hook := add_box(root, Vector3(0.22, 2.92, side * 0.34), Vector3(0.48, 0.10, 0.14), Color(0.38, 0.42, 0.46))
+		hook.name = "siege_ladder_iron_hook"
+		hook.material_override = iron
+		var hook_drop := add_box(root, Vector3(0.42, 2.72, side * 0.34), Vector3(0.10, 0.34, 0.14), Color(0.38, 0.42, 0.46))
+		hook_drop.name = "siege_ladder_hook_drop"
+		hook_drop.material_override = iron
+	for rung in range(1, 9):
+		var y := 0.30 + float(rung) * 0.34
+		var step := add_box(root, Vector3(0, y, 0), Vector3(0.13, 0.075, 0.66), Color(0.56, 0.38, 0.22))
+		step.name = "siege_ladder_rung"
+		step.material_override = timber
+		for side in [-1.0, 1.0]:
+			var peg := add_sphere(root, Vector3(0.075, y, side * 0.30), 0.035, Color(0.46, 0.48, 0.50), 0.55)
+			peg.name = "siege_ladder_rung_pin"
+	for side in [-1.0, 1.0]:
+		var foot := add_box(root, Vector3(0, 0.10, side * 0.34), Vector3(0.25, 0.18, 0.22), Color(0.32, 0.22, 0.14))
+		foot.name = "siege_ladder_foot"
+		foot.material_override = timber
+	return root
+
+
 static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) -> Node3D:
 	var root := Node3D.new()
 	var wood := Color(0.46, 0.30, 0.14)

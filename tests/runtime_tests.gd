@@ -364,6 +364,10 @@ func _run() -> void:
 	var siege_gate_visual := MeshFactory.make_siege_gate()
 	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
 	siege_gate_visual.free()
+	var assault_ladder_probe := MeshFactory.make_assault_ladder()
+	_check(assault_ladder_probe.find_child("siege_ladder_side_rail", true, false) != null and assault_ladder_probe.find_child("siege_ladder_rung", true, false) != null, "Assault ladder has timber rails and climbing rungs")
+	_check(assault_ladder_probe.find_child("siege_ladder_iron_hook", true, false) != null and assault_ladder_probe.find_child("siege_ladder_rear_brace", true, false) != null, "Assault ladder has iron wall hooks and rear braces")
+	assault_ladder_probe.free()
 	var mounted_cavalry_probe := MeshFactory.make_mounted_cavalry("rider", MeshFactory.PLAYER)
 	_check(mounted_cavalry_probe != null, "Rigged horse and mounted rider assemble")
 	if mounted_cavalry_probe:

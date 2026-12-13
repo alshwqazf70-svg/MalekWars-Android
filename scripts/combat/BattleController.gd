@@ -138,12 +138,12 @@ func _spawn_siege_defenses() -> void:
 		structure.died.connect(_on_died)
 		world_root.add_child(structure)
 		enemy_units.append(structure)
-	# Two assault ladders provide a flank route for cavalry.
+	# Two braced, hook-topped assault ladders provide the flank route for cavalry.
 	for lane in [-4.8, 4.8]:
-		MeshFactory.add_box(world_root, Vector3(4.45, 1.42, lane - 0.34), Vector3(0.12, 2.84, 0.12), Color(0.30, 0.19, 0.10), Vector3(-7, 0, 0))
-		MeshFactory.add_box(world_root, Vector3(4.45, 1.42, lane + 0.34), Vector3(0.12, 2.84, 0.12), Color(0.30, 0.19, 0.10), Vector3(-7, 0, 0))
-		for rung in range(1, 8):
-			MeshFactory.add_box(world_root, Vector3(4.43, float(rung) * 0.36, lane), Vector3(0.13, 0.07, 0.68), Color(0.48, 0.31, 0.16))
+		var ladder := MeshFactory.make_assault_ladder()
+		ladder.position = Vector3(4.45, 0, lane)
+		ladder.rotation_degrees.z = -7.0
+		world_root.add_child(ladder)
 
 
 func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) -> void:
