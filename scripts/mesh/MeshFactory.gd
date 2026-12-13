@@ -561,8 +561,38 @@ static func make_mounted_cavalry(visual: String, team_color: Color, is_hero := f
 	rider.name = "rider_visual"
 	rider.position = Vector3(0, 0.16, 0.02)
 	mount_parent.add_child(rider)
+	# A complete, restrained tack set gives cavalry a readable mounted silhouette
+	# without changing the imported horse rig or the rider's bone attachment.
+	var saddle_pad := MeshFactory.add_box(mount_parent, Vector3(0, -0.045, 0.02), Vector3(0.62, 0.065, 0.76), Color(0.12, 0.22, 0.30))
+	saddle_pad.name = "cavalry_saddle_blanket"
+	saddle_pad.material_override = MeshFactory.mat(team_color.darkened(0.18), 0.0, 0.9)
 	var saddle := MeshFactory.add_box(mount_parent, Vector3(0, 0.02, 0.02), Vector3(0.48, 0.10, 0.58), Color(0.20, 0.11, 0.065))
+	saddle.name = "cavalry_saddle_seat"
 	saddle.material_override = MeshFactory.mat(Color(0.22, 0.12, 0.07), 0.02, 0.82)
+	for side in [-1.0, 1.0]:
+		var saddle_flap := MeshFactory.add_box(mount_parent, Vector3(side * 0.255, -0.075, 0.02), Vector3(0.055, 0.22, 0.38), Color(0.30, 0.18, 0.10))
+		saddle_flap.name = "cavalry_saddle_flap"
+		saddle_flap.material_override = MeshFactory.mat(Color(0.32, 0.19, 0.10), 0.0, 0.9)
+		var stirrup_leather := MeshFactory.add_box(mount_parent, Vector3(side * 0.34, -0.22, 0.03), Vector3(0.045, 0.34, 0.055), Color(0.24, 0.14, 0.08))
+		stirrup_leather.name = "cavalry_stirrup_leather"
+		stirrup_leather.material_override = MeshFactory.mat(Color(0.26, 0.15, 0.08), 0.0, 0.92)
+		var stirrup := MeshInstance3D.new()
+		stirrup.name = "cavalry_iron_stirrup"
+		var stirrup_mesh := TorusMesh.new()
+		stirrup_mesh.inner_radius = 0.075
+		stirrup_mesh.outer_radius = 0.11
+		stirrup_mesh.rings = 8
+		stirrup_mesh.ring_segments = 12
+		stirrup.mesh = stirrup_mesh
+		stirrup.position = Vector3(side * 0.34, -0.39, 0.03)
+		stirrup.rotation_degrees.x = 90.0
+		stirrup.material_override = MeshFactory.mat(Color(0.48, 0.52, 0.56), 0.68, 0.34)
+		mount_parent.add_child(stirrup)
+		for z in [-0.19, 0.19]:
+			var tack_rivet := MeshFactory.add_sphere(mount_parent, Vector3(side * 0.286, -0.075, z), 0.025, Color(0.72, 0.58, 0.30), 0.52)
+			tack_rivet.name = "cavalry_saddle_rivet"
+	var rear_badge := MeshFactory.add_box(mount_parent, Vector3(0, 0.095, -0.285), Vector3(0.20, 0.12, 0.035), team_color, Vector3.ZERO, 0.18)
+	rear_badge.name = "cavalry_saddle_heraldry"
 	return root
 
 

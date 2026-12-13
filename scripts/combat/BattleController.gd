@@ -84,9 +84,12 @@ func _ready() -> void:
 	arena.position = Vector3(1.5, 0, 0)
 	world_root.add_child(arena)
 	camera = IsoCamera.new()
-	camera.distance = 24.0
+	# Bring the action closer to the battlefield: the previous high angle
+	# made mounted units and siege engines occupy too few pixels on phones.
+	camera.distance = 20.0
 	camera.min_distance = 8.0
-	camera.height_ratio = 1.06
+	camera.height_ratio = 0.78
+	camera.fov = 46.0
 	camera.bounds = Rect2(-16, -12, 32, 24)
 	camera.focus = Vector3(0, 0, 0)
 	camera.set_home(camera.focus, camera.distance)

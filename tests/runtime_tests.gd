@@ -364,6 +364,12 @@ func _run() -> void:
 	var siege_gate_visual := MeshFactory.make_siege_gate()
 	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
 	siege_gate_visual.free()
+	var mounted_cavalry_probe := MeshFactory.make_mounted_cavalry("rider", MeshFactory.PLAYER)
+	_check(mounted_cavalry_probe != null, "Rigged horse and mounted rider assemble")
+	if mounted_cavalry_probe:
+		_check(mounted_cavalry_probe.find_child("cavalry_saddle_blanket", true, false) != null and mounted_cavalry_probe.find_child("cavalry_saddle_seat", true, false) != null, "Mounted cavalry has a fitted saddle and team blanket")
+		_check(mounted_cavalry_probe.find_child("cavalry_iron_stirrup", true, false) != null and mounted_cavalry_probe.find_child("cavalry_saddle_heraldry", true, false) != null, "Mounted cavalry has metal stirrups and unit heraldry")
+		mounted_cavalry_probe.free()
 
 	# Exercise the real UnitActor death path: it must hide the intact mesh before
 	# BattleController receives the signal and leaves exactly one wreckage field.
