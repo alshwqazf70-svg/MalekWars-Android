@@ -1405,6 +1405,19 @@ def horse_meshes(heavy: bool, rider_kit):
     eyes = Mesh("horse_eyes", (0.04, 0.03, 0.02), 0.0, 0.4, "gem")
     eyes.ellipsoid((hx - 0.058, hy + 0.98, hz + 0.88), 0.018, 0.016, 0.014, 5, 7, 1)
     eyes.ellipsoid((hx + 0.058, hy + 0.98, hz + 0.88), 0.018, 0.016, 0.014, 5, 7, 1)
+    # Refine the muzzle and poll silhouette: broad soft nose, inset nostrils,
+    # and tapered ears remain weighted to the horse body bone.
+    muzzle = Mesh("horse_muzzle", (0.58, 0.43, 0.32), 0.02, 0.82, "horse")
+    muzzle.ellipsoid((hx, hy + 0.82, hz + 1.14), 0.068, 0.048, 0.078, 8, 12, 1)
+    nostrils = Mesh("horse_nostrils", (0.045, 0.032, 0.026), 0.0, 0.88, "iron")
+    nostrils.ellipsoid((hx - 0.046, hy + 0.835, hz + 1.197), 0.009, 0.006, 0.007, 5, 7, 1)
+    nostrils.ellipsoid((hx + 0.046, hy + 0.835, hz + 1.197), 0.009, 0.006, 0.007, 5, 7, 1)
+    ears = Mesh("horse_ears", hide_c, 0.02, 0.82, "horse")
+    ears.capsule((hx - 0.045, hy + 1.045, hz + 0.76), (hx - 0.078, hy + 1.17, hz + 0.72), 0.027, 0.016, 8, 4, 1, -1, 1, 1, 0.55)
+    ears.capsule((hx + 0.045, hy + 1.045, hz + 0.76), (hx + 0.078, hy + 1.17, hz + 0.72), 0.027, 0.016, 8, 4, 1, -1, 1, 1, 0.55)
+    inner_ears = Mesh("horse_inner_ears", (0.20, 0.10, 0.08), 0.0, 0.9, "fur")
+    inner_ears.ellipsoid((hx - 0.073, hy + 1.12, hz + 0.744), 0.009, 0.030, 0.008, 5, 7, 1)
+    inner_ears.ellipsoid((hx + 0.073, hy + 1.12, hz + 0.744), 0.009, 0.030, 0.008, 5, 7, 1)
     jaw = Mesh("horse_jaw", hide_c, 0.02, 0.76, "horse")
     jaw.capsule((hx, hy + 0.86, hz + 0.96), (hx, hy + 0.78, hz + 1.14), 0.04, 0.028, 8, 4, 1, -1, 1, 1, 0.8)
     bridle = Mesh("bridle", (0.18, 0.10, 0.06), 0.04, 0.7, "leather")
@@ -1470,6 +1483,8 @@ def horse_meshes(heavy: bool, rider_kit):
         )
         meshes.extend([shoulder, trim, emblem, chamfron])
     legs = Mesh("hlegs", hide_c, 0.02, 0.78, "horse")
+    hooves = Mesh("horse_hooves", (0.16, 0.10, 0.07), 0.02, 0.86, "leather")
+    fetlocks = Mesh("horse_fetlocks", hide_c, 0.0, 0.9, "fur")
     for bi in (2, 3, 4, 5):
         x, y, z = _wp(bones, bi)
         rear = bi in (4, 5)
@@ -1480,7 +1495,10 @@ def horse_meshes(heavy: bool, rider_kit):
         legs.capsule(hip, knee, 0.072, 0.048, 12, 6, bi, 1, 0.35, 0.8, 0.72)
         legs.capsule(knee, fet, 0.036, 0.026, 10, 5, bi, 1, 0.8, 1.0, 0.6)
         legs.ellipsoid(hoof, 0.028, 0.016, 0.038, 5, 8, bi, 1, 1)
-    meshes.append(legs)
+        # Broad, dark, flattened hoof caps make each foot readable at gameplay zoom.
+        hooves.ellipsoid((x, y - 0.425, z + 0.045), 0.064, 0.038, 0.078, 7, 10, bi, 1, 1)
+        fetlocks.ellipsoid((x, y - 0.335, z + (0.02 if not rear else 0.0)), 0.048, 0.052, 0.052, 6, 9, bi, 1, 0.9)
+    meshes.extend([legs, hooves, fetlocks])
     joints = ["horse", "leg_fl", "leg_fr", "leg_bl", "leg_br", "leg_l", "leg_r"]
     if rider_kit is not None:
         hb = human_bones()
