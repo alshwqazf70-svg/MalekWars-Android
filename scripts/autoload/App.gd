@@ -17,6 +17,8 @@ const CAMPAIGN := "res://scenes/campaign.tscn"
 const INTRO := "res://scenes/intro.tscn"
 const NAME_KINGDOM := "res://scenes/name_kingdom.tscn"
 const GALLERY := "res://scenes/gallery.tscn"
+const SETTINGS := "res://scenes/settings.tscn"
+var settings_return_path := TITLE
 
 
 func _input(event: InputEvent) -> void:
@@ -106,6 +108,17 @@ func go_title() -> void:
 
 func go_gallery() -> void:
 	_change(GALLERY)
+
+
+func go_settings() -> void:
+	var current := get_tree().current_scene
+	settings_return_path = current.scene_file_path if current != null and current.scene_file_path != SETTINGS else TITLE
+	_change(SETTINGS)
+
+
+func go_settings_back() -> void:
+	var target := settings_return_path if settings_return_path != SETTINGS else TITLE
+	_change(target)
 
 
 func navigate(id: String) -> bool:

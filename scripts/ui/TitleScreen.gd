@@ -60,6 +60,12 @@ func _ready() -> void:
 		var world_b := UIKit.gold_button(Loc.t("world"))
 		UIKit.bind_tap(world_b, _go_world)
 		v.add_child(world_b)
+	var settings_btn := UIKit.gold_button(Loc.t("settings"))
+	UIKit.bind_tap(settings_btn, func() -> void:
+		AudioManager.play_click()
+		App.go_settings()
+	)
+	v.add_child(settings_btn)
 	var qn := Loc.t("quality_med")
 	if GameState.quality() == "low":
 		qn = Loc.t("quality_low")

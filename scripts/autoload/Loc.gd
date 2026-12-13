@@ -22,6 +22,8 @@ var _t: Dictionary = {
 	"heroes": "الأبطال",
 	"research": "الأبحاث",
 	"settings": "الإعدادات",
+	"settings_hint": "تحكم بالموسيقى والمؤثرات وجودة الرسومات ومعلومات الأداء.",
+	"save_settings": "حفظ الإعدادات",
 	"back": "رجوع",
 	"close": "إغلاق",
 	"build": "بناء",

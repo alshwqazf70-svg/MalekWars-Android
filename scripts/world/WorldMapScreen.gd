@@ -92,6 +92,41 @@ func _hud() -> void:
 	back.offset_bottom = 126
 	UIKit.bind_tap(back, _go_kingdom)
 	root.add_child(back)
+	var settings_btn := UIKit.gold_button(Loc.t("settings"), 112)
+	settings_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	settings_btn.offset_left = -250
+	settings_btn.offset_top = 70
+	settings_btn.offset_right = -130
+	settings_btn.offset_bottom = 126
+	UIKit.bind_tap(settings_btn, func() -> void:
+		AudioManager.play_click()
+		App.go_settings()
+	)
+	root.add_child(settings_btn)
+	var zoom_in := UIKit.gold_button("+", 56)
+	zoom_in.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	zoom_in.offset_left = -76
+	zoom_in.offset_top = 142
+	zoom_in.offset_right = -16
+	zoom_in.offset_bottom = 198
+	UIKit.bind_tap(zoom_in, func() -> void:
+		if camera:
+			camera.distance = clampf(camera.distance - 3.0, camera.min_distance, camera.max_distance)
+			camera._apply()
+	)
+	root.add_child(zoom_in)
+	var zoom_out := UIKit.gold_button("−", 56)
+	zoom_out.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	zoom_out.offset_left = -76
+	zoom_out.offset_top = 204
+	zoom_out.offset_right = -16
+	zoom_out.offset_bottom = 260
+	UIKit.bind_tap(zoom_out, func() -> void:
+		if camera:
+			camera.distance = clampf(camera.distance + 3.0, camera.min_distance, camera.max_distance)
+			camera._apply()
+	)
+	root.add_child(zoom_out)
 	var rec := UIKit.gold_button("⌂", 56)
 	rec.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	rec.offset_left = -70
