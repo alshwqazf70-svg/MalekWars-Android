@@ -113,29 +113,127 @@ static func add_piece(parent: Node3D, id: String, pos: Vector3, rot_y := 0.0, sc
 
 
 static func starter_keep() -> Node3D:
-	# The opening keep is a modest frontier hall, not the fully upgraded
-	# four-tower fortress used later in the kingdom progression.
+	# A believable frontier stone keep for the opening tutorial: compact,
+	# defensible and visibly unfinished compared with the upgraded fortress.
 	var root := Node3D.new()
 	root.name = "starter_keep"
-	var foundation := MeshFactory.add_box(root, Vector3(0, 0.12, 0), Vector3(5.2, 0.24, 4.8), Color(0.42, 0.38, 0.32))
+	var stone := ArtMaterials.stone(Color(0.76, 0.70, 0.59), "med")
+	var trim := ArtMaterials.stone(Color(0.88, 0.81, 0.68), "med")
+	var roof_mat := ArtMaterials.roof(Color(0.40, 0.16, 0.13), "med")
+	var wood := ArtMaterials.wood(Color(0.34, 0.20, 0.11), "med")
+	var metal := ArtMaterials.metal(Color(0.48, 0.50, 0.52), "med")
+
+	var foundation := MeshFactory.add_box(root, Vector3(0, 0.14, 0), Vector3(6.0, 0.28, 5.65), Color(0.70, 0.65, 0.55))
 	foundation.name = "starter_keep_foundation"
-	foundation.material_override = ArtMaterials.stone(Color(0.70, 0.65, 0.55), "med")
-	var body := MeshFactory.add_box(root, Vector3(0, 1.25, -0.12), Vector3(4.25, 2.25, 3.75), Color(0.48, 0.34, 0.22))
+	foundation.material_override = stone
+	var plinth := MeshFactory.add_box(root, Vector3(0, 0.34, 0), Vector3(5.25, 0.22, 4.85), Color(0.80, 0.74, 0.63))
+	plinth.name = "starter_keep_plinth"
+	plinth.material_override = trim
+
+	var body := MeshFactory.add_box(root, Vector3(0, 1.62, -0.08), Vector3(4.55, 2.42, 4.05), Color(0.48, 0.43, 0.35))
 	body.name = "starter_keep_body"
-	body.material_override = ArtMaterials.wood(Color(0.48, 0.34, 0.22), "med")
-	var roof := MeshFactory.add_prism(root, Vector3(0, 2.72, -0.12), Vector3(4.75, 1.05, 4.15), Color(0.42, 0.18, 0.13))
-	roof.name = "starter_keep_roof"
-	roof.material_override = ArtMaterials.roof(Color(0.48, 0.20, 0.15), "med")
-	var door := MeshFactory.add_box(root, Vector3(0, 0.72, 1.78), Vector3(0.82, 1.42, 0.12), Color(0.20, 0.12, 0.07))
-	door.name = "starter_keep_door"
-	for side in [-1.0, 1.0]:
-		var window := MeshFactory.add_box(root, Vector3(side * 1.15, 1.62, 1.80), Vector3(0.42, 0.56, 0.08), Color(0.16, 0.30, 0.34))
+	body.material_override = stone
+	# Deep corner piers and two continuous belt courses give the masonry scale.
+	for x in [-2.12, 2.12]:
+		for z in [-1.88, 1.88]:
+			var pier := MeshFactory.add_box(root, Vector3(x, 1.62, z), Vector3(0.34, 2.50, 0.34), Color(0.82, 0.76, 0.65))
+			pier.name = "starter_keep_corner_pier"
+			pier.material_override = trim
+	for y in [0.62, 2.58]:
+		for z in [-2.12, 1.96]:
+			var course := MeshFactory.add_box(root, Vector3(0, y, z), Vector3(4.72, 0.12, 0.12), Color(0.88, 0.81, 0.69))
+			course.name = "starter_keep_string_course"
+			course.material_override = trim
+		for x in [-2.30, 2.30]:
+			var course_side := MeshFactory.add_box(root, Vector3(x, y, -0.08), Vector3(0.12, 0.12, 4.10), Color(0.88, 0.81, 0.69))
+			course_side.name = "starter_keep_string_course"
+			course_side.material_override = trim
+
+	# A low, walkable battlement replaces the oversized pitched barn roof.
+	for z in [-2.02, 1.88]:
+		var parapet := MeshFactory.add_box(root, Vector3(0, 2.88, z), Vector3(4.48, 0.42, 0.22), Color(0.70, 0.65, 0.55))
+		parapet.name = "starter_keep_parapet"
+		parapet.material_override = stone
+	for x in [-2.18, 2.18]:
+		var parapet_side := MeshFactory.add_box(root, Vector3(x, 2.88, -0.08), Vector3(0.22, 0.42, 3.85), Color(0.70, 0.65, 0.55))
+		parapet_side.name = "starter_keep_parapet"
+		parapet_side.material_override = stone
+	for i in range(7):
+		var x := -1.86 + float(i) * 0.62
+		for z in [-2.02, 1.88]:
+			var merlon := MeshFactory.add_box(root, Vector3(x, 3.18, z), Vector3(0.34, 0.28, 0.28), Color(0.82, 0.76, 0.65))
+			merlon.name = "starter_keep_merlon"
+			merlon.material_override = trim
+	for i in range(5):
+		var z := -1.55 + float(i) * 0.73
+		for x in [-2.18, 2.18]:
+			var merlon_side := MeshFactory.add_box(root, Vector3(x, 3.18, z), Vector3(0.28, 0.28, 0.34), Color(0.82, 0.76, 0.65))
+			merlon_side.name = "starter_keep_merlon"
+			merlon_side.material_override = trim
+
+	# Four compact corner turrets establish a castle silhouette without
+	# prematurely showing the fully upgraded four-tower fortress.
+	for x in [-2.12, 2.12]:
+		for z in [-1.88, 1.88]:
+			var tower := MeshFactory.add_cyl(root, Vector3(x, 2.34, z), 0.43, 2.65, Color(0.74, 0.68, 0.57))
+			tower.name = "starter_keep_corner_tower"
+			tower.material_override = stone
+			var collar := MeshFactory.add_cyl(root, Vector3(x, 3.68, z), 0.50, 0.14, Color(0.88, 0.81, 0.68))
+			collar.name = "starter_keep_tower_collar"
+			collar.material_override = trim
+			var cap := MeshFactory.add_cone(root, Vector3(x, 4.10, z), 0.55, 0.78, Color(0.42, 0.16, 0.13))
+			cap.name = "starter_keep_tower_roof"
+			cap.material_override = roof_mat
+			var slit := MeshFactory.add_box(root, Vector3(x, 2.42, z + 0.432), Vector3(0.10, 0.42, 0.035), Color(0.12, 0.20, 0.23))
+			slit.name = "starter_keep_arrow_slit"
+
+	# Recessed timber gate, framed by dressed stone jambs and an oak lintel.
+	for x in [-0.76, 0.76]:
+		var jamb := MeshFactory.add_box(root, Vector3(x, 1.00, 2.02), Vector3(0.22, 1.92, 0.24), Color(0.88, 0.81, 0.69))
+		jamb.name = "starter_keep_gate_jamb"
+		jamb.material_override = trim
+	var lintel := MeshFactory.add_box(root, Vector3(0, 2.02, 2.02), Vector3(1.72, 0.22, 0.24), Color(0.88, 0.81, 0.69))
+	lintel.name = "starter_keep_gate_lintel"
+	lintel.material_override = trim
+	for i in range(6):
+		var plank := MeshFactory.add_box(root, Vector3(-0.58 + float(i) * 0.232, 0.94, 2.13), Vector3(0.22, 1.72, 0.08), Color(0.34 + float(i % 2) * 0.035, 0.20, 0.11))
+		plank.name = "starter_keep_gate_plank"
+		plank.material_override = wood
+	for y in [0.42, 1.34]:
+		var strap := MeshFactory.add_box(root, Vector3(0, y, 2.19), Vector3(1.34, 0.09, 0.055), Color(0.48, 0.50, 0.52))
+		strap.name = "starter_keep_gate_iron_strap"
+		strap.material_override = metal
+	for x in [-0.48, -0.16, 0.16, 0.48]:
+		for y in [0.42, 1.34]:
+			var rivet := MeshFactory.add_sphere(root, Vector3(x, y, 2.225), 0.035, Color(0.72, 0.67, 0.54), 0.5)
+			rivet.name = "starter_keep_gate_rivet"
+
+	# Narrow arrow slits and deep-set upper windows on the front and side walls.
+	for x in [-1.28, 1.28]:
+		var window := MeshFactory.add_box(root, Vector3(x, 1.95, 1.96), Vector3(0.15, 0.48, 0.045), Color(0.10, 0.20, 0.24))
 		window.name = "starter_keep_window"
-		var sill := MeshFactory.add_box(root, Vector3(side * 1.15, 1.30, 1.84), Vector3(0.58, 0.10, 0.14), Color(0.72, 0.64, 0.50))
-		sill.material_override = ArtMaterials.stone(Color(0.76, 0.68, 0.54), "med")
-	var steps := MeshFactory.add_box(root, Vector3(0, 0.10, 2.25), Vector3(1.35, 0.20, 0.78), Color(0.62, 0.58, 0.50))
-	steps.name = "starter_keep_steps"
-	steps.material_override = ArtMaterials.stone(Color(0.72, 0.68, 0.59), "med")
+		var sill := MeshFactory.add_box(root, Vector3(x, 1.68, 2.00), Vector3(0.34, 0.08, 0.12), Color(0.88, 0.81, 0.69))
+		sill.material_override = trim
+	for side in [-1.0, 1.0]:
+		for z in [-0.85, 0.85]:
+			var side_slit := MeshFactory.add_box(root, Vector3(side * 2.29, 1.95, z), Vector3(0.035, 0.42, 0.12), Color(0.10, 0.20, 0.24))
+			side_slit.name = "starter_keep_arrow_slit"
+
+	# Three broad stone steps, paired gate torches and a small royal banner.
+	for i in range(3):
+		var step := MeshFactory.add_box(root, Vector3(0, 0.12 + float(i) * 0.13, 2.30 + float(i) * 0.24), Vector3(1.85 - float(i) * 0.16, 0.16, 0.46), Color(0.78, 0.73, 0.63))
+		step.name = "starter_keep_stair"
+		step.material_override = trim
+	for x in [-1.35, 1.35]:
+		var torch := MeshFactory.make_torch()
+		torch.name = "starter_keep_gate_torch"
+		torch.position = Vector3(x, 0, 1.72)
+		root.add_child(torch)
+	var banner := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
+	banner.name = "starter_keep_banner"
+	banner.position = Vector3(0.0, 3.30, -0.20)
+	banner.scale = Vector3(0.82, 0.82, 0.82)
+	root.add_child(banner)
 	return root
 
 
