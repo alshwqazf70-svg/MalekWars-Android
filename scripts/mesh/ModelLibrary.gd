@@ -1159,7 +1159,7 @@ static func _add_settlement_signature(root: Node3D, id: String, tier: int, quali
 		"farm":
 			var channel := MeshFactory.add_box(root, Vector3(1.42, 0.055, -0.30), Vector3(0.16, 0.07, 2.35), Color(0.24, 0.34, 0.24))
 			channel.name = "farm_irrigation_channel"
-			channel.material_override = ArtMaterials.water(Color(0.22, 0.42, 0.46), quality)
+			channel.material_override = ArtMaterials.from_color(Color(0.22, 0.42, 0.46), quality)
 			for row in range(3):
 				var furrow := MeshFactory.add_box(root, Vector3(-1.05 + float(row) * 0.48, 0.045, -1.62), Vector3(0.10, 0.035, 1.15), Color(0.32, 0.24, 0.14))
 				furrow.name = "farm_crop_furrow"
