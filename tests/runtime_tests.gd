@@ -362,6 +362,38 @@ func _run() -> void:
 	_check(castle_detail.find_child("castle_tower_plinth", true, false) != null, "Corner towers rest on stone plinths")
 	_check(castle_detail.find_child("castle_tower_merlon", true, false) != null, "Corner towers keep named merlons")
 	castle_detail.free()
+	# True level-by-level progression checks: these verify architectural stages,
+	# not only a larger node count or a cosmetic material swap.
+	var castle_l1_stage := ModelLibrary.building("castle", 1, "high")
+	var castle_l3_stage := ModelLibrary.building("castle", 3, "high")
+	var castle_l4_stage := ModelLibrary.building("castle", 4, "high")
+	var castle_l6_stage := ModelLibrary.building("castle", 6, "high")
+	var castle_l7_stage := ModelLibrary.building("castle", 7, "high")
+	var castle_l9_stage := ModelLibrary.building("castle", 9, "high")
+	_check(castle_l1_stage.find_child("castle_keep_upper_storey", true, false) == null, "Castle L1 remains a compact frontier keep")
+	_check(castle_l3_stage.find_child("castle_tower_roof", true, false) != null, "Castle L3 unlocks the rear corner tower stage")
+	_check(castle_l4_stage.find_child("castle_keep_upper_storey", true, false) != null, "Castle L4 gains a real upper keep storey")
+	_check(castle_l6_stage.find_child("castle_tower_roof", true, false) != null, "Castle L6 gains additional side bastions")
+	_check(castle_l7_stage.find_child("castle_keep_side_annex", true, false) != null, "Castle L7 gains a distinct keep annex")
+	_check(castle_l9_stage.find_child("castle_royal_standard", true, false) != null, "Castle L9 gains its royal standard")
+	for stage in [castle_l1_stage, castle_l3_stage, castle_l4_stage, castle_l6_stage, castle_l7_stage, castle_l9_stage]:
+		if stage:
+			stage.free()
+	var barracks_l1_stage := ModelLibrary.building("barracks", 1, "high")
+	var barracks_l3_stage := ModelLibrary.building("barracks", 3, "high")
+	var barracks_l5_stage := ModelLibrary.building("barracks", 5, "high")
+	var barracks_l7_stage := ModelLibrary.building("barracks", 7, "high")
+	var barracks_l9_stage := ModelLibrary.building("barracks", 9, "high")
+	var barracks_l10_stage := ModelLibrary.building("barracks", 10, "high")
+	_check(barracks_l1_stage.find_child("barracks_training_yard_fence", true, false) == null, "Barracks L1 is a modest field training camp")
+	_check(barracks_l3_stage.find_child("barracks_training_yard_fence", true, false) != null, "Barracks L3 opens a fenced drill yard")
+	_check(barracks_l5_stage.find_child("barracks_armoury_wing", true, false) != null, "Barracks L5 adds a separate armoury wing")
+	_check(barracks_l7_stage.find_child("barracks_watch_post", true, false) != null, "Barracks L7 adds a guard watch post")
+	_check(barracks_l9_stage.find_child("barracks_guard", true, false) != null, "Barracks L9 stations visible static guards")
+	_check(barracks_l10_stage.find_child("barracks_parade_ground", true, false) != null, "Barracks L10 gains an elite parade ground")
+	for stage in [barracks_l1_stage, barracks_l3_stage, barracks_l5_stage, barracks_l7_stage, barracks_l9_stage, barracks_l10_stage]:
+		if stage:
+			stage.free()
 	var academy_detail := ModelLibrary.building("academy", 4, "high")
 	_check(academy_detail.find_child("building_stone_pilaster", true, false) != null, "Academy has stone pilasters")
 	_check(academy_detail.find_child("building_recessed_window", true, false) != null, "Civic buildings have recessed windows and lintels")
