@@ -847,10 +847,11 @@ static func _barracks(root: Node3D, tier: int, dense: bool, level := 1) -> void:
 		watch.material_override = stone
 		var watch_roof := MeshFactory.add_prism(root, Vector3(-1.95, 2.98, -1.05), Vector3(0.94, 0.58, 0.94), Color(0.50, 0.16, 0.12))
 		watch_roof.name = "barracks_watch_post_roof"
-		MeshFactory.make_flag(Color(0.10, 0.34, 0.32)).name = "barracks_watch_standard"
-		var standard := root.get_node("barracks_watch_standard")
+		var standard := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
+		standard.name = "barracks_watch_standard"
 		standard.position = Vector3(-1.95, 3.25, -1.05)
 		standard.scale = Vector3(0.66, 0.66, 0.66)
+		root.add_child(standard)
 	if lv >= 9 and dense:
 		# Two low-cost static guards are readable at kingdom zoom and avoid
 		# spawning animated full-skeleton units into every settlement building.
