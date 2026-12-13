@@ -300,7 +300,7 @@ func _spawn_wanderers() -> void:
 		var blob := MeshFactory.make_troop_blob(c, 0, vis)
 		blob.position = spots[i % spots.size()] + Vector3(float(i / spots.size()) * 1.6, 0, 0)
 		world.add_child(blob)
-		wanderers.append({"n": blob, "t": blob.position, "bob": rng.randf() * TAU, "still": true})
+		wanderers.append({"n": blob, "t": blob.position, "bob": rng.randf() * TAU, "still": true, "kind": "troop_group", "unit_id": str(uid), "count": c})
 		i += 1
 	# Malik is the first and only hero on the opening screen. He stands beside
 	# the keep as the player's ruler; later heroes appear only after the Hero Hall exists.
@@ -335,7 +335,7 @@ func _spawn_wanderers() -> void:
 		hero_root.add_child(hero_label)
 		hero_root.add_child(MeshFactory.make_blob_shadow(0.55))
 		world.add_child(hero_root)
-		wanderers.append({"n": hero_root, "t": hero_root.position, "bob": rng.randf() * TAU, "still": true})
+		wanderers.append({"n": hero_root, "t": hero_root.position, "bob": rng.randf() * TAU, "still": true, "kind": "hero", "hero_id": str(hero_id)})
 		hero_index += 1
 
 	# Two builders form the tiny starting crew. When the farm enters construction,
@@ -520,6 +520,25 @@ func _on_tab(id: String) -> void:
 
 func _on_tap(point: Vector3) -> void:
 	if modal.visible:
+		return
+	var picked_actor: Dictionary = {}
+	var actor_dist := 1.35
+	for actor in wanderers:
+		if not actor.has("kind"):
+			continue
+		var actor_node: Node3D = actor.get("n")
+		if not is_instance_valid(actor_node):
+			continue
+		var d_actor := Vector2(actor_node.position.x, actor_node.position.z).distance_to(Vector2(point.x, point.z))
+		if d_actor < actor_dist:
+			actor_dist = d_actor
+			picked_actor = actor
+	if not picked_actor.is_empty():
+		AudioManager.play_click()
+		if str(picked_actor.get("kind", "")) == "hero":
+			_open_hero_details(str(picked_actor.get("hero_id", "malik")))
+		else:
+			_open_unit_details(str(picked_actor.get("unit_id", "")), int(picked_actor.get("count", 0)))
 		return
 	var best_id := ""
 	var best := 2.6
