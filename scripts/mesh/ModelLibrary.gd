@@ -373,7 +373,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		pole.scale = Vector3(0.72, 0.72, 0.72)
 		root.add_child(pole)
 	_add_building_identity_details(root, id, tier, quality)
-	_add_settlement_signature(root, id, tier, quality)
+	_add_settlement_signature(root, id, tier, level, quality)
 	_add_architectural_finish(root, id, tier, quality)
 	_tier_dress(root, id, tier, dense)
 	_texturize_building(root, quality)
@@ -1139,7 +1139,7 @@ static func _add_keep_roof_tiles(root: Node3D, keep_h: float, tier: int, quality
 
 
 
-static func _add_settlement_signature(root: Node3D, id: String, tier: int, quality: String) -> void:
+static func _add_settlement_signature(root: Node3D, id: String, tier: int, level: int, quality: String) -> void:
 	# Distinct, gameplay-readable silhouettes for the settlement's core services.
 	# Details are deliberately placed around the footprint edges to avoid hiding doors.
 	var timber := ArtMaterials.wood(Color(0.34, 0.21, 0.12), quality)
@@ -1253,7 +1253,7 @@ static func _add_settlement_signature(root: Node3D, id: String, tier: int, quali
 
 
 	# Higher upgrades gain recognizable heraldic identity as the settlement grows.
-	if tier >= 4 and id not in ["walls", "training_grounds", "castle"]:
+	if level >= 4 and id not in ["walls", "training_grounds", "castle"]:
 		for side_x in [-1.0, 1.0]:
 			var shield := MeshFactory.add_box(root, Vector3(side_x * 1.68, 1.34, -0.22), Vector3(0.10, 0.52, 0.42), Color(0.10, 0.30, 0.52))
 			shield.name = "building_tier4_heraldic_shield"
@@ -1261,7 +1261,7 @@ static func _add_settlement_signature(root: Node3D, id: String, tier: int, quali
 			var boss := MeshFactory.add_sphere(root, Vector3(side_x * 1.75, 1.34, -0.22), 0.085, MeshFactory.GOLD, 0.35)
 			boss.name = "building_tier4_shield_boss"
 			boss.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if tier >= 7 and id not in ["walls", "training_grounds", "castle"]:
+	if level >= 7 and id not in ["walls", "training_grounds", "castle"]:
 		for side_x in [-1.0, 1.0]:
 			var banner := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
 			banner.name = "building_tier7_upgrade_banner"
