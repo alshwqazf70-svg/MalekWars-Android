@@ -43,6 +43,7 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 		"kingdom_ridge_spurs": 0,
 		"kingdom_ridge_trees": 0,
 		"kingdom_far_peaks": 0,
+		"distant_shrub_multimesh": false,
 		"kingdom_path_cobbles": 0,
 		"village_timber_posts": 0,
 		"gate_torches": 0,
@@ -119,6 +120,8 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["gate_watchtowers"] = int(art["gate_watchtowers"]) + 1
 		elif node_name.begins_with("KingdomGateGuard"):
 			art["gate_guards"] = int(art["gate_guards"]) + 1
+		if node_name == "distant_shrub_multimesh":
+			art["distant_shrub_multimesh"] = true
 		if node_name == "hills":
 			art["hills"] = true
 		elif node_name == "kingdom_pond":
@@ -682,6 +685,7 @@ func _run() -> void:
 	_check(int(developed_art.get("kingdom_scree_fans", 0)) >= 3, "Kingdom outer slopes have scattered natural scree fans")
 	_check(int(developed_art.get("kingdom_ridge_trees", 0)) >= 5, "Kingdom mountain slopes have sparse treelines")
 	_check(int(developed_art.get("kingdom_far_peaks", 0)) >= 3, "Kingdom has a distant layered mountain horizon")
+	_check(bool(developed_art.get("distant_shrub_multimesh", false)), "Distant kingdom shrubs are batched into a mobile-friendly MultiMesh")
 	_check(int(developed_art.get("kingdom_path_cobbles", 0)) >= 8, "Castle approach has individually laid cobbles")
 	_check(int(developed_art.get("village_timber_posts", 0)) >= 8, "Village houses have exposed timber framing")
 	_check(int(developed_art.get("gate_watchtowers", 0)) == 2, "Developed entrance has two modular watchtowers")
