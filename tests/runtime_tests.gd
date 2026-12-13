@@ -48,15 +48,15 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 		var node_name := str(node.name)
 		if node_name.begins_with("castle_tower_roof"):
 			art["castle_corner_roofs"] = int(art["castle_corner_roofs"]) + 1
-		if node_name == "castle_arrow_slit":
+		if node_name.begins_with("castle_arrow_slit"):
 			art["castle_arrow_slits"] = int(art["castle_arrow_slits"]) + 1
-		if node_name == "castle_tower_stone_band":
+		if node_name.begins_with("castle_tower_stone_band"):
 			art["castle_tower_bands"] = int(art["castle_tower_bands"]) + 1
 		if node_name.begins_with("kingdom_rock_outcrop_"):
 			art["kingdom_rock_outcrops"] = int(art["kingdom_rock_outcrops"]) + 1
-		if node_name == "kingdom_path_cobble":
+		if node_name.begins_with("kingdom_path_cobble"):
 			art["kingdom_path_cobbles"] = int(art["kingdom_path_cobbles"]) + 1
-		if node_name == "village_timber_post":
+		if node_name.begins_with("village_timber_post"):
 			art["village_timber_posts"] = int(art["village_timber_posts"]) + 1
 		if node_name.begins_with("KingdomGateTorch"):
 			art["gate_torches"] = int(art["gate_torches"]) + 1

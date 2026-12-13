@@ -2,7 +2,14 @@ class_name TerrainFactory
 extends RefCounted
 
 
+static var _macro_noise_cache: Dictionary = {}
+static var _detail_noise_cache: FastNoiseLite
+static var _micro_noise_cache: FastNoiseLite
+
+
 static func _macro_noise(biome: String) -> FastNoiseLite:
+	if _macro_noise_cache.has(biome):
+		return _macro_noise_cache[biome]
 	var macro_noise := FastNoiseLite.new()
 	macro_noise.seed = 7319 if biome == "kingdom" else 1847
 	macro_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -11,10 +18,13 @@ static func _macro_noise(biome: String) -> FastNoiseLite:
 	macro_noise.fractal_octaves = 4
 	macro_noise.fractal_lacunarity = 2.05
 	macro_noise.fractal_gain = 0.48
+	_macro_noise_cache[biome] = macro_noise
 	return macro_noise
 
 
 static func _detail_noise() -> FastNoiseLite:
+	if _detail_noise_cache != null:
+		return _detail_noise_cache
 	var detail_noise := FastNoiseLite.new()
 	detail_noise.seed = 2917
 	detail_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -22,7 +32,22 @@ static func _detail_noise() -> FastNoiseLite:
 	detail_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
 	detail_noise.fractal_octaves = 3
 	detail_noise.fractal_gain = 0.42
+	_detail_noise_cache = detail_noise
 	return detail_noise
+
+
+static func _micro_noise() -> FastNoiseLite:
+	if _micro_noise_cache != null:
+		return _micro_noise_cache
+	var micro_noise := FastNoiseLite.new()
+	micro_noise.seed = 8841
+	micro_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	micro_noise.frequency = 0.24
+	micro_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	micro_noise.fractal_octaves = 2
+	micro_noise.fractal_gain = 0.38
+	_micro_noise_cache = micro_noise
+	return micro_noise
 
 
 static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vector2(64, 56)) -> float:
@@ -30,6 +55,7 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 	var detail_noise := _detail_noise()
 	var macro := macro_noise.get_noise_2d(px, pz)
 	var detail := detail_noise.get_noise_2d(px, pz)
+	var micro := _micro_noise().get_noise_2d(px, pz)
 	var ridge_field := 1.0 - absf(macro_noise.get_noise_2d(px * 1.35 + 83.0, pz * 1.35 - 41.0))
 	var dist := Vector2(px, pz).length()
 	var h := 0.0
@@ -38,6 +64,9 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		var bowl := clampf((dist - 15.0) / 7.0, 0.0, 1.0)
 		var far := clampf((dist - 22.0) / 16.0, 0.0, 1.0)
 		h = detail * 0.05 * (1.0 - clampf(1.0 - dist / 15.5, 0.0, 1.0) * 0.85)
+		# Fine erosion ripples are strongest on outer slopes and fade around the keep.
+		h += micro * (0.035 + 0.105 * bowl)
+		h += detail * 0.045 * far
 		h += 1.45 * bowl + 3.2 * far
 		h += macro * 0.55 * bowl + maxf(0.0, macro) * 2.8 * far
 		h += pow(ridge_field, 2.15) * (0.9 * bowl + 1.6 * far)
@@ -48,7 +77,7 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		if pond < 5.2:
 			h -= (1.0 - pond / 5.2) * 0.62
 		return h
-	h = macro * 2.15 + detail * 0.24 + pow(ridge_field, 3.0) * 0.34
+	h = macro * 2.15 + detail * 0.24 + micro * 0.095 + pow(ridge_field, 3.0) * 0.34
 	if dist < 9.0:
 		h *= dist / 9.0
 	return h
@@ -63,7 +92,7 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	elif quality == "high":
 		res = 48
 	if biome == "kingdom":
-		res = 24 if quality == "low" else (42 if quality == "med" else 58)
+		res = 26 if quality == "low" else (46 if quality == "med" else 64)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols: Array = []
@@ -73,6 +102,7 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	var rock := Color(0.46, 0.42, 0.36)
 	var macro_noise := _macro_noise(biome)
 	var detail_noise := _detail_noise()
+	var micro_noise := _micro_noise()
 	match biome:
 		"desert":
 			grass = Color(0.93, 0.80, 0.50)
@@ -92,18 +122,23 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			pts.append(Vector3(px, h, pz))
 			var c := grass
 			var detail := detail_noise.get_noise_2d(px, pz)
-			var mottling := detail_noise.get_noise_2d(px * 1.8, pz * 1.8) * 0.055 + macro_noise.get_noise_2d(px * 0.55, pz * 0.55) * 0.035
+			var micro := micro_noise.get_noise_2d(px, pz)
+			var mottling := detail_noise.get_noise_2d(px * 1.8, pz * 1.8) * 0.055 + macro_noise.get_noise_2d(px * 0.55, pz * 0.55) * 0.035 + micro * 0.022
 			c = Color(clampf(grass.r + mottling, 0.0, 1.0), clampf(grass.g + mottling, 0.0, 1.0), clampf(grass.b + mottling * 0.6, 0.0, 1.0))
+			var hx := height_at(px + 0.9, pz, biome, size) - height_at(px - 0.9, pz, biome, size)
+			var hz := height_at(px, pz + 0.9, biome, size) - height_at(px, pz - 0.9, biome, size)
+			var slope := sqrt(hx * hx + hz * hz)
 			if biome == "kingdom":
-				var hx := height_at(px + 0.9, pz, biome, size) - height_at(px - 0.9, pz, biome, size)
-				var hz := height_at(px, pz + 0.9, biome, size) - height_at(px, pz - 0.9, biome, size)
-				var slope := sqrt(hx * hx + hz * hz)
 				if h < -0.12:
 					c = Color(0.22, 0.34, 0.22)
 				elif slope > 0.55 or h > 3.4:
 					c = rock.lerp(dirt, clampf(slope, 0.0, 1.0))
 				elif h > 1.6:
 					c = c.lerp(dirt, 0.35)
+			elif slope > 0.78:
+				c = rock.lerp(dirt, clampf((slope - 0.78) * 1.8, 0.0, 0.72))
+			elif slope > 0.42:
+				c = c.lerp(dirt, clampf((slope - 0.42) * 0.48, 0.0, 0.24))
 			if biome in ["kingdom", "meadow", "forest"]:
 				var radial := Vector2(px, pz).length()
 				var allow_road := biome != "kingdom" or radial < 20.0
