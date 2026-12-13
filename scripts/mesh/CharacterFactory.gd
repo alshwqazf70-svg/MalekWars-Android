@@ -24,6 +24,7 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 	spine.scale = Vector3(1.0, 0.88, 1.0)
 	root.add_child(spine)
 	_torso(spine, kind, armor, cloth, is_hero)
+	_add_armor_finish(root, spine, kind, armor, cloth, metal, is_hero)
 
 	var leg_l := Node3D.new()
 	leg_l.name = "leg_l"
@@ -81,6 +82,39 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 	MeshFactory.merge_character_meshes(root)
 	AnimFactory.attach(root)
 	return root
+
+
+static func _add_armor_finish(root: Node3D, spine: Node3D, kind: String, armor: Color, cloth: Color, metal: Color, is_hero: bool) -> void:
+	# Layered fittings give every troop readable crafted detail without changing its rig.
+	var leather := Color(0.20, 0.12, 0.075)
+	var belt := MeshFactory.add_box(spine, Vector3(0, -0.235, 0.175), Vector3(0.46, 0.075, 0.055), leather)
+	belt.name = "armor_waist_belt"
+	var buckle := MeshFactory.add_box(spine, Vector3(0, -0.235, 0.211), Vector3(0.105, 0.085, 0.025), MeshFactory.GOLD if is_hero else metal, Vector3.ZERO, 0.58)
+	buckle.name = "armor_belt_buckle"
+	MeshFactory.add_sphere(spine, Vector3(-0.17, -0.235, 0.213), 0.022, metal, 0.48)
+	MeshFactory.add_sphere(spine, Vector3(0.17, -0.235, 0.213), 0.022, metal, 0.48)
+	if kind not in ["mage", "hero_zahra", "hero_rami", "archer", "hero_layla"]:
+		var breast := MeshFactory.add_box(spine, Vector3(0, 0.045, 0.164), Vector3(0.29, 0.30, 0.035), armor.lightened(0.10), Vector3.ZERO, 0.38)
+		breast.name = "armor_breastplate_panel"
+		for side in [-1.0, 1.0]:
+			var rivet := MeshFactory.add_sphere(spine, Vector3(side * 0.115, 0.13, 0.19), 0.022, MeshFactory.GOLD if is_hero else metal, 0.62)
+			rivet.name = "armor_breastplate_rivet"
+			var strap := MeshFactory.add_box(spine, Vector3(side * 0.19, 0.12, 0.17), Vector3(0.045, 0.34, 0.035), leather, Vector3(0, 0, side * -8.0))
+			strap.name = "armor_cross_strap"
+	if kind in ["shield", "hero_wardun", "hero_malik", "hero_faris", "swordsman"]:
+		var crest_color: Color = MeshFactory.GOLD if is_hero else cloth.lightened(0.12)
+		var crest := MeshFactory.add_box(spine, Vector3(0, 0.17, 0.205), Vector3(0.12, 0.13, 0.025), crest_color, Vector3.ZERO, 0.32)
+		crest.name = "armor_unit_crest"
+	for side in [-1.0, 1.0]:
+		var wrist := MeshFactory.add_cyl(root, Vector3(side * 0.30, 0.53, 0.055), 0.088, 0.105, metal, Vector3(90, 0, 0))
+		wrist.name = "armor_wrist_cuff"
+		var knee := MeshFactory.add_box(root, Vector3(side * 0.13, 0.205, 0.105), Vector3(0.16, 0.105, 0.055), armor.darkened(0.04), Vector3.ZERO, 0.28)
+		knee.name = "armor_knee_guard"
+	if is_hero:
+		var mantle := MeshFactory.add_box(spine, Vector3(0, -0.12, -0.19), Vector3(0.34, 0.56, 0.045), cloth.darkened(0.12))
+		mantle.name = "hero_mantle_back"
+		var insignia := MeshFactory.add_sphere(spine, Vector3(0, 0.19, 0.20), 0.055, MeshFactory.GOLD, 0.58)
+		insignia.name = "hero_chest_insignia"
 
 
 static func _torso(spine: Node3D, kind: String, armor: Color, cloth: Color, is_hero: bool) -> void:
