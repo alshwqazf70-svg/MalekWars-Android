@@ -783,7 +783,7 @@ def add_armor_detail_meshes(sx, sy, sz, kit):
         out.append(collar)
     return out
 
-def add_armor_accents(al, ar, ll, lr, kit):
+def add_armor_accents(sx, sy, sz, al, ar, ll, lr, kit):
     """Add small, readable articulated armor pieces without changing the rig."""
     if not kit.get("plate") and not kit.get("greaves"):
         return []
@@ -939,7 +939,7 @@ def build_human_meshes(kit, bones):
             out.append(em)
 
     out.extend(add_armor_detail_meshes(sx, sy, sz, kit))
-    out.extend(add_armor_accents(al, ar, ll, lr, kit))
+    out.extend(add_armor_accents(sx, sy, sz, al, ar, ll, lr, kit))
 
     if kit.get("belt"):
         belt = Mesh("belt", (0.28, 0.18, 0.10), 0.08, 0.65, "leather")
