@@ -77,6 +77,16 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     if name == "hero_zahra":
         check("eyes" in material_parts and "niqab" not in material_parts,
               "hero_zahra: visible face and eyes match the unveiled reference design")
+    if name == "archer":
+        check({"quiver", "fletch"}.issubset(material_parts)
+              and "plate" not in material_parts and "articulated_armor" not in material_parts,
+              "archer: light leather silhouette with a visible back quiver")
+    if name == "crossbow":
+        check({"plate", "articulated_armor"}.issubset(material_parts),
+              "crossbow: reinforced heavy-infantry armor silhouette")
+    if name == "shield":
+        check({"shield", "plate", "articulated_armor"}.issubset(material_parts),
+              "shield bearer: tower shield and layered heavy armor")
     human_models = {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami",
                     "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"}
     if name in human_models:
