@@ -117,8 +117,8 @@ static func _fonts_node() -> Node:
 		return (main_loop as SceneTree).root.get_node_or_null("Fonts")
 	return null
 
-const PLAYER := Color(0.16, 0.44, 0.52)
-const ENEMY := Color(0.62, 0.16, 0.16)
+const PLAYER := Color(0.10, 0.28, 0.58)
+const ENEMY := Color(0.62, 0.14, 0.14)
 const GOLD := Color(0.82, 0.64, 0.18)
 const SKIN := Color(0.84, 0.66, 0.50)
 const LEATHER := Color(0.38, 0.24, 0.14)
@@ -601,6 +601,7 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 			glb.scale = Vector3(1.12, 1.12, 1.12)
 		if glb.find_child("blob_shadow", true, false) == null:
 			glb.add_child(make_blob_shadow(0.50 if is_hero else 0.38))
+		ModelLibrary.apply_team_tint(glb, team)
 		return glb
 	if visual in ["knight", "rider", "hero_faris"]:
 		var mounted := make_mounted_cavalry(visual, col, is_hero)

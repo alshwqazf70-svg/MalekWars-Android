@@ -623,6 +623,23 @@ static func _tune_imported_materials(n: Node) -> void:
 				mat.uv1_scale = Vector3(1.6, 1.6, 1.6)
 
 
+static func apply_team_tint(n: Node, team: int) -> void:
+	# Same authored mesh for both armies. Enemy copies get an independent material.
+	if n == null or team == 0:
+		return
+	var meshes := n.find_children("*", "MeshInstance3D", true, false)
+	for item in meshes:
+		var mi := item as MeshInstance3D
+		if mi == null:
+			continue
+		var mat := mi.material_override as StandardMaterial3D
+		if mat == null:
+			continue
+		mat = mat.duplicate() as StandardMaterial3D
+		mat.albedo_color = Color(1.32, 0.40, 0.36)
+		mi.material_override = mat
+
+
 static func _polish_kenney_piece(n: Node) -> void:
 	if n == null:
 		return
