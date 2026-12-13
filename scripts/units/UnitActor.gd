@@ -178,19 +178,23 @@ func _process(delta: float) -> void:
 
 
 func _anim_limbs(moving: bool) -> void:
+	var want := "walk" if is_climbing else "idle"
+	if not alive:
+		want = "death"
+	elif attack_pulse > 0.12:
+		want = "attack"
+	elif moving:
+		want = "run" if move_speed >= 4.2 else "walk"
 	if anim:
-		if _clip_lock > 0.0:
-			return
-		var want := "walk" if is_climbing else "idle"
-		if not alive:
-			want = "death"
-		elif attack_pulse > 0.12:
-			want = "attack"
-		elif moving:
-			want = "run" if move_speed >= 4.2 else "walk"
-		var clip := _anim_clip(want)
-		if clip != "" and (anim.current_animation != clip or not anim.is_playing()):
-			anim.play(clip)
+		if _clip_lock <= 0.0:
+			var clip := _anim_clip(want)
+			if clip != "" and (anim.current_animation != clip or not anim.is_playing()):
+				anim.play(clip)
+		_play_rider_animation(want)
+		return
+	# Some imported mounts expose a separate rider AnimationPlayer while the
+	# horse root has no usable player. Keep the rider animated in that case too.
+	if rider_anim:
 		_play_rider_animation(want)
 		return
 	var swing := 30.0 if moving else 4.0
@@ -283,6 +287,16 @@ func _play_rider_animation(want: String) -> void:
 			if rider_anim.current_animation != str(clip) or not rider_anim.is_playing():
 				rider_anim.play(str(clip))
 			return
+	# Imported glTF scenes may prefix clips with their animation-library name.
+	# Match the same suffix forms used by the main unit animation resolver.
+	for imported_name in rider_anim.get_animation_list():
+		var normalized := str(imported_name).to_lower()
+		for alias in aliases:
+			var suffix := str(alias).to_lower()
+			if normalized.ends_with("|" + suffix) or normalized.ends_with("/" + suffix):
+				if rider_anim.current_animation != str(imported_name) or not rider_anim.is_playing():
+					rider_anim.play(str(imported_name))
+				return
 
 
 func set_rally(p: Vector3) -> void:
