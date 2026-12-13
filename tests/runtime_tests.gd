@@ -19,6 +19,9 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 	var art := {
 		"hills": false,
 		"kingdom_pond": false,
+		"kingdom_river": false,
+		"kingdom_riverbank_stones": 0,
+		"kingdom_river_reeds": 0,
 		"plaza_stone": false,
 		"well": 0,
 		"cart": 0,
@@ -46,6 +49,12 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 	while not stack.is_empty():
 		var node: Node = stack.pop_back()
 		var node_name := str(node.name)
+		if node_name == "kingdom_river":
+			art["kingdom_river"] = true
+		if node_name == "kingdom_riverbank_stone":
+			art["kingdom_riverbank_stones"] = int(art["kingdom_riverbank_stones"]) + 1
+		if node_name == "kingdom_river_reeds":
+			art["kingdom_river_reeds"] = int(art["kingdom_river_reeds"]) + 1
 		if node_name.begins_with("castle_tower_roof"):
 			art["castle_corner_roofs"] = int(art["castle_corner_roofs"]) + 1
 		if node_name.begins_with("castle_arrow_slit"):
@@ -452,6 +461,9 @@ func _run() -> void:
 	_check(int(developed_art.get("castle_arrow_slits", 0)) >= 8, "Castle towers have recessed defensive arrow slits")
 	_check(int(developed_art.get("castle_tower_bands", 0)) >= 8, "Castle towers have projecting stone courses")
 	_check(int(developed_art.get("kingdom_rock_outcrops", 0)) >= 4, "Kingdom has layered natural rock outcrops")
+	_check(bool(developed_art.get("kingdom_river", false)), "Kingdom has a continuous river through its carved valley")
+	_check(int(developed_art.get("kingdom_riverbank_stones", 0)) >= 6, "Kingdom river has natural stone banks")
+	_check(int(developed_art.get("kingdom_river_reeds", 0)) >= 4, "Kingdom river has reed clusters")
 	_check(int(developed_art.get("kingdom_path_cobbles", 0)) >= 8, "Castle approach has individually laid cobbles")
 	_check(int(developed_art.get("village_timber_posts", 0)) >= 8, "Village houses have exposed timber framing")
 	_check(int(developed_art.get("gate_watchtowers", 0)) == 2, "Developed entrance has two modular watchtowers")
