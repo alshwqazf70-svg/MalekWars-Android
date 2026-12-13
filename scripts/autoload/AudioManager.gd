@@ -95,6 +95,8 @@ func _play_sfx(stream: AudioStream) -> void:
 		channel = _sfx_players[_sfx_cursor]
 		channel.stop()
 	channel.stream = stream
+	var amount := clampf(float(GameState.settings.get("sfx_volume", 75.0)) / 100.0, 0.0, 1.0)
+	channel.volume_db = linear_to_db(maxf(amount, 0.001))
 	channel.play()
 
 
