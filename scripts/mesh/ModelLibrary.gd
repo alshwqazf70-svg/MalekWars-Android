@@ -387,6 +387,22 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> v
 	keep_trim.material_override = ArtMaterials.stone(Color(0.84, 0.73, 0.54), quality)
 	var keep_roof := MeshFactory.add_prism(root, Vector3(0, keep_h + 0.78, -0.55), Vector3(3.2 if tier == 1 else 3.8, 0.95 if tier == 1 else 1.15, 2.6 if tier == 1 else 3.1), Color(0.55, 0.12, 0.10))
 	keep_roof.material_override = ArtMaterials.roof(Color(0.82, 0.20, 0.14), quality)
+	# Alternating stone quoins and carved belt courses articulate the keep facade.
+	for side in [-1.0, 1.0]:
+		for y in [0.38, 0.92, 1.46]:
+			var facade_block := MeshFactory.add_box(root, Vector3(side * (1.38 if tier == 1 else 1.66), y, 0.58), Vector3(0.20, 0.42, 0.14), Color(0.91, 0.84, 0.72))
+			facade_block.name = "castle_keep_quoin"
+			facade_block.material_override = ArtMaterials.stone(Color(0.88, 0.81, 0.69), quality)
+	for y in [0.32, keep_h - 0.12]:
+		var belt := MeshFactory.add_box(root, Vector3(0, y, 0.60), Vector3(2.88 if tier == 1 else 3.42, 0.10, 0.16), Color(0.88, 0.81, 0.69))
+		belt.name = "castle_keep_belt_course"
+		belt.material_override = ArtMaterials.stone(Color(0.86, 0.79, 0.68), quality)
+	if quality != "low":
+		for side in [-1.0, 1.0]:
+			for i in range(5):
+				var ridge := MeshFactory.add_box(root, Vector3((float(i) - 2.0) * 0.54, keep_h + 0.83, side * 0.62), Vector3(0.035, 0.035, 1.18), Color(0.72, 0.42, 0.22))
+				ridge.name = "castle_keep_roof_seam"
+				ridge.material_override = ArtMaterials.metal(Color(0.72, 0.42, 0.22), quality)
 	if tier >= 3:
 		var upper := MeshFactory.add_box(root, Vector3(0, keep_h + 1.15, -0.55), Vector3(2.15, 1.35, 1.85), Color(0.66, 0.60, 0.50))
 		upper.material_override = ArtMaterials.stone(Color(0.94, 0.90, 0.78), quality)
@@ -442,6 +458,24 @@ static func _stone_wall(root: Node3D, pos: Vector3, yaw: float, height: float, l
 		if child is MeshInstance3D:
 			child.material_override = ArtMaterials.stone(Color(0.78, 0.72, 0.62), quality)
 	root.add_child(segment)
+	# Layered ashlar face: corner quoins, string courses and shadow joints.
+	for side in [-1.0, 1.0]:
+		for face in [-1.0, 1.0]:
+			var quoin := MeshFactory.add_box(root, pos + Vector3(side * length * 0.43, height * 0.48, face * 0.39), Vector3(0.16, height * 0.88, 0.12), Color(0.88, 0.82, 0.71))
+			quoin.name = "castle_wall_quoin"
+			quoin.rotation_degrees.y = yaw
+			quoin.material_override = ArtMaterials.stone(Color(0.86, 0.80, 0.69), quality)
+	for band_y in [height * 0.28, height * 0.72]:
+		var course := MeshFactory.add_box(root, pos + Vector3(0, band_y, 0), Vector3(length * 0.96, 0.075, 0.86), Color(0.87, 0.81, 0.70))
+		course.name = "castle_wall_string_course"
+		course.rotation_degrees.y = yaw
+		course.material_override = ArtMaterials.stone(Color(0.85, 0.79, 0.68), quality)
+	if quality != "low":
+		for side in [-1.0, 1.0]:
+			var buttress := MeshFactory.add_box(root, pos + Vector3(side * length * 0.38, height * 0.38, 0.47), Vector3(0.24, height * 0.76, 0.22), Color(0.70, 0.65, 0.56))
+			buttress.name = "castle_wall_buttress"
+			buttress.rotation_degrees.y = yaw
+			buttress.material_override = ArtMaterials.stone(Color(0.76, 0.70, 0.60), quality)
 
 
 static func _gatehouse(root: Node3D, half: float, height: float, quality := "med") -> void:
@@ -459,6 +493,20 @@ static func _gatehouse(root: Node3D, half: float, height: float, quality := "med
 	for y in [0.35, 1.0, 1.65]:
 		MeshFactory.add_box(root, Vector3(0, y, half + 0.16), Vector3(2.0, 0.075, 0.12), MeshFactory.STEEL, Vector3.ZERO, 0.58)
 	MeshFactory.add_box(root, Vector3(0, height + 0.42, half), Vector3(1.15, 0.12, 0.9), MeshFactory.GOLD, Vector3.ZERO, 0.52)
+	# Wedge-shaped voussoirs frame the gate; the central keystone anchors the arch.
+	for i in range(7):
+		var angle := PI + float(i) * PI / 6.0
+		var arch_pos := Vector3(cos(angle) * 1.08, 2.02 + sin(angle) * 0.72, half + 0.43)
+		var voussoir := MeshFactory.add_box(root, arch_pos, Vector3(0.34, 0.22, 0.16), Color(0.91, 0.84, 0.72), Vector3(0, 0, rad_to_deg(angle) + 90.0))
+		voussoir.name = "castle_gate_arch_stone"
+		voussoir.material_override = ArtMaterials.stone(Color(0.88, 0.81, 0.69), quality)
+	var keystone := MeshFactory.add_box(root, Vector3(0, 2.78, half + 0.44), Vector3(0.42, 0.34, 0.19), Color(0.94, 0.86, 0.70))
+	keystone.name = "castle_gate_keystone"
+	keystone.material_override = ArtMaterials.stone(Color(0.92, 0.84, 0.70), quality)
+	for side in [-1.0, 1.0]:
+		for y in [0.65, 1.45, 2.25]:
+			var iron_boss := MeshFactory.add_sphere(root, Vector3(side * 1.15, y, half + 0.48), 0.075, MeshFactory.GOLD)
+			iron_boss.name = "castle_gate_iron_boss"
 
 
 static func _castle_tower(root: Node3D, pos: Vector3, height: float, detailed: bool, roof_tint: Color = Color(0.78, 0.25, 0.18), quality := "med") -> void:
@@ -479,10 +527,16 @@ static func _castle_tower(root: Node3D, pos: Vector3, height: float, detailed: b
 		var slit := MeshFactory.add_box(root, slit_pos, Vector3(0.10, 0.42, 0.045), Color(0.10, 0.16, 0.18))
 		slit.name = "castle_arrow_slit"
 		slit.rotation_degrees.y = rad_to_deg(angle)
+	var parapet := MeshFactory.add_cyl(root, pos + Vector3(0, height * 0.755, 0), 1.00, 0.16, Color(0.90, 0.84, 0.73))
+	parapet.name = "castle_tower_parapet"
+	parapet.material_override = ArtMaterials.stone(Color(0.88, 0.82, 0.71), quality)
 	for i in range(10):
 		var a := TAU * float(i) / 10.0
 		var merlon := MeshFactory.add_box(root, pos + Vector3(cos(a) * 0.78, height * 0.78, sin(a) * 0.78), Vector3(0.30, 0.48, 0.30), stone)
 		merlon.material_override = ArtMaterials.stone(stone, quality)
+		var merlon_cap := MeshFactory.add_box(root, pos + Vector3(cos(a) * 0.78, height * 0.91, sin(a) * 0.78), Vector3(0.34, 0.07, 0.34), Color(0.91, 0.84, 0.73))
+		merlon_cap.name = "castle_tower_merlon_cap"
+		merlon_cap.material_override = ArtMaterials.stone(Color(0.88, 0.82, 0.71), quality)
 	var roof := MeshFactory.add_cone(root, pos + Vector3(0, height * 0.91, 0), 0.88, 1.05, roof_tint)
 	roof.name = "castle_tower_roof"
 	roof.material_override = ArtMaterials.roof(roof_tint, quality)
