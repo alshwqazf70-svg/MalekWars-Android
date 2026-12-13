@@ -573,8 +573,52 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 
 static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
 	_dress_kingdom_life(parent, quality, rng)
+	_add_frontier_camp_details(parent, quality, rng)
 	_build_village_hamlets(parent, quality, rng)
 	_dress_kingdom_orchard(parent, quality, rng)
+
+
+static func _add_frontier_camp_details(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# A lived-in frontier camp: practical supplies, a guarded fire and a weathered field tent.
+	# Keep the props outside the keep footprint and away from the well, cart and market stalls.
+	var fire := Node3D.new()
+	fire.name = "frontier_camp_firepit"
+	fire.position = Vector3(-8.2, TerrainFactory.height_at(-8.2, 7.8, "kingdom") + 0.02, 7.8)
+	parent.add_child(fire)
+	for i in range(8):
+		var angle := TAU * float(i) / 8.0
+		var stone := MeshFactory.add_cyl(fire, Vector3(cos(angle) * 0.48, 0.08, sin(angle) * 0.48), 0.15, 0.16, Color(0.42, 0.39, 0.33))
+		stone.name = "frontier_firepit_stone"
+		stone.material_override = ArtMaterials.stone(Color(0.52, 0.48, 0.40), quality)
+	var coal := MeshFactory.add_cyl(fire, Vector3(0, 0.08, 0), 0.34, 0.07, Color(0.18, 0.12, 0.09))
+	coal.name = "frontier_firepit_coal"
+	for i in range(3):
+		var log := MeshFactory.add_cyl(fire, Vector3(0, 0.18 + float(i % 2) * 0.025, 0), 0.075, 0.78, Color(0.34, 0.20, 0.11), Vector3(0, 0, 90))
+		log.name = "frontier_firewood"
+		log.rotation_degrees.y = float(i) * 58.0
+		log.material_override = ArtMaterials.wood(Color(0.40, 0.25, 0.14), quality)
+	var ember := MeshFactory.add_sphere(fire, Vector3(0, 0.20, 0), 0.12, Color(0.95, 0.30, 0.06))
+	ember.name = "frontier_fire_ember"
+	ember.material_override = MeshFactory.mat(Color(0.95, 0.22, 0.035), 0.0, 0.42, Color(0.95, 0.12, 0.015))
+
+	var wood := MeshFactory.make_resource_pile("wood", 5)
+	wood.name = "frontier_supply_wood"
+	wood.position = Vector3(-10.2, TerrainFactory.height_at(-10.2, 3.8, "kingdom"), 3.8)
+	parent.add_child(wood)
+	var food := MeshFactory.make_resource_pile("food", 5)
+	food.name = "frontier_supply_food"
+	food.position = Vector3(9.2, TerrainFactory.height_at(9.2, 8.6, "kingdom"), 8.6)
+	parent.add_child(food)
+	var tent := MeshFactory.make_tent()
+	tent.name = "frontier_field_tent"
+	tent.position = Vector3(9.0, TerrainFactory.height_at(9.0, -4.6, "kingdom"), -4.6)
+	tent.rotation_degrees.y = -24.0
+	tent.scale = Vector3(1.08, 1.0, 1.08)
+	parent.add_child(tent)
+	var water_barrel := MeshFactory.make_barrel()
+	water_barrel.name = "frontier_water_barrel"
+	water_barrel.position = Vector3(-9.4, TerrainFactory.height_at(-9.4, -3.2, "kingdom"), -3.2)
+	parent.add_child(water_barrel)
 
 
 static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, ground_col: Color) -> void:

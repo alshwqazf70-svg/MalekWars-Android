@@ -1498,10 +1498,23 @@ static func make_point_hand() -> Node3D:
 static func make_tent() -> Node3D:
 	var root := Node3D.new()
 	root.name = "tent"
-	add_prism(root, Vector3(0, 0.85, 0), Vector3(1.8, 1.55, 1.35), Color(0.82, 0.18, 0.16))
-	add_box(root, Vector3(0, 0.55, 0.02), Vector3(0.22, 1.05, 1.38), Color(0.94, 0.94, 0.96))
-	add_box(root, Vector3(0, 0.32, 0.68), Vector3(0.55, 0.62, 0.08), Color(0.18, 0.12, 0.08))
-	root.add_child(make_blob_shadow(0.7))
+	var canvas := add_prism(root, Vector3(0, 0.85, 0), Vector3(1.8, 1.55, 1.35), Color(0.62, 0.39, 0.22))
+	canvas.material_override = ArtMaterials.cloth(Color(0.68, 0.48, 0.30), _quality)
+	var front_flap := add_box(root, Vector3(0, 0.55, 0.70), Vector3(0.62, 0.82, 0.075), Color(0.34, 0.20, 0.12))
+	front_flap.name = "tent_entrance_flap"
+	front_flap.material_override = ArtMaterials.cloth(Color(0.42, 0.27, 0.17), _quality)
+	for side in [-1.0, 1.0]:
+		var seam := add_box(root, Vector3(side * 0.42, 0.88, 0.69), Vector3(0.035, 0.78, 0.035), Color(0.34, 0.23, 0.15))
+		seam.name = "tent_canvas_seam"
+		seam.material_override = ArtMaterials.wood(Color(0.38, 0.25, 0.16), _quality)
+	var ridge_pole := add_cyl(root, Vector3(0, 0.90, 0), 0.045, 1.62, Color(0.36, 0.24, 0.14))
+	ridge_pole.name = "tent_ridge_pole"
+	var rear_pole := add_cyl(root, Vector3(0, 0.48, -0.56), 0.035, 0.95, Color(0.36, 0.24, 0.14))
+	rear_pole.name = "tent_rear_pole"
+	for side in [-1.0, 1.0]:
+		var peg := add_cyl(root, Vector3(side * 1.05, 0.08, 0.58), 0.035, 0.20, Color(0.30, 0.20, 0.12))
+		peg.name = "tent_ground_peg"
+	root.add_child(make_blob_shadow(0.82))
 	return root
 
 

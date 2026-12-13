@@ -50,6 +50,10 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 		"village_gardens": 0,
 		"orchard_trees": 0,
 		"flower_beds": 0,
+		"frontier_camp_firepit": 0,
+		"frontier_supply_wood": 0,
+		"frontier_supply_food": 0,
+		"frontier_field_tent": 0,
 		"giant_road": false,
 	}
 	var stack: Array[Node] = [root]
@@ -100,6 +104,14 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["orchard_trees"] = int(art["orchard_trees"]) + 1
 		if node_name.begins_with("village_flower_bed"):
 			art["flower_beds"] = int(art["flower_beds"]) + 1
+		if node_name == "frontier_camp_firepit":
+			art["frontier_camp_firepit"] = int(art["frontier_camp_firepit"]) + 1
+		if node_name == "frontier_supply_wood":
+			art["frontier_supply_wood"] = int(art["frontier_supply_wood"]) + 1
+		if node_name == "frontier_supply_food":
+			art["frontier_supply_food"] = int(art["frontier_supply_food"]) + 1
+		if node_name == "frontier_field_tent":
+			art["frontier_field_tent"] = int(art["frontier_field_tent"]) + 1
 		if node_name.begins_with("GateWatchtower"):
 			art["gate_watchtowers"] = int(art["gate_watchtowers"]) + 1
 		elif node_name.begins_with("KingdomGateGuard"):
@@ -526,6 +538,9 @@ func _run() -> void:
 	_check(bool(art.get("plaza_stone", false)), "Starter keep plaza retains stone material")
 	_check(int(art.get("well", 0)) >= 1, "Starter camp has a single well")
 	_check(int(art.get("cart", 0)) >= 1, "Starter camp has a supply cart")
+	_check(int(art.get("frontier_camp_firepit", 0)) == 1, "Starter camp has a detailed stone firepit")
+	_check(int(art.get("frontier_supply_wood", 0)) == 1 and int(art.get("frontier_supply_food", 0)) == 1, "Starter camp has visible wood and food stores")
+	_check(int(art.get("frontier_field_tent", 0)) == 1, "Starter camp has a textured field tent")
 	_check(int(art.get("gate_watchtowers", 0)) == 0, "Starter kingdom does not begin with gate watchtowers")
 	_check(int(art.get("gate_guards", 0)) == 0, "Starter kingdom does not begin with a ready-made guard garrison")
 	_check(int(art.get("gate_torches", 0)) == 0, "Starter kingdom has no finished torch-lit gate")
