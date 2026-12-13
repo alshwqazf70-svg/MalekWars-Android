@@ -108,7 +108,7 @@ render_mode specular_schlick_ggx, cull_back;
 uniform sampler2D grass_tex : source_color;
 uniform sampler2D dirt_tex : source_color;
 uniform sampler2D rock_tex : source_color;
-uniform vec3 grass_tint : source_color = vec3(0.80, 0.88, 0.68);
+uniform vec3 grass_tint : source_color = vec3(0.70, 0.78, 0.58);
 vec3 sample_land(sampler2D tex, vec2 uv) {
 	vec3 a = texture(tex, uv).rgb;
 	vec3 b = texture(tex, uv * 0.41 + vec2(0.19, 0.33)).rgb;

@@ -1529,7 +1529,7 @@ static func make_tent() -> Node3D:
 	var root := Node3D.new()
 	root.name = "tent"
 	var canvas := add_prism(root, Vector3(0, 0.85, 0), Vector3(1.8, 1.55, 1.35), Color(0.62, 0.39, 0.22))
-	canvas.material_override = ArtMaterials.cloth(Color(0.68, 0.48, 0.30), _quality)
+	canvas.material_override = ArtMaterials.cloth(Color(0.50, 0.36, 0.24), _quality)
 	var front_flap := add_box(root, Vector3(0, 0.55, 0.70), Vector3(0.62, 0.82, 0.075), Color(0.34, 0.20, 0.12))
 	front_flap.name = "tent_entrance_flap"
 	front_flap.material_override = ArtMaterials.cloth(Color(0.42, 0.27, 0.17), _quality)
