@@ -915,7 +915,7 @@ static func _add_keep_roof_tiles(root: Node3D, keep_h: float, tier: int, quality
 	for side in [-1.0, 1.0]:
 		for row in range(3):
 			var z_offset := 0.28 + float(row) * 0.34
-			var z := -0.55 + side * z_offset
+			var z: float = -0.55 + side * z_offset
 			var y := keep_h + 1.12 - z_offset * 0.34
 			for col in range(5):
 				var x := -width * 0.38 + float(col) * width * 0.19
