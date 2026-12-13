@@ -74,13 +74,27 @@ def collect_tris(js, blob):
             nrm, _, _, _ = acc_bytes(js, blob, attrs["NORMAL"])
             idx, nidx, _, _ = acc_bytes(js, blob, prim["indices"])
             mi = prim.get("material", 0)
-            col = (0.7, 0.7, 0.7)
+            base_col = (0.7, 0.7, 0.7)
             metal = 0.1
             if mi < len(mats):
                 pbr = mats[mi].get("pbrMetallicRoughness", {})
                 bf = pbr.get("baseColorFactor", [0.7, 0.7, 0.7, 1])
-                col = (bf[0], bf[1], bf[2])
+                base_col = (bf[0], bf[1], bf[2])
                 metal = float(pbr.get("metallicFactor", 0.1))
+            vertex_colors = None
+            color_width = 4
+            if "COLOR_0" in attrs:
+                vertex_colors, _, color_width, _ = acc_bytes(js, blob, attrs["COLOR_0"])
+
+            def vertex_color(index):
+                if vertex_colors is None:
+                    return base_col
+                offset = index * color_width
+                return tuple(
+                    max(0.0, min(1.0, vertex_colors[offset + channel] * base_col[channel]))
+                    for channel in range(3)
+                )
+
             for t in range(0, nidx, 3):
                 ia, ib, ic = idx[t], idx[t + 1], idx[t + 2]
                 tris.append(
@@ -91,7 +105,9 @@ def collect_tris(js, blob):
                         (nrm[ia * 3], nrm[ia * 3 + 1], nrm[ia * 3 + 2]),
                         (nrm[ib * 3], nrm[ib * 3 + 1], nrm[ib * 3 + 2]),
                         (nrm[ic * 3], nrm[ic * 3 + 1], nrm[ic * 3 + 2]),
-                        col,
+                        vertex_color(ia),
+                        vertex_color(ib),
+                        vertex_color(ic),
                         metal,
                     )
                 )
@@ -118,10 +134,10 @@ def render(tris, yaw, w=480, h=540, bg=(36, 42, 48)):
     xs, ys, zs = [], [], []
     rt = []
     for tri in tris:
-        a, b, c, na, nb, nc, col, metal = tri
+        a, b, c, na, nb, nc, ca, cb, cc, metal = tri
         a, b, c = rot_y(a, yaw), rot_y(b, yaw), rot_y(c, yaw)
         na, nb, nc = rot_y(na, yaw), rot_y(nb, yaw), rot_y(nc, yaw)
-        rt.append((a, b, c, na, nb, nc, col, metal))
+        rt.append((a, b, c, na, nb, nc, ca, cb, cc, metal))
         for p in (a, b, c):
             xs.append(p[0])
             ys.append(p[1])
@@ -152,7 +168,7 @@ def render(tris, yaw, w=480, h=540, bg=(36, 42, 48)):
         l = math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) or 1.0
         return (n[0] / l, n[1] / l, n[2] / l)
 
-    for a, b, c, na, nb, nc, col, metal in rt:
+    for a, b, c, na, nb, nc, ca, cb, cc, metal in rt:
         # backface in view (looking -Z after yaw... we view from +Z)
         ab = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
         ac = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
@@ -190,6 +206,7 @@ def render(tris, yaw, w=480, h=540, bg=(36, 42, 48)):
                 nz = u * na[2] + v * nb[2] + ww * nc[2]
                 n = nrm((nx, ny, nz))
                 diff = 0.22 + 0.72 * ndot(n, light) + 0.28 * ndot(n, fill)
+                col = tuple(ww * ca[k] + u * cb[k] + v * cc[k] for k in range(3))
                 spec = (ndot(n, light) ** 12) * (0.15 + 0.55 * metal)
                 r = min(255, int((col[0] * diff + spec) * 255))
                 g = min(255, int((col[1] * diff + spec) * 255))
