@@ -806,14 +806,28 @@ def add_armor_accents(al, ar, ll, lr, kit):
         accents.capsule((ax, ay - 0.22, az + 0.045), (ax, ay - 0.34, az + 0.05), 0.052, 0.040, 9, 5, bone, S, 0.9, 1.0)
         accents.torus((ax, ay - 0.32, az + 0.05), (0, 1, 0), 0.052, 0.008, 10, 5, bone, S, 0.92)
         leather.capsule((ax, ay - 0.25, az + 0.04), (ax, ay - 0.27, az + 0.04), 0.058, 0.052, 7, 4, bone, S, 0.55, 0.7)
+    if kit.get("plate"):
+        # A raised breastplate ridge and paired rivet rows add readable forged-metal
+        # construction without adding bones or changing the animation rig.
+        accents.capsule((sx - 0.115, sy + 0.23, sz + 0.155), (sx, sy + 0.08, sz + 0.185),
+                        0.012, 0.010, 8, 4, S, H, 0.94, 1.0)
+        accents.capsule((sx + 0.115, sy + 0.23, sz + 0.155), (sx, sy + 0.08, sz + 0.185),
+                        0.012, 0.010, 8, 4, S, H, 0.94, 1.0)
+        for row_y in (0.20, 0.02):
+            for side in (-1, 1):
+                accents.ellipsoid((sx + side * 0.145, sy + row_y, sz + 0.158),
+                                  0.012, 0.012, 0.008, 5, 7, S, H, 0.96)
+        if kit.get("royal"):
+            # A small raised heraldic boss distinguishes the king's harness at game zoom.
+            accents.ellipsoid((sx, sy + 0.16, sz + 0.195), 0.034, 0.042, 0.014, 7, 9, S, H, 0.98)
     if kit.get("greaves"):
         for leg, bone in ((ll, LL), (lr, LR)):
             x, y, z = leg
-            # Raised, double-layer knee cops and a front ridge make plate readable at distance.
+            # Layered knee cop, tapered shin plate and a raised centre ridge.
             accents.ellipsoid((x, y - 0.19, z + 0.052), 0.071, 0.074, 0.041, 8, 10, bone, H, 0.94)
             accents.ellipsoid((x, y - 0.19, z + 0.079), 0.046, 0.048, 0.018, 7, 9, bone, H, 0.98)
-            accents.ellipsoid((x, y - 0.19, z + 0.052), 0.064, 0.068, 0.035, 8, 10, bone, H, 0.94)
             accents.capsule((x, y - 0.23, z + 0.035), (x, y - 0.36, z + 0.025), 0.045, 0.034, 8, 5, bone, H, 0.88, 1.0)
+            accents.capsule((x, y - 0.24, z + 0.080), (x, y - 0.36, z + 0.065), 0.014, 0.011, 7, 4, bone, H, 0.94, 1.0)
             accents.torus((x, y - 0.37, z + 0.02), (0, 1, 0), 0.048, 0.007, 10, 5, bone, H, 0.9)
     return [m for m in (accents, leather) if m.idx]
 
