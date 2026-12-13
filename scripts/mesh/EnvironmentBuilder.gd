@@ -44,6 +44,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		skirt.position.y = -1.65
 		parent.add_child(skirt)
 		_add_kingdom_horizon(parent, quality, rng)
+		_add_kingdom_rocky_outcrops(parent, quality, rng)
+		_add_kingdom_gate_approach(parent, quality, rng)
 	if biome == "kingdom":
 		# Keep only the central stone plaza as a separate surface. Large grass
 		# planes here used to cover the height mesh and erase the surrounding hills.
@@ -282,6 +284,44 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 		cap.material_override = ArtMaterials.stone(Color(0.50, 0.46, 0.40), quality)
 
 
+static func _add_kingdom_rocky_outcrops(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# Layered natural rock groups break the smooth, artificial edge of the kingdom bowl.
+	var count := 2 if quality == "low" else (4 if quality == "med" else 6)
+	for i in count:
+		var angle := TAU * float(i) / float(count) + 0.24
+		var radius := 31.0 + rng.randf_range(-2.5, 3.5)
+		var px := cos(angle) * radius
+		var pz := sin(angle) * radius
+		var outcrop := Node3D.new()
+		outcrop.name = "kingdom_rock_outcrop_%02d" % i
+		outcrop.position = Vector3(px, TerrainFactory.height_at(px, pz, "kingdom") - 0.08, pz)
+		outcrop.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		parent.add_child(outcrop)
+		var rocks := 3 if quality == "low" else (4 if quality == "med" else 5)
+		for j in rocks:
+			var rock := MeshFactory.make_rock(rng)
+			var side := -1.0 if j % 2 == 0 else 1.0
+			rock.position = Vector3(side * rng.randf_range(0.35, 1.15), 0.0, rng.randf_range(-0.9, 0.9))
+			rock.scale *= Vector3(rng.randf_range(0.85, 1.35), rng.randf_range(0.95, 1.45), rng.randf_range(0.82, 1.25))
+			outcrop.add_child(rock)
+		if quality != "low":
+			var ledge := MeshFactory.add_prism(outcrop, Vector3(0.0, 0.20, 0.0), Vector3(2.5, 0.42, 1.65), Color(0.40, 0.38, 0.34))
+			ledge.name = "rock_strata_ledge"
+			ledge.material_override = ArtMaterials.stone(Color(0.48, 0.45, 0.40), quality)
+
+
+static func _add_kingdom_gate_approach(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# Irregular inset cobbles make the south approach read as a travelled road.
+	var count := 8 if quality == "low" else (14 if quality == "med" else 20)
+	for i in count:
+		var z := 9.0 + float(i / 2) * 1.55
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := side * rng.randf_range(1.35, 2.15)
+		var stone := MeshFactory.add_box(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.045, z), Vector3(rng.randf_range(0.42, 0.68), 0.09, rng.randf_range(0.32, 0.48)), Color(0.55, 0.51, 0.44), Vector3(0, rng.randf_range(-12.0, 12.0), 0))
+		stone.name = "kingdom_path_cobble"
+		stone.material_override = ArtMaterials.stone(Color(0.68 + rng.randf_range(-0.06, 0.05), 0.63 + rng.randf_range(-0.05, 0.05), 0.54 + rng.randf_range(-0.04, 0.04)), quality)
+
+
 static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
 	_dress_kingdom_life(parent, quality, rng)
 	_build_village_hamlets(parent, quality, rng)
@@ -409,11 +449,34 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 		foundation.material_override = ArtMaterials.stone(Color(0.58, 0.53, 0.44), quality)
 		var roof := MeshFactory.add_prism(home, Vector3(0, 1.92, -0.02), Vector3(2.65, 0.82, 2.38), roof_colors[i])
 		roof.material_override = ArtMaterials.roof(roof_colors[i], quality)
+		# Exposed timber framing, carved corner stones and a capped ridge make each facade less box-like.
+		var timber := ArtMaterials.wood(Color(0.34, 0.21, 0.12), quality)
+		for side in [-1.0, 1.0]:
+			for depth in [-1.0, 1.0]:
+				var post := MeshFactory.add_box(home, Vector3(side * 1.02, 0.90, depth * 0.94), Vector3(0.11, 1.58, 0.12), Color(0.38, 0.24, 0.14))
+				post.name = "village_timber_post"
+				post.material_override = timber
+			var cross := MeshFactory.add_box(home, Vector3(0, 1.48, side * 1.045), Vector3(2.08, 0.10, 0.075), Color(0.38, 0.24, 0.14))
+			cross.material_override = timber
+		var ridge := MeshFactory.add_box(home, Vector3(0, 2.36, -0.02), Vector3(2.78, 0.10, 0.12), Color(0.42, 0.25, 0.15))
+		ridge.material_override = timber
+		for side in [-1.0, 1.0]:
+			var eave := MeshFactory.add_box(home, Vector3(0, 1.70, side * 1.10), Vector3(2.78, 0.12, 0.12), Color(0.40, 0.24, 0.14))
+			eave.material_override = timber
+		if quality == "high":
+			for row in 2:
+				for col in 5:
+					var tile := MeshFactory.add_box(home, Vector3(-0.98 + float(col) * 0.48, 2.16 - float(row) * 0.10, -0.72 + float(row) * 0.72), Vector3(0.40, 0.045, 0.34), roof_colors[i].darkened(0.08 + float((row + col) % 2) * 0.05))
+					tile.rotation_degrees.x = -18.0 if row == 0 else 18.0
+					tile.material_override = ArtMaterials.roof(roof_colors[i].darkened(0.06), quality)
 		MeshFactory.add_box(home, Vector3(0, 0.72, 1.04), Vector3(0.52, 1.18, 0.06), Color(0.20, 0.12, 0.075))
 		for side in [-1.0, 1.0]:
 			var window := MeshFactory.add_box(home, Vector3(side * 0.72, 1.12, 1.055), Vector3(0.36, 0.42, 0.055), Color(1.0, 0.66, 0.28))
 			window.material_override = MeshFactory.mat(Color(1.0, 0.66, 0.28), 0.0, 0.38, Color(0.75, 0.34, 0.10))
 			MeshFactory.add_box(home, Vector3(side * 0.72, 1.36, 1.08), Vector3(0.48, 0.09, 0.12), Color(0.78, 0.69, 0.54))
+			for shutter_side in [-1.0, 1.0]:
+				var shutter := MeshFactory.add_box(home, Vector3(side * 0.72 + shutter_side * 0.24, 1.10, 1.10), Vector3(0.10, 0.48, 0.08), Color(0.34, 0.21, 0.12))
+				shutter.material_override = timber
 		MeshFactory.add_box(home, Vector3(0, 0.13, 1.42), Vector3(1.48, 0.16, 0.72), Color(0.46, 0.31, 0.17))
 		MeshFactory.add_box(home, Vector3(-0.72, 2.05, -0.48), Vector3(0.38, 0.82, 0.40), Color(0.48, 0.43, 0.36))
 		MeshFactory.add_box(home, Vector3(-0.72, 2.49, -0.48), Vector3(0.48, 0.12, 0.48), Color(0.34, 0.30, 0.26))

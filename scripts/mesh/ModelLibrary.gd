@@ -467,6 +467,18 @@ static func _castle_tower(root: Node3D, pos: Vector3, height: float, detailed: b
 	base.material_override = ArtMaterials.stone(stone, quality)
 	var crown := MeshFactory.add_cyl(root, pos + Vector3(0, height * 0.70, 0), 0.98, 0.24, Color(0.82, 0.75, 0.64))
 	crown.material_override = ArtMaterials.stone(Color(0.84, 0.77, 0.66), quality)
+	# Two projecting stone string-courses catch side light and define tower storeys.
+	for band_y in [height * 0.20, height * 0.55]:
+		var band := MeshFactory.add_cyl(root, pos + Vector3(0, band_y, 0), 0.86, 0.085, Color(0.88, 0.81, 0.69))
+		band.name = "castle_tower_stone_band"
+		band.material_override = ArtMaterials.stone(Color(0.86, 0.79, 0.68), quality)
+	# Recessed arrow slits on the exposed faces make towers read as defensive structures.
+	for face in range(4):
+		var angle := float(face) * PI * 0.5
+		var slit_pos := pos + Vector3(sin(angle) * 0.835, height * 0.43, cos(angle) * 0.835)
+		var slit := MeshFactory.add_box(root, slit_pos, Vector3(0.10, 0.42, 0.045), Color(0.10, 0.16, 0.18))
+		slit.name = "castle_arrow_slit"
+		slit.rotation_degrees.y = rad_to_deg(angle)
 	for i in range(10):
 		var a := TAU * float(i) / 10.0
 		var merlon := MeshFactory.add_box(root, pos + Vector3(cos(a) * 0.78, height * 0.78, sin(a) * 0.78), Vector3(0.30, 0.48, 0.30), stone)
