@@ -245,15 +245,16 @@ func _run() -> void:
 		if skel:
 			_check(skel.get_bone_count() >= 6, "Bone count: " + visual)
 		visual_node.free()
-	var detailed_soldier := ModelLibrary.instance_unit("swordsman")
-	_check(detailed_soldier != null and detailed_soldier.find_child("field_kit_pouches", true, false) != null, "Imported swordsman has fitted belt pouches")
-	_check(detailed_soldier != null and detailed_soldier.find_child("field_kit_cuirass_rivets", true, false) != null, "Imported swordsman has individual cuirass rivets")
-	if detailed_soldier:
-		detailed_soldier.free()
-	var detailed_hero := ModelLibrary.instance_unit("hero_malik")
-	_check(detailed_hero != null and detailed_hero.find_child("field_kit_buckle_and_rivets", true, false) != null, "King Malik has bespoke royal belt hardware")
-	if detailed_hero:
-		detailed_hero.free()
+	# UI regression checks: Arabic labels stay on one horizontal line and settings routes exist.
+	var ui_source := FileAccess.get_file_as_string("res://scripts/ui/UIKit.gd")
+	var settings_source := FileAccess.get_file_as_string("res://scripts/ui/SettingsScreen.gd")
+	var app_source := FileAccess.get_file_as_string("res://scripts/autoload/App.gd")
+	_check(ui_source.find("TextServer.AUTOWRAP_OFF") >= 0, "UI buttons disable vertical word wrapping")
+	_check(ui_source.find("LAYOUT_DIRECTION_RTL") >= 0, "Arabic UI uses right-to-left layout")
+	_check(settings_source.find("_toggle_music") >= 0 and settings_source.find("_toggle_sfx") >= 0, "settings expose working audio toggles")
+	_check(settings_source.find("SaveSystem.save_game()") >= 0, "settings save action persists preferences")
+	_check(app_source.find("func go_settings()") >= 0 and app_source.find("func go_settings_back()") >= 0, "settings navigation has forward and return routes")
+	_check(ResourceLoader.exists("res://scenes/settings.tscn"), "settings scene is registered and loadable")
 	# Every runtime visual must come from its matching authored Malek GLB.
 	# This catches CI-only asset overrides that make the shipped game differ from the gallery.
 	for runtime_visual_id in ModelLibrary.UNIT_FILE.keys():

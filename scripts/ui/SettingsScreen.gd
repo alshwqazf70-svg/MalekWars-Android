@@ -71,6 +71,8 @@ func _make_setting_button() -> Button:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size.y = 60
 	b.add_theme_font_size_override("font_size", 17)
+	b.autowrap_mode = TextServer.AUTOWRAP_OFF
+	b.text_direction = Control.TEXT_DIRECTION_AUTO
 	return b
 
 

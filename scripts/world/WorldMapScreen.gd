@@ -5,6 +5,7 @@ var hud: CanvasLayer
 var modal: Control
 var rng := RandomNumberGenerator.new()
 var status_lbl: Label
+var _map_controls: Array[Control] = []
 var world_root: Node3D
 var march_vis: Node3D
 var pick_comp: Dictionary = {}
@@ -103,6 +104,7 @@ func _hud() -> void:
 		App.go_settings()
 	)
 	root.add_child(settings_btn)
+	_map_controls.append(settings_btn)
 	var zoom_in := UIKit.gold_button("+", 56)
 	zoom_in.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	zoom_in.offset_left = -76
@@ -115,6 +117,7 @@ func _hud() -> void:
 			camera._apply()
 	)
 	root.add_child(zoom_in)
+	_map_controls.append(zoom_in)
 	var zoom_out := UIKit.gold_button("−", 56)
 	zoom_out.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	zoom_out.offset_left = -76
@@ -127,6 +130,7 @@ func _hud() -> void:
 			camera._apply()
 	)
 	root.add_child(zoom_out)
+	_map_controls.append(zoom_out)
 	var rec := UIKit.gold_button("⌂", 56)
 	rec.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	rec.offset_left = -70
@@ -139,7 +143,9 @@ func _hud() -> void:
 			camera.recenter()
 	)
 	root.add_child(rec)
+	_map_controls.append(rec)
 	var nav := NavBar.new()
+	nav.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nav.tab_selected.connect(func(id: String) -> void:
 		if not App.navigate(id):
 			_toast(UnlockManager.reason(id) if UnlockManager else Loc.t("locked"))

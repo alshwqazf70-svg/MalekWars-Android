@@ -67,6 +67,7 @@ static func gold_button(text: String, min_w := 200) -> Button:
 	b.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	# Autowrap on a zero-width HBox child stacks Arabic glyphs into a vertical column.
 	b.autowrap_mode = TextServer.AUTOWRAP_OFF
+	b.text_direction = Control.TEXT_DIRECTION_AUTO
 	b.clip_text = false
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
@@ -101,6 +102,7 @@ static func label(text: String, size := 18, color := CREAM, wrap := false) -> La
 	if Fonts.regular:
 		l.add_theme_font_override("font", Fonts.regular)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	l.text_direction = Control.TEXT_DIRECTION_AUTO
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if wrap:
