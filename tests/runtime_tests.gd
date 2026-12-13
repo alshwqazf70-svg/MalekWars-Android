@@ -1453,12 +1453,21 @@ func _run() -> void:
 	var rider_probe_anim := AnimationPlayer.new()
 	var rider_probe_library := AnimationLibrary.new()
 	rider_probe_library.add_animation("Walking_A", Animation.new())
+	rider_probe_library.add_animation("1H_Melee_Attack_Chop", Animation.new())
+	rider_probe_library.add_animation("Hit_A", Animation.new())
+	rider_probe_library.add_animation("Death_A", Animation.new())
 	rider_probe_anim.add_animation_library("horse", rider_probe_library)
 	rider_probe.add_child(rider_probe_anim)
 	rider_probe.rider_anim = rider_probe_anim
 	add_child(rider_probe)
 	rider_probe._anim_limbs(true)
 	_check(rider_probe_anim.current_animation == "horse/Walking_A", "Mounted rider resolves namespaced GLB locomotion clips even without a root animation player")
+	rider_probe.play_clip("attack")
+	_check(rider_probe_anim.current_animation == "horse/1H_Melee_Attack_Chop", "Mounted rider plays namespaced attack clip without root animation player")
+	rider_probe.play_clip("hurt")
+	_check(rider_probe_anim.current_animation == "horse/Hit_A", "Mounted rider plays namespaced hit-reaction clip")
+	_check(rider_probe._play_rider_animation("death"), "Mounted rider resolves namespaced death clip")
+	_check(rider_probe_anim.current_animation == "horse/Death_A", "Mounted rider plays namespaced death clip")
 	rider_probe.free()
 
 	# --- Phase 0b: HP bar recolors a duplicated per-unit material ---
