@@ -779,6 +779,9 @@ static func _add_kingdom_village_paths(parent: Node3D, quality: String, rng: Ran
 		Vector3(3.4, 0, -4.0), Vector3(3.4, 0, 6.0),
 		Vector3(-1.8, 0, -11.0), Vector3(1.8, 0, -11.0)
 	]
+	var paths_root := Node3D.new()
+	paths_root.name = "kingdom_hamlet_paths"
+	parent.add_child(paths_root)
 	var stones_per_path := 6 if quality == "low" else (10 if quality == "med" else 14)
 	for route_index in homes.size():
 		var delta := homes[route_index] - roadheads[route_index]
@@ -788,7 +791,7 @@ static func _add_kingdom_village_paths(parent: Node3D, quality: String, rng: Ran
 			var t := (float(step) + 0.5) / float(stones_per_path)
 			var sway := sin(t * PI) * rng.randf_range(-0.22, 0.22)
 			var point := roadheads[route_index].lerp(homes[route_index], t) + perpendicular * sway
-			var paver := MeshFactory.add_box(parent, Vector3(point.x, TerrainFactory.height_at(point.x, point.z, "kingdom") + 0.055, point.z), Vector3(rng.randf_range(0.72, 0.92), 0.10, rng.randf_range(0.78, 1.08)), Color(0.58, 0.53, 0.45), Vector3(0, angle + rng.randf_range(-0.12, 0.12), 0))
+			var paver := MeshFactory.add_box(paths_root, Vector3(point.x, TerrainFactory.height_at(point.x, point.z, "kingdom") + 0.055, point.z), Vector3(rng.randf_range(0.72, 0.92), 0.10, rng.randf_range(0.78, 1.08)), Color(0.58, 0.53, 0.45), Vector3(0, angle + rng.randf_range(-0.12, 0.12), 0))
 			paver.name = "kingdom_hamlet_path_stone"
 			paver.material_override = ArtMaterials.stone(Color(0.68 + rng.randf_range(-0.05, 0.04), 0.63 + rng.randf_range(-0.05, 0.04), 0.54 + rng.randf_range(-0.04, 0.04)), quality)
 
