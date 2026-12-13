@@ -245,6 +245,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		pole.scale = Vector3(0.72, 0.72, 0.72)
 		root.add_child(pole)
 	_add_building_identity_details(root, id, tier, quality)
+	_add_architectural_finish(root, id, tier, quality)
 	_tier_dress(root, id, tier, dense)
 	_texturize_building(root, quality)
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
@@ -866,6 +867,49 @@ static func _loop_clips(n: Node) -> void:
 				a.loop_mode = Animation.LOOP_LINEAR
 			else:
 				a.loop_mode = Animation.LOOP_NONE
+
+
+static func _add_architectural_finish(root: Node3D, id: String, tier: int, quality: String) -> void:
+	# Shared architectural language across the settlement: raised stone plinths,
+	# timber framing, window surrounds, and proper roof-edge trim.
+	if id in ["barracks", "warehouse", "academy", "hospital", "workshop", "hero_hall", "watchtower", "alliance"]:
+		for side in [-1.0, 1.0]:
+			var pilaster := MeshFactory.add_box(root, Vector3(side * 1.48, 0.92, 0.82), Vector3(0.16, 1.84, 0.14), Color(0.83, 0.77, 0.66))
+			pilaster.name = "building_stone_pilaster"
+			pilaster.material_override = ArtMaterials.stone(Color(0.82, 0.76, 0.65), quality)
+			var sill := MeshFactory.add_box(root, Vector3(side * 0.78, 0.82, 0.91), Vector3(0.58, 0.12, 0.16), Color(0.88, 0.81, 0.69))
+			sill.name = "building_window_sill"
+			sill.material_override = ArtMaterials.stone(Color(0.86, 0.79, 0.68), quality)
+		if id in ["academy", "hospital", "hero_hall", "watchtower"]:
+			for side in [-1.0, 1.0]:
+				var window := MeshFactory.add_box(root, Vector3(side * 0.78, 1.30, 0.88), Vector3(0.34, 0.48, 0.07), Color(0.12, 0.27, 0.34))
+				window.name = "building_recessed_window"
+				window.material_override = ArtMaterials.stone(Color(0.18, 0.31, 0.36), quality)
+				var lintel := MeshFactory.add_box(root, Vector3(side * 0.78, 1.57, 0.91), Vector3(0.48, 0.10, 0.12), Color(0.90, 0.83, 0.71))
+				lintel.name = "building_window_lintel"
+				lintel.material_override = ArtMaterials.stone(Color(0.88, 0.81, 0.69), quality)
+		var cornice := MeshFactory.add_box(root, Vector3(0, 1.94, 0.02), Vector3(3.35, 0.13, 2.35), Color(0.82, 0.75, 0.64))
+		cornice.name = "building_roof_cornice"
+		cornice.material_override = ArtMaterials.stone(Color(0.84, 0.77, 0.66), quality)
+	if id in ["farm", "lumber", "warehouse", "workshop"]:
+		for side in [-1.0, 1.0]:
+			var timber_post := MeshFactory.add_box(root, Vector3(side * 1.30, 0.78, 0.98), Vector3(0.12, 1.55, 0.12), Color(0.34, 0.21, 0.11))
+			timber_post.name = "building_timber_post"
+			timber_post.material_override = ArtMaterials.wood(Color(0.38, 0.24, 0.13), quality)
+		var crossbeam := MeshFactory.add_box(root, Vector3(0, 1.48, 1.00), Vector3(2.75, 0.12, 0.14), Color(0.40, 0.25, 0.13))
+		crossbeam.name = "building_timber_crossbeam"
+		crossbeam.material_override = ArtMaterials.wood(Color(0.40, 0.25, 0.13), quality)
+	if id in ["barracks", "academy", "hospital", "hero_hall", "watchtower"]:
+		var stair_count := 3 if quality == "high" else 2
+		for step in stair_count:
+			var stair := MeshFactory.add_box(root, Vector3(0, 0.08 + float(step) * 0.10, 1.45 + float(step) * 0.22), Vector3(1.48, 0.16, 0.34), Color(0.70, 0.65, 0.56))
+			stair.name = "building_entry_step"
+			stair.material_override = ArtMaterials.stone(Color(0.76, 0.70, 0.60), quality)
+	if tier >= 2 and quality == "high" and id in ["academy", "hero_hall", "watchtower"]:
+		for side in [-1.0, 1.0]:
+			var finial := MeshFactory.add_cone(root, Vector3(side * 1.42, 2.18, -0.82), 0.18, 0.42, MeshFactory.GOLD)
+			finial.name = "building_roof_finial"
+			finial.material_override = ArtMaterials.metal(MeshFactory.GOLD, quality)
 
 
 static func _add_building_identity_details(root: Node3D, id: String, tier: int, quality: String) -> void:
