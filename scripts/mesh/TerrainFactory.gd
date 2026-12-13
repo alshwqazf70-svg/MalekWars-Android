@@ -176,21 +176,40 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	var cols: Array = []
 	var pts: Array = []
 	var detail_noise := _detail_noise()
+	var stride := res + 1
+	# Sample the height field once per vertex. The old path re-evaluated the
+	# procedural noise four extra times per vertex just to estimate the slope.
+	# Neighbor differences preserve the same ~1.8-world-unit slope scale.
+	var heights := PackedFloat32Array()
+	heights.resize(stride * stride)
 	for z in range(res + 1):
 		for x in range(res + 1):
 			var u := float(x) / float(res)
 			var v := float(z) / float(res)
 			var px := (u - 0.5) * size.x
 			var pz := (v - 0.5) * size.y
-			var h := height_at(px, pz, biome, size)
+			heights[z * stride + x] = height_at(px, pz, biome, size)
+	for z in range(res + 1):
+		for x in range(res + 1):
+			var u := float(x) / float(res)
+			var v := float(z) / float(res)
+			var px := (u - 0.5) * size.x
+			var pz := (v - 0.5) * size.y
+			var idx := z * stride + x
+			var h := heights[idx]
 			pts.append(Vector3(px, h, pz))
-			var detail := detail_noise.get_noise_2d(px, pz)
-			var hx := height_at(px + 0.9, pz, biome, size) - height_at(px - 0.9, pz, biome, size)
-			var hz := height_at(px, pz + 0.9, biome, size) - height_at(px, pz - 0.9, biome, size)
+			var x0 := maxi(0, x - 1)
+			var x1 := mini(res, x + 1)
+			var z0 := maxi(0, z - 1)
+			var z1 := mini(res, z + 1)
+			var dx_span := float(x1 - x0) * size.x / float(res)
+			var dz_span := float(z1 - z0) * size.y / float(res)
+			var hx := (heights[z * stride + x1] - heights[z * stride + x0]) * (1.8 / maxf(dx_span, 0.001))
+			var hz := (heights[z1 * stride + x] - heights[z0 * stride + x]) * (1.8 / maxf(dz_span, 0.001))
 			var slope := sqrt(hx * hx + hz * hz)
+			var detail := detail_noise.get_noise_2d(px, pz)
 			var w := splat_weights_at(px, pz, biome, h, slope, detail)
 			cols.append(Color(w.x, w.y, w.z))
-	var stride := res + 1
 	for z in range(res):
 		for x in range(res):
 			var i: int = z * stride + x
