@@ -549,6 +549,14 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> v
 			var torch := MeshFactory.make_torch()
 			torch.position = p
 			root.add_child(torch)
+	var courtyard := MeshFactory.add_box(root, Vector3(0, 0.02, 0), Vector3(5.6, 0.05, 5.6), Color(0.62, 0.56, 0.46))
+	courtyard.name = "castle_courtyard"
+	courtyard.material_override = ArtMaterials.stone(Color(0.74, 0.68, 0.56), quality)
+	var chimney := MeshFactory.add_box(root, Vector3(0.85, keep_h + 1.15, -1.15), Vector3(0.32, 0.85, 0.32), Color(0.58, 0.50, 0.42))
+	chimney.name = "castle_keep_chimney"
+	chimney.material_override = ArtMaterials.stone(Color(0.62, 0.54, 0.46), quality)
+	var chimney_cap := MeshFactory.add_box(root, Vector3(0.85, keep_h + 1.62, -1.15), Vector3(0.42, 0.10, 0.42), Color(0.48, 0.42, 0.36))
+	chimney_cap.material_override = ArtMaterials.stone(Color(0.52, 0.46, 0.40), quality)
 
 
 static func _stone_wall(root: Node3D, pos: Vector3, yaw: float, height: float, length: float, quality := "med") -> void:
@@ -596,6 +604,11 @@ static func _stone_wall(root: Node3D, pos: Vector3, yaw: float, height: float, l
 			buttress.name = "castle_wall_buttress"
 			buttress.rotation_degrees.y = yaw
 			buttress.material_override = ArtMaterials.stone(Color(0.76, 0.70, 0.60), quality)
+	for mx in [-0.28, 0.28]:
+		var merlon := MeshFactory.add_box(root, pos + wall_basis * Vector3(mx, height + 0.20, 0.02), Vector3(0.22, 0.38, 0.34), Color(0.78, 0.72, 0.62))
+		merlon.name = "castle_wall_merlon"
+		merlon.rotation_degrees.y = yaw
+		merlon.material_override = ArtMaterials.stone(Color(0.80, 0.74, 0.64), quality)
 
 
 static func _gatehouse(root: Node3D, half: float, height: float, quality := "med") -> void:
@@ -640,6 +653,18 @@ static func _gatehouse(root: Node3D, half: float, height: float, quality := "med
 		for y in [0.65, 1.45, 2.25]:
 			var iron_boss := MeshFactory.add_sphere(root, Vector3(side * 1.15, y, half + 0.48), 0.075, MeshFactory.GOLD)
 			iron_boss.name = "castle_gate_iron_boss"
+	var gate_walk := MeshFactory.add_box(root, Vector3(0, height + 0.28, half), Vector3(2.85, 0.14, 1.05), Color(0.78, 0.72, 0.62))
+	gate_walk.name = "castle_gatehouse_walk"
+	gate_walk.material_override = ArtMaterials.stone(Color(0.80, 0.74, 0.64), quality)
+	for mx in [-1.05, 0.0, 1.05]:
+		var gate_merlon := MeshFactory.add_box(root, Vector3(mx, height + 0.52, half + 0.38), Vector3(0.32, 0.36, 0.22), Color(0.80, 0.74, 0.64))
+		gate_merlon.name = "castle_gatehouse_merlon"
+		gate_merlon.material_override = ArtMaterials.stone(Color(0.82, 0.76, 0.66), quality)
+	var gate_banner := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
+	gate_banner.name = "castle_gate_banner"
+	gate_banner.position = Vector3(0.0, height + 0.15, half - 0.15)
+	gate_banner.scale = Vector3(0.62, 0.62, 0.62)
+	root.add_child(gate_banner)
 
 
 static func _castle_tower(root: Node3D, pos: Vector3, height: float, detailed: bool, roof_tint: Color = Color(0.78, 0.25, 0.18), quality := "med") -> void:
@@ -666,6 +691,7 @@ static func _castle_tower(root: Node3D, pos: Vector3, height: float, detailed: b
 	for i in range(10):
 		var a := TAU * float(i) / 10.0
 		var merlon := MeshFactory.add_box(root, pos + Vector3(cos(a) * 0.78, height * 0.78, sin(a) * 0.78), Vector3(0.30, 0.48, 0.30), stone)
+		merlon.name = "castle_tower_merlon"
 		merlon.material_override = ArtMaterials.stone(stone, quality)
 		var merlon_cap := MeshFactory.add_box(root, pos + Vector3(cos(a) * 0.78, height * 0.91, sin(a) * 0.78), Vector3(0.34, 0.07, 0.34), Color(0.91, 0.84, 0.73))
 		merlon_cap.name = "castle_tower_merlon_cap"
@@ -1123,11 +1149,21 @@ static func _add_building_identity_details(root: Node3D, id: String, tier: int, 
 				var log := MeshFactory.add_cyl(root, Vector3(1.35, 0.18 + float(i) * 0.18, 1.05), 0.14, 1.05, Color(0.42, 0.27, 0.14), Vector3(0, 0, 90))
 				log.name = "lumber_log_stack"
 			MeshFactory.add_box(root, Vector3(-1.5, 0.48, -1.25), Vector3(0.72, 0.12, 0.52), Color(0.34, 0.22, 0.12))
+			var wheel := MeshFactory.add_cyl(root, Vector3(-1.55, 0.72, 0.15), 0.62, 0.14, Color(0.38, 0.24, 0.14), Vector3(0, 0, 90))
+			wheel.name = "lumber_waterwheel"
+			wheel.material_override = ArtMaterials.wood(Color(0.40, 0.26, 0.14), quality)
+			for spoke in range(4):
+				var ang := float(spoke) * 45.0
+				MeshFactory.add_box(root, Vector3(-1.55, 0.72, 0.15), Vector3(1.15, 0.06, 0.08), Color(0.34, 0.22, 0.12), Vector3(0, 0, ang))
 		"quarry":
 			for i in 3:
 				var ore := MeshFactory.add_box(root, Vector3(-1.35 + float(i) * 0.48, 0.22, -1.28), Vector3(0.28, 0.32, 0.28), Color(0.55, 0.60, 0.66), Vector3(0, float(i) * 23.0, 0), 0.28)
 				ore.name = "quarry_ore_crate"
 			MeshFactory.add_box(root, Vector3(1.42, 0.35, 1.35), Vector3(0.78, 0.12, 0.12), Color(0.34, 0.23, 0.13))
+			var derrick := MeshFactory.add_cyl(root, Vector3(1.15, 1.15, -0.85), 0.06, 2.2, Color(0.34, 0.22, 0.12))
+			derrick.name = "quarry_derrick"
+			MeshFactory.add_box(root, Vector3(1.15, 2.15, -0.35), Vector3(0.12, 0.10, 1.05), Color(0.34, 0.22, 0.12))
+			MeshFactory.add_cyl(root, Vector3(1.15, 1.35, 0.15), 0.03, 1.4, Color(0.28, 0.28, 0.30))
 		"iron_mine", "gold_mine":
 			var timber := Color(0.36, 0.23, 0.13)
 			for side in [-1.0, 1.0]:
@@ -1149,17 +1185,33 @@ static func _add_building_identity_details(root: Node3D, id: String, tier: int, 
 			barrel.name = "warehouse_barrel"
 			barrel.position = Vector3(1.35, 0, -1.25)
 			root.add_child(barrel)
+			var awning := MeshFactory.add_box(root, Vector3(0.0, 1.55, 1.55), Vector3(2.4, 0.08, 0.95), Color(0.42, 0.28, 0.16))
+			awning.name = "warehouse_loading_awning"
+			awning.material_override = ArtMaterials.wood(Color(0.44, 0.28, 0.16), quality)
+			for side in [-1.0, 1.0]:
+				var post := MeshFactory.add_cyl(root, Vector3(side * 1.05, 0.78, 1.72), 0.06, 1.55, Color(0.34, 0.22, 0.12))
+				post.name = "warehouse_dock_post"
 		"academy":
 			var plinth := MeshFactory.add_box(root, Vector3(1.38, 0.22, 1.25), Vector3(0.86, 0.44, 0.72), Color(0.48, 0.38, 0.26))
 			plinth.name = "academy_lectern"
 			MeshFactory.add_box(root, Vector3(1.38, 0.48, 1.25), Vector3(0.62, 0.08, 0.52), Color(0.22, 0.14, 0.08))
 			MeshFactory.add_box(root, Vector3(1.38, 0.60, 1.25), Vector3(0.46, 0.06, 0.36), Color(0.62, 0.18, 0.14))
+			var dome := MeshFactory.add_sphere(root, Vector3(0.0, 3.05, 0.0), 0.62, Color(0.72, 0.58, 0.28))
+			dome.name = "academy_observatory_dome"
+			dome.material_override = ArtMaterials.metal(Color(0.78, 0.62, 0.28), quality)
+			var dome_ring := MeshFactory.add_cyl(root, Vector3(0.0, 2.72, 0.0), 0.68, 0.10, Color(0.82, 0.76, 0.64))
+			dome_ring.material_override = ArtMaterials.stone(Color(0.84, 0.78, 0.66), quality)
 		"hospital":
 			var cot := MeshFactory.add_box(root, Vector3(1.35, 0.42, 1.12), Vector3(1.10, 0.16, 0.58), Color(0.76, 0.70, 0.58))
 			cot.name = "hospital_cot"
 			MeshFactory.add_box(root, Vector3(1.35, 0.58, 1.12), Vector3(0.82, 0.12, 0.46), Color(0.72, 0.78, 0.72))
 			MeshFactory.add_box(root, Vector3(1.35, 0.92, 1.42), Vector3(0.16, 0.58, 0.08), Color(0.72, 0.12, 0.12))
 			MeshFactory.add_box(root, Vector3(1.35, 0.92, 1.42), Vector3(0.46, 0.16, 0.08), Color(0.72, 0.12, 0.12))
+			var canvas := MeshFactory.add_box(root, Vector3(-1.15, 1.28, 1.35), Vector3(1.35, 0.06, 1.05), Color(0.86, 0.82, 0.72))
+			canvas.name = "hospital_canvas_awning"
+			canvas.material_override = ArtMaterials.cloth(Color(0.88, 0.84, 0.74), quality)
+			var pole_a := MeshFactory.add_cyl(root, Vector3(-1.55, 0.64, 1.55), 0.045, 1.28, Color(0.34, 0.22, 0.12))
+			pole_a.name = "hospital_tent_pole"
 		"workshop":
 			var anvil := MeshFactory.add_box(root, Vector3(-1.25, 0.72, 1.28), Vector3(0.72, 0.20, 0.38), Color(0.34, 0.37, 0.40), Vector3.ZERO, 0.62)
 			anvil.name = "workshop_anvil"
@@ -1170,6 +1222,11 @@ static func _add_building_identity_details(root: Node3D, id: String, tier: int, 
 				var target := MeshFactory.add_cyl(root, Vector3(side * 1.2, 1.1, -0.35), 0.48, 0.08, Color(0.72, 0.62, 0.46), Vector3(90, 0, 0))
 				target.name = "training_ground_target"
 				MeshFactory.add_sphere(root, Vector3(side * 1.2, 1.1, -0.42), 0.14, Color(0.62, 0.16, 0.13))
+		"watchtower":
+			var brazier := MeshFactory.add_cyl(root, Vector3(0.0, 3.55, 0.0), 0.22, 0.18, Color(0.42, 0.32, 0.22))
+			brazier.name = "watchtower_beacon"
+			var flame := MeshFactory.add_sphere(root, Vector3(0.0, 3.78, 0.0), 0.16, Color(1.0, 0.45, 0.12))
+			flame.name = "watchtower_beacon_flame"
 	if quality == "high" and tier >= 2 and id in ["barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "workshop"]:
 		var marker := MeshFactory.make_barrel()
 		marker.name = "building_supply_barrel"

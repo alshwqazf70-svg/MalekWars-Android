@@ -1190,11 +1190,11 @@ KITS.update({
         metal=(0.85, 0.70, 0.28),
         skin=(0.84, 0.66, 0.52),
         pants=(0.16, 0.12, 0.28),
-        plate=True, greaves=True, pauldrons=True,
-        helm="hood", weapon="staff", robe=False, cape=True,
+        plate=False, greaves=False, pauldrons=False, tabard=False,
+        helm="hood", weapon="staff", robe=True, cape=True,
         cape_c=(0.18, 0.12, 0.42), hair="long",
-        armor_kind="plate", cloth_tile="cloth3", cape_tile="cloth3",
-        gem_c=(0.45, 0.3, 0.9), tabard=False,
+        armor_kind="robe", cloth_tile="cloth3", cape_tile="cloth3",
+        gem_c=(0.45, 0.3, 0.9),
     ),
     "bandit": infantry_kit(
         armor=(0.32, 0.24, 0.18),
@@ -1202,9 +1202,10 @@ KITS.update({
         metal=(0.50, 0.48, 0.44),
         skin=(0.78, 0.58, 0.44),
         pants=(0.16, 0.14, 0.12),
-        plate=True, greaves=True, pauldrons=True,
+        plate=False, greaves=False, pauldrons=False, tabard=False,
         helm="scarf", weapon="dagger", hair="short",
-        armor_kind="plate", cloth_tile="cloth2", tabard=True,
+        armor_kind="leather", cloth_tile="cloth2",
+        slim=True,
     ),
 })
 
@@ -1456,7 +1457,16 @@ def horse_meshes(heavy: bool, rider_kit):
     saddle.ellipsoid((hx, hy + 0.88, hz - 0.12), 0.065, 0.045, 0.04, 5, 8, 1)
     saddle.capsule((hx - 0.04, hy + 0.92, hz + 0.90), (hx - 0.04, hy + 0.80, hz + 1.12), 0.016, 0.012, 8, 4, 1)
     saddle.capsule((hx + 0.04, hy + 0.92, hz + 0.90), (hx + 0.04, hy + 0.80, hz + 1.12), 0.016, 0.012, 8, 4, 1)
+    # Stirrups hang from the saddle tree so the rider's feet have a readable rest.
+    stirrup = Mesh("stirrup", (0.48, 0.46, 0.42), 0.62, 0.34, "steel")
+    for side in (-1, 1):
+        stirrup.capsule((hx + side * 0.14, hy + 0.78, hz + 0.02), (hx + side * 0.16, hy + 0.52, hz + 0.06), 0.008, 0.008, 6, 3, 1)
+        stirrup.torus((hx + side * 0.16, hy + 0.50, hz + 0.06), (1, 0, 0), 0.042, 0.008, 10, 5, 1)
     meshes.append(saddle)
+    meshes.append(stirrup)
+    bit = Mesh("bit", (0.72, 0.70, 0.66), 0.7, 0.3, "steel")
+    bit.capsule((hx - 0.05, hy + 0.80, hz + 1.12), (hx + 0.05, hy + 0.80, hz + 1.12), 0.008, 0.008, 6, 3, 1)
+    meshes.append(bit)
     if heavy:
         peytral = Mesh("barding", (0.52, 0.54, 0.58), 0.62, 0.34, "steel")
         peytral.loft_rings(
@@ -1522,7 +1532,7 @@ def horse_meshes(heavy: bool, rider_kit):
         for m in hm:
             for i in range(0, len(m.pos), 3):
                 m.pos[i] = seat[0] + m.pos[i] * 0.66
-                m.pos[i + 1] = seat[1] + (m.pos[i + 1] - 0.42) * 0.66 - 0.06
+                m.pos[i + 1] = seat[1] + (m.pos[i + 1] - 0.42) * 0.66 - 0.11
                 m.pos[i + 2] = seat[2] + m.pos[i + 2] * 0.66 + 0.02
             m.joints = [remap_node.get(j, 8) for j in m.joints]
             meshes.append(m)
@@ -1902,7 +1912,13 @@ def monster_quad(kind: str):
         eyes = Mesh("iris", (0.86, 0.52, 0.12), 0.08, 0.28, "gem")
         eyes.ellipsoid((hx - 0.05, hy + 0.05, hz - 0.12), 0.018, 0.016, 0.014, 6, 8, 2, 1, 1)
         eyes.ellipsoid((hx + 0.05, hy + 0.05, hz - 0.12), 0.018, 0.016, 0.014, 6, 8, 2, 1, 1)
-        return bones, [fur, mane, belly, tail, legs, fangs, nose, eyes], ["spine", "head", "weapon", "leg_l", "leg_r", "arm_l", "arm_r", "hips"], monster_anims("wolf")
+        claws = Mesh("claws", (0.86, 0.78, 0.62), 0.05, 0.38, "white")
+        for bi, front in ((4, False), (5, False), (6, True), (7, True)):
+            ox, oy, oz = _wp(bones, bi)
+            foot_z = oz + (0.10 if front else -0.08)
+            for s in (-1, 1):
+                claws.capsule((ox + s * 0.03, oy - 0.34, foot_z), (ox + s * 0.04, oy - 0.40, foot_z + (0.04 if front else -0.03)), 0.008, 0.004, 5, 3, bi, 1, 1, 1)
+        return bones, [fur, mane, belly, tail, legs, fangs, nose, eyes, claws], ["spine", "head", "weapon", "leg_l", "leg_r", "arm_l", "arm_r", "hips"], monster_anims("wolf")
 
     if kind == "spider":
         bones = [
@@ -2049,7 +2065,11 @@ def monster_quad(kind: str):
         iron = Mesh("giron", (0.48, 0.46, 0.42), 0.55, 0.38, "steel")
         iron.ellipsoid((wx, wy - 0.06, wz + 0.92), 0.16, 0.14, 0.16, 8, 10, 6, 5, 1)
         iron.torus((wx, wy - 0.04, wz + 0.62), (0, 0, 1), 0.10, 0.02, 10, 6, 6)
-        return bones, [torso, hips_m, cloth, neck, head, brow, hair, eyes, tusks, legs, arms, club, iron], JOINTS_HUMAN, monster_anims("giant")
+        bands = Mesh("gbands", (0.48, 0.46, 0.42), 0.55, 0.38, "steel")
+        for bi in (4, 5):
+            x, y, z = _wp(bones, bi)
+            bands.torus((x * 1.55, y - 0.18, z), (0, 1, 0), 0.12, 0.016, 10, 5, bi, 2)
+        return bones, [torso, hips_m, cloth, neck, head, brow, hair, eyes, tusks, legs, arms, club, iron, bands], JOINTS_HUMAN, monster_anims("giant")
 
     bones = [
         {"name": "rig", "translation": [0, 0.7, 0], "parent": -1},
@@ -2100,8 +2120,13 @@ def monster_quad(kind: str):
         True,
         True,
     )
+    horns = Mesh("dhorn", (0.92, 0.84, 0.70), 0.08, 0.34, "white")
     for sxh in (-1, 1):
         body.capsule((hx + sxh * 0.06, hy + 0.12, hz - 0.04), (hx + sxh * 0.10, hy + 0.32, hz - 0.12), 0.028, 0.010, 6, 4, 2, 1, 1, 1)
+        horns.capsule((hx + sxh * 0.08, hy + 0.16, hz - 0.02), (hx + sxh * 0.16, hy + 0.48, hz - 0.22), 0.032, 0.010, 7, 4, 2, 1, 1, 1)
+    spines = Mesh("dspine", sc, 0.16, 0.46, "scale")
+    for i, zoff in enumerate((-0.35, 0.0, 0.35, 0.65)):
+        spines.capsule((sx, sy + 0.22, sz + zoff), (sx, sy + 0.42 + 0.04 * i, sz + zoff - 0.04), 0.028, 0.010, 6, 3, 1, -1, 1, 1)
     fangs = Mesh("weapon", (0.94, 0.90, 0.82), 0.05, 0.32, "white")
     fangs.capsule((hx - 0.045, hy - 0.06, hz - 0.42), (hx - 0.03, hy - 0.14, hz - 0.58), 0.018, 0.008, 6, 4, 2, 1, 1, 1)
     fangs.capsule((hx + 0.045, hy - 0.06, hz - 0.42), (hx + 0.03, hy - 0.14, hz - 0.58), 0.018, 0.008, 6, 4, 2, 1, 1, 1)
@@ -2158,7 +2183,7 @@ def monster_quad(kind: str):
         legs.capsule((x, y, z), knee, 0.08, 0.06, 8, 5, bi, 1, 0.4, 0.85)
         legs.capsule(knee, foot, 0.055, 0.04, 8, 5, bi, 1, 0.9, 1)
         legs.ellipsoid((foot[0], foot[1] - 0.02, foot[2] + 0.05), 0.05, 0.03, 0.08, 6, 8, bi, 1, 1)
-    return bones, [body, belly, wing, bone_w, tail, barb, legs, fangs, eyes], ["spine", "head", "weapon", "arm_l", "arm_r", "hips", "leg_l", "leg_r"], monster_anims("dragon")
+    return bones, [body, belly, wing, bone_w, tail, barb, legs, fangs, eyes, horns, spines], ["spine", "head", "weapon", "arm_l", "arm_r", "hips", "leg_l", "leg_r"], monster_anims("dragon")
 
 
 def beam(mesh: Mesh, a, b, r, bone=1):
@@ -2240,6 +2265,8 @@ def siege_ballista():
     rope.capsule((-0.55, 0.42, 0.15), (-0.2, 0.42, 0.45), 0.012, 0.012, 6, 4, 1)
     rope.capsule((0.55, 0.42, 0.15), (0.2, 0.42, 0.45), 0.012, 0.012, 6, 4, 1)
     iron.capsule((0, 0.32, 0.55), (0, 0.32, 1.05), 0.02, 0.012, 8, 5, 1)
+    wood.beam_rect((-0.12, 0.34, -0.15), (0.12, 0.34, 0.55), 0.10, 0.06, 1)
+    iron.torus((0, 0.42, 0.15), (0, 0, 1), 0.06, 0.012, 10, 5, 1)
     for x in (-0.4, 0.4):
         for z in (-0.35, 0.45):
             wheel(wood, iron, (x, 0.18, z), (1, 0, 0), 0.18)
@@ -2265,10 +2292,17 @@ def siege_ram():
     wood.capsule((0, 0.42, -0.85), (0, 0.42, 0.95), 0.09, 0.09, 12, 8, 1)
     iron.ellipsoid((0, 0.42, 1.05), 0.12, 0.12, 0.10, 8, 10, 1)
     iron.torus((0, 0.42, 0.7), (0, 0, 1), 0.10, 0.02, 12, 6, 1)
+    hide = Mesh("hide", (0.28, 0.22, 0.16), 0.04, 0.78, "leather")
+    for i in range(5):
+        z = -0.5 + i * 0.24
+        hide.beam_rect((-0.48, 0.78 + abs(z) * 0.12, z), (0.48, 0.78 + abs(z) * 0.12, z), 0.04, 0.018, 1)
+    rope = Mesh("rope", (0.60, 0.50, 0.34), 0.0, 0.82, "leather")
+    rope.capsule((-0.2, 0.78, -0.2), (-0.2, 0.42, 0.2), 0.012, 0.012, 6, 4, 1)
+    rope.capsule((0.2, 0.78, -0.2), (0.2, 0.42, 0.2), 0.012, 0.012, 6, 4, 1)
     for x in (-0.55, 0.55):
         for z in (-0.55, 0.55):
             wheel(wood, iron, (x, 0.2, z), (1, 0, 0), 0.2)
-    return bones, [wood, iron], ["base"]
+    return bones, [wood, iron, hide, rope], ["base"]
 
 
 def siege_trebuchet():
@@ -2284,6 +2318,7 @@ def siege_trebuchet():
     beam(wood, (0, 1.35, 0.0), (0, 1.55, -0.85), 0.045)
     beam(wood, (0, 1.35, 0.0), (0, 0.55, 0.95), 0.05)
     wood.ellipsoid((0, 0.42, 1.05), 0.16, 0.16, 0.16, 8, 10, 1)
+    iron.torus((0, 0.42, 1.05), (0, 1, 0), 0.17, 0.02, 12, 6, 1)
     rope.capsule((0, 1.55, -0.85), (0, 0.7, -1.05), 0.012, 0.012, 6, 5, 1)
     wood.ellipsoid((0, 0.55, -1.12), 0.08, 0.05, 0.10, 6, 8, 1)
     for x in (-0.6, 0.6):

@@ -18,6 +18,23 @@ func _initialize() -> void:
 	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/dirt_path.jpg"), "dirt albedo")
 	failed += _ok(ArtMaterials.ground_splat("med") != null, "ground splat material")
+	var splat := ArtMaterials.ground_splat("med")
+	failed += _ok(splat is ShaderMaterial, "ground splat is a shader material")
+	if splat is ShaderMaterial:
+		var splat_code := (splat as ShaderMaterial).shader.code if (splat as ShaderMaterial).shader else ""
+		failed += _ok(splat_code.find("rock_tex") >= 0, "ground splat binds rock albedo")
+	var plaza_w := TerrainFactory.splat_weights_at(0.0, 0.0, "kingdom", TerrainFactory.height_at(0.0, 0.0, "kingdom"), 0.04, 0.0)
+	failed += _ok(plaza_w.y > 0.55, "plaza splat weight is grass")
+	var hill_rng := RandomNumberGenerator.new()
+	hill_rng.seed = 11
+	var hills_med := TerrainFactory.make_hills(Vector2(18, 18), "med", "kingdom", hill_rng)
+	root.add_child(hills_med)
+	failed += _ok(hills_med.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "med hills cast shadows")
+	hills_med.free()
+	var hills_low := TerrainFactory.make_hills(Vector2(18, 18), "low", "kingdom", hill_rng)
+	root.add_child(hills_low)
+	failed += _ok(hills_low.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "low hills skip shadows")
+	hills_low.free()
 	var plaza := MeshFactory.make_stone_ground(Vector2(11, 11), Color(0.82, 0.76, 0.64))
 	root.add_child(plaza)
 	var plaza_mat := plaza.material_override as StandardMaterial3D
@@ -85,10 +102,16 @@ func _initialize() -> void:
 	root.add_child(castle_l1)
 	root.add_child(castle_l7)
 	failed += _ok(_mesh_count(castle_l1) > 0 and _mesh_count(castle_l7) > _mesh_count(castle_l1), "castle L7 has more architecture than L1")
+	failed += _ok(castle_l1.find_child("castle_wall_merlon", true, false) != null, "developed castle curtain merlons")
+	failed += _ok(castle_l1.find_child("castle_gate_banner", true, false) != null, "developed castle gate banner")
 	if castle_l1:
 		castle_l1.free()
 	if castle_l7:
 		castle_l7.free()
+	var academy_dome := ModelLibrary.building("academy", 4, "med")
+	root.add_child(academy_dome)
+	failed += _ok(academy_dome.find_child("academy_observatory_dome", true, false) != null, "academy observatory dome")
+	academy_dome.free()
 	var farm_l1 := ModelLibrary.building("farm", 1, "med")
 	var farm_l7 := ModelLibrary.building("farm", 7, "med")
 	var barracks_l1 := ModelLibrary.building("barracks", 1, "med")

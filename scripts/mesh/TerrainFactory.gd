@@ -78,8 +78,11 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		var gate := clampf(1.0 - absf(px) / 3.4, 0.0, 1.0) * clampf((pz - 7.0) / 20.0, 0.0, 1.0)
 		h *= (1.0 - gate * 0.78)
 		var pond := Vector2(px - 12.8, pz + 8.6).length()
-		if pond < 5.2:
-			h -= (1.0 - pond / 5.2) * 0.62
+		if pond < 6.4:
+			var pond_t := clampf(1.0 - pond / 6.4, 0.0, 1.0)
+			h -= pond_t * pond_t * 0.68
+		# Outer ridges keep extra undulation; the keep bowl stays walkable.
+		h += macro_noise.get_noise_2d(px * 0.62 + 11.0, pz * 0.62 - 7.0) * 0.42 * far * far
 		# A meandering eastern stream cuts a shallow valley through the outer slopes.
 		# The broad shoulders rise gently, while the narrow channel sits below grade.
 		var river_distance := absf(px - kingdom_river_x(pz))
@@ -92,6 +95,53 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 	if dist < 9.0:
 		h *= dist / 9.0
 	return h
+
+
+static func splat_weights_at(px: float, pz: float, biome: String, h: float, slope: float, detail := 0.0) -> Vector3:
+	# Returns Color-compatible weights: r=dirt, g=grass, b=rock. Smoothstep only.
+	var dirt_w := 0.0
+	var grass_w := 1.0
+	var rock_w := 0.0
+	var radial := Vector2(px, pz).length()
+	if biome == "kingdom":
+		rock_w = smoothstep(0.30, 0.92, slope) * smoothstep(0.55, 2.6, maxf(h, 0.0))
+		rock_w = maxf(rock_w, smoothstep(2.55, 4.6, h) * 0.62)
+		rock_w *= 0.58 + 0.42 * (0.5 + 0.5 * detail)
+		dirt_w = smoothstep(1.15, 2.35, h) * (1.0 - rock_w) * 0.30
+		var pond := Vector2(px - 12.8, pz + 8.6).length()
+		if pond < 6.4:
+			var wet := clampf(1.0 - pond / 6.4, 0.0, 1.0)
+			dirt_w += wet * 0.42
+			rock_w *= 1.0 - wet * 0.85
+		if radial < 20.0:
+			var bend := sin(pz * 0.085) * 2.8 + detail * 1.35
+			var on_road := absf(px) < 2.4 or (absf(px - bend) < 2.0 and pz > -2.0)
+			if on_road:
+				dirt_w = 0.88 + 0.08 * (0.5 + 0.5 * detail)
+				rock_w *= 0.08
+		if radial < 12.0:
+			var plaza := 1.0 - radial / 12.0
+			rock_w *= 1.0 - plaza
+			dirt_w = lerpf(dirt_w, 0.12, plaza)
+		grass_w = 1.0 - dirt_w - rock_w
+	else:
+		if slope > 0.42:
+			dirt_w = smoothstep(0.42, 0.95, slope) * 0.35
+		if slope > 0.78:
+			rock_w = smoothstep(0.78, 1.35, slope)
+		if biome in ["meadow", "forest"]:
+			var bend := sin(pz * 0.085) * 2.8 + detail * 1.35
+			if absf(px) < 2.4 or (absf(px - bend) < 2.0 and pz > -2.0):
+				dirt_w = 0.9
+				rock_w = 0.0
+		grass_w = 1.0 - dirt_w - rock_w
+	dirt_w = maxf(dirt_w, 0.0)
+	grass_w = maxf(grass_w, 0.0)
+	rock_w = maxf(rock_w, 0.0)
+	var sum := dirt_w + grass_w + rock_w
+	if sum < 0.001:
+		return Vector3(0.0, 1.0, 0.0)
+	return Vector3(dirt_w / sum, grass_w / sum, rock_w / sum)
 
 
 static func make_hills(size: Vector2, quality: String, biome: String, rng: RandomNumberGenerator) -> MeshInstance3D:
@@ -109,21 +159,7 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols: Array = []
 	var pts: Array = []
-	var grass := Color(0.34, 0.48, 0.26) if biome == "kingdom" else Color(0.36, 0.72, 0.28)
-	var dirt := Color(0.72, 0.58, 0.38) if biome == "kingdom" else Color(0.93, 0.80, 0.50)
-	var rock := Color(0.46, 0.42, 0.36)
-	var macro_noise := _macro_noise(biome)
 	var detail_noise := _detail_noise()
-	var micro_noise := _micro_noise()
-	match biome:
-		"desert":
-			grass = Color(0.93, 0.80, 0.50)
-		"snow":
-			grass = Color(0.82, 0.86, 0.88)
-		"forest":
-			grass = Color(0.22, 0.52, 0.20)
-		"cave":
-			grass = Color(0.18, 0.16, 0.2)
 	for z in range(res + 1):
 		for x in range(res + 1):
 			var u := float(x) / float(res)
@@ -132,42 +168,12 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			var pz := (v - 0.5) * size.y
 			var h := height_at(px, pz, biome, size)
 			pts.append(Vector3(px, h, pz))
-			var c := grass
 			var detail := detail_noise.get_noise_2d(px, pz)
-			var micro := micro_noise.get_noise_2d(px, pz)
-			var mottling := detail_noise.get_noise_2d(px * 1.8, pz * 1.8) * 0.055 + macro_noise.get_noise_2d(px * 0.55, pz * 0.55) * 0.035 + micro * 0.022
-			# Fine mineral variation breaks up broad, uniform colour fields on slopes.
-			var mineral := detail_noise.get_noise_2d(px * 0.42 + 31.0, pz * 0.42 - 17.0)
-			var soil_fleck := micro_noise.get_noise_2d(px * 0.72 - 9.0, pz * 0.72 + 23.0)
-			c = Color(
-				clampf(grass.r + mottling + mineral * 0.018 + soil_fleck * 0.010, 0.0, 1.0),
-				clampf(grass.g + mottling + mineral * 0.014 + soil_fleck * 0.006, 0.0, 1.0),
-				clampf(grass.b + mottling * 0.6 + mineral * 0.010, 0.0, 1.0)
-			)
 			var hx := height_at(px + 0.9, pz, biome, size) - height_at(px - 0.9, pz, biome, size)
 			var hz := height_at(px, pz + 0.9, biome, size) - height_at(px, pz - 0.9, biome, size)
 			var slope := sqrt(hx * hx + hz * hz)
-			if biome == "kingdom":
-				if h < -0.12:
-					c = Color(0.22, 0.34, 0.22)
-				elif slope > 0.55 or h > 3.4:
-					c = rock.lerp(dirt, clampf(slope, 0.0, 1.0))
-				elif h > 1.6:
-					c = c.lerp(dirt, 0.35)
-			elif slope > 0.78:
-				c = rock.lerp(dirt, clampf((slope - 0.78) * 1.8, 0.0, 0.72))
-			elif slope > 0.42:
-				c = c.lerp(dirt, clampf((slope - 0.42) * 0.48, 0.0, 0.24))
-			if biome in ["kingdom", "meadow", "forest"]:
-				var radial := Vector2(px, pz).length()
-				var allow_road := biome != "kingdom" or radial < 20.0
-				if allow_road:
-					var straight := absf(px) < 2.4
-					var bend := sin(pz * 0.085) * 2.8 + detail * 1.35
-					var curved := absf(px - bend) < 2.0 and pz > -2.0
-					if straight or curved:
-						c = dirt
-			cols.append(c)
+			var w := splat_weights_at(px, pz, biome, h, slope, detail)
+			cols.append(Color(w.x, w.y, w.z))
 	var stride := res + 1
 	for z in range(res):
 		for x in range(res):
@@ -180,19 +186,19 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	mi.name = "hills"
 	mi.mesh = st.commit()
 	mi.material_override = ArtMaterials.ground_splat(quality)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return mi
 
 
 static func _tri(st: SurfaceTool, pts: Array, cols: Array, a: int, b: int, c: int) -> void:
 	st.set_color(cols[a])
-	st.set_uv(Vector2(pts[a].x * 0.22, pts[a].z * 0.22))
+	st.set_uv(Vector2(pts[a].x * 0.16, pts[a].z * 0.16))
 	st.add_vertex(pts[a])
 	st.set_color(cols[b])
-	st.set_uv(Vector2(pts[b].x * 0.22, pts[b].z * 0.22))
+	st.set_uv(Vector2(pts[b].x * 0.16, pts[b].z * 0.16))
 	st.add_vertex(pts[b])
 	st.set_color(cols[c])
-	st.set_uv(Vector2(pts[c].x * 0.22, pts[c].z * 0.22))
+	st.set_uv(Vector2(pts[c].x * 0.16, pts[c].z * 0.16))
 	st.add_vertex(pts[c])
 
 

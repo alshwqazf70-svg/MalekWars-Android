@@ -99,29 +99,47 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var rad := rng.randf_range(21.0, 36.0) if biome == "kingdom" else 8.0 + rng.randf() * (mini(half.x, half.y) - 10.0)
 		var pos := Vector3(cos(ang) * rad, 0, sin(ang) * rad)
 		pos.y = TerrainFactory.height_at(pos.x, pos.z, biome, hills_size)
-		if biome == "kingdom" and Vector2(pos.x, pos.z).length() < 18.5:
+		if biome == "kingdom" and _kingdom_prop_blocked(pos.x, pos.z):
 			continue
 		if biome != "kingdom" and pos.length() < 7.0:
 			continue
+		var tree_scale := rng.randf_range(0.74, 1.42)
+		if rng.randf() < 0.14:
+			tree_scale *= rng.randf_range(1.12, 1.28)
 		if placed < unique:
-			var t: Node3D = MeshFactory.make_tree(biome if biome != "kingdom" else "meadow", rng)
+			var t: Node3D = MeshFactory.make_tree(biome if biome != "kingdom" else ("forest" if rng.randf() < 0.35 else "meadow"), rng)
 			t.position = pos
+			t.scale *= tree_scale
+			t.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 			parent.add_child(t)
 		else:
 			var xf := Transform3D.IDENTITY
 			xf.origin = pos
-			xf.basis = Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * rng.randf_range(0.85, 1.35))
+			xf.basis = Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * tree_scale)
 			mm_xforms.append(xf)
 		placed += 1
 	if mm_xforms.size() > 0:
 		MeshFactory.scatter_tree_multimesh(parent, mm_xforms, biome if biome != "kingdom" else "meadow")
 	var rocks := 10 if quality != "low" else 4
-	for i in rocks:
-		var r := MeshFactory.make_rock(rng)
+	var rock_placed := 0
+	var rock_tries := rocks * 4
+	while rock_placed < rocks and rock_tries > 0:
+		rock_tries -= 1
 		var rx := rng.randf_range(-half.x + 4, half.x - 4)
 		var rz := rng.randf_range(-half.y + 4, half.y - 4)
+		if biome == "kingdom" and _kingdom_prop_blocked(rx, rz):
+			continue
+		var hx := TerrainFactory.height_at(rx + 0.9, rz, biome, hills_size) - TerrainFactory.height_at(rx - 0.9, rz, biome, hills_size)
+		var hz := TerrainFactory.height_at(rx, rz + 0.9, biome, hills_size) - TerrainFactory.height_at(rx, rz - 0.9, biome, hills_size)
+		var slope := sqrt(hx * hx + hz * hz)
+		if biome == "kingdom" and slope < 0.28 and rng.randf() > 0.22:
+			continue
+		var r := MeshFactory.make_rock(rng)
 		r.position = Vector3(rx, TerrainFactory.height_at(rx, rz, biome, hills_size), rz)
+		r.scale *= Vector3(rng.randf_range(0.72, 1.28), rng.randf_range(0.78, 1.22), rng.randf_range(0.72, 1.28))
+		r.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(r)
+		rock_placed += 1
 	# Keep a few unique tufts, then instance the rest (draw-call friendly).
 	var grass_n := 8 if quality == "low" else (14 if quality == "high" else 10)
 	for i in grass_n:
@@ -131,7 +149,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			continue
 		if biome in ["meadow", "forest"] and absf(gx) < 3.0:
 			continue
-		if biome == "kingdom" and Vector2(gx - 12.8, gz + 8.6).length() < 3.8:
+		if biome == "kingdom" and (_kingdom_prop_blocked(gx, gz) or Vector2(gx - 12.8, gz + 8.6).length() < 3.8):
 			continue
 		var tuft := MeshFactory.make_grass_tuft(ground_col.darkened(0.12))
 		tuft.position = Vector3(gx, TerrainFactory.height_at(gx, gz, biome, hills_size) + 0.02, gz)
@@ -149,12 +167,15 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	for i in shrub_count:
 		var ang := rng.randf() * TAU
 		var rad := rng.randf_range(minf(half.x, half.y) * 0.48, minf(half.x, half.y) * 0.88)
-		var shrub := MeshFactory.make_tree("meadow", rng)
-		shrub.scale = Vector3.ONE * rng.randf_range(0.28, 0.52)
-		shrub.position = Vector3(cos(ang) * rad, 0, sin(ang) * rad)
-		shrub.position.y = TerrainFactory.height_at(shrub.position.x, shrub.position.z, biome, hills_size)
-		if biome == "kingdom" and Vector2(shrub.position.x, shrub.position.z).length() < 19.0:
+		var sx := cos(ang) * rad
+		var sz := sin(ang) * rad
+		if biome == "kingdom" and _kingdom_prop_blocked(sx, sz):
 			continue
+		var shrub := MeshFactory.make_tree("meadow", rng)
+		var shrub_s := rng.randf_range(0.22, 0.58)
+		shrub.scale = Vector3(shrub_s * rng.randf_range(0.88, 1.12), shrub_s * rng.randf_range(0.78, 1.18), shrub_s * rng.randf_range(0.88, 1.12))
+		shrub.position = Vector3(sx, TerrainFactory.height_at(sx, sz, biome, hills_size), sz)
+		shrub.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(shrub)
 	if biome in ["kingdom", "meadow", "forest"] and not (biome == "kingdom" and starter_mode):
 		for side in [-1.0, 1.0]:
@@ -195,6 +216,18 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		else:
 			pond.position = Vector3(half.x * 0.42, 0.12, -half.y * 0.28)
 		parent.add_child(pond)
+
+
+static func _kingdom_prop_blocked(x: float, z: float) -> bool:
+	if Vector2(x, z).length() < 18.5:
+		return true
+	if absf(x) < 2.7 and z > 6.0:
+		return true
+	if Vector2(x - 12.8, z + 8.6).length() < 5.2:
+		return true
+	if absf(x - TerrainFactory.kingdom_river_x(z)) < 4.2:
+		return true
+	return false
 
 
 static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, sky_top: Color, ground_col: Color) -> void:

@@ -90,7 +90,7 @@ static func from_color(c: Color, quality := "med", metallic := 0.05) -> Standard
 
 
 static func ground_splat(quality := "med") -> Material:
-	# Mix grass/dirt albedos from vertex colour (r > g => dirt). GLES3 Compatibility.
+	# COLOR.rgb = dirt / grass / rock weights. Dual UVs reduce tiling on GLES3.
 	var key := "ground_splat_%s" % quality
 	if _cache.has(key):
 		return _cache[key]
@@ -101,12 +101,36 @@ static func ground_splat(quality := "med") -> Material:
 		fallback.vertex_color_use_as_albedo = true
 		_cache[key] = fallback
 		return fallback
+	var stone_tex := texture(STONE_TEX)
 	var sh := Shader.new()
-	sh.code = "shader_type spatial;\nrender_mode specular_schlick_ggx, cull_back;\nuniform sampler2D grass_tex : source_color;\nuniform sampler2D dirt_tex : source_color;\nuniform vec3 grass_tint : source_color = vec3(0.86, 0.92, 0.78);\nvoid fragment() {\n\tvec3 g = texture(grass_tex, UV).rgb * grass_tint;\n\tvec3 d = texture(dirt_tex, UV * 1.35).rgb;\n\tfloat dirt_w = clamp((COLOR.r - COLOR.g) * 6.5, 0.0, 1.0);\n\tALBEDO = mix(g, d, dirt_w) * mix(vec3(1.0), COLOR.rgb, 0.28);\n\tROUGHNESS = mix(0.96, 0.88, dirt_w);\n}\n"
+	sh.code = """shader_type spatial;
+render_mode specular_schlick_ggx, cull_back;
+uniform sampler2D grass_tex : source_color;
+uniform sampler2D dirt_tex : source_color;
+uniform sampler2D rock_tex : source_color;
+uniform vec3 grass_tint : source_color = vec3(0.80, 0.88, 0.68);
+vec3 sample_land(sampler2D tex, vec2 uv) {
+	vec3 a = texture(tex, uv).rgb;
+	vec3 b = texture(tex, uv * 0.41 + vec2(0.19, 0.33)).rgb;
+	return mix(a, b, 0.42);
+}
+void fragment() {
+	vec3 w = max(COLOR.rgb, vec3(0.0));
+	float sum = max(w.r + w.g + w.b, 0.001);
+	w /= sum;
+	vec3 g = sample_land(grass_tex, UV) * grass_tint;
+	vec3 d = sample_land(dirt_tex, UV * 1.12);
+	vec3 rk = sample_land(rock_tex, UV * 0.78) * vec3(0.82, 0.78, 0.72);
+	vec3 land = g * w.g + d * w.r + rk * w.b;
+	ALBEDO = land;
+	ROUGHNESS = mix(0.96, 0.74, w.b);
+}
+"""
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	sm.set_shader_parameter("grass_tex", grass_tex)
 	sm.set_shader_parameter("dirt_tex", dirt_tex)
+	sm.set_shader_parameter("rock_tex", stone_tex if stone_tex else dirt_tex)
 	_cache[key] = sm
 	return sm
 
