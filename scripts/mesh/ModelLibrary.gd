@@ -791,7 +791,7 @@ static func _tower_at(root: Node3D, pos: Vector3, floors: int, _hex: bool) -> vo
 	_castle_tower(root, pos, 2.8 + 0.62 * float(maxi(1, floors - 2)), true)
 
 
-static func _barracks(root: Node3D, tier: int, dense: bool, level := 1, quality := quality) -> void:
+static func _barracks(root: Node3D, tier: int, dense: bool, level := 1, quality := "med") -> void:
 	# Barracks grows from a field-side timber shelter into a fortified military
 	# compound. Each stage adds a new functional-looking silhouette, not just trim.
 	var lv := clampi(level, 1, 10)
