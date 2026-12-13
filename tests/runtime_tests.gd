@@ -570,6 +570,7 @@ func _run() -> void:
 	_check(int(developed_art.get("castle_corner_roofs", 0)) >= 4, "Developed keep has colored corner tower roofs")
 	_check(int(developed_art.get("gate_torches", 0)) == 2, "Developed kingdom has two torch-lit gate posts")
 	_check(int(developed_art.get("village_houses", 0)) >= 2, "Developed kingdom grows village cottages")
+	_check(developed_kingdom.find_children("kingdom_hamlet_path_stone", "MeshInstance3D", true, false).size() >= 24, "Village cottages connect to the central road with terrain-following stone paths")
 	_check(int(developed_art.get("village_fences", 0)) >= 8, "Developed village has fenced yards")
 	_check(int(developed_art.get("village_gardens", 0)) >= 2, "Developed village has kitchen gardens")
 	_check(int(developed_art.get("orchard_trees", 0)) >= 1, "Developed kingdom has an orchard")

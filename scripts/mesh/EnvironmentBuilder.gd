@@ -203,6 +203,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 				parent.add_child(hedge)
 		_dress_kingdom_life(parent, quality, rng)
 		_build_village_hamlets(parent, quality, rng)
+		_add_kingdom_village_paths(parent, quality, rng)
 		_dress_kingdom_orchard(parent, quality, rng)
 
 	# Kingdom water is required even on low quality; meadow/forest keep the extra pond off low.
@@ -761,6 +762,33 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 		for step in range(4):
 			var stone := MeshFactory.add_box(home, Vector3(0.0, 0.045, 2.75 + float(step) * 0.48), Vector3(0.52, 0.09, 0.34), Color(0.52, 0.49, 0.42))
 			stone.rotation_degrees.y = rng.randf_range(-8.0, 8.0)
+
+
+static func _add_kingdom_village_paths(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# Narrow, irregular stone tracks connect the outer cottages to the packed
+	# central road. Each paver follows the sampled terrain height independently.
+	var homes: Array[Vector3] = [
+		Vector3(-20.0, 0, -8.5), Vector3(-20.0, 0, 5.5),
+		Vector3(20.0, 0, -8.5), Vector3(20.0, 0, 5.5),
+		Vector3(-9.5, 0, -19.0), Vector3(9.5, 0, -19.0)
+	]
+	var roadheads: Array[Vector3] = [
+		Vector3(-3.4, 0, -4.0), Vector3(-3.4, 0, 6.0),
+		Vector3(3.4, 0, -4.0), Vector3(3.4, 0, 6.0),
+		Vector3(-1.8, 0, -11.0), Vector3(1.8, 0, -11.0)
+	]
+	var stones_per_path := 6 if quality == "low" else (10 if quality == "med" else 14)
+	for route_index in homes.size():
+		var delta := homes[route_index] - roadheads[route_index]
+		var perpendicular := Vector3(-delta.z, 0, delta.x).normalized()
+		var angle := atan2(delta.x, delta.z)
+		for step in stones_per_path:
+			var t := (float(step) + 0.5) / float(stones_per_path)
+			var sway := sin(t * PI) * rng.randf_range(-0.22, 0.22)
+			var point := roadheads[route_index].lerp(homes[route_index], t) + perpendicular * sway
+			var paver := MeshFactory.add_box(parent, Vector3(point.x, TerrainFactory.height_at(point.x, point.z, "kingdom") + 0.055, point.z), Vector3(rng.randf_range(0.72, 0.92), 0.10, rng.randf_range(0.78, 1.08)), Color(0.58, 0.53, 0.45), Vector3(0, angle + rng.randf_range(-0.12, 0.12), 0))
+			paver.name = "kingdom_hamlet_path_stone"
+			paver.material_override = ArtMaterials.stone(Color(0.68 + rng.randf_range(-0.05, 0.04), 0.63 + rng.randf_range(-0.05, 0.04), 0.54 + rng.randf_range(-0.04, 0.04)), quality)
 
 
 static func _dress_kingdom_orchard(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
