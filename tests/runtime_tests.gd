@@ -283,6 +283,8 @@ func _run() -> void:
 	var castle_detail := ModelLibrary.building("castle", 4, "high")
 	_check(castle_detail.find_child("castle_wall_quoin", true, false) != null, "Castle curtain walls have raised masonry quoins")
 	_check(castle_detail.find_child("castle_wall_buttress", true, false) != null, "Castle curtain walls have projecting buttresses")
+	_check(castle_detail.find_child("castle_wall_arrow_slit", true, false) != null, "Castle curtain walls have defensive arrow slits on both faces")
+	_check(castle_detail.find_child("castle_wall_fighting_walk", true, false) != null and castle_detail.find_child("castle_wall_walk_bracket", true, false) != null, "Castle curtain walls have supported inner fighting walks")
 	_check(castle_detail.find_child("castle_gate_arch_stone", true, false) != null and castle_detail.find_child("castle_gate_keystone", true, false) != null, "Castle gate has a carved stone arch and keystone")
 	_check(castle_detail.find_child("castle_tower_parapet", true, false) != null and castle_detail.find_child("castle_tower_merlon_cap", true, false) != null, "Castle towers have finished parapets and merlon caps")
 	_check(castle_detail.find_child("castle_keep_quoin", true, false) != null and castle_detail.find_child("castle_keep_roof_seam", true, false) != null, "Keep facade and roof have fine architectural trim")
