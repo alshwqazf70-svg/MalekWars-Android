@@ -520,6 +520,7 @@ func _run() -> void:
 	_check(malik_label != null and malik_node != null and is_equal_approx(malik_label.scale.x * malik_node.scale.x, 1.0), "King Malik nameplate counter-scales to avoid oversized text")
 	var starter_castle := kingdom_scene.find_child("KingdomBuilding_castle", true, false)
 	_check(starter_castle != null and starter_castle.find_child("starter_keep_body", true, false) != null and starter_castle.find_child("starter_keep_corner_tower", true, false) != null, "Opening castle uses the detailed compact frontier keep model")
+	_check(starter_castle != null and starter_castle.find_child("starter_keep_mortar_joint", true, false) != null and starter_castle.find_child("starter_keep_tower_band", true, false) != null, "Frontier keep has visible ashlar courses and detailed tower stone bands")
 	_check(starter_castle != null and starter_castle.find_child("castle_tower_roof", true, false) == null, "Opening keep has no finished fortress corner towers")
 	_check(kingdom_scene.find_child("KingdomGateGuardLeft", true, false) == null, "No gate guards are spawned in the opening camp")
 	_check(kingdom_scene.find_child("KingdomWorker_0", true, false) != null and kingdom_scene.find_child("KingdomWorker_1", true, false) != null, "The opening camp has two builder workers")

@@ -234,6 +234,36 @@ static func starter_keep() -> Node3D:
 	banner.position = Vector3(0.0, 3.30, -0.20)
 	banner.scale = Vector3(0.82, 0.82, 0.82)
 	root.add_child(banner)
+
+	# Fine ashlar joints break the large starter walls into believable stone courses.
+	# The front joints deliberately avoid the gate and recessed window openings.
+	var mortar := ArtMaterials.stone(Color(0.43, 0.39, 0.33), "med")
+	for y in [0.78, 1.32, 2.36]:
+		for side in [-1.0, 1.0]:
+			var seam := MeshFactory.add_box(root, Vector3(side * 1.52, y, 2.041), Vector3(1.34, 0.025, 0.018), Color(0.43, 0.39, 0.33))
+			seam.name = "starter_keep_mortar_joint"
+			seam.material_override = mortar
+	for x in [-1.88, -0.94, 0.94, 1.88]:
+		var seam := MeshFactory.add_box(root, Vector3(x, 1.58, 2.043), Vector3(0.022, 1.52, 0.018), Color(0.43, 0.39, 0.33))
+		seam.name = "starter_keep_mortar_joint"
+		seam.material_override = mortar
+	# Continue the same staggered stonework around both visible side elevations.
+	for side in [-1.0, 1.0]:
+		for y in [0.78, 1.32, 2.36]:
+			var seam := MeshFactory.add_box(root, Vector3(side * 2.305, y, -0.08), Vector3(0.018, 0.025, 3.55), Color(0.43, 0.39, 0.33))
+			seam.name = "starter_keep_mortar_joint"
+			seam.material_override = mortar
+		for z in [-1.45, -0.52, 0.42, 1.30]:
+			var seam := MeshFactory.add_box(root, Vector3(side * 2.307, 1.58, z), Vector3(0.018, 1.52, 0.022), Color(0.43, 0.39, 0.33))
+			seam.name = "starter_keep_mortar_joint"
+			seam.material_override = mortar
+	# Stone string courses and alternating blocks articulate the four compact turrets.
+	for x in [-2.12, 2.12]:
+		for z in [-1.88, 1.88]:
+			for y in [1.48, 2.52]:
+				var band := MeshFactory.add_cyl(root, Vector3(x, y, z), 0.455, 0.075, Color(0.87, 0.80, 0.68))
+				band.name = "starter_keep_tower_band"
+				band.material_override = trim
 	return root
 
 
