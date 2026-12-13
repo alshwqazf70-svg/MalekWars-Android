@@ -281,9 +281,9 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	var dense := quality != "low"
 	match id:
 		"castle":
-			_castle(root, tier, dense, quality)
+			_castle(root, tier, dense, quality, level)
 		"barracks":
-			_barracks(root, tier, dense)
+			_barracks(root, tier, dense, level)
 		"farm":
 			_farm(root, tier, dense)
 			var crop_rng := RandomNumberGenerator.new()
@@ -380,8 +380,10 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
 	if id == "castle":
 		lv_scale = minf(1.0 + 0.04 * float(mini(level, 10)), 1.28)
-	elif id in ["farm", "barracks", "lumber", "warehouse", "workshop"]:
+	elif id in ["farm", "lumber", "warehouse", "workshop"]:
 		lv_scale *= 1.10
+	elif id == "barracks":
+		lv_scale = 1.06 + 0.025 * float(mini(level, 10))
 	root.scale = Vector3(lv_scale, (1.0 + 0.06 * float(tier - 1)) * (1.18 if id == "castle" else 1.0), lv_scale)
 	return root
 
@@ -489,14 +491,16 @@ static func _stack(root: Node3D, parts: Array, tier: int) -> void:
 	add_piece(root, str(parts[parts.size() - 1]), Vector3(0, y, 0))
 
 
-static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> void:
-	# Build a continuous curtain wall from authored stone wall segments.
-	# The old kit-piece assembly left roof caps and banners visually detached.
-	var wall_h := 2.65 + 0.22 * float(tier - 1)
-	var half := 3.5
-	var segment_len := 1.0
+static func _castle(root: Node3D, tier: int, dense: bool, quality := "med", level := 1) -> void:
+	# Ten visible architectural steps: the footprint, curtain height, keep mass,
+	# tower count and defensive skyline all grow from the actual building level.
+	var lv := clampi(level, 1, 10)
+	var growth := float(lv - 1) / 9.0
+	var half := 3.25 + 0.85 * growth
+	var wall_h := 2.15 + 0.85 * growth
+	var segment_len := (half * 2.0) / 7.0
 	for i in range(7):
-		var t := -3.0 + float(i)
+		var t := -half + (float(i) + 0.5) * segment_len
 		if i == 3:
 			_gatehouse(root, half, wall_h, quality)
 		else:
@@ -504,83 +508,83 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> v
 		_stone_wall(root, Vector3(t, 0, -half), 180.0, wall_h, segment_len, quality)
 		_stone_wall(root, Vector3(half, 0, t), 90.0, wall_h, segment_len, quality)
 		_stone_wall(root, Vector3(-half, 0, t), -90.0, wall_h, segment_len, quality)
-	# Four corner towers give the keep a complete, readable castle silhouette from every camera angle.
-	var corners: Array = [Vector3(half, 0, half), Vector3(-half, 0, half), Vector3(half, 0, -half), Vector3(-half, 0, -half)]
 	var roof_palette: Array[Color] = [Color(0.92, 0.22, 0.14), Color(0.10, 0.38, 0.62), Color(0.14, 0.48, 0.50), Color(0.85, 0.32, 0.14)]
-	for i in corners.size():
-		_castle_tower(root, corners[i], wall_h + (0.85 if tier == 1 else 1.25), dense, roof_palette[i], quality)
-	# L1 keep is a squat hall; L7 adds a second storey so the silhouette actually changes.
-	var keep_h := 1.85 if tier == 1 else 2.3
-	var keep := MeshFactory.add_box(root, Vector3(0, keep_h * 0.5, -0.55), Vector3(2.7 if tier == 1 else 3.25, keep_h, 2.2 if tier == 1 else 2.65), Color(0.56, 0.49, 0.39))
+	var front_corners: Array = [Vector3(half, 0, half), Vector3(-half, 0, half)]
+	for i in front_corners.size():
+		_castle_tower(root, front_corners[i], wall_h + 0.58 + 0.10 * float(lv - 1), dense, roof_palette[i], quality)
+	if lv >= 3:
+		for i in range(2):
+			var rear := Vector3(half if i == 0 else -half, 0, -half)
+			_castle_tower(root, rear, wall_h + 0.68 + 0.10 * float(lv - 1), dense, roof_palette[i + 2], quality)
+	if lv >= 6:
+		for side in [-1.0, 1.0]:
+			_castle_tower(root, Vector3(side * half, 0, 0), wall_h * 0.86, dense, Color(0.72, 0.28, 0.16), quality)
+	var keep_h := 1.55 + 0.14 * float(lv - 1)
+	var keep_w := 2.45 + 0.10 * float(lv - 1)
+	var keep_d := 2.05 + 0.085 * float(lv - 1)
+	var keep := MeshFactory.add_box(root, Vector3(0, keep_h * 0.5, -0.55), Vector3(keep_w, keep_h, keep_d), Color(0.56, 0.49, 0.39))
+	keep.name = "castle_keep_main_mass"
 	keep.material_override = ArtMaterials.stone(Color(0.78, 0.70, 0.57), quality)
-	var keep_trim := MeshFactory.add_box(root, Vector3(0, keep_h + 0.08, -0.55), Vector3(3.0 if tier == 1 else 3.55, 0.18, 2.45 if tier == 1 else 2.9), Color(0.62, 0.51, 0.34))
+	var keep_trim := MeshFactory.add_box(root, Vector3(0, keep_h + 0.08, -0.55), Vector3(keep_w + 0.28, 0.16, keep_d + 0.28), Color(0.62, 0.51, 0.34))
 	keep_trim.material_override = ArtMaterials.stone(Color(0.84, 0.73, 0.54), quality)
-	var keep_roof := MeshFactory.add_prism(root, Vector3(0, keep_h + 0.78, -0.55), Vector3(3.2 if tier == 1 else 3.8, 0.95 if tier == 1 else 1.15, 2.6 if tier == 1 else 3.1), Color(0.55, 0.12, 0.10))
+	var keep_roof := MeshFactory.add_prism(root, Vector3(0, keep_h + 0.70, -0.55), Vector3(keep_w + 0.48, 0.78 + 0.035 * float(lv - 1), keep_d + 0.38), Color(0.55, 0.12, 0.10))
 	keep_roof.material_override = ArtMaterials.roof(Color(0.82, 0.20, 0.14), quality)
 	_add_ashlar_facade_joints(root, keep_h, tier, quality)
 	_add_keep_roof_tiles(root, keep_h, tier, quality)
-	# Alternating stone quoins and carved belt courses articulate the keep facade.
 	for side in [-1.0, 1.0]:
-		for y in [0.38, 0.92, 1.46]:
-			var facade_block := MeshFactory.add_box(root, Vector3(side * (1.38 if tier == 1 else 1.66), y, 0.58), Vector3(0.20, 0.42, 0.14), Color(0.91, 0.84, 0.72))
+		for y in [0.38, keep_h * 0.48, keep_h - 0.24]:
+			var facade_block := MeshFactory.add_box(root, Vector3(side * (keep_w * 0.51 + 0.04), y, 0.58), Vector3(0.18, 0.36, 0.14), Color(0.91, 0.84, 0.72))
 			facade_block.name = "castle_keep_quoin"
 			facade_block.material_override = ArtMaterials.stone(Color(0.88, 0.81, 0.69), quality)
 	for y in [0.32, keep_h - 0.12]:
-		var belt := MeshFactory.add_box(root, Vector3(0, y, 0.60), Vector3(2.88 if tier == 1 else 3.42, 0.10, 0.16), Color(0.88, 0.81, 0.69))
+		var belt := MeshFactory.add_box(root, Vector3(0, y, 0.60), Vector3(keep_w + 0.12, 0.10, 0.16), Color(0.88, 0.81, 0.69))
 		belt.name = "castle_keep_belt_course"
 		belt.material_override = ArtMaterials.stone(Color(0.86, 0.79, 0.68), quality)
 	if quality != "low":
 		for side in [-1.0, 1.0]:
 			for i in range(5):
-				var ridge := MeshFactory.add_box(root, Vector3((float(i) - 2.0) * 0.54, keep_h + 0.83, side * 0.62), Vector3(0.035, 0.035, 1.18), Color(0.72, 0.42, 0.22))
+				var ridge := MeshFactory.add_box(root, Vector3((float(i) - 2.0) * 0.50, keep_h + 0.76, side * 0.62), Vector3(0.035, 0.035, keep_d * 0.56), Color(0.72, 0.42, 0.22))
 				ridge.name = "castle_keep_roof_seam"
 				ridge.material_override = ArtMaterials.metal(Color(0.72, 0.42, 0.22), quality)
-	if tier >= 3:
-		var upper := MeshFactory.add_box(root, Vector3(0, keep_h + 1.15, -0.55), Vector3(2.15, 1.35, 1.85), Color(0.66, 0.60, 0.50))
-		upper.material_override = ArtMaterials.stone(Color(0.94, 0.90, 0.78), quality)
-		MeshFactory.add_prism(root, Vector3(0, keep_h + 2.05, -0.55), Vector3(2.45, 0.85, 2.15), Color(0.38, 0.12, 0.12))
+	if lv >= 4:
+		var upper_h := 0.72 + 0.055 * float(lv - 4)
+		var upper := MeshFactory.add_box(root, Vector3(0, keep_h + upper_h * 0.5 + 0.82, -0.55), Vector3(keep_w * 0.70, upper_h, keep_d * 0.72), Color(0.66, 0.60, 0.50))
+		upper.name = "castle_keep_upper_storey"
+		upper.material_override = ArtMaterials.stone(Color(0.88, 0.82, 0.71), quality)
+		MeshFactory.add_prism(root, Vector3(0, keep_h + upper_h + 1.18, -0.55), Vector3(keep_w * 0.78, 0.64, keep_d * 0.78), Color(0.38, 0.12, 0.12))
+	if lv >= 7:
+		var annex := MeshFactory.add_box(root, Vector3(1.45, 0.88, -1.55), Vector3(1.12, 1.76, 1.42), Color(0.62, 0.55, 0.45))
+		annex.name = "castle_keep_side_annex"
+		annex.material_override = ArtMaterials.stone(Color(0.78, 0.71, 0.60), quality)
+		MeshFactory.add_prism(root, Vector3(1.45, 1.92, -1.55), Vector3(1.32, 0.52, 1.62), Color(0.48, 0.14, 0.12))
+	if lv >= 9:
 		var spire := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
-		spire.position = Vector3(0.0, keep_h + 1.55, -0.55)
+		spire.name = "castle_royal_standard"
+		spire.position = Vector3(0, keep_h + 1.82, -0.55)
 		root.add_child(spire)
-		var crate_a := MeshFactory.make_crate()
-		crate_a.position = Vector3(-1.55, 0, 1.55)
-		root.add_child(crate_a)
-		var barrel_a := MeshFactory.make_barrel()
-		barrel_a.position = Vector3(1.55, 0, 1.45)
-		root.add_child(barrel_a)
-	# Recessed entrance, paired columns, and warm metal details.
+	# The entrance is deliberately kept clear at every level.
 	MeshFactory.add_box(root, Vector3(0, 0.76, 0.82), Vector3(0.82, 1.52, 0.16), Color(0.16, 0.085, 0.045))
-	# Paired recessed upper windows, stone sills and a timber lintel break up the broad keep facade.
 	for side in [-1.0, 1.0]:
-		var window := MeshFactory.add_box(root, Vector3(side * 0.82, keep_h * 0.66, 0.575), Vector3(0.34, 0.56, 0.075), Color(0.12, 0.25, 0.32))
+		var window := MeshFactory.add_box(root, Vector3(side * 0.72, keep_h * 0.66, 0.575), Vector3(0.30, 0.50, 0.075), Color(0.12, 0.25, 0.32))
 		window.material_override = ArtMaterials.stone(Color(0.16, 0.30, 0.36), quality)
-		var sill := MeshFactory.add_box(root, Vector3(side * 0.82, keep_h * 0.66 - 0.32, 0.64), Vector3(0.52, 0.10, 0.20), Color(0.76, 0.67, 0.52))
+		var sill := MeshFactory.add_box(root, Vector3(side * 0.72, keep_h * 0.66 - 0.29, 0.64), Vector3(0.46, 0.10, 0.20), Color(0.76, 0.67, 0.52))
 		sill.material_override = ArtMaterials.stone(Color(0.84, 0.75, 0.60), quality)
-	var lintel := MeshFactory.add_box(root, Vector3(0, keep_h + 0.12, 0.68), Vector3(1.35, 0.16, 0.18), Color(0.68, 0.55, 0.38))
+	var lintel := MeshFactory.add_box(root, Vector3(0, keep_h + 0.12, 0.68), Vector3(1.25, 0.16, 0.18), Color(0.68, 0.55, 0.38))
 	lintel.material_override = ArtMaterials.wood(Color(0.48, 0.29, 0.15), quality)
 	for side in [-1.0, 1.0]:
 		MeshFactory.add_cyl(root, Vector3(side * 1.05, 1.15, 0.88), 0.16, 2.3, Color(0.78, 0.69, 0.52))
 		MeshFactory.add_box(root, Vector3(side * 1.05, 2.35, 0.88), Vector3(0.42, 0.16, 0.42), MeshFactory.GOLD, Vector3.ZERO, 0.55)
-		for y in [0.95, 1.45, 1.95]:
-			MeshFactory.add_box(root, Vector3(side * 1.62, y, 0.79), Vector3(0.22, 0.28, 0.08), Color(0.18, 0.32, 0.42), Vector3.ZERO, 0.18)
 	MeshFactory.add_box(root, Vector3(0, 3.58, -0.55), Vector3(0.12, 0.95, 0.12), MeshFactory.GOLD, Vector3.ZERO, 0.55)
-	MeshFactory.add_box(root, Vector3(0.36, 3.72, -0.55), Vector3(0.68, 0.38, 0.045), Color(0.10, 0.30, 0.34))
-	# Stone stairs and torches make the entrance legible at gameplay distance.
 	var stairs := MeshFactory.add_box(root, Vector3(0, 0.12, 1.38), Vector3(1.65, 0.24, 0.82), Color(0.62, 0.59, 0.52))
 	stairs.material_override = ArtMaterials.stone(Color(0.92, 0.90, 0.82), quality)
 	for x in [-1.18, 1.18]:
 		var torch := MeshFactory.make_torch()
 		torch.position = Vector3(x, 0, 1.05)
 		root.add_child(torch)
-	# Raised foundation sunk into earthworks so the keep is not a floating slab.
-	var foundation := MeshFactory.add_box(root, Vector3(0, -0.22, 0), Vector3(8.8, 0.48, 8.8), Color(0.38, 0.34, 0.29))
+	var foundation := MeshFactory.add_box(root, Vector3(0, -0.22, 0), Vector3(2.0 * half + 1.8, 0.48, 2.0 * half + 1.8), Color(0.38, 0.34, 0.29))
+	foundation.name = "castle_raised_foundation"
 	foundation.material_override = ArtMaterials.stone(Color(0.78, 0.73, 0.63), quality)
-	if dense:
-		for p in [Vector3(-2.35, 0, 1.9), Vector3(2.35, 0, 1.9), Vector3(-2.45, 0, -2.2), Vector3(2.45, 0, -2.2)]:
-			var torch := MeshFactory.make_torch()
-			torch.position = p
-			root.add_child(torch)
-	var courtyard := MeshFactory.add_box(root, Vector3(0, 0.02, 0), Vector3(5.6, 0.05, 5.6), Color(0.62, 0.56, 0.46))
+	var courtyard := MeshFactory.add_box(root, Vector3(0, 0.02, 0), Vector3(5.6 + 0.22 * float(lv - 1), 0.05, 5.6 + 0.22 * float(lv - 1)), Color(0.62, 0.56, 0.46))
 	courtyard.name = "castle_courtyard"
 	courtyard.material_override = ArtMaterials.stone(Color(0.74, 0.68, 0.56), quality)
 	var chimney := MeshFactory.add_box(root, Vector3(0.85, keep_h + 1.15, -1.15), Vector3(0.32, 0.85, 0.32), Color(0.58, 0.50, 0.42))
@@ -589,7 +593,6 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> v
 	var chimney_cap := MeshFactory.add_box(root, Vector3(0.85, keep_h + 1.62, -1.15), Vector3(0.42, 0.10, 0.42), Color(0.48, 0.42, 0.36))
 	chimney_cap.material_override = ArtMaterials.stone(Color(0.52, 0.46, 0.40), quality)
 	_add_castle_site_integration(root, half, quality)
-
 
 static func _add_castle_site_integration(root: Node3D, half: float, quality: String) -> void:
 	# Concentric earth/stone aprons bury the curtain into the hillside.
@@ -788,34 +791,92 @@ static func _tower_at(root: Node3D, pos: Vector3, floors: int, _hex: bool) -> vo
 	_castle_tower(root, pos, 2.8 + 0.62 * float(maxi(1, floors - 2)), true)
 
 
-static func _barracks(root: Node3D, tier: int, dense: bool) -> void:
-	add_piece(root, "tower-square-base", Vector3(-0.8, 0, 0))
-	add_piece(root, "tower-square-mid-door", Vector3(-0.8, 1.02, 0))
-	add_piece(root, "tower-square-roof", Vector3(-0.8, 1.95, 0))
-	add_piece(root, "wall", Vector3(0.7, 0, 0.6), 0)
-	add_piece(root, "wall", Vector3(0.7, 0, -0.6), 0)
-	add_piece(root, "wall-pillar", Vector3(-1.9, 0, 0.0), 0, 0.85)
-	add_piece(root, "flag-banner-short", Vector3(-0.8, 2.65, 0.1), 0, 0.9)
-	add_piece(root, "stairs-stone", Vector3(-0.8, 0, 1.25), 0, 0.8)
-	add_piece(root, "tower-square-mid-windows", Vector3(0.7, 0, 0.6), 90, 0.72)
-	var hall := MeshFactory.add_box(root, Vector3(0.55, 0.82, 0.05), Vector3(2.85, 1.55, 1.85), Color(0.48, 0.32, 0.18))
-	hall.material_override = ArtMaterials.wood(Color(0.50, 0.34, 0.18), "med")
-	var hall_roof := MeshFactory.add_prism(root, Vector3(0.55, 1.78, 0.05), Vector3(3.15, 0.72, 2.15), Color(0.48, 0.16, 0.12))
-	hall_roof.material_override = ArtMaterials.roof(Color(0.52, 0.18, 0.12), "med")
-	MeshFactory.add_box(root, Vector3(0.55, 0.62, 0.98), Vector3(0.55, 1.15, 0.10), Color(0.22, 0.12, 0.06))
-	for i in 4:
-		var blade := MeshFactory.add_box(root, Vector3(-1.55, 0.55 + float(i) * 0.22, 1.15), Vector3(0.08, 0.06, 0.72), Color(0.55, 0.58, 0.62), Vector3(0, 12, 0), 0.45)
-		blade.name = "barracks_weapon"
+static func _barracks(root: Node3D, tier: int, dense: bool, level := 1) -> void:
+	# Barracks grows from a field-side timber shelter into a fortified military
+	# compound. Each stage adds a new functional-looking silhouette, not just trim.
+	var lv := clampi(level, 1, 10)
+	var growth := float(lv - 1) / 9.0
+	var timber := ArtMaterials.wood(Color(0.50, 0.34, 0.18), "med")
+	var stone := ArtMaterials.stone(Color(0.72, 0.66, 0.55), "med")
+	var hall_w := 1.95 + 0.62 * growth
+	var hall_h := 1.42 + 0.42 * growth
+	var hall := MeshFactory.add_box(root, Vector3(-0.45, hall_h * 0.5, -0.35), Vector3(hall_w, hall_h, 1.62 + 0.28 * growth), Color(0.48, 0.32, 0.18))
+	hall.name = "barracks_main_hall"
+	hall.material_override = timber
+	var roof := MeshFactory.add_prism(root, Vector3(-0.45, hall_h + 0.34, -0.35), Vector3(hall_w + 0.28, 0.68, 1.92 + 0.28 * growth), Color(0.48, 0.16, 0.12))
+	roof.name = "barracks_main_roof"
+	roof.material_override = ArtMaterials.roof(Color(0.52, 0.18, 0.12), "med")
+	MeshFactory.add_box(root, Vector3(-0.45, 0.60, 0.49), Vector3(0.52, 1.08, 0.10), Color(0.22, 0.12, 0.06))
+	add_piece(root, "stairs-stone", Vector3(-0.45, 0, 1.05), 0, 0.72)
+	# The first two levels are intentionally a modest training camp.
+	for side in [-1.0, 1.0]:
+		var post := MeshFactory.add_cyl(root, Vector3(side * 1.45, 0.78, 1.52), 0.065, 1.56, MeshFactory.WOOD)
+		post.name = "barracks_training_post"
+		var target := MeshFactory.add_cyl(root, Vector3(side * 1.45, 1.38, 1.54), 0.34, 0.09, Color(0.72, 0.62, 0.46), Vector3(90, 0, 0))
+		target.name = "barracks_training_target"
+		MeshFactory.add_sphere(root, Vector3(side * 1.45, 1.38, 1.61), 0.11, Color(0.62, 0.16, 0.13))
+	var rack := MeshFactory.add_box(root, Vector3(0.42, 0.72, -1.42), Vector3(1.18, 0.10, 0.12), MeshFactory.WOOD)
+	rack.name = "barracks_weapon_rack"
+	rack.material_override = timber
+	for i in range(3):
+		var spear := MeshFactory.add_cyl(root, Vector3(0.02 + float(i) * 0.38, 1.15, -1.42), 0.028, 0.82, Color(0.46, 0.32, 0.18), Vector3(0, 0, 3.0))
+		spear.name = "barracks_training_spear"
+	if lv >= 3:
+		# A fenced drill yard appears before the building becomes a full fortress.
+		for side in [-1.0, 1.0]:
+			var fence := MeshFactory.add_box(root, Vector3(side * 2.18, 0.48, 0.72), Vector3(0.12, 0.96, 2.45), Color(0.40, 0.27, 0.15))
+			fence.name = "barracks_training_yard_fence"
+			fence.material_override = timber
+		var yard_sign := MeshFactory.add_box(root, Vector3(0.15, 1.18, 2.05), Vector3(0.88, 0.34, 0.10), Color(0.30, 0.20, 0.12))
+		yard_sign.name = "barracks_training_yard_sign"
+		yard_sign.material_override = timber
+	if lv >= 5:
+		var armoury := MeshFactory.add_box(root, Vector3(1.62, 0.68, -0.72), Vector3(1.20, 1.28, 1.22), Color(0.52, 0.38, 0.23))
+		armoury.name = "barracks_armoury_wing"
+		armoury.material_override = timber
+		var armoury_roof := MeshFactory.add_prism(root, Vector3(1.62, 1.42, -0.72), Vector3(1.42, 0.48, 1.44), Color(0.46, 0.16, 0.12))
+		armoury_roof.name = "barracks_armoury_roof"
+		armoury_roof.material_override = ArtMaterials.roof(Color(0.48, 0.17, 0.12), "med")
+		for i in range(2):
+			var shield := MeshFactory.add_box(root, Vector3(1.18 + float(i) * 0.78, 0.92, 0.04), Vector3(0.10, 0.52, 0.38), Color(0.12, 0.30, 0.48))
+			shield.name = "barracks_armour_shield"
+			shield.material_override = ArtMaterials.cloth(Color(0.12, 0.30, 0.48), "med")
+	if lv >= 7:
+		var watch := MeshFactory.add_box(root, Vector3(-1.95, 1.42, -1.05), Vector3(0.72, 2.84, 0.72), Color(0.58, 0.52, 0.43))
+		watch.name = "barracks_watch_post"
+		watch.material_override = stone
+		var watch_roof := MeshFactory.add_prism(root, Vector3(-1.95, 2.98, -1.05), Vector3(0.94, 0.58, 0.94), Color(0.50, 0.16, 0.12))
+		watch_roof.name = "barracks_watch_post_roof"
+		MeshFactory.make_flag(Color(0.10, 0.34, 0.32)).name = "barracks_watch_standard"
+		var standard := root.get_node("barracks_watch_standard")
+		standard.position = Vector3(-1.95, 3.25, -1.05)
+		standard.scale = Vector3(0.66, 0.66, 0.66)
+	if lv >= 9 and dense:
+		# Two low-cost static guards are readable at kingdom zoom and avoid
+		# spawning animated full-skeleton units into every settlement building.
+		for side in [-1.0, 1.0]:
+			var guard := Node3D.new()
+			guard.name = "barracks_guard"
+			guard.position = Vector3(side * 2.05, 0, 1.62)
+			root.add_child(guard)
+			var body := MeshFactory.add_cyl(guard, Vector3(0, 0.86, 0), 0.20, 0.78, Color(0.34, 0.39, 0.48))
+			body.name = "barracks_guard_armour"
+			MeshFactory.add_sphere(guard, Vector3(0, 1.42, 0), 0.20, Color(0.72, 0.58, 0.42))
+			var helm := MeshFactory.add_cone(guard, Vector3(0, 1.62, 0), 0.22, 0.34, Color(0.50, 0.54, 0.59))
+			helm.name = "barracks_guard_helmet"
+			var shield := MeshFactory.add_box(guard, Vector3(side * 0.25, 0.88, 0.12), Vector3(0.12, 0.62, 0.42), Color(0.12, 0.32, 0.50))
+			shield.name = "barracks_guard_shield"
+	if lv >= 10:
+		var parade := MeshFactory.add_box(root, Vector3(0, 0.035, 2.28), Vector3(4.6, 0.07, 1.0), Color(0.58, 0.52, 0.43))
+		parade.name = "barracks_parade_ground"
+		parade.material_override = stone
+		var crest := MeshFactory.add_box(root, Vector3(-0.45, hall_h + 1.10, -0.35), Vector3(0.72, 0.46, 0.08), MeshFactory.GOLD)
+		crest.name = "barracks_elite_crest"
 	if tier >= 2:
-		add_piece(root, "tower-square-base", Vector3(1.4, 0, -0.2))
-		add_piece(root, "tower-square-mid", Vector3(1.4, 1.02, -0.2))
-		add_piece(root, "tower-square-roof", Vector3(1.4, 1.95, -0.2), 0, 0.9)
-	if dense:
-		add_piece(root, "siege-ram", Vector3(1.6, 0, 1.1), -30, 0.8)
-		add_piece(root, "siege-ballista", Vector3(0.5, 0, -1.25), 25, 0.62)
-		add_piece(root, "flag-pennant", Vector3(1.35, 2.6, -0.2), 0, 0.8)
-		MeshFactory.add_cyl(root, Vector3(0.2, 0.7, 1.35), 0.07, 1.4, MeshFactory.WOOD)
-		MeshFactory.add_box(root, Vector3(0.2, 1.15, 1.42), Vector3(0.55, 0.7, 0.12), Color(0.42, 0.28, 0.14))
+		add_piece(root, "flag-pennant", Vector3(1.52, 2.35, -0.72), 0, 0.72)
+	if dense and lv >= 4:
+		add_piece(root, "siege-ram", Vector3(1.68, 0, 1.12), -30, 0.58)
+		add_piece(root, "siege-ballista", Vector3(0.42, 0, -1.45), 25, 0.50)
 
 
 static func _farm(root: Node3D, tier: int, dense: bool) -> void:
