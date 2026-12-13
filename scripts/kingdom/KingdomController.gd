@@ -51,7 +51,8 @@ func _ready() -> void:
 	camera.min_distance = 7.5
 	camera.max_distance = 34.0
 	# A slightly lower isometric angle reveals more facade and character anatomy.
-	camera.height_ratio = 0.82
+	# Lower elevation reveals the keep facades, workers and surrounding terrain.
+	camera.height_ratio = 0.70
 	camera.yaw = 42.0
 	camera.fov = 36.0
 	camera.bounds = Rect2(-18, -16, 36, 32)

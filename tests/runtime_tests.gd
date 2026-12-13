@@ -443,6 +443,9 @@ func _run() -> void:
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
 	_check(ArtMaterials.ground_splat("med") != null, "Ground splat material builds")
+	var label_probe := MeshFactory.make_nameplate("اختبار")
+	_check(label_probe.font_size <= 30 and label_probe.pixel_size <= 0.0055 and not label_probe.no_depth_test, "World nameplates stay small and respect scene depth")
+	label_probe.free()
 	var splat := ArtMaterials.ground_splat("med")
 	_check(splat is ShaderMaterial, "Ground splat uses a GLES spatial shader")
 	if splat is ShaderMaterial:
@@ -477,7 +480,7 @@ func _run() -> void:
 	add_child(kingdom_scene)
 	var kingdom_camera := kingdom_scene.get("camera") as IsoCamera
 	_check(kingdom_camera != null and kingdom_camera.home_distance >= 16.0 and kingdom_camera.home_distance <= 20.0, "Starter home camera frames the keep and king more closely")
-	_check(kingdom_camera != null and kingdom_camera.height_ratio >= 0.80 and kingdom_camera.height_ratio <= 0.84, "Starter kingdom camera uses a readable lower isometric angle")	
+	_check(kingdom_camera != null and kingdom_camera.height_ratio >= 0.68 and kingdom_camera.height_ratio <= 0.72, "Starter kingdom camera uses a readable lower isometric angle")	
 	var kingdom_env: WorldEnvironment
 	var kingdom_sun: DirectionalLight3D
 	var kingdom_nodes: Array[Node] = [kingdom_scene]

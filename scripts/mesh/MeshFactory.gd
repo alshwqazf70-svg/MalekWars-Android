@@ -1366,17 +1366,17 @@ static func make_nameplate(text: String) -> Label3D:
 	lab.text = text
 	# World labels must read as subtle in-world annotations, not giant HUD text.
 	# Keep their physical footprint small so they never cover the keep or units.
-	lab.font_size = 34
-	lab.pixel_size = 0.009
+	lab.font_size = 30
+	lab.pixel_size = 0.0055
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lab.outline_size = 6
+	lab.outline_size = 4
 	lab.outline_modulate = Color(0.05, 0.04, 0.02, 0.92)
 	lab.modulate = GOLD
 	# Depth testing lets buildings, terrain and characters naturally occlude labels.
 	lab.no_depth_test = false
 	lab.visibility_range_begin = 0.1
-	lab.visibility_range_end = 54.0
-	lab.visibility_range_end_margin = 8.0
+	lab.visibility_range_end = 42.0
+	lab.visibility_range_end_margin = 6.0
 	var fonts := _fonts_node()
 	if fonts != null:
 		fonts.call("ensure")
