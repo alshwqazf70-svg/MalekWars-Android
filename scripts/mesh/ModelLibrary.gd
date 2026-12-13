@@ -1252,6 +1252,24 @@ static func _add_settlement_signature(root: Node3D, id: String, tier: int, quali
 				finial.material_override = ArtMaterials.metal(MeshFactory.GOLD, quality)
 
 
+	# Higher upgrades gain recognizable heraldic identity as the settlement grows.
+	if tier >= 4 and id not in ["walls", "training_grounds", "castle"]:
+		for side_x in [-1.0, 1.0]:
+			var shield := MeshFactory.add_box(root, Vector3(side_x * 1.68, 1.34, -0.22), Vector3(0.10, 0.52, 0.42), Color(0.10, 0.30, 0.52))
+			shield.name = "building_tier4_heraldic_shield"
+			shield.material_override = ArtMaterials.cloth(Color(0.12, 0.34, 0.54), quality)
+			var boss := MeshFactory.add_sphere(root, Vector3(side_x * 1.75, 1.34, -0.22), 0.085, MeshFactory.GOLD, 0.35)
+			boss.name = "building_tier4_shield_boss"
+			boss.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if tier >= 7 and id not in ["walls", "training_grounds", "castle"]:
+		for side_x in [-1.0, 1.0]:
+			var banner := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
+			banner.name = "building_tier7_upgrade_banner"
+			banner.position = Vector3(side_x * 1.22, 2.42, -1.18)
+			banner.scale = Vector3(0.58, 0.58, 0.58)
+			root.add_child(banner)
+
+
 static func _add_architectural_finish(root: Node3D, id: String, tier: int, quality: String) -> void:
 	# Shared architectural language across the settlement: raised stone plinths,
 	# timber framing, window surrounds, and proper roof-edge trim.
