@@ -1364,13 +1364,19 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 static func make_nameplate(text: String) -> Label3D:
 	var lab := Label3D.new()
 	lab.text = text
-	lab.font_size = 42
-	lab.pixel_size = 0.022
+	# World labels must read as subtle in-world annotations, not giant HUD text.
+	# Keep their physical footprint small so they never cover the keep or units.
+	lab.font_size = 34
+	lab.pixel_size = 0.009
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lab.outline_size = 14
-	lab.outline_modulate = Color(0.05, 0.04, 0.02, 1)
+	lab.outline_size = 6
+	lab.outline_modulate = Color(0.05, 0.04, 0.02, 0.92)
 	lab.modulate = GOLD
-	lab.no_depth_test = true
+	# Depth testing lets buildings, terrain and characters naturally occlude labels.
+	lab.no_depth_test = false
+	lab.visibility_range_begin = 0.1
+	lab.visibility_range_end = 54.0
+	lab.visibility_range_end_margin = 8.0
 	var fonts := _fonts_node()
 	if fonts != null:
 		fonts.call("ensure")
