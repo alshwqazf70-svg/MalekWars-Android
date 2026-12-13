@@ -1176,10 +1176,10 @@ KITS.update({
         metal=(0.85, 0.70, 0.28),
         skin=(0.84, 0.66, 0.52),
         pants=(0.16, 0.12, 0.28),
-        plate=False, greaves=False, pauldrons=False,
-        helm="hood", weapon="staff", robe=True, cape=True,
+        plate=True, greaves=True, pauldrons=True,
+        helm="hood", weapon="staff", robe=False, cape=True,
         cape_c=(0.18, 0.12, 0.42), hair="long",
-        armor_kind="robe", cloth_tile="cloth3", cape_tile="cloth3",
+        armor_kind="plate", cloth_tile="cloth3", cape_tile="cloth3",
         gem_c=(0.45, 0.3, 0.9), tabard=False,
     ),
     "bandit": infantry_kit(
@@ -1188,9 +1188,9 @@ KITS.update({
         metal=(0.50, 0.48, 0.44),
         skin=(0.78, 0.58, 0.44),
         pants=(0.16, 0.14, 0.12),
-        plate=False, greaves=False, pauldrons=False,
+        plate=True, greaves=True, pauldrons=True,
         helm="scarf", weapon="dagger", hair="short",
-        armor_kind="leather", cloth_tile="cloth2", tabard=True,
+        armor_kind="plate", cloth_tile="cloth2", tabard=True,
     ),
 })
 
