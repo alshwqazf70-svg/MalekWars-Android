@@ -388,6 +388,8 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med") -> v
 	keep_trim.material_override = ArtMaterials.stone(Color(0.84, 0.73, 0.54), quality)
 	var keep_roof := MeshFactory.add_prism(root, Vector3(0, keep_h + 0.78, -0.55), Vector3(3.2 if tier == 1 else 3.8, 0.95 if tier == 1 else 1.15, 2.6 if tier == 1 else 3.1), Color(0.55, 0.12, 0.10))
 	keep_roof.material_override = ArtMaterials.roof(Color(0.82, 0.20, 0.14), quality)
+	_add_ashlar_facade_joints(root, keep_h, tier, quality)
+	_add_keep_roof_tiles(root, keep_h, tier, quality)
 	# Alternating stone quoins and carved belt courses articulate the keep facade.
 	for side in [-1.0, 1.0]:
 		for y in [0.38, 0.92, 1.46]:
@@ -489,6 +491,19 @@ static func _gatehouse(root: Node3D, half: float, height: float, quality := "med
 			MeshFactory.add_box(root, Vector3(x, y, half + 0.38), Vector3(0.5, 0.12, 0.10), Color(0.96, 0.87, 0.68))
 	var lintel := MeshFactory.add_box(root, Vector3(0, height + 0.05, half), Vector3(2.72, 0.42, 0.82), stone)
 	lintel.material_override = ArtMaterials.stone(stone, quality)
+	# Inner oak gate leaf: individual planks, forged straps and riveted bosses.
+	for plank in range(8):
+		var plank_x := -0.84 + float(plank) * 0.24
+		var door_plank := MeshFactory.add_box(root, Vector3(plank_x, 1.02, half + 0.035), Vector3(0.225, 1.92, 0.055), Color(0.34, 0.21, 0.12))
+		door_plank.name = "castle_gate_oak_plank"
+		door_plank.material_override = ArtMaterials.wood(Color(0.36 + float(plank % 2) * 0.025, 0.22, 0.12), quality)
+	for y in [0.48, 1.55]:
+		var strap := MeshFactory.add_box(root, Vector3(0, y, half + 0.12), Vector3(2.02, 0.11, 0.07), MeshFactory.STEEL, Vector3.ZERO, 0.62)
+		strap.name = "castle_gate_forged_strap"
+	for x in [-0.72, -0.24, 0.24, 0.72]:
+		for y in [0.48, 1.55]:
+			var rivet := MeshFactory.add_sphere(root, Vector3(x, y, half + 0.17), 0.035, Color(0.20, 0.22, 0.24), 0.72)
+			rivet.name = "castle_gate_rivet"
 	# Closed timber portcullis with iron cross-bracing.
 	for x in range(-4, 5):
 		MeshFactory.add_box(root, Vector3(float(x) * 0.22, 1.05, half + 0.08), Vector3(0.075, 2.0, 0.10), Color(0.34, 0.22, 0.12))
@@ -542,6 +557,11 @@ static func _castle_tower(root: Node3D, pos: Vector3, height: float, detailed: b
 	var roof := MeshFactory.add_cone(root, pos + Vector3(0, height * 0.91, 0), 0.88, 1.05, roof_tint)
 	roof.name = "castle_tower_roof"
 	roof.material_override = ArtMaterials.roof(roof_tint, quality)
+	if quality != "low":
+		for course in range(3):
+			var roof_ring := MeshFactory.add_cyl(root, pos + Vector3(0, height * 0.72 + float(course) * 0.19, 0), 0.91 - float(course) * 0.16, 0.055, roof_tint)
+			roof_ring.name = "castle_tower_roof_tile_course"
+			roof_ring.material_override = ArtMaterials.roof(roof_tint.darkened(0.06 * float(course)), quality)
 	var pole := MeshFactory.add_cyl(root, pos + Vector3(0, height + 0.62, 0), 0.035, 1.25, MeshFactory.GOLD)
 	pole.material_override = ArtMaterials.metal(MeshFactory.GOLD, quality)
 	MeshFactory.add_box(root, pos + Vector3(0.28, height + 0.83, 0), Vector3(0.55, 0.34, 0.045), Color(0.10, 0.30, 0.34))
@@ -870,6 +890,40 @@ static func _loop_clips(n: Node) -> void:
 				a.loop_mode = Animation.LOOP_NONE
 
 
+static func _add_ashlar_facade_joints(root: Node3D, keep_h: float, tier: int, quality: String) -> void:
+	var width := 2.7 if tier == 1 else 3.25
+	var rows := 4 if quality == "low" else 5
+	for row in range(1, rows):
+		var y := keep_h * float(row) / float(rows)
+		var horizontal := MeshFactory.add_box(root, Vector3(0, y, 0.674), Vector3(width - 0.12, 0.022, 0.018), Color(0.34, 0.31, 0.27))
+		horizontal.name = "castle_keep_mortar_joint"
+		for col in range(1, 5):
+			if (row + col) % 2 == 0:
+				var x := -width * 0.5 + width * float(col) / 5.0
+				var vertical := MeshFactory.add_box(root, Vector3(x, y - keep_h / float(rows) * 0.48, 0.676), Vector3(0.018, keep_h / float(rows) * 0.92, 0.018), Color(0.36, 0.32, 0.28))
+				vertical.name = "castle_keep_mortar_joint"
+	if quality == "high":
+		for i in range(8):
+			var weather_mark := MeshFactory.add_box(root, Vector3(-width * 0.42 + float(i) * width * 0.12, 0.16 + float(i % 3) * 0.11, 0.681), Vector3(0.07, 0.018, 0.012), Color(0.53, 0.49, 0.42))
+			weather_mark.name = "castle_keep_stone_weathering"
+
+
+static func _add_keep_roof_tiles(root: Node3D, keep_h: float, tier: int, quality: String) -> void:
+	if quality == "low":
+		return
+	var width := 3.2 if tier == 1 else 3.8
+	for side in [-1.0, 1.0]:
+		for row in range(3):
+			var z_offset := 0.28 + float(row) * 0.34
+			var z := -0.55 + side * z_offset
+			var y := keep_h + 1.12 - z_offset * 0.34
+			for col in range(5):
+				var x := -width * 0.38 + float(col) * width * 0.19
+				var tile := MeshFactory.add_box(root, Vector3(x, y, z), Vector3(width * 0.17, 0.055, 0.39), Color(0.62, 0.18, 0.13), Vector3(side * 27.0, 0, 0))
+				tile.name = "castle_keep_roof_tile"
+				tile.material_override = ArtMaterials.roof(Color(0.68 + float((row + col) % 2) * 0.035, 0.19, 0.14), quality)
+
+
 static func _add_architectural_finish(root: Node3D, id: String, tier: int, quality: String) -> void:
 	# Shared architectural language across the settlement: raised stone plinths,
 	# timber framing, window surrounds, and proper roof-edge trim.
@@ -889,9 +943,29 @@ static func _add_architectural_finish(root: Node3D, id: String, tier: int, quali
 				var lintel := MeshFactory.add_box(root, Vector3(side * 0.78, 1.57, 0.91), Vector3(0.48, 0.10, 0.12), Color(0.90, 0.83, 0.71))
 				lintel.name = "building_window_lintel"
 				lintel.material_override = ArtMaterials.stone(Color(0.88, 0.81, 0.69), quality)
+				var mullion := MeshFactory.add_box(root, Vector3(side * 0.78, 1.30, 0.925), Vector3(0.045, 0.42, 0.035), Color(0.36, 0.23, 0.13))
+				mullion.name = "building_window_mullion"
+				mullion.material_override = ArtMaterials.wood(Color(0.36, 0.23, 0.13), quality)
+				var crossbar := MeshFactory.add_box(root, Vector3(side * 0.78, 1.30, 0.928), Vector3(0.30, 0.04, 0.035), Color(0.36, 0.23, 0.13))
+				crossbar.name = "building_window_crossbar"
+				crossbar.material_override = ArtMaterials.wood(Color(0.36, 0.23, 0.13), quality)
 		var cornice := MeshFactory.add_box(root, Vector3(0, 1.94, 0.02), Vector3(3.35, 0.13, 2.35), Color(0.82, 0.75, 0.64))
 		cornice.name = "building_roof_cornice"
 		cornice.material_override = ArtMaterials.stone(Color(0.84, 0.77, 0.66), quality)
+	# Visible door construction: narrow oak boards, iron straps and a forged handle.
+	if id in ["barracks", "farm", "workshop"]:
+		var door_x := 0.55 if id == "barracks" else -0.15
+		var door_y := 0.62 if id == "barracks" else 0.58
+		var door_z := 1.045 if id == "barracks" else 0.545
+		for plank in range(4):
+			var board := MeshFactory.add_box(root, Vector3(door_x - 0.21 + float(plank) * 0.14, door_y, door_z), Vector3(0.13, 0.96, 0.035), Color(0.31 + float(plank % 2) * 0.035, 0.19, 0.10))
+			board.name = "building_oak_door_plank"
+			board.material_override = ArtMaterials.wood(Color(0.34 + float(plank % 2) * 0.035, 0.20, 0.11), quality)
+		for y in [door_y - 0.32, door_y + 0.30]:
+			var hinge := MeshFactory.add_box(root, Vector3(door_x, y, door_z + 0.035), Vector3(0.58, 0.07, 0.035), MeshFactory.STEEL, Vector3.ZERO, 0.58)
+			hinge.name = "building_door_iron_strap"
+		var handle := MeshFactory.add_sphere(root, Vector3(door_x + 0.17, door_y, door_z + 0.065), 0.045, MeshFactory.GOLD, 0.65)
+		handle.name = "building_door_handle"
 	if id in ["farm", "lumber", "warehouse", "workshop"]:
 		for side in [-1.0, 1.0]:
 			var timber_post := MeshFactory.add_box(root, Vector3(side * 1.30, 0.78, 0.98), Vector3(0.12, 1.55, 0.12), Color(0.34, 0.21, 0.11))
