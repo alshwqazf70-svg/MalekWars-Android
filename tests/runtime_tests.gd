@@ -39,6 +39,7 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 		"castle_arrow_slits": 0,
 		"castle_tower_bands": 0,
 		"kingdom_rock_outcrops": 0,
+		"kingdom_scree_fans": 0,
 		"kingdom_ridge_spurs": 0,
 		"kingdom_ridge_trees": 0,
 		"kingdom_far_peaks": 0,
@@ -74,6 +75,8 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["kingdom_fallen_logs"] = int(art["kingdom_fallen_logs"]) + 1
 		if node_name.begins_with("kingdom_fern_clump"):
 			art["kingdom_fern_clumps"] = int(art["kingdom_fern_clumps"]) + 1
+		if node_name.begins_with("kingdom_scree_fan_"):
+			art["kingdom_scree_fans"] = int(art["kingdom_scree_fans"]) + 1
 		if node_name.begins_with("kingdom_ridge_spur"):
 			art["kingdom_ridge_spurs"] = int(art["kingdom_ridge_spurs"]) + 1
 		if node_name.begins_with("kingdom_ridge_tree"):
@@ -630,6 +633,7 @@ func _run() -> void:
 	_check(int(developed_art.get("kingdom_fallen_logs", 0)) >= 2, "Kingdom slopes have fallen timber details")
 	_check(int(developed_art.get("kingdom_fern_clumps", 0)) >= 4, "Kingdom slopes have natural fern ground cover")
 	_check(int(developed_art.get("kingdom_ridge_spurs", 0)) >= 8, "Kingdom mountain ridges have irregular rock shoulders")
+	_check(int(developed_art.get("kingdom_scree_fans", 0)) >= 3, "Kingdom outer slopes have scattered natural scree fans")
 	_check(int(developed_art.get("kingdom_ridge_trees", 0)) >= 5, "Kingdom mountain slopes have sparse treelines")
 	_check(int(developed_art.get("kingdom_far_peaks", 0)) >= 3, "Kingdom has a distant layered mountain horizon")
 	_check(int(developed_art.get("kingdom_path_cobbles", 0)) >= 8, "Castle approach has individually laid cobbles")
