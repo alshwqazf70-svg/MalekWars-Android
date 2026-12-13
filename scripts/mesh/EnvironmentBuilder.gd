@@ -88,7 +88,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	if biome == "forest":
 		tree_n *= 2
 	if biome == "kingdom":
-		tree_n = 10 if quality == "low" else (24 if quality == "med" else 34)
+		tree_n = 10 if quality == "low" else (30 if quality == "med" else 42)
 	if biome in ["desert", "cave", "fortress"]:
 		tree_n = mini(tree_n, 6)
 	var unique := 2 if quality == "low" else 4
@@ -145,7 +145,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
 	if biome == "kingdom":
-		shrub_count = 10 if quality == "low" else (22 if quality == "med" else 32)
+		shrub_count = 12 if quality == "low" else (28 if quality == "med" else 40)
 	for i in shrub_count:
 		var ang := rng.randf() * TAU
 		var rad := rng.randf_range(minf(half.x, half.y) * 0.48, minf(half.x, half.y) * 0.88)
@@ -527,7 +527,7 @@ static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng
 static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, ground_col: Color) -> void:
 	var clumps := 18 if quality == "low" else (42 if quality == "med" else 68)
 	if biome == "kingdom":
-		clumps = 12 if quality == "low" else (30 if quality == "med" else 48)
+		clumps = 14 if quality == "low" else (38 if quality == "med" else 56)
 	for i in clumps:
 		var center := Vector3(rng.randf_range(-half.x + 3.0, half.x - 3.0), 0, rng.randf_range(-half.y + 3.0, half.y - 3.0))
 		center.y = TerrainFactory.height_at(center.x, center.z, biome, half * 2.0)
@@ -561,7 +561,7 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 				bloom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(cluster)
 	# Larger rock groupings have varied silhouettes rather than isolated identical props.
-	var rock_groups := 5 if quality == "low" else (12 if quality == "med" else 18)
+	var rock_groups := 6 if quality == "low" else (14 if quality == "med" else 22)
 	for i in rock_groups:
 		var center := Vector3(rng.randf_range(-half.x + 4.0, half.x - 4.0), 0, rng.randf_range(-half.y + 4.0, half.y - 4.0))
 		center.y = TerrainFactory.height_at(center.x, center.z, biome, half * 2.0)
