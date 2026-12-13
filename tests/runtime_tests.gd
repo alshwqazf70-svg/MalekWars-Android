@@ -1232,15 +1232,15 @@ func _run() -> void:
 	var foe_mat: StandardMaterial3D = null
 	if ally_soldier:
 		for item in ally_soldier.find_children("*", "MeshInstance3D", true, false):
-			var mi := item as MeshInstance3D
-			if mi and mi.material_override is StandardMaterial3D:
-				ally_mat = mi.material_override as StandardMaterial3D
+			var ally_mi := item as MeshInstance3D
+			if ally_mi and ally_mi.material_override is StandardMaterial3D:
+				ally_mat = ally_mi.material_override as StandardMaterial3D
 				break
 	if foe_soldier:
 		for item in foe_soldier.find_children("*", "MeshInstance3D", true, false):
-			var mi := item as MeshInstance3D
-			if mi and mi.material_override is StandardMaterial3D:
-				foe_mat = mi.material_override as StandardMaterial3D
+			var foe_mi := item as MeshInstance3D
+			if foe_mi and foe_mi.material_override is StandardMaterial3D:
+				foe_mat = foe_mi.material_override as StandardMaterial3D
 				break
 	_check(ally_mat != null and foe_mat != null and ally_mat != foe_mat, "enemy soldier material is an independent clone")
 	_check(foe_mat != null and ally_mat != null and foe_mat.albedo_color != ally_mat.albedo_color, "enemy soldier tint differs from player")
