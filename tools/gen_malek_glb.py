@@ -1424,7 +1424,7 @@ def horse_meshes(heavy: bool, rider_kit):
     bridle.torus((hx, hy + 0.94, hz + 0.92), (0, 0, 1), 0.08, 0.012, 12, 6, 1)
     bridle.capsule((hx - 0.06, hy + 0.90, hz + 0.78), (hx - 0.04, hy + 0.82, hz + 1.10), 0.01, 0.01, 6, 3, 1)
     bridle.capsule((hx + 0.06, hy + 0.90, hz + 0.78), (hx + 0.04, hy + 0.82, hz + 1.10), 0.01, 0.01, 6, 3, 1)
-    meshes = [body, mane, tail, eyes, jaw, bridle]
+    meshes = [body, mane, tail, eyes, muzzle, nostrils, ears, inner_ears, jaw, bridle]
     saddle = Mesh("saddle", (0.34, 0.20, 0.11), 0.05, 0.7, "leather")
     saddle.loft_rings(
         [
