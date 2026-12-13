@@ -309,7 +309,7 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 				tx = cos(tree_angle) * tree_radius
 				tz = sin(tree_angle) * tree_radius
 			var mountain_tree := MeshFactory.make_tree("forest", rng)
-			mountain_tree.name = "kingdom_ridge_tree"
+			mountain_tree.name = "kingdom_ridge_tree_%02d" % i
 			mountain_tree.position = Vector3(tx, TerrainFactory.height_at(tx, tz, "kingdom"), tz)
 			mountain_tree.scale *= rng.randf_range(0.86, 1.16)
 			parent.add_child(mountain_tree)
@@ -432,7 +432,7 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 		var bx := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.9, 3.1)
 		var by := TerrainFactory.height_at(bx, z, "kingdom")
 		var stone := MeshFactory.make_rock(rng)
-		stone.name = "kingdom_riverbank_stone"
+		stone.name = "kingdom_riverbank_stone_%02d" % i
 		stone.position = Vector3(bx, by - 0.05, z)
 		stone.scale *= rng.randf_range(0.30, 0.62)
 		parent.add_child(stone)
@@ -443,7 +443,7 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 			for side in [-1.0, 1.0]:
 				var rx: float = TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.55, 2.15)
 				var reed := MeshFactory.make_grass_tuft(Color(0.22, 0.40, 0.19))
-				reed.name = "kingdom_river_reeds"
+				reed.name = "kingdom_river_reeds_%02d_%s" % [i, "left" if side < 0.0 else "right"]
 				reed.position = Vector3(rx, TerrainFactory.height_at(rx, z, "kingdom") + 0.015, z)
 				reed.scale = Vector3.ONE * rng.randf_range(0.72, 1.08)
 				parent.add_child(reed)
@@ -478,7 +478,7 @@ static func _add_kingdom_river_details(parent: Node3D, quality: String, rng: Ran
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.35, 2.0)
 		var pebble := MeshFactory.make_rock(rng)
-		pebble.name = "kingdom_river_pebble"
+		pebble.name = "kingdom_river_pebble_%02d" % i
 		pebble.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom") - 0.015, z)
 		pebble.scale *= rng.randf_range(0.16, 0.30)
 		parent.add_child(pebble)
@@ -498,7 +498,7 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 			continue
 		var log_length := rng.randf_range(1.1, 2.1)
 		var log := MeshFactory.add_cyl(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.20, z), rng.randf_range(0.13, 0.19), log_length, Color(0.30, 0.19, 0.11))
-		log.name = "kingdom_fallen_log"
+		log.name = "kingdom_fallen_log_%02d" % i
 		log.rotation_degrees = Vector3(rng.randf_range(-7.0, 7.0), rng.randf_range(0.0, 360.0), rng.randf_range(72.0, 88.0))
 		log.material_override = ArtMaterials.wood(Color(0.34, 0.22, 0.13), quality)
 		log.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -511,7 +511,7 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 		if Vector2(x, z).length() < 20.0 or absf(x - TerrainFactory.kingdom_river_x(z)) < 4.2:
 			continue
 		var fern := MeshFactory.make_grass_tuft(Color(0.12, 0.31, 0.15))
-		fern.name = "kingdom_fern_clump"
+		fern.name = "kingdom_fern_clump_%02d" % i
 		fern.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.02, z)
 		fern.scale = Vector3.ONE * rng.randf_range(0.65, 1.15)
 		fern.rotation_degrees.y = rng.randf_range(0.0, 360.0)
