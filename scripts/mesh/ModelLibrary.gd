@@ -460,9 +460,10 @@ static func _stone_wall(root: Node3D, pos: Vector3, yaw: float, height: float, l
 			child.material_override = ArtMaterials.stone(Color(0.78, 0.72, 0.62), quality)
 	root.add_child(segment)
 	# Layered ashlar face: corner quoins, string courses and shadow joints.
+	var wall_basis := Basis(Vector3.UP, deg_to_rad(yaw))
 	for side in [-1.0, 1.0]:
 		for face in [-1.0, 1.0]:
-			var quoin := MeshFactory.add_box(root, pos + Vector3(side * length * 0.43, height * 0.48, face * 0.39), Vector3(0.16, height * 0.88, 0.12), Color(0.88, 0.82, 0.71))
+			var quoin := MeshFactory.add_box(root, pos + wall_basis * Vector3(side * length * 0.43, height * 0.48, face * 0.39), Vector3(0.16, height * 0.88, 0.12), Color(0.88, 0.82, 0.71))
 			quoin.name = "castle_wall_quoin"
 			quoin.rotation_degrees.y = yaw
 			quoin.material_override = ArtMaterials.stone(Color(0.86, 0.80, 0.69), quality)
@@ -473,7 +474,7 @@ static func _stone_wall(root: Node3D, pos: Vector3, yaw: float, height: float, l
 		course.material_override = ArtMaterials.stone(Color(0.85, 0.79, 0.68), quality)
 	if quality != "low":
 		for side in [-1.0, 1.0]:
-			var buttress := MeshFactory.add_box(root, pos + Vector3(side * length * 0.38, height * 0.38, 0.47), Vector3(0.24, height * 0.76, 0.22), Color(0.70, 0.65, 0.56))
+			var buttress := MeshFactory.add_box(root, pos + wall_basis * Vector3(side * length * 0.38, height * 0.38, 0.47), Vector3(0.24, height * 0.76, 0.22), Color(0.70, 0.65, 0.56))
 			buttress.name = "castle_wall_buttress"
 			buttress.rotation_degrees.y = yaw
 			buttress.material_override = ArtMaterials.stone(Color(0.76, 0.70, 0.60), quality)
