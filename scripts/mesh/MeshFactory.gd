@@ -742,7 +742,7 @@ static func _merged_canopy_mesh(blobs: Array) -> ArrayMesh:
 	return st.commit()
 
 
-static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String) -> void:
+static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String, instance_name := "scattered_trees") -> void:
 	# Repeated distant trees share one canopy ArrayMesh (grass MultiMesh pattern).
 	var leaf := Color(0.16, 0.40, 0.16)
 	if biome == "snow":
@@ -761,6 +761,7 @@ static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String)
 	for i in xforms.size():
 		mm.set_instance_transform(i, xforms[i])
 	var inst := MultiMeshInstance3D.new()
+	inst.name = instance_name
 	inst.multimesh = mm
 	inst.material_override = mat(leaf, 0.0, 0.92)
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -781,7 +782,7 @@ static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String)
 		xf.origin.y += 0.55 * xf.basis.get_scale().y
 		trunk_mm.set_instance_transform(i, xf)
 	var trunks := MultiMeshInstance3D.new()
-	trunks.name = "tree_trunks"
+	trunks.name = instance_name + "_trunks"
 	trunks.multimesh = trunk_mm
 	trunks.material_override = mat(WOOD, 0.0, 0.92)
 	trunks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
