@@ -283,7 +283,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		"castle":
 			_castle(root, tier, dense, quality, level)
 		"barracks":
-			_barracks(root, tier, dense, level)
+			_barracks(root, tier, dense, level, quality)
 		"farm":
 			_farm(root, tier, dense)
 			var crop_rng := RandomNumberGenerator.new()
@@ -791,13 +791,13 @@ static func _tower_at(root: Node3D, pos: Vector3, floors: int, _hex: bool) -> vo
 	_castle_tower(root, pos, 2.8 + 0.62 * float(maxi(1, floors - 2)), true)
 
 
-static func _barracks(root: Node3D, tier: int, dense: bool, level := 1) -> void:
+static func _barracks(root: Node3D, tier: int, dense: bool, level := 1, quality := quality) -> void:
 	# Barracks grows from a field-side timber shelter into a fortified military
 	# compound. Each stage adds a new functional-looking silhouette, not just trim.
 	var lv := clampi(level, 1, 10)
 	var growth := float(lv - 1) / 9.0
-	var timber := ArtMaterials.wood(Color(0.50, 0.34, 0.18), "med")
-	var stone := ArtMaterials.stone(Color(0.72, 0.66, 0.55), "med")
+	var timber := ArtMaterials.wood(Color(0.50, 0.34, 0.18), quality)
+	var stone := ArtMaterials.stone(Color(0.72, 0.66, 0.55), quality)
 	var hall_w := 1.95 + 0.62 * growth
 	var hall_h := 1.42 + 0.42 * growth
 	var hall := MeshFactory.add_box(root, Vector3(-0.45, hall_h * 0.5, -0.35), Vector3(hall_w, hall_h, 1.62 + 0.28 * growth), Color(0.48, 0.32, 0.18))
@@ -805,7 +805,7 @@ static func _barracks(root: Node3D, tier: int, dense: bool, level := 1) -> void:
 	hall.material_override = timber
 	var roof := MeshFactory.add_prism(root, Vector3(-0.45, hall_h + 0.34, -0.35), Vector3(hall_w + 0.28, 0.68, 1.92 + 0.28 * growth), Color(0.48, 0.16, 0.12))
 	roof.name = "barracks_main_roof"
-	roof.material_override = ArtMaterials.roof(Color(0.52, 0.18, 0.12), "med")
+	roof.material_override = ArtMaterials.roof(Color(0.52, 0.18, 0.12), quality)
 	MeshFactory.add_box(root, Vector3(-0.45, 0.60, 0.49), Vector3(0.52, 1.08, 0.10), Color(0.22, 0.12, 0.06))
 	add_piece(root, "stairs-stone", Vector3(-0.45, 0, 1.05), 0, 0.72)
 	# The first two levels are intentionally a modest training camp.
@@ -836,11 +836,11 @@ static func _barracks(root: Node3D, tier: int, dense: bool, level := 1) -> void:
 		armoury.material_override = timber
 		var armoury_roof := MeshFactory.add_prism(root, Vector3(1.62, 1.42, -0.72), Vector3(1.42, 0.48, 1.44), Color(0.46, 0.16, 0.12))
 		armoury_roof.name = "barracks_armoury_roof"
-		armoury_roof.material_override = ArtMaterials.roof(Color(0.48, 0.17, 0.12), "med")
+		armoury_roof.material_override = ArtMaterials.roof(Color(0.48, 0.17, 0.12), quality)
 		for i in range(2):
 			var shield := MeshFactory.add_box(root, Vector3(1.18 + float(i) * 0.78, 0.92, 0.04), Vector3(0.10, 0.52, 0.38), Color(0.12, 0.30, 0.48))
 			shield.name = "barracks_armour_shield"
-			shield.material_override = ArtMaterials.cloth(Color(0.12, 0.30, 0.48), "med")
+			shield.material_override = ArtMaterials.cloth(Color(0.12, 0.30, 0.48), quality)
 	if lv >= 7:
 		var watch := MeshFactory.add_box(root, Vector3(-1.95, 1.42, -1.05), Vector3(0.72, 2.84, 0.72), Color(0.58, 0.52, 0.43))
 		watch.name = "barracks_watch_post"
