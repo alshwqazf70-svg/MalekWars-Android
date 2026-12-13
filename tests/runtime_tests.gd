@@ -660,10 +660,10 @@ func _run() -> void:
 	_check(bool(GameState.heroes_state["malik"].get("unlocked", false)) and GameState.selected_heroes.has("malik"), "King Malik is the starting playable hero")
 
 	# Tactical formation and role-priority regression checks.
-	var formation_probe := BattleController.new()
-	var infantry_slot := formation_probe._formation_position("infantry", 0, Vector3(-8, 0, 0), 0)
-	var archer_slot := formation_probe._formation_position("archer", 0, Vector3(-8, 0, 0), 0)
-	var cavalry_slot := formation_probe._formation_position("cavalry", 0, Vector3(-8, 0, 0), 0)
+	var legacy_formation_probe := BattleController.new()
+	var infantry_slot := legacy_formation_probe._formation_position("infantry", 0, Vector3(-8, 0, 0), 0)
+	var archer_slot := legacy_formation_probe._formation_position("archer", 0, Vector3(-8, 0, 0), 0)
+	var cavalry_slot := legacy_formation_probe._formation_position("cavalry", 0, Vector3(-8, 0, 0), 0)
 	_check(infantry_slot.x > archer_slot.x, "Infantry deploy ahead of ranged support")
 	_check(absf(cavalry_slot.z) >= 4.0, "Cavalry deploy on a flank lane")
 	_check(not Catalog.units["dragon"].get("skill", {}).is_empty(), "Dragon has a data-driven boss ability")
@@ -806,7 +806,7 @@ func _run() -> void:
 	enemy_probe.free()
 	infantry_target.free()
 	archer_target.free()
-	formation_probe.free()
+	legacy_formation_probe.free()
 
 	var scenes := [
 		"res://scenes/boot.tscn",

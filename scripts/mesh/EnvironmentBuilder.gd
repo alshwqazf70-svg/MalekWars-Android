@@ -45,6 +45,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		parent.add_child(skirt)
 		_add_kingdom_horizon(parent, quality, rng)
 		_add_kingdom_rocky_outcrops(parent, quality, rng)
+		_add_kingdom_scree_fields(parent, quality, rng)
 		_add_kingdom_gate_approach(parent, quality, rng)
 		_add_kingdom_river(parent, quality, rng)
 		_add_kingdom_river_details(parent, quality, rng)
@@ -411,6 +412,42 @@ static func _add_kingdom_rocky_outcrops(parent: Node3D, quality: String, rng: Ra
 			var ledge := MeshFactory.add_prism(outcrop, Vector3(0.0, 0.20, 0.0), Vector3(2.5, 0.42, 1.65), Color(0.40, 0.38, 0.34))
 			ledge.name = "rock_strata_ledge"
 			ledge.material_override = ArtMaterials.stone(Color(0.48, 0.45, 0.40), quality)
+
+
+static func _add_kingdom_scree_fields(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# Broken talus fans and loose stones accumulate below exposed slopes.
+	# Keep clusters on the outer bowl so the starter camp and village remain walkable.
+	var fields := 5 if quality == "low" else (10 if quality == "med" else 16)
+	for i in fields:
+		var angle := TAU * (float(i) + rng.randf_range(-0.22, 0.22)) / float(fields) + 0.13
+		var radius := rng.randf_range(24.0, 34.0)
+		var cx := cos(angle) * radius
+		var cz := sin(angle) * radius
+		if _kingdom_prop_blocked(cx, cz) or absf(cx - TerrainFactory.kingdom_river_x(cz)) < 5.2:
+			continue
+		var fan := Node3D.new()
+		fan.name = "kingdom_scree_fan_%02d" % i
+		fan.position = Vector3(cx, TerrainFactory.height_at(cx, cz, "kingdom"), cz)
+		fan.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		parent.add_child(fan)
+		var stone_count := 3 if quality == "low" else (5 if quality == "med" else 7)
+		for j in stone_count:
+			var rock := MeshFactory.make_rock(rng)
+			rock.name = "kingdom_scree_stone"
+			var spread := rng.randf_range(0.35, 2.0)
+			var local_x := rng.randf_range(-spread, spread)
+			var local_z := rng.randf_range(-1.65, 1.65)
+			var world_x := cx + local_x
+			var world_z := cz + local_z
+			rock.position = Vector3(local_x, TerrainFactory.height_at(world_x, world_z, "kingdom") - fan.position.y - 0.06, local_z)
+			rock.scale *= Vector3(rng.randf_range(0.24, 0.62), rng.randf_range(0.20, 0.46), rng.randf_range(0.28, 0.68))
+			rock.rotation_degrees = Vector3(rng.randf_range(-8.0, 8.0), rng.randf_range(0.0, 360.0), rng.randf_range(-10.0, 10.0))
+			fan.add_child(rock)
+		if quality != "low":
+			for shelf_index in 2:
+				var shelf := MeshFactory.add_prism(fan, Vector3(rng.randf_range(-1.2, 1.2), -0.08, rng.randf_range(-1.1, 1.1)), Vector3(rng.randf_range(0.75, 1.35), 0.18, rng.randf_range(0.65, 1.1)), Color(0.39, 0.37, 0.33))
+				shelf.name = "kingdom_scree_shelf"
+				shelf.material_override = ArtMaterials.stone(Color(0.46, 0.43, 0.38), quality)
 
 
 static func _add_kingdom_gate_approach(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
