@@ -995,17 +995,22 @@ def build_human_meshes(kit, bones):
 
 
 def mark_team_tints(meshes) -> None:
-    """COLOR_0.a is a team-dye weight: cloth/tabard full, armor partial, skin none."""
+    """COLOR_0.a marks faction fabric and subtle armor accents; skin/leather/weapons stay natural."""
+    cloth_tiles = {"cloth", "cloth2", "cloth3"}
     for m in meshes:
         n = str(m.name).lower()
-        if any(k in n for k in ("tabard", "cape", "hood", "heraldry", "emblem", "cloth", "tunic")):
+        if any(k in n for k in ("tabard", "cape", "hood", "heraldry", "emblem", "cloth", "tunic", "robe")):
             m.tint = 1.0
         elif "shield" in n:
-            m.tint = 0.72
-        elif any(k in n for k in ("spine", "plate", "arm", "pauldron", "gorget", "faulds", "articulated")):
-            m.tint = 0.40
-        elif "helm" in n or n in ("nasal", "great", "kettle", "spangen"):
-            m.tint = 0.28
+            m.tint = 0.92
+        elif n == "spine":
+            m.tint = 0.96 if m.tile in cloth_tiles else (0.0 if m.tile == "leather" else 0.46)
+        elif n == "arms":
+            m.tint = 0.84 if m.tile in cloth_tiles else 0.0
+        elif n in ("plate", "pauldron", "gorget", "faulds", "articulated"):
+            m.tint = 0.38
+        elif "helm" in n or n in ("nasal", "great", "kettle", "spangen", "scarf"):
+            m.tint = 0.34
 
 
 def infantry_kit(**gear):
@@ -1161,6 +1166,34 @@ KITS = {
         gem_c=(0.95, 0.45, 0.1),
     ),
 }
+
+# Every non-hero humanoid uses the same base infantry proportions. Role identity
+# comes from equipment, cloth, and silhouette accessories rather than a new body.
+KITS.update({
+    "mage": infantry_kit(
+        armor=(0.28, 0.20, 0.48),
+        cloth=(0.32, 0.18, 0.58),
+        metal=(0.85, 0.70, 0.28),
+        skin=(0.84, 0.66, 0.52),
+        pants=(0.16, 0.12, 0.28),
+        plate=False, greaves=False, pauldrons=False,
+        helm="hood", weapon="staff", robe=True, cape=True,
+        cape_c=(0.18, 0.12, 0.42), hair="long",
+        armor_kind="robe", cloth_tile="cloth3", cape_tile="cloth3",
+        gem_c=(0.45, 0.3, 0.9), tabard=False,
+    ),
+    "bandit": infantry_kit(
+        armor=(0.32, 0.24, 0.18),
+        cloth=(0.42, 0.16, 0.12),
+        metal=(0.50, 0.48, 0.44),
+        skin=(0.78, 0.58, 0.44),
+        pants=(0.16, 0.14, 0.12),
+        plate=False, greaves=False, pauldrons=False,
+        helm="scarf", weapon="dagger", hair="short",
+        armor_kind="leather", cloth_tile="cloth2", tabard=True,
+    ),
+})
+
 
 
 def horse_bones(rider: bool):
@@ -1503,6 +1536,11 @@ def monster_anims(kind: str):
             {
                 "name": "attack",
                 "channels": [
+                    # Rear legs brace while the forelegs rake forward with the bite.
+                    rot_ch(6, [(0, (-12, 0, 0)), (0.10, (34, 0, 0)), (0.20, (-42, 0, 0)), (0.42, (0, 0, 0))]),
+                    rot_ch(7, [(0, (12, 0, 0)), (0.10, (-34, 0, 0)), (0.20, (42, 0, 0)), (0.42, (0, 0, 0))]),
+                    rot_ch(4, [(0, (8, 0, 0)), (0.10, (-20, 0, 0)), (0.20, (12, 0, 0)), (0.42, (0, 0, 0))]),
+                    rot_ch(5, [(0, (-8, 0, 0)), (0.10, (20, 0, 0)), (0.20, (-12, 0, 0)), (0.42, (0, 0, 0))]),
                     rot_ch(2, [(0, (0, 0, 0)), (0.08, (-18, 0, 0)), (0.18, (28, 0, 0)), (0.4, (0, 0, 0))]),
                     rot_ch(1, [(0, (0, 0, 0)), (0.08, (-8, 0, 0)), (0.18, (12, 0, 0)), (0.4, (0, 0, 0))]),
                 ],
@@ -1529,6 +1567,10 @@ def monster_anims(kind: str):
                     rot_ch(4, [(0, (0, 0, -22)), (0.4, (0, 0, 22)), (0.8, (0, 0, -22))]),
                     rot_ch(5, [(0, (0, 0, -18)), (0.4, (0, 0, 18)), (0.8, (0, 0, -18))]),
                     rot_ch(6, [(0, (0, 0, 18)), (0.4, (0, 0, -18)), (0.8, (0, 0, 18))]),
+                    rot_ch(9, [(0, (0, 0, -20)), (0.4, (0, 0, 20)), (0.8, (0, 0, -20))]),
+                    rot_ch(10, [(0, (0, 0, 20)), (0.4, (0, 0, -20)), (0.8, (0, 0, 20))]),
+                    rot_ch(11, [(0, (0, 0, 18)), (0.4, (0, 0, -18)), (0.8, (0, 0, 18))]),
+                    rot_ch(12, [(0, (0, 0, -18)), (0.4, (0, 0, 18)), (0.8, (0, 0, -18))]),
                     rot_ch(1, [(0, (0, 0, 0)), (0.4, (3, 0, 0)), (0.8, (0, 0, 0))]),
                 ],
             },
@@ -1539,11 +1581,24 @@ def monster_anims(kind: str):
                     rot_ch(4, [(0, (0, 0, -32)), (0.22, (0, 0, 32)), (0.44, (0, 0, -32))]),
                     rot_ch(5, [(0, (0, 0, -28)), (0.22, (0, 0, 28)), (0.44, (0, 0, -28))]),
                     rot_ch(6, [(0, (0, 0, 28)), (0.22, (0, 0, -28)), (0.44, (0, 0, 28))]),
+                    rot_ch(9, [(0, (0, 0, -34)), (0.22, (0, 0, 34)), (0.44, (0, 0, -34))]),
+                    rot_ch(10, [(0, (0, 0, 34)), (0.22, (0, 0, -34)), (0.44, (0, 0, 34))]),
+                    rot_ch(11, [(0, (0, 0, 30)), (0.22, (0, 0, -30)), (0.44, (0, 0, 30))]),
+                    rot_ch(12, [(0, (0, 0, -30)), (0.22, (0, 0, 30)), (0.44, (0, 0, -30))]),
                 ],
             },
             {
                 "name": "attack",
                 "channels": [
+                    # Front legs strike, middle legs brace, rear legs drive the body forward.
+                    rot_ch(3, [(0, (0, 0, 22)), (0.10, (0, 0, -34)), (0.22, (0, 0, 14)), (0.46, (0, 0, 0))]),
+                    rot_ch(4, [(0, (0, 0, -22)), (0.10, (0, 0, 34)), (0.22, (0, 0, -14)), (0.46, (0, 0, 0))]),
+                    rot_ch(5, [(0, (0, 0, -18)), (0.10, (0, 0, 28)), (0.22, (0, 0, -12)), (0.46, (0, 0, 0))]),
+                    rot_ch(6, [(0, (0, 0, 18)), (0.10, (0, 0, -28)), (0.22, (0, 0, 12)), (0.46, (0, 0, 0))]),
+                    rot_ch(9, [(0, (0, 0, 18)), (0.10, (0, 0, -26)), (0.22, (0, 0, 10)), (0.46, (0, 0, 0))]),
+                    rot_ch(10, [(0, (0, 0, -18)), (0.10, (0, 0, 26)), (0.22, (0, 0, -10)), (0.46, (0, 0, 0))]),
+                    rot_ch(11, [(0, (0, 0, -14)), (0.10, (0, 0, 22)), (0.22, (0, 0, -8)), (0.46, (0, 0, 0))]),
+                    rot_ch(12, [(0, (0, 0, 14)), (0.10, (0, 0, -22)), (0.22, (0, 0, 8)), (0.46, (0, 0, 0))]),
                     rot_ch(2, [(0, (0, 0, 0)), (0.08, (12, 0, 0)), (0.2, (-10, 0, 0)), (0.4, (0, 0, 0))]),
                     rot_ch(8, [(0, (0, 0, 0)), (0.12, (18, 0, 0)), (0.4, (0, 0, 0))]),
                 ],
@@ -1785,6 +1840,11 @@ def monster_quad(kind: str):
             {"name": "arm_r", "translation": [0.22, 0.02, -0.12], "parent": 1},
             {"name": "hips", "translation": [0, 0, -0.1], "parent": 1},
             {"name": "weapon", "translation": [0, 0, 0.3], "parent": 2},
+            # Keep indices 1-8 stable; add four independent limb roots.
+            {"name": "leg_back_l", "translation": [-0.30, 0.02, -0.24], "parent": 1},
+            {"name": "leg_back_r", "translation": [0.30, 0.02, -0.24], "parent": 1},
+            {"name": "leg_front_l", "translation": [-0.30, 0.02, 0.22], "parent": 1},
+            {"name": "leg_front_r", "translation": [0.30, 0.02, 0.22], "parent": 1},
         ]
         c = (0.42, 0.10, 0.10)
         abd = Mesh("abd", c, 0.08, 0.42, "scale")
@@ -1808,16 +1868,12 @@ def monster_quad(kind: str):
         ceph = Mesh("ceph", (0.36, 0.10, 0.10), 0.08, 0.42, "scale")
         ceph.ellipsoid((hx, hy, hz), 0.16, 0.12, 0.18, 10, 12, 2, 1, 0.8)
         legs = Mesh("sleg", (0.32, 0.08, 0.08), 0.06, 0.48, "scale")
-        # Four skinned joints carry eight visual limbs so the silhouette reads as a spider.
+        # Eight limbs, eight independent joints: front, middle, and rear pairs.
         specs = [
-            (3, -1.0, 0.85, 0.62),
-            (3, -1.0, 0.25, 0.50),
-            (4, 1.0, 0.85, 0.62),
-            (4, 1.0, 0.25, 0.50),
-            (5, -1.0, -0.20, 0.52),
-            (5, -1.0, -0.75, 0.60),
-            (6, 1.0, -0.20, 0.52),
-            (6, 1.0, -0.75, 0.60),
+            (3, -1.0, 0.85, 0.62), (4, 1.0, 0.85, 0.62),
+            (5, -1.0, 0.25, 0.50), (6, 1.0, 0.25, 0.50),
+            (9, -1.0, -0.20, 0.52), (10, 1.0, -0.20, 0.52),
+            (11, -1.0, -0.75, 0.60), (12, 1.0, -0.75, 0.60),
         ]
         for bi, side, fwd, reach in specs:
             _spider_leg(legs, bi, _wp(bones, bi), side, fwd, reach)
@@ -1827,7 +1883,7 @@ def monster_quad(kind: str):
         eyes = Mesh("iris", (0.92, 0.18, 0.10), 0.1, 0.28, "gem")
         for ox, oy in ((-0.05, 0.04), (0.05, 0.04), (-0.08, 0.01), (0.08, 0.01), (0.0, 0.06), (-0.03, 0.02), (0.03, 0.02)):
             eyes.ellipsoid((hx + ox, hy + oy, hz + 0.12), 0.016, 0.014, 0.012, 5, 7, 2, 1, 1)
-        return bones, [abd, mark, ceph, legs, fangs, eyes], ["spine", "head", "leg_l", "leg_r", "arm_l", "arm_r", "hips", "weapon"], monster_anims("spider")
+        return bones, [abd, mark, ceph, legs, fangs, eyes], ["spine", "head", "leg_l", "leg_r", "arm_l", "arm_r", "hips", "weapon", "leg_back_l", "leg_back_r", "leg_front_l", "leg_front_r"], monster_anims("spider")
 
     if kind == "giant":
         bones = human_bones()

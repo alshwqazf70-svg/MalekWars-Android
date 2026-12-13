@@ -134,6 +134,24 @@ func _run() -> void:
 	_check(FileAccess.file_exists("res://assets/models/malek/hero_malik.glb"), "Malek hero GLB")
 	_check(ModelLibrary.has_kenney("gate") and ModelLibrary.has_unit("swordsman"), "ModelLibrary sees GLBs")
 	_check(ModelLibrary.has_unit("wolf") and ModelLibrary.has_unit("dragon"), "Monster GLBs present")
+	# Shared infantry skeleton and dedicated articulation for all eight spider legs.
+	var base_infantry := ModelLibrary.instance_unit("swordsman")
+	var mage_infantry := ModelLibrary.instance_unit("mage")
+	var bandit_infantry := ModelLibrary.instance_unit("bandit")
+	var base_skel := ModelLibrary.find_skel(base_infantry) if base_infantry else null
+	var mage_skel := ModelLibrary.find_skel(mage_infantry) if mage_infantry else null
+	var bandit_skel := ModelLibrary.find_skel(bandit_infantry) if bandit_infantry else null
+	_check(base_skel != null and mage_skel != null and bandit_skel != null, "Shared infantry rigs import for swordsman, mage and bandit")
+	if base_skel and mage_skel and bandit_skel:
+		_check(base_skel.get_bone_count() == mage_skel.get_bone_count() and base_skel.get_bone_count() == bandit_skel.get_bone_count(), "Mage and bandit retain the infantry skeleton")
+	for infantry_node in [base_infantry, mage_infantry, bandit_infantry]:
+		if infantry_node:
+			infantry_node.free()
+	var spider_probe := ModelLibrary.instance_unit("spider")
+	var spider_skel := ModelLibrary.find_skel(spider_probe) if spider_probe else null
+	_check(spider_skel != null and spider_skel.get_bone_count() >= 13, "Spider has eight independently rigged leg joints")
+	if spider_probe:
+		spider_probe.free()
 	# Visual regression smoke tests: ensure authored skinned GLBs and the building catalog instantiate.
 	for visual in ["swordsman", "spearman", "archer", "shield", "mage", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "crossbow"]:
 		var visual_node := MeshFactory.make_unit(visual, 0, visual.begins_with("hero"))

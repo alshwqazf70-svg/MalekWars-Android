@@ -624,12 +624,11 @@ static func _tune_imported_materials(n: Node) -> void:
 
 
 static func apply_team_tint(n: Node, team: int) -> void:
-	# Same authored mesh for both armies. Each instance gets independent mesh+material.
-	# COLOR_0.a is the dye weight authored in gen_malek_glb (cloth 1, armor partial, skin 0).
-	# Team 0 is the player in BattleController / UnitActor.
+	# Rebuild every surface from complete arrays so skin weights, joints, normals,
+	# UVs and indices survive faction dyeing. Each instance gets unique materials.
 	if n == null:
 		return
-	var team_col := Color(0.14, 0.38, 0.82) if team == 0 else Color(0.82, 0.14, 0.14)
+	var team_col := Color(0.12, 0.34, 0.78) if team == 0 else Color(0.78, 0.12, 0.12)
 	var meshes := n.find_children("*", "MeshInstance3D", true, false)
 	for item in meshes:
 		var mi := item as MeshInstance3D
@@ -638,34 +637,33 @@ static func apply_team_tint(n: Node, team: int) -> void:
 		var src := mi.mesh
 		if src.get_surface_count() < 1:
 			continue
-		var arrays := src.surface_get_arrays(0)
-		if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] != null:
-			var cols = arrays[Mesh.ARRAY_COLOR]
-			if cols is PackedColorArray:
+		var rebuilt := ArrayMesh.new()
+		rebuilt.resource_name = src.resource_name
+		for surface_index in range(src.get_surface_count()):
+			var arrays := src.surface_get_arrays(surface_index)
+			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
+				var source_colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 				var dyed := PackedColorArray()
-				dyed.resize((cols as PackedColorArray).size())
-				var i := 0
-				for c in cols:
-					var w := clampf(c.a, 0.0, 1.0)
+				dyed.resize(source_colors.size())
+				for vertex_index in range(source_colors.size()):
+					var c := source_colors[vertex_index]
+					var weight := clampf(c.a, 0.0, 1.0)
 					var rgb := Color(c.r, c.g, c.b)
-					if w > 0.001:
-						rgb = rgb.lerp(team_col, w * 0.86)
-					dyed[i] = Color(rgb.r, rgb.g, rgb.b, 1.0)
-					i += 1
+					if weight > 0.001:
+						rgb = rgb.lerp(team_col, weight * 0.90)
+					dyed[vertex_index] = Color(rgb.r, rgb.g, rgb.b, 1.0)
 				arrays[Mesh.ARRAY_COLOR] = dyed
-				var rebuilt := ArrayMesh.new()
-				rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-				mi.mesh = rebuilt
-		var mat := mi.material_override as StandardMaterial3D
-		if mat == null:
-			var active := mi.get_active_material(0)
+			rebuilt.add_surface_from_arrays(src.surface_get_primitive_type(surface_index), arrays, [], {}, src.surface_get_format(surface_index))
+			var active := mi.get_active_material(surface_index)
 			if active is StandardMaterial3D:
-				mat = active as StandardMaterial3D
-		if mat == null:
-			continue
-		mat = mat.duplicate() as StandardMaterial3D
-		mat.vertex_color_use_as_albedo = true
-		mi.material_override = mat
+				var surface_mat := (active as StandardMaterial3D).duplicate() as StandardMaterial3D
+				surface_mat.vertex_color_use_as_albedo = true
+				rebuilt.surface_set_material(surface_index, surface_mat)
+		mi.mesh = rebuilt
+		if mi.material_override is StandardMaterial3D:
+			var override_copy := (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+			override_copy.vertex_color_use_as_albedo = true
+			mi.material_override = override_copy
 
 
 static func _polish_kenney_piece(n: Node) -> void:
