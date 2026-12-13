@@ -449,6 +449,7 @@ func _run() -> void:
 		var splat_mat := splat as ShaderMaterial
 		_check(splat_mat.shader != null and splat_mat.shader.code.find("rock_tex") >= 0, "Ground splat mixes grass, dirt and rock textures")
 		_check(splat_mat.shader != null and splat_mat.shader.code.find("sample_land") >= 0, "Ground splat dual-samples textures to reduce tiling")
+		_check(splat_mat.shader != null and splat_mat.shader.code.find("noise21") >= 0 and splat_mat.shader.code.find("macro_noise") >= 0, "Ground albedo variation uses irregular multi-scale noise instead of repeating bands")
 	var plaza_w := TerrainFactory.splat_weights_at(0.0, 0.0, "kingdom", TerrainFactory.height_at(0.0, 0.0, "kingdom"), 0.04, 0.0)
 	_check(plaza_w.y > plaza_w.x and plaza_w.y > plaza_w.z and plaza_w.z < 0.22, "Keep plaza splat stays grass-led without rock patches")
 	var road_h := TerrainFactory.height_at(0.0, 12.0, "kingdom")

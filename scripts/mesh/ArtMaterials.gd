@@ -114,6 +114,18 @@ vec3 sample_land(sampler2D tex, vec2 uv) {
 	vec3 b = texture(tex, uv * 0.41 + vec2(0.19, 0.33)).rgb;
 	return mix(a, b, 0.42);
 }
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float noise21(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void fragment() {
 	vec3 w = max(COLOR.rgb, vec3(0.0));
 	float sum = max(w.r + w.g + w.b, 0.001);
@@ -122,8 +134,11 @@ void fragment() {
 	vec3 d = sample_land(dirt_tex, UV * 1.12);
 	vec3 rk = sample_land(rock_tex, UV * 0.78) * vec3(0.82, 0.78, 0.72);
 	vec3 land = g * w.g + d * w.r + rk * w.b;
-	float mac = 0.5 + 0.5 * sin(UV.x * 5.4 + UV.y * 3.7);
-	land *= mix(vec3(0.96, 0.98, 0.94), vec3(1.04, 1.01, 0.97), mac);
+	// Broad, irregular albedo drift avoids the repeated sine bands of the old ground.
+	float macro_noise = noise21(UV * 0.22);
+	float micro_noise = noise21(UV * 1.7 + vec2(17.0, 9.0));
+	float variation = (macro_noise - 0.5) * 0.075 + (micro_noise - 0.5) * 0.028;
+	land *= 1.0 + variation;
 	ALBEDO = land;
 	ROUGHNESS = mix(0.96, 0.74, w.b);
 }

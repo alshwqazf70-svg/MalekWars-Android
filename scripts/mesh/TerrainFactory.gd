@@ -110,7 +110,15 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 		rock_w = smoothstep(0.30, 0.92, slope) * smoothstep(0.55, 2.6, maxf(h, 0.0))
 		rock_w = maxf(rock_w, smoothstep(2.55, 4.6, h) * 0.62)
 		rock_w *= 0.58 + 0.42 * (0.5 + 0.5 * detail)
+		# Exposed scree and weathered soil follow the actual slope, with noise-broken edges.
+		# This keeps distant hills from reading as a single uninterrupted green carpet.
+		var scree := smoothstep(0.38, 0.88, slope) * smoothstep(0.85, 3.2, maxf(h, 0.0))
+		scree *= 0.16 + 0.14 * (0.5 + 0.5 * detail)
+		rock_w = maxf(rock_w, scree)
 		dirt_w = smoothstep(1.15, 2.35, h) * (1.0 - rock_w) * 0.30
+		var weathered_soil := smoothstep(0.22, 0.62, slope) * smoothstep(0.75, 2.8, maxf(h, 0.0))
+		weathered_soil *= 0.06 + 0.08 * (0.5 + 0.5 * detail)
+		dirt_w = maxf(dirt_w, weathered_soil * (1.0 - rock_w))
 		var pond := Vector2(px - 12.8, pz + 8.6).length()
 		if pond < 6.4:
 			var wet := clampf(1.0 - pond / 6.4, 0.0, 1.0)
