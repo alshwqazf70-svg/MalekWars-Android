@@ -35,6 +35,9 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 		"castle_arrow_slits": 0,
 		"castle_tower_bands": 0,
 		"kingdom_rock_outcrops": 0,
+		"kingdom_ridge_spurs": 0,
+		"kingdom_ridge_trees": 0,
+		"kingdom_far_peaks": 0,
 		"kingdom_path_cobbles": 0,
 		"village_timber_posts": 0,
 		"gate_torches": 0,
@@ -55,6 +58,12 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["kingdom_riverbank_stones"] = int(art["kingdom_riverbank_stones"]) + 1
 		if node_name == "kingdom_river_reeds":
 			art["kingdom_river_reeds"] = int(art["kingdom_river_reeds"]) + 1
+		if node_name == "kingdom_ridge_spur":
+			art["kingdom_ridge_spurs"] = int(art["kingdom_ridge_spurs"]) + 1
+		if node_name == "kingdom_ridge_tree":
+			art["kingdom_ridge_trees"] = int(art["kingdom_ridge_trees"]) + 1
+		if node_name.begins_with("kingdom_far_peak_") and node_name != "kingdom_far_peak_rock":
+			art["kingdom_far_peaks"] = int(art["kingdom_far_peaks"]) + 1
 		if node_name.begins_with("castle_tower_roof"):
 			art["castle_corner_roofs"] = int(art["castle_corner_roofs"]) + 1
 		if node_name.begins_with("castle_arrow_slit"):
@@ -464,6 +473,9 @@ func _run() -> void:
 	_check(bool(developed_art.get("kingdom_river", false)), "Kingdom has a continuous river through its carved valley")
 	_check(int(developed_art.get("kingdom_riverbank_stones", 0)) >= 6, "Kingdom river has natural stone banks")
 	_check(int(developed_art.get("kingdom_river_reeds", 0)) >= 4, "Kingdom river has reed clusters")
+	_check(int(developed_art.get("kingdom_ridge_spurs", 0)) >= 8, "Kingdom mountain ridges have irregular rock shoulders")
+	_check(int(developed_art.get("kingdom_ridge_trees", 0)) >= 5, "Kingdom mountain slopes have sparse treelines")
+	_check(int(developed_art.get("kingdom_far_peaks", 0)) >= 3, "Kingdom has a distant layered mountain horizon")
 	_check(int(developed_art.get("kingdom_path_cobbles", 0)) >= 8, "Castle approach has individually laid cobbles")
 	_check(int(developed_art.get("village_timber_posts", 0)) >= 8, "Village houses have exposed timber framing")
 	_check(int(developed_art.get("gate_watchtowers", 0)) == 2, "Developed entrance has two modular watchtowers")

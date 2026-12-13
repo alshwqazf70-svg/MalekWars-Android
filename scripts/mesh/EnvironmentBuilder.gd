@@ -283,6 +283,51 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 		body.material_override = ArtMaterials.grass(Color(0.30, 0.40, 0.22), quality)
 		var cap := MeshFactory.add_prism(ridge, Vector3(0, ht * 0.88, 0), Vector3(w * 0.9, ht * 0.42, d * 0.86), Color(0.42, 0.40, 0.34))
 		cap.material_override = ArtMaterials.stone(Color(0.50, 0.46, 0.40), quality)
+		# Offset rock shoulders create an irregular skyline instead of a row of boxes.
+		for side in [-1.0, 1.0]:
+			var spur := MeshFactory.add_prism(ridge, Vector3(side * w * 0.27, ht * 0.56, d * 0.12), Vector3(w * rng.randf_range(0.28, 0.38), ht * rng.randf_range(0.62, 0.88), d * 0.72), Color(0.40, 0.38, 0.33), Vector3(0, rng.randf_range(-8.0, 8.0), rng.randf_range(-5.0, 5.0)))
+			spur.name = "kingdom_ridge_spur"
+			spur.material_override = ArtMaterials.stone(Color(0.47, 0.44, 0.39), quality)
+		# Boulder groups soften the transition from the grassy foothills to bare rock.
+		for boulder_index in (1 if quality == "low" else 2):
+			var boulder := MeshFactory.make_rock(rng)
+			boulder.name = "kingdom_ridge_boulder"
+			boulder.position = Vector3(rng.randf_range(-w * 0.34, w * 0.34), -0.12, rng.randf_range(-d * 0.45, d * 0.45))
+			boulder.scale *= rng.randf_range(0.48, 0.78)
+			ridge.add_child(boulder)
+		# A sparse treeline gives the mountain ring scale without obscuring the skyline.
+		var tree_count := 1 if quality == "low" else 2
+		for tree_index in tree_count:
+			var tree_angle := ang + (float(tree_index) - float(tree_count - 1) * 0.5) * 0.12
+			var tree_radius := rad - 5.0 - rng.randf_range(0.0, 2.0)
+			var tx := cos(tree_angle) * tree_radius
+			var tz := sin(tree_angle) * tree_radius
+			if absf(tx - TerrainFactory.kingdom_river_x(tz)) < 5.0:
+				tree_angle += 0.42
+				tx = cos(tree_angle) * tree_radius
+				tz = sin(tree_angle) * tree_radius
+			var mountain_tree := MeshFactory.make_tree("forest", rng)
+			mountain_tree.name = "kingdom_ridge_tree"
+			mountain_tree.position = Vector3(tx, TerrainFactory.height_at(tx, tz, "kingdom"), tz)
+			mountain_tree.scale *= rng.randf_range(0.86, 1.16)
+			parent.add_child(mountain_tree)
+	# A second, muted silhouette layer pushes the horizon beyond the playable ridge ring.
+	var far_count := 3 if quality == "low" else (5 if quality == "med" else 7)
+	for i in far_count:
+		var far_angle := TAU * (float(i) + 0.35) / float(far_count)
+		var far_radius := 57.0 + rng.randf_range(-2.0, 3.0)
+		var far_x := cos(far_angle) * far_radius
+		var far_z := sin(far_angle) * far_radius
+		var peak := Node3D.new()
+		peak.name = "kingdom_far_peak_%02d" % i
+		peak.position = Vector3(far_x, TerrainFactory.height_at(far_x, far_z, "kingdom"), far_z)
+		peak.rotation_degrees.y = rad_to_deg(far_angle) + 90.0
+		parent.add_child(peak)
+		var peak_width := rng.randf_range(8.0, 13.0)
+		var peak_height := rng.randf_range(7.0, 11.0)
+		var peak_mesh := MeshFactory.add_prism(peak, Vector3(0, peak_height * 0.55, 0), Vector3(peak_width, peak_height, rng.randf_range(5.0, 8.0)), Color(0.34, 0.36, 0.34))
+		peak_mesh.name = "kingdom_far_peak_rock"
+		peak_mesh.material_override = ArtMaterials.stone(Color(0.40, 0.42, 0.40), quality)
 
 
 static func _add_kingdom_rocky_outcrops(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
