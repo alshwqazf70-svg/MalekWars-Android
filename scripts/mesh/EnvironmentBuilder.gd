@@ -183,6 +183,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 				var z: float = -half.y + 4.0 + float(i) * (half.y * 2.0 - 8.0) / 11.0
 				var curb := MeshFactory.add_box(parent, Vector3(side * 1.85, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
 				curb.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
+	if biome == "kingdom" and starter_mode:
+		_add_frontier_camp_details(parent, quality, rng)
 	if biome == "kingdom" and not starter_mode:
 		for z in [-14.0, -7.0, 7.0, 14.0]:
 			for x in [-2.7, 2.7]:
@@ -573,7 +575,6 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 
 static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
 	_dress_kingdom_life(parent, quality, rng)
-	_add_frontier_camp_details(parent, quality, rng)
 	_build_village_hamlets(parent, quality, rng)
 	_dress_kingdom_orchard(parent, quality, rng)
 
