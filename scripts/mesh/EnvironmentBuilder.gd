@@ -48,6 +48,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		_add_kingdom_gate_approach(parent, quality, rng)
 		_add_kingdom_river(parent, quality, rng)
 		_add_kingdom_river_details(parent, quality, rng)
+		_add_kingdom_forest_floor(parent, quality, rng)
 	if biome == "kingdom":
 		# Keep only the central stone plaza as a separate surface. Large grass
 		# planes here used to cover the height mesh and erase the surrounding hills.
@@ -481,6 +482,45 @@ static func _add_kingdom_river_details(parent: Node3D, quality: String, rng: Ran
 		pebble.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom") - 0.015, z)
 		pebble.scale *= rng.randf_range(0.16, 0.30)
 		parent.add_child(pebble)
+
+
+
+static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# Fallen timber, fern-like tufts and weathered stones give the outer slopes
+	# a natural forest-floor scale instead of a uniformly decorated lawn.
+	var log_count := 2 if quality == "low" else (4 if quality == "med" else 7)
+	for i in log_count:
+		var angle := rng.randf() * TAU
+		var radius := rng.randf_range(23.0, 36.0)
+		var x := cos(angle) * radius
+		var z := sin(angle) * radius
+		if absf(x - TerrainFactory.kingdom_river_x(z)) < 5.0:
+			continue
+		var log_length := rng.randf_range(1.1, 2.1)
+		var log := MeshFactory.add_cyl(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.20, z), rng.randf_range(0.13, 0.19), log_length, Color(0.30, 0.19, 0.11))
+		log.name = "kingdom_fallen_log"
+		log.rotation_degrees = Vector3(rng.randf_range(-7.0, 7.0), rng.randf_range(0.0, 360.0), rng.randf_range(72.0, 88.0))
+		log.material_override = ArtMaterials.wood(Color(0.34, 0.22, 0.13), quality)
+		log.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var cut_end := MeshFactory.add_cyl(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.20, z), 0.12, 0.025, Color(0.56, 0.40, 0.25))
+		cut_end.name = "kingdom_fallen_log_cut"
+		cut_end.rotation_degrees = log.rotation_degrees
+		cut_end.position += Vector3(0.0, 0.0, log_length * 0.48)
+		cut_end.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fern_count := 4 if quality == "low" else (9 if quality == "med" else 15)
+	for i in fern_count:
+		var angle := rng.randf() * TAU
+		var radius := rng.randf_range(20.0, 37.0)
+		var x := cos(angle) * radius
+		var z := sin(angle) * radius
+		if Vector2(x, z).length() < 20.0 or absf(x - TerrainFactory.kingdom_river_x(z)) < 4.2:
+			continue
+		var fern := MeshFactory.make_grass_tuft(Color(0.12, 0.31, 0.15))
+		fern.name = "kingdom_fern_clump"
+		fern.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.02, z)
+		fern.scale = Vector3.ONE * rng.randf_range(0.65, 1.15)
+		fern.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		parent.add_child(fern)
 
 
 static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
