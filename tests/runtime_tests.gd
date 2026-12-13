@@ -83,7 +83,7 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["kingdom_ridge_trees"] = int(art["kingdom_ridge_trees"]) + 1
 		if node_name.begins_with("kingdom_far_peak_") and node_name != "kingdom_far_peak_rock":
 			art["kingdom_far_peaks"] = int(art["kingdom_far_peaks"]) + 1
-		if node_name.begins_with("castle_tower_roof"):
+		if node_name == "castle_tower_roof":
 			art["castle_corner_roofs"] = int(art["castle_corner_roofs"]) + 1
 		if node_name.begins_with("castle_arrow_slit"):
 			art["castle_arrow_slits"] = int(art["castle_arrow_slits"]) + 1
@@ -659,7 +659,7 @@ func _run() -> void:
 	var developed_art := _scan_kingdom_art(developed_kingdom)
 	print("DEVELOPED_KINGDOM_ART ", developed_art)
 	_check(int(developed_art.get("building_roads", 0)) >= 8, "Developed kingdom has plaza-to-building roads")
-	_check(int(developed_art.get("castle_corner_roofs", 0)) >= 4, "Developed keep has colored corner tower roofs")
+	_check(int(developed_art.get("castle_corner_roofs", 0)) >= 2, "Level-one developed keep has its two distinct front corner tower roofs")
 	_check(int(developed_art.get("gate_torches", 0)) == 2, "Developed kingdom has two torch-lit gate posts")
 	_check(int(developed_art.get("village_houses", 0)) >= 2, "Developed kingdom grows village cottages")
 	var village_paths := developed_kingdom.find_child("kingdom_hamlet_paths", true, false) as Node3D
@@ -669,7 +669,7 @@ func _run() -> void:
 	_check(int(developed_art.get("orchard_trees", 0)) >= 1, "Developed kingdom has an orchard")
 	_check(int(developed_art.get("flower_beds", 0)) >= 2, "Developed village has flower beds")
 	_check(int(developed_art.get("castle_arrow_slits", 0)) >= 8, "Castle towers have recessed defensive arrow slits")
-	_check(int(developed_art.get("castle_tower_bands", 0)) >= 8, "Castle towers have projecting stone courses")
+	_check(int(developed_art.get("castle_tower_bands", 0)) >= 4, "Two level-one castle towers each have two projecting stone courses")
 	_check(int(developed_art.get("kingdom_rock_outcrops", 0)) >= 4, "Kingdom has layered natural rock outcrops")
 	_check(bool(developed_art.get("kingdom_river", false)), "Kingdom has a continuous river through its carved valley")
 	_check(int(developed_art.get("kingdom_riverbank_stones", 0)) >= 6, "Kingdom river has natural stone banks")
