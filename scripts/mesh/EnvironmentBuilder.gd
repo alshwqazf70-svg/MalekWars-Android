@@ -165,6 +165,10 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
 	if biome == "kingdom":
 		shrub_count = 12 if quality == "low" else (28 if quality == "med" else 40)
+	# Distant shrub clusters are static scenery: batch them into two MultiMeshes
+	# rather than instantiating dozens of imported tree scenes and their scripts.
+	# This preserves the varied silhouettes while reducing node count and draw calls.
+	var shrub_xforms: Array = []
 	for i in shrub_count:
 		var ang := rng.randf() * TAU
 		var rad := rng.randf_range(minf(half.x, half.y) * 0.48, minf(half.x, half.y) * 0.88)
@@ -172,12 +176,14 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var sz := sin(ang) * rad
 		if biome == "kingdom" and _kingdom_prop_blocked(sx, sz):
 			continue
-		var shrub := MeshFactory.make_tree("meadow", rng)
 		var shrub_s := rng.randf_range(0.22, 0.58)
-		shrub.scale = Vector3(shrub_s * rng.randf_range(0.88, 1.12), shrub_s * rng.randf_range(0.78, 1.18), shrub_s * rng.randf_range(0.88, 1.12))
-		shrub.position = Vector3(sx, TerrainFactory.height_at(sx, sz, biome, hills_size), sz)
-		shrub.rotation_degrees.y = rng.randf_range(0.0, 360.0)
-		parent.add_child(shrub)
+		var shrub_scale := Vector3(shrub_s * rng.randf_range(0.88, 1.12), shrub_s * rng.randf_range(0.78, 1.18), shrub_s * rng.randf_range(0.88, 1.12))
+		var shrub_xf := Transform3D.IDENTITY
+		shrub_xf.origin = Vector3(sx, TerrainFactory.height_at(sx, sz, biome, hills_size), sz)
+		shrub_xf.basis = Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(shrub_scale)
+		shrub_xforms.append(shrub_xf)
+	if not shrub_xforms.is_empty():
+		MeshFactory.scatter_tree_multimesh(parent, shrub_xforms, "meadow")
 	if biome in ["kingdom", "meadow", "forest"] and not (biome == "kingdom" and starter_mode):
 		for side in [-1.0, 1.0]:
 			for i in range(12):
