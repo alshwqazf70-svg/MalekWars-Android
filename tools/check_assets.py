@@ -75,7 +75,8 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         check(required_character_parts.issubset(material_parts),
               f"{name}: facial and articulated plate details present")
     if name == "hero_zahra":
-        check("niqab" in material_parts, "hero_zahra: eye-slit niqab material present")
+        check("eyes" in material_parts and "niqab" not in material_parts,
+              "hero_zahra: visible face and eyes match the unveiled reference design")
     human_models = {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami",
                     "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"}
     if name in human_models:
