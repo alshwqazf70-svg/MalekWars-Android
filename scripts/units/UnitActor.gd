@@ -265,9 +265,9 @@ func _anim_clip(clip: String) -> String:
 	return ""
 
 
-func _play_rider_animation(want: String) -> void:
+func _play_rider_animation(want: String) -> bool:
 	if rider_anim == null:
-		return
+		return false
 	var aliases: Array = []
 	match want:
 		"idle":
@@ -280,15 +280,20 @@ func _play_rider_animation(want: String) -> void:
 			aliases = ["malek/attack", "1H_Melee_Attack_Chop", "2H_Melee_Attack_Chop", "attack"]
 		"death":
 			aliases = ["malek/death", "Death_A", "Death", "death"]
+		"hurt":
+			aliases = ["malek/hurt", "Hit_A", "Hit_React", "hurt"]
+		"defend":
+			aliases = ["malek/defend", "Blocking", "Block", "defend"]
+		"victory":
+			aliases = ["malek/victory", "Jump_Idle", "Rear", "victory"]
 		_:
 			aliases = [want]
 	for clip in aliases:
 		if rider_anim.has_animation(str(clip)):
 			if rider_anim.current_animation != str(clip) or not rider_anim.is_playing():
 				rider_anim.play(str(clip))
-			return
+			return true
 	# Imported glTF scenes may prefix clips with their animation-library name.
-	# Match the same suffix forms used by the main unit animation resolver.
 	for imported_name in rider_anim.get_animation_list():
 		var normalized := str(imported_name).to_lower()
 		for alias in aliases:
@@ -296,8 +301,8 @@ func _play_rider_animation(want: String) -> void:
 			if normalized.ends_with("|" + suffix) or normalized.ends_with("/" + suffix):
 				if rider_anim.current_animation != str(imported_name) or not rider_anim.is_playing():
 					rider_anim.play(str(imported_name))
-				return
-
+				return true
+	return false
 
 func set_rally(p: Vector3) -> void:
 	rally = p
@@ -335,11 +340,9 @@ func take_damage(amount: float) -> void:
 	_refresh_bar()
 	struck.emit(self, amount)
 	CombatVfx.unit_hit(self)
-	if anim and alive:
-		var hurt := _anim_clip("hurt")
-		if hurt != "":
-			anim.play(hurt)
-			_clip_lock = 0.35
+	if alive:
+		play_clip("hurt")
+		_clip_lock = maxf(_clip_lock, 0.35)
 	var tw := create_tween()
 	tw.tween_property(self, "scale", base_scale * 1.08, 0.05)
 	tw.tween_property(self, "scale", base_scale, 0.08)
@@ -379,11 +382,14 @@ func _die() -> void:
 		tw.tween_interval(0.08)
 		tw.tween_callback(queue_free)
 		return
+	var played_death := false
 	var death_clip := _anim_clip("death")
 	if anim and death_clip != "":
 		anim.play(death_clip)
-		_play_rider_animation("death")
-	else:
+		played_death = true
+	if _play_rider_animation("death"):
+		played_death = true
+	if not played_death:
 		rotation_degrees.z = 82
 	died.emit(self)
 	var host := get_parent()
@@ -467,12 +473,13 @@ func begin_attack() -> void:
 
 
 func play_clip(clip: String) -> void:
-	if anim == null:
-		return
-	var resolved := _anim_clip(clip)
-	if resolved != "":
-		anim.play(resolved)
-		var played := anim.get_animation(resolved)
-		if played:
-			_clip_lock = played.length
+	# Main-body and mounted-rider rigs are independent in some imported GLBs.
+	# A missing root AnimationPlayer must never suppress the rider's combat clip.
+	if anim:
+		var resolved := _anim_clip(clip)
+		if resolved != "":
+			anim.play(resolved)
+			var played := anim.get_animation(resolved)
+			if played:
+				_clip_lock = played.length
 	_play_rider_animation(clip)
