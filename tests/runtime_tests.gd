@@ -1393,6 +1393,11 @@ func _run() -> void:
 	TutorialDirector.notify_battle(true, "c1s1")
 	_check(GameState.tutorial_step > ProgressRules.step_index("win_first"), "tutorial advances after battle with freed HUD host")
 	GameState.reset_new_game()
+	TutorialDirector.skip()
+	_check(GameState.tutorial_done, "Skipping tutorial marks guidance complete")
+	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0 and GameState.building_level("barracks") == 0 and GameState.building_level("lumber") == 0, "Skipping tutorial preserves the small unbuilt starter kingdom")
+	_check(GameState.army_count("swordsman") == 0, "Skipping tutorial does not grant a prebuilt army")
+	GameState.reset_new_game()
 
 	# --- Phase 1: mesh-merge API remains (implementation is CI-safe) ---
 	var merge_probe := Node3D.new()
