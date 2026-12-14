@@ -26,21 +26,37 @@ NORMAL_ATLAS_PATH = OUT / "shared_character_normal_atlas.png"
 
 
 def human_bones():
+    # A fuller humanoid hierarchy with articulated elbows, wrists, knees and
+    # ankles. Keep the original core indices stable for existing mesh builders.
     return [
         {"name": "rig", "translation": [0, 0, 0], "parent": -1},
         {"name": "hips", "translation": [0, 0.42, 0], "parent": 0},
         {"name": "spine", "translation": [0, 0.36, 0], "parent": 1},
-        {"name": "head", "translation": [0, 0.36, 0], "parent": 2},
+        {"name": "head", "translation": [0, 0.18, 0], "parent": 9},
         {"name": "arm_l", "translation": [-0.30, 0.14, 0], "parent": 2},
         {"name": "arm_r", "translation": [0.30, 0.14, 0], "parent": 2},
-        {"name": "weapon", "translation": [0.0, -0.32, 0.08], "parent": 5},
+        {"name": "weapon", "translation": [0.0, -0.02, 0.04], "parent": 13},
         {"name": "leg_l", "translation": [-0.13, 0.0, 0], "parent": 1},
         {"name": "leg_r", "translation": [0.13, 0.0, 0], "parent": 1},
+        {"name": "neck", "translation": [0.0, 0.18, 0.0], "parent": 2},
+        {"name": "forearm_l", "translation": [0.0, -0.16, 0.02], "parent": 4},
+        {"name": "hand_l", "translation": [0.0, -0.18, 0.02], "parent": 10},
+        {"name": "forearm_r", "translation": [0.0, -0.16, 0.02], "parent": 5},
+        {"name": "hand_r", "translation": [0.0, -0.18, 0.02], "parent": 12},
+        {"name": "knee_l", "translation": [0.0, -0.20, 0.02], "parent": 7},
+        {"name": "foot_l", "translation": [0.0, -0.18, 0.0], "parent": 14},
+        {"name": "knee_r", "translation": [0.0, -0.20, 0.02], "parent": 8},
+        {"name": "foot_r", "translation": [0.0, -0.18, 0.0], "parent": 16},
     ]
 
 
-JOINTS_HUMAN = ["hips", "spine", "head", "arm_l", "arm_r", "weapon", "leg_l", "leg_r"]
+JOINTS_HUMAN = [
+    "hips", "spine", "head", "arm_l", "arm_r", "weapon", "leg_l", "leg_r",
+    "neck", "forearm_l", "hand_l", "forearm_r", "hand_r", "knee_l", "foot_l",
+    "knee_r", "foot_r",
+]
 H, S, HD, AL, AR, WP, LL, LR = 1, 2, 3, 4, 5, 6, 7, 8
+NECK, FL, HL, FR, HR, KL, FTL, KR, FTR = 9, 10, 11, 12, 13, 14, 15, 16, 17
 SEG = 16
 
 
@@ -527,48 +543,52 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
     return out
 
 
-def add_arms(armor: Mesh, al, ar, kit, bone_l=AL, bone_r=AR, parent=S):
+def add_arms(armor: Mesh, al, ar, kit, bone_l=AL, bone_r=AR, parent=S,
+             forearm_l=FL, forearm_r=FR, hand_l=HL, hand_r=HR):
     slim = kit.get("slim", False)
     r = 0.048 if slim else 0.058
-    for (ax, ay, az), bone in ((al, bone_l), (ar, bone_r)):
+    for (ax, ay, az), bone, forearm_bone, hand_bone in (
+        (al, bone_l, forearm_l, hand_l), (ar, bone_r, forearm_r, hand_r)
+    ):
         shoulder = (ax, ay + 0.02, az)
         elbow = (ax, ay - 0.16, az + 0.02)
         wrist = (ax, ay - 0.34, az + 0.04)
         extra = ((H, 0.12),)
-        armor.ellipsoid(shoulder, r * 1.55, r * 1.25, r * 1.4, 8, 12, bone, parent, 0.55, extra=extra)
-        armor.capsule(shoulder, elbow, r * 1.2, r * 0.95, 12, 7, bone, parent, 0.55, 0.88, 0.62, extra=extra)
-        armor.capsule(elbow, wrist, r * 0.92, r * 0.68, 12, 7, bone, parent, 0.88, 1.0, 0.58, extra=((H, 0.06),))
-        # hand / glove
-        armor.ellipsoid(wrist, r * 0.85, r * 0.55, r * 1.1, 6, 8, bone, -1, 1.0)
-        # thumb + fingers (stylized, not boxes)
+        armor.ellipsoid(shoulder, r * 1.38, r * 1.12, r * 1.28, 8, 12, bone, parent, 0.58, extra=extra)
+        armor.capsule(shoulder, elbow, r * 1.16, r * 0.92, 12, 7, bone, parent, 0.58, 0.92, 0.62, extra=extra)
+        armor.capsule(elbow, wrist, r * 0.92, r * 0.68, 12, 7, forearm_bone, bone, 0.28, 0.96, 0.58, extra=((H, 0.04),))
+        # Separate hand bone improves gripping and weapon-follow-through.
+        armor.ellipsoid(wrist, r * 0.82, r * 0.54, r * 1.04, 7, 9, hand_bone, forearm_bone, 0.88)
         side = -1 if bone == bone_l else 1
         palm = (wrist[0], wrist[1] - 0.02, wrist[2] + 0.03)
-        armor.capsule(palm, (palm[0] + side * 0.03, palm[1] - 0.01, palm[2] + 0.04), 0.012, 0.01, 6, 3, bone, -1, 1, 1)
+        armor.capsule(palm, (palm[0] + side * 0.03, palm[1] - 0.01, palm[2] + 0.04), 0.011, 0.009, 7, 3, hand_bone, forearm_bone, 0.9, 1.0)
         for k in range(4):
-            fx = palm[0] + (k - 1.5) * 0.016
-            armor.capsule((fx, palm[1], palm[2] + 0.02), (fx, palm[1] - 0.045, palm[2] + 0.05), 0.009, 0.007, 6, 3, bone, -1, 1, 1)
+            fx = palm[0] + (k - 1.5) * 0.015
+            armor.capsule((fx, palm[1], palm[2] + 0.02), (fx, palm[1] - 0.043, palm[2] + 0.05), 0.008, 0.006, 7, 3, hand_bone, forearm_bone, 0.9, 1.0)
         if kit.get("pauldrons"):
-            armor.hemisphere((ax, ay + 0.04, az), r * 1.7, (0, 1, 0), 6, 10, bone, parent, 0.6)
-            armor.hemisphere((ax, ay + 0.07, az + 0.02), r * 1.35, (0.15, 1, 0.25), 5, 8, bone, parent, 0.62)
+            armor.hemisphere((ax, ay + 0.04, az), r * 1.55, (0, 1, 0), 7, 12, bone, parent, 0.62)
+            armor.hemisphere((ax, ay + 0.07, az + 0.02), r * 1.25, (0.15, 1, 0.25), 6, 9, bone, parent, 0.64)
         if kit.get("plate"):
-            armor.ellipsoid(elbow, r * 1.15, r * 0.85, r * 1.05, 5, 8, bone, parent, 0.82)
+            armor.ellipsoid(elbow, r * 0.98, r * 0.76, r * 0.92, 6, 9, forearm_bone, bone, 0.82)
 
 
 def add_legs(pants: Mesh, metal: Mesh | None, ll, lr, kit):
     slim = kit.get("slim", False)
     r = 0.055 if slim else 0.07
-    for (x, y, z), bone in ((ll, LL), (lr, LR)):
+    for (x, y, z), upper_bone, knee_bone, foot_bone in (
+        (ll, LL, KL, FTL), (lr, LR, KR, FTR)
+    ):
         hip = (x, y + 0.02, z)
         knee = (x, y - 0.20, z + 0.02)
         ankle = (x, y - 0.38, z)
         extra = ((S, 0.10),)
-        pants.capsule(hip, knee, r * 1.28, r * 0.95, 12, 7, bone, H, 0.4, 0.82, 0.72, extra=extra)
-        pants.capsule(knee, ankle, r * 0.92, r * 0.68, 12, 7, bone, H, 0.82, 1.0, 0.7, extra=((S, 0.05),))
+        pants.capsule(hip, knee, r * 1.24, r * 0.94, 12, 7, upper_bone, H, 0.42, 0.90, 0.72, extra=extra)
+        pants.capsule(knee, ankle, r * 0.92, r * 0.68, 12, 7, knee_bone, upper_bone, 0.28, 0.98, 0.70, extra=((S, 0.04),))
         boot_m = metal if kit.get("greaves") and metal is not None else pants
-        boot_m.ellipsoid((x, y - 0.42, z + 0.05), 0.052, 0.038, 0.11, 7, 10, bone, H, 1.0)
+        boot_m.ellipsoid((x, y - 0.42, z + 0.05), 0.052, 0.038, 0.11, 7, 10, foot_bone, knee_bone, 0.88)
         if kit.get("greaves") and metal is not None:
-            metal.capsule((x, y - 0.20, z), (x, y - 0.36, z), r * 1.08, r * 0.82, 12, 5, bone, H, 0.9, 1, 0.75)
-            metal.ellipsoid(knee, r * 1.15, r * 0.85, r * 1.05, 5, 8, bone, H, 0.88)
+            metal.capsule((x, y - 0.20, z), (x, y - 0.36, z), r * 1.04, r * 0.80, 12, 5, knee_bone, upper_bone, 0.32, 0.96, 0.75)
+            metal.ellipsoid(knee, r * 0.96, r * 0.78, r * 0.92, 6, 9, knee_bone, upper_bone, 0.88)
 
 
 def add_cape(sx, sy, sz, kit, cloth_c):
