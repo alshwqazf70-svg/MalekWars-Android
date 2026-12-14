@@ -369,7 +369,7 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 			spur.material_override = ArtMaterials.stone(Color(0.47, 0.44, 0.39), quality)
 		# Boulder groups soften the transition from the grassy foothills to bare rock.
 		for boulder_index in (1 if quality == "low" else 2):
-			var boulder := MeshFactory.make_rock(rng)
+			var boulder := _make_kingdom_rock(rng, quality)
 			boulder.name = "kingdom_ridge_boulder"
 			boulder.position = Vector3(rng.randf_range(-w * 0.34, w * 0.34), -0.12, rng.randf_range(-d * 0.45, d * 0.45))
 			boulder.scale *= rng.randf_range(0.48, 0.78)
@@ -430,7 +430,7 @@ static func _add_kingdom_rocky_outcrops(parent: Node3D, quality: String, rng: Ra
 		parent.add_child(outcrop)
 		var rocks := 3 if quality == "low" else (4 if quality == "med" else 5)
 		for j in rocks:
-			var rock := MeshFactory.make_rock(rng)
+			var rock := _make_kingdom_rock(rng, quality)
 			var side := -1.0 if j % 2 == 0 else 1.0
 			rock.position = Vector3(side * rng.randf_range(0.35, 1.15), 0.0, rng.randf_range(-0.9, 0.9))
 			rock.scale *= Vector3(rng.randf_range(0.85, 1.35), rng.randf_range(0.95, 1.45), rng.randf_range(0.82, 1.25))
@@ -459,7 +459,7 @@ static func _add_kingdom_scree_fields(parent: Node3D, quality: String, rng: Rand
 		parent.add_child(fan)
 		var stone_count := 3 if quality == "low" else (5 if quality == "med" else 7)
 		for j in stone_count:
-			var rock := MeshFactory.make_rock(rng)
+			var rock := _make_kingdom_rock(rng, quality)
 			rock.name = "kingdom_scree_stone"
 			var spread := rng.randf_range(0.35, 2.0)
 			var local_x := rng.randf_range(-spread, spread)
@@ -552,7 +552,7 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var bx := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.9, 3.1)
 		var by := TerrainFactory.height_at(bx, z, "kingdom")
-		var stone := MeshFactory.make_rock(rng)
+		var stone := _make_kingdom_rock(rng, quality)
 		stone.name = "kingdom_riverbank_stone_%02d" % i
 		stone.position = Vector3(bx, by - 0.05, z)
 		stone.scale *= rng.randf_range(0.30, 0.62)
@@ -598,7 +598,7 @@ static func _add_kingdom_river_details(parent: Node3D, quality: String, rng: Ran
 		var z: float = rng.randf_range(-38.0, 38.0)
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(1.35, 2.0)
-		var pebble := MeshFactory.make_rock(rng)
+		var pebble := _make_kingdom_rock(rng, quality)
 		pebble.name = "kingdom_river_pebble_%02d" % i
 		pebble.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom") - 0.015, z)
 		pebble.scale *= rng.randf_range(0.16, 0.30)
@@ -787,7 +787,7 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 		var group := Node3D.new()
 		group.position = center
 		for j in range(2 + (1 if quality == "high" else 0)):
-			var rock := MeshFactory.make_rock(rng)
+			var rock := _make_kingdom_rock(rng, quality)
 			rock.position = Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.65, 0.65))
 			rock.scale *= rng.randf_range(0.45, 0.82)
 			group.add_child(rock)
