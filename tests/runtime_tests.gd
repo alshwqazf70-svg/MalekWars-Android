@@ -206,6 +206,17 @@ func _run() -> void:
 	morale_probe.morale = 50.0
 	_check(morale_probe.morale_multiplier() < 1.0 and morale_probe.morale_multiplier() > 0.72, "Battle morale affects combat output without disabling unit control")
 	morale_probe.free()
+	var motion_probe := UnitActor.new()
+	motion_probe.move_speed = 4.0
+	var motion_first := motion_probe.move_towards_point(Vector3(5.0, 0.0, 0.0), 0.1)
+	_check(motion_first and motion_probe.global_position.x > 0.0 and motion_probe.global_position.x < 0.4, "Unit movement accelerates instead of instantly reaching full speed")
+	_check(motion_probe.move_velocity.length() < motion_probe.move_speed, "Unit acceleration respects its speed cap")
+	for motion_step in 30:
+		motion_probe.move_towards_point(Vector3(5.0, 0.0, 0.0), 0.05)
+	var cruise_speed := motion_probe.move_velocity.length()
+	motion_probe.move_towards_point(motion_probe.global_position, 0.1)
+	_check(motion_probe.move_velocity.length() < cruise_speed, "Unit movement brakes smoothly when reaching its destination")
+	motion_probe.free()
 	_check(FileAccess.file_exists("res://assets/models/kenney/wall.glb"), "Kenney wall GLB")
 	_check(FileAccess.file_exists("res://assets/models/malek/swordsman.glb"), "Malek swordsman GLB")
 	var farm_tex := ModelLibrary.building("farm", 1, "med")
