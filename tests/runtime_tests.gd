@@ -209,11 +209,11 @@ func _run() -> void:
 	var motion_probe := UnitActor.new()
 	add_child(motion_probe)
 	motion_probe.move_speed = 4.0
-	var motion_first := motion_probe.move_towards_point(Vector3(5.0, 0.0, 0.0), 0.1)
+	var motion_first := motion_probe.move_towards_point(Vector3(50.0, 0.0, 0.0), 0.1)
 	_check(motion_first and motion_probe.global_position.x > 0.0 and motion_probe.global_position.x < 0.4, "Unit movement accelerates instead of instantly reaching full speed")
 	_check(motion_probe.move_velocity.length() < motion_probe.move_speed, "Unit acceleration respects its speed cap")
 	for motion_step in 30:
-		motion_probe.move_towards_point(Vector3(5.0, 0.0, 0.0), 0.05)
+		motion_probe.move_towards_point(Vector3(50.0, 0.0, 0.0), 0.05)
 	var cruise_speed := motion_probe.move_velocity.length()
 	motion_probe.move_towards_point(motion_probe.global_position, 0.1)
 	_check(motion_probe.move_velocity.length() < cruise_speed, "Unit movement brakes smoothly when reaching its destination")
