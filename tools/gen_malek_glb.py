@@ -971,7 +971,7 @@ def add_hero_signature(sx, sy, sz, hdx, hdy, hdz, kit):
         out.append(sash)
         crown.ellipsoid((sx + 0.13, sy - 0.02, sz + 0.19), 0.028, 0.025, 0.014, 7, 9, S, H, 0.96)
         guard = Mesh("hero_duelist_crossguard", metal_c, 0.82, 0.22, "steel")
-        guard.capsule((wp[0] - 0.13, wp[1] + 0.10, wp[2] + 0.02), (wp[0] + 0.13, wp[1] + 0.10, wp[2] + 0.02), 0.018, 0.012, 8, 4, AR, S, 0.94, 1.0)
+        guard.capsule((sx - 0.13, sy + 0.20, sz + 0.17), (sx + 0.13, sy + 0.20, sz + 0.17), 0.018, 0.012, 8, 4, S, H, 0.94, 1.0)
         out.append(guard)
     elif style == "cavalier":
         # A small heraldic crest and reinforced gorget identify the mounted champion.
