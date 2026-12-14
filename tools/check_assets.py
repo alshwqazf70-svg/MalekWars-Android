@@ -32,7 +32,7 @@ def parse_glb(path: Path):
         chunk = data[offset:end]
         if kind == b"JSON":
             doc = json.loads(chunk.decode("utf-8").rstrip(" \\0"))
-        elif kind == b"BIN\\0":
+        elif kind == b"BIN\0":
             binary = chunk
         offset = end
     if doc is None:
