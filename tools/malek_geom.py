@@ -128,6 +128,7 @@ TILE = {
     "cloth": (0, 2),
     "cloth2": (1, 2),
     "cloth3": (2, 2),
+    "thread": (1, 2),  # Fine woven-fabric tile used for visible stitching and piping.
     "wood": (3, 2),
     "horse": (0, 1),
     "iron": (1, 1),
