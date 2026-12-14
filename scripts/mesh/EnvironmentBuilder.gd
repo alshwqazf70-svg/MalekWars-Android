@@ -630,7 +630,7 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 		Vector2(8.0, 29.0),
 		Vector2(-7.0, 31.0)
 	]
-	var tree_count := 8 if quality == "low" else (16 if quality == "med" else 24)
+	var tree_count := 12 if quality == "low" else (24 if quality == "med" else 36)
 	for i in tree_count:
 		var grove_index := i % anchors.size()
 		var anchor_pos: Vector2 = anchors[grove_index]
@@ -649,7 +649,7 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 		grove_root.add_child(tree)
 	# Low vegetation and leaf litter visually blend each grove into the sloping
 	# terrain; these remain simple meshes and never cast expensive mobile shadows.
-	var floor_count := 8 if quality == "low" else (16 if quality == "med" else 24)
+	var floor_count := 12 if quality == "low" else (24 if quality == "med" else 36)
 	for i in floor_count:
 		var anchor_pos: Vector2 = anchors[i % anchors.size()]
 		var angle := rng.randf() * TAU
