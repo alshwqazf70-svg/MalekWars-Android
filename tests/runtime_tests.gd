@@ -13,7 +13,7 @@ func _release_test_node(node: Node) -> void:
 	if node.is_inside_tree():
 		node.queue_free()
 	else:
-		_release_test_node(node)
+		node.call("free")
 
 
 func _ready() -> void:
