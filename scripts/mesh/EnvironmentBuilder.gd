@@ -92,10 +92,10 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	if biome == "forest":
 		tree_n *= 2
 	if biome == "kingdom":
-		tree_n = 4 if starter_mode else (10 if quality == "low" else (30 if quality == "med" else 42))
+		tree_n = (12 if quality == "low" else (18 if quality == "med" else 24)) if starter_mode else (10 if quality == "low" else (30 if quality == "med" else 42))
 	if biome in ["desert", "cave", "fortress"]:
 		tree_n = mini(tree_n, 6)
-	var unique := 4 if biome == "kingdom" and starter_mode else (2 if quality == "low" else 4)
+	var unique := (8 if quality != "low" else 6) if biome == "kingdom" and starter_mode else (2 if quality == "low" else 4)
 	var placed := 0
 	var mm_xforms: Array = []
 	for i in tree_n:
@@ -140,7 +140,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		var slope := sqrt(hx * hx + hz * hz)
 		if biome == "kingdom" and slope < 0.28 and rng.randf() > 0.22:
 			continue
-		var r := MeshFactory.make_rock(rng)
+		var r := _make_kingdom_rock(rng, quality)
 		r.position = Vector3(rx, TerrainFactory.height_at(rx, rz, biome, hills_size), rz)
 		r.scale *= Vector3(rng.randf_range(0.72, 1.28), rng.randf_range(0.78, 1.22), rng.randf_range(0.72, 1.28))
 		r.rotation_degrees.y = rng.randf_range(0.0, 360.0)
@@ -169,7 +169,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
 	if biome == "kingdom":
-		shrub_count = 4 if starter_mode else (12 if quality == "low" else (28 if quality == "med" else 40))
+		shrub_count = (10 if quality == "low" else (18 if quality == "med" else 26)) if starter_mode else (12 if quality == "low" else (28 if quality == "med" else 40))
 	# Distant shrub clusters are static scenery: batch them into two MultiMeshes
 	# rather than instantiating dozens of imported tree scenes and their scripts.
 	# This preserves the varied silhouettes while reducing node count and draw calls.
@@ -231,6 +231,22 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		else:
 			pond.position = Vector3(half.x * 0.42, 0.12, -half.y * 0.28)
 		parent.add_child(pond)
+
+
+static func _make_kingdom_rock(rng: RandomNumberGenerator, quality: String) -> Node3D:
+	# Imported low-poly rock packs can render saturated blue under the kingdom
+	# palette. Reuse their silhouettes but unify their surface with local earth/stone.
+	var rock := MeshFactory.make_rock(rng)
+	_tint_kingdom_rock(rock, quality)
+	return rock
+
+
+static func _tint_kingdom_rock(node: Node, quality: String) -> void:
+	if node is GeometryInstance3D:
+		var geometry := node as GeometryInstance3D
+		geometry.material_override = ArtMaterials.stone(Color(0.48, 0.44, 0.37), quality)
+	for child in node.get_children():
+		_tint_kingdom_rock(child, quality)
 
 
 static func _kingdom_prop_blocked(x: float, z: float) -> bool:
@@ -728,7 +744,7 @@ static func _add_frontier_camp_details(parent: Node3D, quality: String, rng: Ran
 static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, ground_col: Color) -> void:
 	var clumps := 18 if quality == "low" else (42 if quality == "med" else 68)
 	if biome == "kingdom":
-		clumps = 14 if quality == "low" else (38 if quality == "med" else 56)
+		clumps = 28 if quality == "low" else (44 if quality == "med" else 58)
 	for i in clumps:
 		var center := Vector3(rng.randf_range(-half.x + 3.0, half.x - 3.0), 0, rng.randf_range(-half.y + 3.0, half.y - 3.0))
 		center.y = TerrainFactory.height_at(center.x, center.z, biome, half * 2.0)
