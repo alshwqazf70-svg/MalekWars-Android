@@ -207,6 +207,7 @@ func _run() -> void:
 	_check(morale_probe.morale_multiplier() < 1.0 and morale_probe.morale_multiplier() > 0.72, "Battle morale affects combat output without disabling unit control")
 	morale_probe.free()
 	var motion_probe := UnitActor.new()
+	add_child(motion_probe)
 	motion_probe.move_speed = 4.0
 	var motion_first := motion_probe.move_towards_point(Vector3(5.0, 0.0, 0.0), 0.1)
 	_check(motion_first and motion_probe.global_position.x > 0.0 and motion_probe.global_position.x < 0.4, "Unit movement accelerates instead of instantly reaching full speed")
