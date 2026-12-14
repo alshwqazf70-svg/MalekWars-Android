@@ -116,7 +116,7 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         check(required_human_clips.issubset(actual_human_clips),
               f"{name}: complete eight-clip human animation set")
     mats = doc.get("materials", [])
-    check(len(mats) >= 2, f"{name}: distinct physical surface materials ({len(mats)})")
+    check(2 <= len(mats) <= 6, f"{name}: distinct physical surface materials within Android draw budget ({len(mats)})")
     material_names = {str(m.get("name", "")).lower() for m in mats}
     check(all(0 <= int(pr.get("material", -1)) < len(mats) for pr in primitives),
           f"{name}: every primitive references a valid surface material")
