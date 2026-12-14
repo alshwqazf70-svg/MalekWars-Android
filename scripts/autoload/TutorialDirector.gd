@@ -90,13 +90,17 @@ func notify_battle(win: bool, stage_id: String) -> void:
 
 func skip() -> void:
 	AudioManager.play_click()
-	# Skipping guidance must not skip kingdom progression. Keep the starter
-	# settlement intact and let the player construct every building and recruit
-	# every soldier through the normal gameplay systems.
+	# Grant one production farm and minimum supplies, not a garrison or other buildings.
 	GameState.tutorial_done = true
 	GameState.tutorial_step = ProgressRules.step_count()
+	if GameState.building_level("farm") <= 0:
+		GameState.buildings["farm"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	var minimums := {"food": 500, "wood": 500, "stone": 300, "gold": 200}
+	for resource in minimums:
+		GameState.resources[resource] = maxi(int(GameState.resources.get(resource, 0)), int(minimums[resource]))
 	GameState.buildings_changed.emit()
 	GameState.army_changed.emit()
+	GameState.resources_changed.emit()
 	SaveSystem.save_game()
 	UnlockManager.refresh()
 	_refresh()

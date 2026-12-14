@@ -67,35 +67,14 @@ func _initialize() -> void:
 	failed += _ok(builder != null and builder.name == "builder" and builder.get_child_count() > 0, "builder worker mesh")
 	failed += _ok(builder != null and builder.find_child("head", true, false) != null and builder.find_child("weapon", true, false) != null, "builder has a humanoid head and tool")
 	builder.free()
-	# Opening tutorial keep: assert that the real starter visual is a stone
-	# fortification with four turrets, a continuous battlement and a detailed gate.
+	# The tutorial begins with a modest timber headquarters, not a fortification.
 	var starter_keep := ModelLibrary.starter_keep()
 	root.add_child(starter_keep)
-	var starter_turrets := 0
-	var starter_merlons := 0
-	var starter_gate_planks := 0
-	# Traverse by node name rather than find_children's native-class filter;
-	# this also catches mesh subclasses consistently in headless Godot.
-	var starter_stack: Array[Node] = [starter_keep]
-	while not starter_stack.is_empty():
-		var starter_part: Node = starter_stack.pop_back()
-		# Godot enforces unique sibling names by suffixing duplicates
-		# (for example, starter_keep_merlon2), so count by stable prefixes.
-		var starter_part_name := str(starter_part.name)
-		if starter_part_name.begins_with("starter_keep_corner_tower"):
-			starter_turrets += 1
-		elif starter_part_name.begins_with("starter_keep_merlon"):
-			starter_merlons += 1
-		elif starter_part_name.begins_with("starter_keep_gate_plank"):
-			starter_gate_planks += 1
-		for starter_child in starter_part.get_children():
-			starter_stack.append(starter_child)
-	var starter_body := starter_keep.find_child("starter_keep_body", true, false) as MeshInstance3D
-	var starter_body_mat := starter_body.material_override as StandardMaterial3D if starter_body else null
-	failed += _ok(starter_turrets == 4, "starter keep has four integrated corner turrets")
-	failed += _ok(starter_merlons >= 20, "starter keep has a continuous crenellated parapet")
-	failed += _ok(starter_gate_planks == 6, "starter keep gate is built from separate timber planks")
-	failed += _ok(starter_body_mat != null and starter_body_mat.albedo_texture != null, "starter keep uses textured stone masonry")
+	for part_name in ["starter_keep_foundation", "starter_keep_body", "starter_keep_roof", "starter_keep_door", "starter_keep_step"]:
+		failed += _ok(starter_keep.find_child(part_name, true, false) != null, "starter keep contains " + part_name)
+	failed += _ok(starter_keep.get_child_count() == 5, "starter keep has exactly five basic parts")
+	failed += _ok(starter_keep.find_child("starter_keep_corner_tower", true, false) == null, "starter keep has no towers")
+	failed += _ok(starter_keep.find_child("starter_keep_banner", true, false) == null, "starter keep has no banner")
 	starter_keep.free()
 	var castle_l1 := ModelLibrary.building("castle", 1, "med")
 	var castle_l7 := ModelLibrary.building("castle", 7, "med")

@@ -22,6 +22,7 @@ const SLOTS := {
 var camera: IsoCamera
 var world: Node3D
 var city_frame_root: Node3D
+var environment_root: Node3D
 var starter_visuals_active := false
 var visuals: Dictionary = {}
 var rng := RandomNumberGenerator.new()
@@ -41,7 +42,7 @@ func _ready() -> void:
 	world = Node3D.new()
 	world.name = "KingdomWorld"
 	add_child(world)
-	EnvironmentBuilder.build(world, "kingdom", Vector2(32, 28), GameState.quality(), rng, starter_visuals_active, GameState.districts_unlocked >= 4)
+	_build_environment()
 	_build_city_frame()
 	_place_buildings()
 	_spawn_wanderers()
@@ -70,6 +71,7 @@ func _ready() -> void:
 		App.pending_tab = ""
 		_on_tab(tab)
 	GameState.buildings_changed.connect(_rebuild_buildings)
+	GameState.buildings_changed.connect(_spawn_wanderers)
 	GameState.army_changed.connect(_spawn_wanderers)
 	if not GameState.resources_gained.is_connected(_on_resources_gained):
 		GameState.resources_gained.connect(_on_resources_gained)
@@ -106,12 +108,23 @@ func _is_starter_mode() -> bool:
 	return TutorialDirector.is_active() and GameState.tutorial_step < 4
 
 
+func _build_environment() -> void:
+	if is_instance_valid(environment_root):
+		world.remove_child(environment_root)
+		environment_root.queue_free()
+	environment_root = Node3D.new()
+	environment_root.name = "KingdomEnvironment"
+	world.add_child(environment_root)
+	EnvironmentBuilder.build(environment_root, "kingdom", Vector2(32, 28), GameState.quality(), rng, starter_visuals_active, GameState.districts_unlocked >= 4)
+
+
 func _on_tutorial_step_changed() -> void:
 	var was_starter := starter_visuals_active
 	var now_starter := _is_starter_mode()
-	# Leaving the tutorial must not spawn a pre-built village. New structures
-	# enter the scene only through the player's construction progression.
 	starter_visuals_active = now_starter
+	if was_starter != now_starter:
+		_build_environment()
+		_building_sigs.clear()
 	_build_city_frame()
 	_rebuild_buildings()
 	# Keep Malik and the builders in place between tutorial steps; repopulate only
@@ -127,21 +140,20 @@ func _build_city_frame() -> void:
 	city_frame_root.name = "KingdomCityFrame"
 	world.add_child(city_frame_root)
 	if _is_starter_mode():
-		# A tiny frontier camp: keep, a couple of timber rails, one cart and a well.
-		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(-4.0, 0, 6.0), 90.0, 1.8)
-		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(4.0, 0, 6.0), 90.0, 1.8)
+		# One well and cart, without walls or decorative guard towers.
+		var well := MeshFactory.make_well()
+		well.name = "starter_well"
+		well.position = Vector3(3.2, 0, 2.8)
+		city_frame_root.add_child(well)
 		var cart := MeshFactory.make_cart()
-		cart.name = "cart"
+		cart.name = "starter_cart"
 		cart.position = Vector3(-4.0, 0, 3.4)
 		city_frame_root.add_child(cart)
-		var well := MeshFactory.make_well()
-		well.position = Vector3(4.2, 0, 3.6)
-		city_frame_root.add_child(well)
 		if GameState.tutorial_step >= 1 or GameState.building_level("farm") > 0:
-			var farm_road := MeshFactory.make_road(14.0, 1.05)
+			var farm_road := MeshFactory.make_road(8.0, 0.90)
 			farm_road.name = "starter_farm_road"
-			farm_road.position = Vector3(-6.4, 0.025, -2.3)
-			farm_road.rotation.y = atan2(-13.0, -5.0)
+			farm_road.position = Vector3(-4.5, 0.025, -1.5)
+			farm_road.rotation.y = atan2(-10.0, -4.0)
 			city_frame_root.add_child(farm_road)
 		return
 
@@ -216,21 +228,8 @@ func _build_city_frame() -> void:
 
 
 func _building_visible(id: String) -> bool:
-	if not GameState.is_district_open(id):
-		return false
-	if GameState.building_level(id) > 0 or GameState.building_busy(id):
-		return true
-	if id == "castle":
-		return true
-	if _is_starter_mode():
-		if id == "farm":
-			return GameState.tutorial_step >= 1
-		if id == "barracks":
-			return GameState.tutorial_step >= 3
-		return false
-	# Outside the tutorial, unlocked does not mean already constructed.
-	# A building appears only after the player starts or completes its first build.
-	return false
+	# Existing buildings remain visible even in migrated saves with closed districts.
+	return id == "castle" or GameState.building_level(id) > 0 or GameState.building_busy(id)
 
 func _place_buildings() -> void:
 	for id in SLOTS.keys():
@@ -241,18 +240,27 @@ func _place_buildings() -> void:
 func _spawn_locked_plots() -> void:
 	for id in SLOTS.keys():
 		var marker_name := "KingdomLocked_%s" % id
-		var old := world.get_node_or_null(marker_name)
-		if is_instance_valid(old):
-			world.remove_child(old)
-			old.free()
-		if _is_starter_mode() or _building_visible(id) or id == "castle":
+		for old_name in [marker_name, "KingdomPlot_%s" % id]:
+			var old := world.get_node_or_null(old_name)
+			if is_instance_valid(old):
+				world.remove_child(old)
+				old.free()
+		if id == "castle" or _building_visible(id):
 			continue
+		if _is_starter_mode():
+			var is_tutorial_plot := (id == "farm" and GameState.tutorial_step >= 1) or (id == "barracks" and GameState.tutorial_step >= 3)
+			if not is_tutorial_plot:
+				continue
 		var pad := MeshFactory.make_plot()
 		pad.name = "KingdomPlot_%s" % id if GameState.is_district_open(id) else marker_name
 		pad.set_meta("building_id", id)
 		pad.set_meta("district_locked", not GameState.is_district_open(id))
 		pad.position = SLOTS[id]
 		pad.scale = Vector3(0.85, 0.7, 0.85)
+		if GameState.is_district_open(id):
+			var label := MeshFactory.make_nameplate(Loc.building_name(id))
+			label.position = Vector3(0, 1.0, 0)
+			pad.add_child(label)
 		world.add_child(pad)
 
 
@@ -299,7 +307,7 @@ func _army_signature() -> String:
 	for hid in GameState.unlocked_hero_ids():
 		heroes.append(str(hid))
 	heroes.sort()
-	return "%s|%s|%s|%d|%d:%d:%d:%d:%d" % [",".join(parts), ",".join(heroes), starter_visuals_active, GameState.building_level("hero_hall"), GameState.building_level("farm"), GameState.building_level("lumber"), GameState.building_level("quarry"), GameState.building_level("iron_mine"), GameState.building_level("gold_mine")]
+	return "%s|%s|%s|%d|%d:%d:%d:%d:%d:%d:%d" % [",".join(parts), ",".join(heroes), starter_visuals_active, GameState.building_level("hero_hall"), GameState.building_level("farm"), GameState.building_level("lumber"), GameState.building_level("quarry"), GameState.building_level("iron_mine"), GameState.building_level("gold_mine"), GameState.building_level("walls"), GameState.building_level("barracks")]
 
 
 func _spawn_wanderers() -> void:
@@ -393,7 +401,7 @@ func _spawn_wanderers() -> void:
 			world.add_child(guard)
 			wanderers.append({"n": guard, "t": guard.position, "bob": rng.randf() * TAU, "still": true})
 	# Entrance guards are part of the established kingdom, not its first minute.
-	if not starter_visuals_active:
+	if not starter_visuals_active and GameState.building_level("walls") > 0:
 		for side in [-1.0, 1.0]:
 			var guard_root := Node3D.new()
 			guard_root.name = "KingdomGateGuardLeft" if side < 0.0 else "KingdomGateGuardRight"

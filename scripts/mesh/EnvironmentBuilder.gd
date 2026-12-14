@@ -43,15 +43,17 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		skirt.name = "kingdom_skirt"
 		skirt.position.y = -1.65
 		parent.add_child(skirt)
-		_add_kingdom_horizon(parent, quality, rng)
+		_add_kingdom_horizon(parent, quality, rng, starter_mode)
 		_add_kingdom_rocky_outcrops(parent, quality, rng)
 		_add_kingdom_scree_fields(parent, quality, rng)
-		_add_kingdom_gate_approach(parent, quality, rng)
-		_add_kingdom_river(parent, quality, rng)
-		_add_kingdom_river_details(parent, quality, rng)
+		if not starter_mode:
+			_add_kingdom_gate_approach(parent, quality, rng)
+		_add_kingdom_river(parent, quality, rng, starter_mode)
+		if not starter_mode:
+			_add_kingdom_river_details(parent, quality, rng)
 		_add_kingdom_forest_floor(parent, quality, rng)
-		_add_kingdom_groves(parent, quality, rng)
-	if biome == "kingdom":
+		_add_kingdom_groves(parent, quality, rng, starter_mode)
+	if biome == "kingdom" and not starter_mode:
 		# Keep only the central stone plaza as a separate surface. Large grass
 		# planes here used to cover the height mesh and erase the surrounding hills.
 		var plaza := MeshFactory.make_stone_ground(Vector2(11, 11), Color(0.82, 0.76, 0.64))
@@ -90,10 +92,10 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	if biome == "forest":
 		tree_n *= 2
 	if biome == "kingdom":
-		tree_n = 10 if quality == "low" else (30 if quality == "med" else 42)
+		tree_n = 4 if starter_mode else (10 if quality == "low" else (30 if quality == "med" else 42))
 	if biome in ["desert", "cave", "fortress"]:
 		tree_n = mini(tree_n, 6)
-	var unique := 2 if quality == "low" else 4
+	var unique := 4 if biome == "kingdom" and starter_mode else (2 if quality == "low" else 4)
 	var placed := 0
 	var mm_xforms: Array = []
 	for i in tree_n:
@@ -110,6 +112,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			tree_scale *= rng.randf_range(1.12, 1.28)
 		if placed < unique:
 			var t: Node3D = MeshFactory.make_tree(biome if biome != "kingdom" else ("forest" if rng.randf() < 0.35 else "meadow"), rng)
+			if biome == "kingdom" and starter_mode:
+				t.name = "starter_tree_%d" % placed
 			t.position = pos
 			t.scale *= tree_scale
 			t.rotation_degrees.y = rng.randf_range(0.0, 360.0)
@@ -165,7 +169,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
 	if biome == "kingdom":
-		shrub_count = 12 if quality == "low" else (28 if quality == "med" else 40)
+		shrub_count = 4 if starter_mode else (12 if quality == "low" else (28 if quality == "med" else 40))
 	# Distant shrub clusters are static scenery: batch them into two MultiMeshes
 	# rather than instantiating dozens of imported tree scenes and their scripts.
 	# This preserves the varied silhouettes while reducing node count and draw calls.
@@ -216,7 +220,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			_add_kingdom_village_paths(parent, quality, rng)
 			_dress_kingdom_orchard(parent, quality, rng)
 
-	# Kingdom water is required even on low quality; meadow/forest keep the extra pond off low.
+	# Developed kingdoms retain water on all quality levels; the starter camp has none.
 	if (biome == "kingdom" and not starter_mode) or (biome in ["meadow", "forest"] and quality != "low"):
 		var pond_size := Vector2(6.4, 4.6) if biome == "kingdom" else Vector2(5.5, 3.6)
 		var pond := TerrainFactory.make_water(pond_size, quality)
@@ -323,7 +327,7 @@ static func _set_geometry_visibility_range(node: Node, begin: float, end: float,
 		_set_geometry_visibility_range(child, begin, end, end_margin)
 
 
-static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNumberGenerator, starter_mode := false) -> void:
 	var n := 5 if quality == "low" else (7 if quality == "med" else 9)
 	for i in n:
 		var ang := float(i) * TAU / float(n) + 0.21
@@ -357,7 +361,7 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 		# Apply distance culling to renderable descendants, never the Node3D container.
 		_set_geometry_visibility_range(ridge, 16.0, 96.0, 10.0)
 		# A sparse treeline gives the mountain ring scale without obscuring the skyline.
-		var tree_count := 1 if quality == "low" else 2
+		var tree_count := 0 if starter_mode else (1 if quality == "low" else 2)
 		for tree_index in tree_count:
 			var tree_angle := ang + (float(tree_index) - float(tree_count - 1) * 0.5) * 0.12
 			var tree_radius := rad - 5.0 - rng.randf_range(0.0, 2.0)
@@ -469,7 +473,9 @@ static func _add_kingdom_gate_approach(parent: Node3D, quality: String, rng: Ran
 		stone.material_override = ArtMaterials.stone(Color(0.68 + rng.randf_range(-0.06, 0.05), 0.63 + rng.randf_range(-0.05, 0.05), 0.54 + rng.randf_range(-0.04, 0.04)), quality)
 
 
-static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumberGenerator, starter_mode := false) -> void:
+	if starter_mode:
+		return
 	# A single continuous ribbon follows the carved valley instead of a flat pond plane.
 	var segments := 18 if quality == "low" else (28 if quality == "med" else 40)
 	var half_width := 1.48
@@ -617,7 +623,9 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 		parent.add_child(fern)
 
 
-static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumberGenerator, starter_mode := false) -> void:
+	if starter_mode:
+		return
 	# Build readable woodland pockets rather than scattering every tree uniformly.
 	# The fixed grove anchors frame the valley while leaving the keep, approach,
 	# pond and eastern river corridor open for play and camera readability.

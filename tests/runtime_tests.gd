@@ -141,9 +141,9 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["hills"] = true
 		elif node_name == "kingdom_pond":
 			art["kingdom_pond"] = true
-		elif node_name == "well":
+		elif node_name in ["well", "starter_well"]:
 			art["well"] = int(art["well"]) + 1
-		elif node_name == "cart":
+		elif node_name in ["cart", "starter_cart"]:
 			art["cart"] = int(art["cart"]) + 1
 		elif node_name == "market_stall":
 			art["market_stall"] = int(art["market_stall"]) + 1
@@ -702,15 +702,16 @@ func _run() -> void:
 			grove_tree_count += 1
 		elif scenery.name.begins_with("kingdom_grove_floor_plant_"):
 			grove_plant_count += 1
-	_check(grove_tree_count >= 10, "Kingdom woodland grows in clustered tree groves")
-	_check(grove_plant_count >= 8, "Kingdom groves have layered understory ground cover")
-	_check(not bool(art.get("kingdom_pond", false)), "Starter kingdom has no pond before the player develops it")
-	_check(bool(art.get("plaza_stone", false)), "Starter keep plaza retains stone material")
+	_check(grove_tree_count == 0 and grove_plant_count == 0, "Starter kingdom has no groves")
+	_check(_count_child_name_prefix(kingdom_scene, "starter_tree_") <= 4 and int(art.get("kingdom_ridge_trees", 0)) == 0, "Starter landscape has at most four trees and no ridge treeline")
+	_check(not bool(art.get("kingdom_pond", false)) and not bool(art.get("kingdom_river", false)), "Starter kingdom has no pond or river")
+	_check(not bool(art.get("plaza_stone", false)), "Starter camp does not have a finished stone plaza")
 	_check(int(art.get("well", 0)) >= 1, "Starter camp has a single well")
 	_check(int(art.get("cart", 0)) >= 1, "Starter camp has a supply cart")
-	_check(int(art.get("frontier_camp_firepit", 0)) == 0, "Starter camp has no decorative firepit at the beginning")
-	_check(int(art.get("frontier_supply_wood", 0)) == 0 and int(art.get("frontier_supply_food", 0)) == 0, "Starter camp has no prebuilt resource piles")
-	_check(int(art.get("frontier_field_tent", 0)) == 0, "Starter camp has no extra tent beside the wooden keep")
+	_check(int(art.get("frontier_camp_firepit", 0)) == 0, "Starter camp has no firepit")
+	_check(int(art.get("frontier_supply_wood", 0)) == 0 and int(art.get("frontier_supply_food", 0)) == 0, "Starter camp has no automatic supply piles")
+	_check(int(art.get("frontier_field_tent", 0)) == 0, "Starter camp has no field tent")
+	_check(kingdom_scene.find_child("kingdom_palisade", true, false) == null, "Starter camp has no palisade")
 	_check(int(art.get("gate_watchtowers", 0)) == 0, "Starter kingdom does not begin with gate watchtowers")
 	_check(kingdom_scene.find_child("kingdom_palisade", true, false) == null, "Starter kingdom has no completed outer palisade")
 	_check(int(art.get("gate_guards", 0)) == 0, "Starter kingdom does not begin with a ready-made guard garrison")
@@ -726,15 +727,15 @@ func _run() -> void:
 	var malik_label := malik_node.find_child("HeroNameplate", true, false) as Label3D if malik_node else null
 	_check(malik_label != null and malik_node != null and is_equal_approx(malik_label.scale.x * malik_node.scale.x, 1.0), "King Malik nameplate counter-scales to avoid oversized text")
 	var starter_castle := kingdom_scene.find_child("KingdomBuilding_castle", true, false)
-	_check(starter_castle != null and starter_castle.find_child("starter_keep_body", true, false) != null and starter_castle.find_child("starter_keep_corner_tower", true, false) != null, "Opening castle uses the detailed compact frontier keep model")
-	_check(starter_castle != null and starter_castle.find_child("starter_keep_mortar_joint", true, false) != null and starter_castle.find_child("starter_keep_tower_band", true, false) != null, "Frontier keep has visible ashlar courses and detailed tower stone bands")
+	_check(starter_castle != null and starter_castle.find_child("starter_keep_body", true, false) != null and starter_castle.find_child("starter_keep_corner_tower", true, false) == null, "Opening headquarters is timber without towers")
+	_check(starter_castle != null and starter_castle.find_child("starter_keep_roof", true, false) != null and starter_castle.find_child("starter_keep_banner", true, false) == null, "Opening headquarters has a roof but no banner")
 	_check(starter_castle != null and starter_castle.find_child("castle_tower_roof", true, false) == null, "Opening keep has no finished fortress corner towers")
 	_check(kingdom_scene.find_child("KingdomGateGuardLeft", true, false) == null, "No gate guards are spawned in the opening camp")
 	_check(kingdom_scene.find_child("KingdomWorker_0", true, false) != null and kingdom_scene.find_child("KingdomWorker_1", true, false) != null, "The opening camp has two builder workers")
 	_check(int(art.get("well", 0)) == 1 and int(art.get("cart", 0)) == 1, "Starter camp contains exactly one well and one cart")
 	TutorialDirector.notify_opened("castle")
 	var after_keep_open: Dictionary = kingdom_scene.get("visuals")
-	_check(after_keep_open.has("farm") and not after_keep_open.has("barracks"), "Opening the keep reveals only the first farm plot")
+	_check(not after_keep_open.has("farm") and not after_keep_open.has("barracks") and kingdom_scene.find_child("KingdomPlot_farm", true, false) != null, "Opening the keep reveals a farm plot, not a completed farm")
 	kingdom_scene.call("_on_upgrade_building", "farm")
 	_check(GameState.building_busy("farm"), "Farm construction starts through the actual kingdom build-button handler")
 	var farm_site: Node = after_keep_open.get("farm")
@@ -747,7 +748,7 @@ func _run() -> void:
 	_check(GameState.building_level("farm") == 1 and GameState.tutorial_step == 2, "Completing the farm advances the tutorial to opening the farm")
 	TutorialDirector.notify_opened("farm")
 	var after_farm_open: Dictionary = kingdom_scene.get("visuals")
-	_check(GameState.tutorial_step == 3 and after_farm_open.has("barracks"), "Opening the completed farm reveals the barracks as the next progression step")
+	_check(GameState.tutorial_step == 3 and not after_farm_open.has("barracks") and kingdom_scene.find_child("KingdomPlot_barracks", true, false) != null, "Opening the farm reveals a barracks plot, not a completed barracks")
 	kingdom_scene.free()
 	# The developed settlement must still receive the full environment and defenses.
 	GameState.tutorial_done = true
@@ -785,8 +786,14 @@ func _run() -> void:
 	_check(bool(developed_art.get("distant_shrub_multimesh", false)), "Distant kingdom shrubs are batched into a mobile-friendly MultiMesh")
 	_check(int(developed_art.get("kingdom_path_cobbles", 0)) >= 8, "Castle approach has individually laid cobbles")
 	_check(int(developed_art.get("village_timber_posts", 0)) >= 8, "Village houses have exposed timber framing")
-	_check(int(developed_art.get("gate_watchtowers", 0)) == 2, "Developed entrance has two modular watchtowers")
-	_check(int(developed_art.get("gate_guards", 0)) == 2, "Developed entrance has two armored guards")
+	_check(int(developed_art.get("gate_watchtowers", 0)) == 0, "Gate watchtowers are absent before construction")
+	GameState.buildings["watchtower"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	GameState.buildings_changed.emit()
+	_check(developed_kingdom.find_child("GateWatchtowerLeft", true, false) != null and developed_kingdom.find_child("GateWatchtowerRight", true, false) != null, "Gate watchtowers appear after construction")
+	_check(int(developed_art.get("gate_guards", 0)) == 0, "No gate guards before walls are built")
+	GameState.buildings["walls"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	GameState.buildings_changed.emit()
+	_check(developed_kingdom.find_child("KingdomGateGuardLeft", true, false) != null and developed_kingdom.find_child("KingdomGateGuardRight", true, false) != null, "Gate guards appear after walls are built")
 	developed_kingdom.free()
 	GameState.reset_new_game()
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
@@ -1395,7 +1402,7 @@ func _run() -> void:
 	GameState.reset_new_game()
 	TutorialDirector.skip()
 	_check(GameState.tutorial_done, "Skipping tutorial marks guidance complete")
-	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0 and GameState.building_level("barracks") == 0 and GameState.building_level("lumber") == 0, "Skipping tutorial preserves the small unbuilt starter kingdom")
+	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 1 and GameState.building_level("barracks") == 0 and GameState.building_level("lumber") == 0, "Skipping tutorial grants only a farm")
 	_check(GameState.army_count("swordsman") == 0, "Skipping tutorial does not grant a prebuilt army")
 	GameState.reset_new_game()
 

@@ -9,7 +9,14 @@ func configure(id: String, lv: int, busy: bool, starter_mode := false) -> void:
 	building_id = id
 	level = lv
 	set_meta("building_id", id)
-	var vis := ModelLibrary.starter_keep() if starter_mode and id == "castle" else MeshFactory.make_building(id, lv)
+	var vis: Node3D
+	if starter_mode and id == "castle":
+		vis = ModelLibrary.starter_keep()
+	elif id in ["castle", "barracks"] and lv > 0:
+		# These progression models also work when optional Kenney assets are absent.
+		vis = ModelLibrary.building(id, lv, GameState.quality())
+	else:
+		vis = MeshFactory.make_building(id, lv)
 	add_child(vis)
 	if busy:
 		var sc := MeshFactory.make_scaffold()
@@ -24,9 +31,10 @@ func configure(id: String, lv: int, busy: bool, starter_mode := false) -> void:
 			worker_b.rotation_degrees.y = 140.0
 			add_child(worker_b)
 	if lv > 0:
-		var torch := MeshFactory.make_torch()
-		torch.position = Vector3(1.4, 0, 1.2)
-		add_child(torch)
+		if not starter_mode:
+			var torch := MeshFactory.make_torch()
+			torch.position = Vector3(1.4, 0, 1.2)
+			add_child(torch)
 		var plate := MeshFactory.make_nameplate("%s  %d" % [Loc.building_name(id), lv])
-		plate.position = Vector3(0, 3.85 if id == "castle" else 3.15, 0)
+		plate.position = Vector3(0, 2.25 if starter_mode and id == "castle" else (3.85 if id == "castle" else 3.15), 0)
 		add_child(plate)
