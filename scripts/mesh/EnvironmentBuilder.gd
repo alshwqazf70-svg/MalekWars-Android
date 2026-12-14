@@ -640,12 +640,45 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 
 
 static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumberGenerator, starter_mode := false) -> void:
-	if starter_mode:
-		return
 	# Build readable woodland pockets rather than scattering every tree uniformly.
-	# The fixed grove anchors frame the valley while leaving the keep, approach,
-	# pond and eastern river corridor open for play and camera readability.
+	# Starter groves stay on the far perimeter and frame the camp without
+	# implying a settled village or obstructing the first building plots.
 	var grove_root := Node3D.new()
+	grove_root.name = "kingdom_groves"
+	parent.add_child(grove_root)
+	if starter_mode:
+		var starter_anchors: Array[Vector2] = [Vector2(-27.0, -18.0), Vector2(-28.0, 17.0), Vector2(27.0, -19.0), Vector2(28.0, 17.0)]
+		var group_count := 2 if quality == "low" else (3 if quality == "med" else 4)
+		for group_index in group_count:
+			var anchor: Vector2 = starter_anchors[group_index]
+			var members := 2 if quality == "low" else 3
+			for member_index in members:
+				var angle := rng.randf() * TAU
+				var radius := rng.randf_range(0.8, 3.4)
+				var x := anchor.x + cos(angle) * radius
+				var z := anchor.y + sin(angle) * radius
+				if _kingdom_prop_blocked(x, z):
+					continue
+				var tree := MeshFactory.make_tree("forest", rng)
+				tree.name = "starter_grove_tree_%02d_%02d" % [group_index, member_index]
+				tree.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom"), z)
+				var scale_factor := rng.randf_range(0.82, 1.18)
+				tree.scale = Vector3(scale_factor, scale_factor * rng.randf_range(0.94, 1.2), scale_factor)
+				tree.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+				grove_root.add_child(tree)
+			for plant_index in range(3 if quality != "low" else 2):
+				var plant_angle := rng.randf() * TAU
+				var plant_radius := rng.randf_range(2.2, 4.2)
+				var px := anchor.x + cos(plant_angle) * plant_radius
+				var pz := anchor.y + sin(plant_angle) * plant_radius
+				if _kingdom_prop_blocked(px, pz):
+					continue
+				var plant := MeshFactory.make_grass_tuft(Color(0.12, 0.30, 0.14))
+				plant.name = "starter_grove_floor_plant"
+				plant.position = Vector3(px, TerrainFactory.height_at(px, pz, "kingdom") + 0.025, pz)
+				plant.scale = Vector3.ONE * rng.randf_range(0.75, 1.2)
+				grove_root.add_child(plant)
+		return
 	grove_root.name = "kingdom_groves"
 	parent.add_child(grove_root)
 	var anchors: Array[Vector2] = [
