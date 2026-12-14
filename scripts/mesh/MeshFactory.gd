@@ -875,19 +875,42 @@ static func make_scaffold() -> Node3D:
 static func make_builder() -> Node3D:
 	var n := Node3D.new()
 	n.name = "builder"
-	var rig := CharacterFactory.build("bandit", Color(0.46, 0.32, 0.18), 1.12, false)
+	# Workers use the authored, weighted GLB body and its real locomotion clips.
+	# Keep the old procedural rig only as a defensive fallback for missing assets.
+	var rig := ModelLibrary.instance_unit("bandit")
+	if rig == null:
+		rig = CharacterFactory.build("bandit", Color(0.46, 0.32, 0.18), 1.12, false)
+		n.set_meta("malek_source", "procedural_worker_fallback")
+	else:
+		n.set_meta("malek_source", "authored_worker_glb")
+		rig.scale = Vector3.ONE * 1.12
 	n.add_child(rig)
-	var weapon := n.find_child("weapon", true, false) as Node3D
+	var weapon := rig.find_child("weapon", true, false) as Node3D
 	if weapon:
+		# Replace the bandit's combat dagger with a readable wooden-handled
+		# mattock. The attachment remains on the animated hand/weapon bone.
 		for child in weapon.get_children():
 			weapon.remove_child(child)
 			child.free()
-		add_cyl(weapon, Vector3(0.02, -0.08, 0.16), 0.028, 0.78, WOOD, Vector3(16, 0, 8))
-		add_box(weapon, Vector3(0.04, 0.22, 0.34), Vector3(0.30, 0.12, 0.08), STEEL, Vector3(16, 0, 8), 0.28)
-	var head := n.find_child("head", true, false) as Node3D
+		add_cyl(weapon, Vector3(0.02, -0.08, 0.16), 0.026, 0.82, WOOD, Vector3(16, 0, 8))
+		add_box(weapon, Vector3(0.04, 0.22, 0.34), Vector3(0.34, 0.105, 0.075), STEEL, Vector3(16, 0, 8), 0.24)
+		add_box(weapon, Vector3(0.04, 0.22, 0.34), Vector3(0.075, 0.22, 0.075), STEEL.darkened(0.12), Vector3(16, 0, 8), 0.18)
+	var spine := rig.find_child("spine", true, false) as Node3D
+	if spine:
+		# A worn leather work apron and two fastening straps distinguish
+		# laborers from combat troops without adding bones or draw-call-heavy FX.
+		var apron := add_box(spine, Vector3(0, -0.12, 0.17), Vector3(0.31, 0.39, 0.035), Color(0.30, 0.19, 0.11), Vector3(-5, 0, 0), 0.16)
+		apron.name = "worker_leather_apron"
+		for side in [-1.0, 1.0]:
+			var strap := add_box(spine, Vector3(side * 0.115, 0.02, 0.19), Vector3(0.035, 0.27, 0.025), Color(0.42, 0.27, 0.14), Vector3(0, 0, side * -8.0), 0.08)
+			strap.name = "worker_apron_strap"
+	var head := rig.find_child("head", true, false) as Node3D
 	if head:
-		add_cyl(head, Vector3(0, 0.16, 0), 0.20, 0.09, Color(0.72, 0.58, 0.32))
-		add_cyl(head, Vector3(0, 0.12, 0), 0.30, 0.035, Color(0.62, 0.48, 0.26))
+		# A simple wrapped-cloth work cap sits above the existing head wrap.
+		var cap := add_sphere(head, Vector3(0, 0.205, -0.012), 0.118, Color(0.42, 0.29, 0.17), 0.82)
+		cap.name = "worker_cloth_cap"
+		var band := add_cyl(head, Vector3(0, 0.165, 0.0), 0.132, 0.035, Color(0.24, 0.16, 0.10))
+		band.name = "worker_cap_band"
 	n.add_child(make_blob_shadow(0.36))
 	return n
 
