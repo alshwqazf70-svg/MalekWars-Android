@@ -5,6 +5,22 @@ extends RefCounted
 static var _macro_noise_cache: Dictionary = {}
 static var _detail_noise_cache: FastNoiseLite
 static var _micro_noise_cache: FastNoiseLite
+static var _landform_noise_cache: FastNoiseLite
+
+
+static func _landform_noise() -> FastNoiseLite:
+	if _landform_noise_cache != null:
+		return _landform_noise_cache
+	var landform := FastNoiseLite.new()
+	landform.seed = 6193
+	landform.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	landform.frequency = 0.042
+	landform.fractal_type = FastNoiseLite.FRACTAL_FBM
+	landform.fractal_octaves = 3
+	landform.fractal_lacunarity = 2.1
+	landform.fractal_gain = 0.46
+	_landform_noise_cache = landform
+	return landform
 
 
 static func _macro_noise(biome: String) -> FastNoiseLite:
@@ -60,6 +76,7 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 	var macro := macro_noise.get_noise_2d(px, pz)
 	var detail := detail_noise.get_noise_2d(px, pz)
 	var micro := _micro_noise().get_noise_2d(px, pz)
+	var landform := _landform_noise().get_noise_2d(px, pz)
 	var ridge_field := 1.0 - absf(macro_noise.get_noise_2d(px * 1.35 + 83.0, pz * 1.35 - 41.0))
 	var dist := Vector2(px, pz).length()
 	var h := 0.0
@@ -73,7 +90,14 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		h += detail * 0.045 * far
 		h += 1.45 * bowl + 3.2 * far
 		h += macro * 0.55 * bowl + maxf(0.0, macro) * 2.8 * far
-		h += pow(ridge_field, 2.15) * (0.9 * bowl + 1.6 * far)
+		# Secondary folded landforms break the smooth circular ramp into broad
+		# shoulders, shallow gullies and distinct ridgelines. Their influence
+		# fades completely around the keep so construction remains level.
+		h += landform * (0.42 * bowl + 0.72 * far)
+		h += maxf(0.0, landform) * 0.78 * far
+		var secondary_ridge := 1.0 - absf(macro_noise.get_noise_2d(px * 0.78 - 37.0, pz * 0.78 + 59.0))
+		h += pow(secondary_ridge, 2.0) * (0.34 * bowl + 0.92 * far)
+		h += pow(ridge_field, 2.15) * (1.0 * bowl + 2.05 * far)
 		# South approach stays a valley so the gate road does not climb a wall.
 		var gate := clampf(1.0 - absf(px) / 3.4, 0.0, 1.0) * clampf((pz - 7.0) / 20.0, 0.0, 1.0)
 		h *= (1.0 - gate * 0.78)
@@ -115,10 +139,14 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 		var scree := smoothstep(0.38, 0.88, slope) * smoothstep(0.85, 3.2, maxf(h, 0.0))
 		scree *= 0.16 + 0.14 * (0.5 + 0.5 * detail)
 		rock_w = maxf(rock_w, scree)
-		dirt_w = smoothstep(1.15, 2.35, h) * (1.0 - rock_w) * 0.30
-		var weathered_soil := smoothstep(0.22, 0.62, slope) * smoothstep(0.75, 2.8, maxf(h, 0.0))
-		weathered_soil *= 0.06 + 0.08 * (0.5 + 0.5 * detail)
+		dirt_w = smoothstep(0.95, 2.15, h) * (1.0 - rock_w) * 0.34
+		var weathered_soil := smoothstep(0.18, 0.58, slope) * smoothstep(0.65, 2.65, maxf(h, 0.0))
+		weathered_soil *= 0.10 + 0.16 * (0.5 + 0.5 * detail)
 		dirt_w = maxf(dirt_w, weathered_soil * (1.0 - rock_w))
+		# Irregular grass cover leaves subtle earth windows on exposed shoulders,
+		# rather than painting every walkable patch the same uninterrupted green.
+		var grass_breakup := clampf(0.88 + detail * 0.12 + landform * 0.08, 0.62, 1.0)
+		grass_w = maxf(0.0, 1.0 - dirt_w - rock_w) * grass_breakup
 		var pond := Vector2(px - 12.8, pz + 8.6).length()
 		if pond < 6.4:
 			var wet := clampf(1.0 - pond / 6.4, 0.0, 1.0)
