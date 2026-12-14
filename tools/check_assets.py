@@ -168,8 +168,11 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         elif mat_name == "fabric_surface":
             check(metallic <= 0.02 and roughness >= 0.80, f"{name}: fabric remains matte")
     textured = all(m.get("pbrMetallicRoughness", {}).get("baseColorTexture") for m in mats)
-    check(textured if require_texture else True, f"{name}: every surface profile retains atlas texture")
-    check(bool(doc.get("images")) and bool(doc.get("textures")) if require_texture else True, f"{name}: embedded texture image")
+    check(textured if require_texture else True, f"{name}: every surface profile retains albedo atlas texture")
+    normal_textured = all(m.get("normalTexture", {}).get("index") is not None for m in mats)
+    check(normal_textured if require_texture else True, f"{name}: every surface profile uses tangent-space normal detail")
+    check(len(doc.get("images", [])) >= 2 and len(doc.get("textures", [])) >= 2 if require_texture else True,
+          f"{name}: shared albedo and normal texture references")
     if require_skin:
         check(bool(doc.get("skins")), f"{name}: skin present")
         check(any("JOINTS_0" in pr.get("attributes", {}) and "WEIGHTS_0" in pr.get("attributes", {}) for pr in primitives), f"{name}: weighted skinned primitive")
@@ -236,10 +239,17 @@ def main() -> int:
         check((game / f"{name}.glb").is_file(), f"{name}: authored troop model is available")
     atlas = game / "atlas.png"
     patlas = preview / "atlas.png"
-    check(atlas.is_file(), "game atlas exists")
-    check(patlas.is_file(), "preview atlas exists")
+    normal_atlas = game / "shared_character_normal_atlas.png"
+    preview_normal_atlas = preview / "shared_character_normal_atlas.png"
+    check(atlas.is_file(), "game albedo atlas exists")
+    check(patlas.is_file(), "preview albedo atlas exists")
+    check(normal_atlas.is_file(), "game shared character normal atlas exists")
+    check(preview_normal_atlas.is_file(), "preview shared character normal atlas exists")
     if atlas.is_file() and patlas.is_file():
-        check(hashlib.sha256(atlas.read_bytes()).digest() == hashlib.sha256(patlas.read_bytes()).digest(), "game and preview atlas identical")
+        check(hashlib.sha256(atlas.read_bytes()).digest() == hashlib.sha256(patlas.read_bytes()).digest(), "game and preview albedo atlas identical")
+    if normal_atlas.is_file() and preview_normal_atlas.is_file():
+        check(hashlib.sha256(normal_atlas.read_bytes()).digest() == hashlib.sha256(preview_normal_atlas.read_bytes()).digest(),
+              "game and preview normal atlas identical")
     html = ROOT / "preview/gallery3d.html"
     content = html.read_text(encoding="utf-8") if html.is_file() else ""
     check("models/malek/" in content, "gallery points to Malek GLB assets")
