@@ -964,13 +964,37 @@ def add_field_kit_details(sx, sy, sz, al, ar, ll, lr, kit):
             14, S, H, False, True,
         )
         apron_straps = Mesh("worker_apron_straps", (0.19, 0.11, 0.06), 0.03, 0.86, "leather")
+        apron_stitch = Mesh("worker_apron_stitching", (0.78, 0.62, 0.38), 0.0, 0.94, "thread")
+        apron_hardware = Mesh("worker_apron_hardware", (0.48, 0.42, 0.32), 0.58, 0.42, "iron")
         for side in (-1, 1):
             apron_straps.capsule(
                 (sx + side * 0.105, sy + 0.24, sz + 0.115),
                 (sx + side * 0.085, sy - 0.015, sz + 0.174),
                 0.014, 0.012, 8, 4, S, H, 0.92, 1.0,
             )
-        out.extend([apron, apron_straps])
+            # Raised double-stitched side seams follow the apron silhouette.
+            apron_stitch.capsule(
+                (sx + side * 0.132, sy - 0.015, sz + 0.190),
+                (sx + side * 0.164, sy - 0.285, sz + 0.164),
+                0.0035, 0.0030, 6, 3, S, H, 0.98, 1.0,
+            )
+            # Small riveted strap anchors at the waist.
+            apron_hardware.ellipsoid(
+                (sx + side * 0.105, sy + 0.015, sz + 0.188),
+                0.009, 0.010, 0.006, 5, 7, S, H, 0.96,
+            )
+        # A reinforced lower hem and subtle centre seam give the leather apron thickness.
+        apron_stitch.capsule(
+            (sx - 0.145, sy - 0.305, sz + 0.164),
+            (sx + 0.145, sy - 0.305, sz + 0.164),
+            0.004, 0.003, 8, 3, S, H, 0.98, 1.0,
+        )
+        apron_stitch.capsule(
+            (sx, sy - 0.025, sz + 0.198),
+            (sx, sy - 0.275, sz + 0.178),
+            0.003, 0.0025, 6, 3, S, H, 0.98, 1.0,
+        )
+        out.extend([apron, apron_straps, apron_stitch, apron_hardware])
     if kit.get("greaves"):
         straps = Mesh("field_kit_boot_straps", (0.22, 0.14, 0.08), 0.04, 0.78, "leather")
         for leg, bone in ((ll, LL), (lr, LR)):
