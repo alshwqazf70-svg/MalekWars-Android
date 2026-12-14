@@ -49,6 +49,10 @@ func test_starter_mode_small() -> void:
 	_check(keep.find_child("starter_keep_timber_post", true, false) != null, "starter keep has timber framing")
 	_check(keep.find_child("starter_keep_warm_window", true, false) != null, "starter keep has warm windows")
 	_check(keep.find_child("starter_keep_roof_ridge", true, false) != null, "starter keep has finished roof ridge")
+	_check(keep.find_child("starter_keep_roof_eave", true, false) != null, "starter keep has detailed roof eaves")
+	_check(keep.find_child("starter_keep_timber_brace", true, false) != null, "starter keep has diagonal timber braces")
+	_check(keep.find_child("starter_keep_corner_stone", true, false) != null, "starter keep has individual corner stones")
+	_check(keep.find_child("starter_keep_chimney", true, false) != null, "starter keep has a low working chimney")
 	_check(keep.find_child("starter_keep_corner_tower", true, false) == null, "starter keep has no tower")
 	keep.free()
 
