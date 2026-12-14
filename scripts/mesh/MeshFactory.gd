@@ -155,10 +155,12 @@ static func add_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, r
 	var mi := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = size
+	var surface_material := mat(color, metallic)
+	b.material = surface_material
 	mi.mesh = b
 	mi.position = pos
 	mi.rotation_degrees = rot
-	mi.material_override = mat(color, metallic)
+	mi.material_override = surface_material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
 	return mi
@@ -171,9 +173,11 @@ static func add_sphere(parent: Node3D, pos: Vector3, radius: float, color: Color
 	s.height = radius * 2.0
 	s.radial_segments = 10 if _quality != "low" else 6
 	s.rings = 6 if _quality != "low" else 4
+	var surface_material := mat(color, metallic)
+	s.material = surface_material
 	mi.mesh = s
 	mi.position = pos
-	mi.material_override = mat(color, metallic)
+	mi.material_override = surface_material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _quality == "high" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
@@ -186,9 +190,11 @@ static func add_capsule(parent: Node3D, pos: Vector3, radius: float, height: flo
 	capsule.height = maxf(height, radius * 2.0)
 	capsule.radial_segments = 10 if _quality != "low" else 7
 	capsule.rings = 4 if _quality != "low" else 3
+	var surface_material := mat(color, metallic, 0.78)
+	capsule.material = surface_material
 	mi.mesh = capsule
 	mi.position = pos
-	mi.material_override = mat(color, metallic, 0.78)
+	mi.material_override = surface_material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
 	return mi
@@ -201,10 +207,12 @@ static func add_cyl(parent: Node3D, pos: Vector3, radius: float, height: float, 
 	c.bottom_radius = radius
 	c.height = height
 	c.radial_segments = 10 if _quality != "low" else 7
+	var surface_material := mat(color)
+	c.material = surface_material
 	mi.mesh = c
 	mi.position = pos
 	mi.rotation_degrees = rot
-	mi.material_override = mat(color)
+	mi.material_override = surface_material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
 	return mi
@@ -217,9 +225,11 @@ static func add_cone(parent: Node3D, pos: Vector3, radius: float, height: float,
 	c.bottom_radius = radius
 	c.height = height
 	c.radial_segments = 10 if _quality != "low" else 6
+	var surface_material := mat(color, 0.08, 0.55)
+	c.material = surface_material
 	mi.mesh = c
 	mi.position = pos
-	mi.material_override = mat(color, 0.08, 0.55)
+	mi.material_override = surface_material
 	parent.add_child(mi)
 	return mi
 
@@ -228,10 +238,12 @@ static func add_prism(parent: Node3D, pos: Vector3, size: Vector3, color: Color,
 	var mi := MeshInstance3D.new()
 	var p := PrismMesh.new()
 	p.size = size
+	var surface_material := mat(color, 0.04, 0.7)
+	p.material = surface_material
 	mi.mesh = p
 	mi.position = pos
 	mi.rotation_degrees = rot
-	mi.material_override = mat(color, 0.04, 0.7)
+	mi.material_override = surface_material
 	parent.add_child(mi)
 	return mi
 
@@ -364,8 +376,10 @@ static func make_stone_ground(size: Vector2, tint: Color) -> MeshInstance3D:
 	p.size = size
 	p.subdivide_width = 4
 	p.subdivide_depth = 4
+	var surface_material := ArtMaterials.stone(tint, _quality)
+	p.material = surface_material
 	mi.mesh = p
-	mi.material_override = ArtMaterials.stone(tint, _quality)
+	mi.material_override = surface_material
 	return mi
 
 
