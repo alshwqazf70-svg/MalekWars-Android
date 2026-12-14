@@ -943,7 +943,7 @@ static func _tune_imported_materials(n: Node) -> void:
 	var meshes := n.find_children("*", "MeshInstance3D", true, false)
 	for item in meshes:
 		var mi := item as MeshInstance3D
-		if mi == null or mi.mesh == null:
+		if mi == null or mi.mesh == null or not (mi.mesh is ArrayMesh):
 			continue
 		var surface_count := mi.mesh.get_surface_count()
 		for surface_index in range(surface_count):
@@ -995,7 +995,7 @@ static func apply_neutral_vertex_alpha(n: Node) -> void:
 		return
 	for item in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := item as MeshInstance3D
-		if mi == null or mi.mesh == null:
+		if mi == null or mi.mesh == null or not (mi.mesh is ArrayMesh):
 			continue
 		var source := mi.mesh
 		var rebuilt := ArrayMesh.new()
@@ -1028,7 +1028,7 @@ static func apply_team_tint(n: Node, team: int) -> void:
 	var team_col := Color(0.12, 0.34, 0.78) if team == 0 else Color(0.78, 0.12, 0.12)
 	for item in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := item as MeshInstance3D
-		if mi == null or mi.mesh == null:
+		if mi == null or mi.mesh == null or not (mi.mesh is ArrayMesh):
 			continue
 		var src := mi.mesh
 		if src.get_surface_count() < 1:
