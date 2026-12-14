@@ -232,8 +232,12 @@ func _debug_character_materials(subject: Node, label: String) -> void:
 		if mi == null or mi.mesh == null:
 			continue
 		for surface_index in range(mi.mesh.get_surface_count()):
-			if mi.get_active_material(surface_index) == null:
-				print("MATERIAL_AUDIT_NULL:", label, ":", mi.name, ":", mi.mesh.get_class(), ":", surface_index)
+			var base_material := mi.mesh.surface_get_material(surface_index)
+			var active_material := mi.get_active_material(surface_index)
+			if base_material == null:
+				print("MATERIAL_AUDIT_BASE_NULL:", label, ":", mi.name, ":", mi.mesh.get_class(), ":", surface_index)
+			if active_material == null:
+				print("MATERIAL_AUDIT_ACTIVE_NULL:", label, ":", mi.name, ":", mi.mesh.get_class(), ":", surface_index)
 	for multi_node in subject.find_children("*", "MultiMeshInstance3D", true, false):
 		var multi := multi_node as MultiMeshInstance3D
 		if multi != null and multi.multimesh != null and multi.multimesh.mesh != null and multi.material_override == null:
