@@ -78,15 +78,20 @@ func _ranged_position(target_pos: Vector3, distance: float) -> Vector3:
 
 
 func _melee_position(target_pos: Vector3) -> Vector3:
-	# Stable per-unit engagement slots form a loose ring around the defender.
-	var slot_index := int(unit.get_instance_id() % 12)
-	var angle := TAU * float(slot_index) / 12.0
+	# Derive a stable engagement angle from each soldier's assigned formation
+	# lane, so large groups distribute around a defender without duplicate IDs.
+	var anchor := unit.formation_slot if unit.has_formation_slot else unit.global_position
+	var lane := anchor - target_pos
+	lane.y = 0.0
+	if lane.length_squared() < 0.04:
+		var fallback_angle := TAU * float(unit.get_instance_id() % 24) / 24.0
+		lane = Vector3(cos(fallback_angle), 0.0, sin(fallback_angle))
+	var angle := atan2(lane.z, lane.x)
 	if unit.team != 0:
-		angle += PI / 12.0
+		angle += 0.08
 	var radius := clampf(unit.attack_range * 0.68, 0.82, 1.28)
 	if unit.role == "cavalry":
 		radius = maxf(radius, 1.48)
-		angle += PI * 0.25
 	var offset := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 	return Vector3(target_pos.x + offset.x, 0.0, target_pos.z + offset.z)
 
