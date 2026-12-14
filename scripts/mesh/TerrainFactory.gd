@@ -154,10 +154,15 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 			rock_w *= 1.0 - wet * 0.85
 		if radial < 20.0:
 			var bend := sin(pz * 0.085) * 2.8 + detail * 1.35
-			var on_road := absf(px) < 2.4 or (absf(px - bend) < 2.0 and pz > -2.0)
-			if on_road:
-				dirt_w = 0.88 + 0.08 * (0.5 + 0.5 * detail)
-				rock_w *= 0.08
+			var road_distance := absf(px)
+			if pz > -2.0:
+				road_distance = minf(road_distance, absf(px - bend))
+			# A feathered shoulder gives the packed-earth track a natural grass edge.
+			var road_mask := 1.0 - smoothstep(1.65, 2.75, road_distance)
+			if road_mask > 0.001:
+				var packed_earth := 0.88 + 0.08 * (0.5 + 0.5 * detail)
+				dirt_w = lerpf(dirt_w, packed_earth, road_mask)
+				rock_w *= 1.0 - road_mask * 0.92
 		if radial < 12.0:
 			var plaza := 1.0 - radial / 12.0
 			rock_w *= 1.0 - plaza
