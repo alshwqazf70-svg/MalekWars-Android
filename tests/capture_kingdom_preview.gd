@@ -95,6 +95,25 @@ func _capture() -> void:
 		push_error("Failed to save kingdom preview: %s" % err)
 		get_tree().quit(1)
 		return
+
+	# A second, wider real-game capture is essential for reviewing terrain,
+	# woodland distribution and the relationship between the settlement and hills.
+	kingdom_camera.focus = Vector3(0.0, 0.0, 0.0)
+	kingdom_camera.distance = 48.0
+	kingdom_camera.height_ratio = 0.92
+	kingdom_camera._apply()
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var overview := get_viewport().get_texture().get_image()
+	if not _has_rendered_3d_content(overview):
+		push_error("Kingdom terrain overview appears blank")
+		get_tree().quit(1)
+		return
+	var overview_error := overview.save_png(output_dir.path_join("kingdom-terrain-overview.png"))
+	if overview_error != OK:
+		push_error("Failed to save kingdom terrain overview: %s" % overview_error)
+		get_tree().quit(1)
+		return
 	print("KINGDOM_VISUAL_PREVIEW_CAPTURED")
 	kingdom.queue_free()
 	await get_tree().process_frame
