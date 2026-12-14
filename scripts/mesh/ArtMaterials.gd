@@ -108,7 +108,7 @@ render_mode specular_schlick_ggx, cull_back;
 uniform sampler2D grass_tex : source_color;
 uniform sampler2D dirt_tex : source_color;
 uniform sampler2D rock_tex : source_color;
-uniform vec3 grass_tint : source_color = vec3(0.70, 0.78, 0.58);
+uniform vec3 grass_tint : source_color = vec3(0.62, 0.73, 0.46);
 vec3 sample_land(sampler2D tex, vec2 uv) {
 	vec3 a = texture(tex, uv).rgb;
 	vec3 b = texture(tex, uv * 0.41 + vec2(0.19, 0.33)).rgb;
@@ -131,14 +131,17 @@ void fragment() {
 	float sum = max(w.r + w.g + w.b, 0.001);
 	w /= sum;
 	vec3 g = sample_land(grass_tex, UV) * grass_tint;
-	vec3 d = sample_land(dirt_tex, UV * 1.12);
-	vec3 rk = sample_land(rock_tex, UV * 0.78) * vec3(0.82, 0.78, 0.72);
+	vec3 d = sample_land(dirt_tex, UV * 1.12) * vec3(0.78, 0.66, 0.49);
+	vec3 rk = sample_land(rock_tex, UV * 0.78) * vec3(0.70, 0.68, 0.62);
 	vec3 land = g * w.g + d * w.r + rk * w.b;
 	// Broad, irregular albedo drift avoids the repeated sine bands of the old ground.
 	float macro_noise = noise21(UV * 0.22);
 	float micro_noise = noise21(UV * 1.7 + vec2(17.0, 9.0));
-	float variation = (macro_noise - 0.5) * 0.075 + (micro_noise - 0.5) * 0.028;
+	float variation = (macro_noise - 0.5) * 0.11 + (micro_noise - 0.5) * 0.045;
 	land *= 1.0 + variation;
+	// Keep bright daylight readable without bleaching the grass, dirt or stone.
+	land *= vec3(0.88, 0.90, 0.82);
+	land = clamp(land, vec3(0.035), vec3(0.82, 0.80, 0.72));
 	ALBEDO = land;
 	ROUGHNESS = mix(0.96, 0.74, w.b);
 }
