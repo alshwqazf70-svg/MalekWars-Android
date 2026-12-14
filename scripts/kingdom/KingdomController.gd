@@ -109,8 +109,8 @@ func _is_starter_mode() -> bool:
 func _on_tutorial_step_changed() -> void:
 	var was_starter := starter_visuals_active
 	var now_starter := _is_starter_mode()
-	if was_starter and not now_starter:
-		EnvironmentBuilder.add_kingdom_settlement_dressing(world, GameState.quality(), rng)
+	# Leaving the tutorial must not spawn a pre-built village. New structures
+	# enter the scene only through the player's construction progression.
 	starter_visuals_active = now_starter
 	_build_city_frame()
 	_rebuild_buildings()
@@ -127,7 +127,7 @@ func _build_city_frame() -> void:
 	city_frame_root.name = "KingdomCityFrame"
 	world.add_child(city_frame_root)
 	if _is_starter_mode():
-		# A frontier camp, not a finished walled city: a few timber rails frame the keep.
+		# A tiny frontier camp: keep, a couple of timber rails, one cart and a well.
 		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(-4.0, 0, 6.0), 90.0, 1.8)
 		ModelLibrary.add_piece(city_frame_root, "wall-narrow-wood", Vector3(4.0, 0, 6.0), 90.0, 1.8)
 		var cart := MeshFactory.make_cart()
@@ -144,51 +144,65 @@ func _build_city_frame() -> void:
 			farm_road.rotation.y = atan2(-13.0, -5.0)
 			city_frame_root.add_child(farm_road)
 		return
-	var wall_lv := maxi(1, GameState.building_level("walls"))
-	var posts := 28 if GameState.quality() == "low" else (40 if GameState.quality() == "med" else 52)
+
+	var wall_lv := GameState.building_level("walls")
 	var ring := 11.0 + 3.6 * float(GameState.districts_unlocked)
-	var outer := MeshFactory.make_palisade_ring(ring, ring * 0.88, posts, 1.45 + 0.08 * float(wall_lv))
-	outer.name = "kingdom_palisade"
-	city_frame_root.add_child(outer)
+	if wall_lv > 0:
+		var posts := 28 if GameState.quality() == "low" else (40 if GameState.quality() == "med" else 52)
+		var outer := MeshFactory.make_palisade_ring(ring, ring * 0.88, posts, 1.45 + 0.08 * float(wall_lv))
+		outer.name = "kingdom_palisade"
+		city_frame_root.add_child(outer)
+
+	# The keep remains the only permanent landmark at the beginning.
 	var castle_pen := MeshFactory.make_palisade_ring(6.2, 6.2, 22 if GameState.quality() != "low" else 14, 1.15)
 	castle_pen.name = "castle_pen"
 	city_frame_root.add_child(castle_pen)
-	var farm_pen := MeshFactory.make_palisade_ring(3.1, 3.1, 14, 1.05)
-	farm_pen.name = "farm_pen"
-	farm_pen.position = SLOTS["farm"]
-	city_frame_root.add_child(farm_pen)
-	var lane := MeshFactory.make_curved_lane(30.0, 1.45)
-	lane.position = Vector3(0, 0.02, 0)
-	city_frame_root.add_child(lane)
-	var marker := MeshFactory.make_knight_head_marker()
-	marker.position = Vector3(0, 0, 16.4)
-	city_frame_root.add_child(marker)
-	var tent := MeshFactory.make_tent()
-	tent.position = Vector3(15.5, 0, 9.5)
-	city_frame_root.add_child(tent)
-	var ladder := MeshFactory.make_ladder_watchtower()
-	ladder.name = "GateWatchtowerRight"
-	ladder.position = Vector3(4.6, 0, 15.8)
-	city_frame_root.add_child(ladder)
-	var left_tower := MeshFactory.make_ladder_watchtower()
-	left_tower.name = "GateWatchtowerLeft"
-	left_tower.position = Vector3(-4.6, 0, 15.8)
-	city_frame_root.add_child(left_tower)
-	for side in [-1.0, 1.0]:
-		var torch := MeshFactory.make_torch()
-		torch.name = "KingdomGateTorchLeft" if side < 0.0 else "KingdomGateTorchRight"
-		torch.position = Vector3(side * 3.4, 0.0, 15.4)
-		city_frame_root.add_child(torch)
+
+	if GameState.building_level("farm") > 0:
+		var farm_pen := MeshFactory.make_palisade_ring(3.1, 3.1, 14, 1.05)
+		farm_pen.name = "farm_pen"
+		farm_pen.position = SLOTS["farm"]
+		city_frame_root.add_child(farm_pen)
+
+	# Build only roads that lead to structures the player has actually built.
+	var has_roads := false
 	for id in SLOTS.keys():
-		if id == "castle":
+		if id == "castle" or GameState.building_level(id) <= 0:
 			continue
 		var dest: Vector3 = SLOTS[id]
 		var mid := dest * 0.5
 		var road := MeshFactory.make_road(dest.length() + 0.5, 1.15)
+		road.name = "KingdomRoad_%s" % id
 		road.position = Vector3(mid.x, 0.025, mid.z)
 		road.rotation.y = atan2(dest.x, dest.z)
 		city_frame_root.add_child(road)
+		has_roads = true
+	if has_roads:
+		var lane := MeshFactory.make_curved_lane(30.0, 1.45)
+		lane.position = Vector3(0, 0.02, 0)
+		city_frame_root.add_child(lane)
+
+	if wall_lv > 0:
+		var marker := MeshFactory.make_knight_head_marker()
+		marker.position = Vector3(0, 0, 16.4)
+		city_frame_root.add_child(marker)
+		for side in [-1.0, 1.0]:
+			var torch := MeshFactory.make_torch()
+			torch.name = "KingdomGateTorchLeft" if side < 0.0 else "KingdomGateTorchRight"
+			torch.position = Vector3(side * 3.4, 0.0, 15.4)
+			city_frame_root.add_child(torch)
+
+	if GameState.building_level("watchtower") > 0:
+		for side in [-1.0, 1.0]:
+			var tower := MeshFactory.make_ladder_watchtower()
+			tower.name = "GateWatchtowerLeft" if side < 0.0 else "GateWatchtowerRight"
+			tower.position = Vector3(side * 4.6, 0, 15.8)
+			city_frame_root.add_child(tower)
+
+	# Resource piles are visual rewards for built production/storage structures.
 	for id in ["farm", "lumber", "quarry", "gold_mine", "warehouse"]:
+		if GameState.building_level(id) <= 0:
+			continue
 		var pile_kind := "food"
 		if id == "lumber":
 			pile_kind = "wood"
