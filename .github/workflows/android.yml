@@ -215,6 +215,7 @@ jobs:
           name: MalekWars-Kingdom-Visual-Preview
           path: |
             build/kingdom-scene-preview.png
+            build/kingdom-terrain-overview.png
             build/startup-name-screen.png
             build/startup-title-screen.png
           if-no-files-found: error
