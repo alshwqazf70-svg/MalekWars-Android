@@ -50,6 +50,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		_add_kingdom_river(parent, quality, rng)
 		_add_kingdom_river_details(parent, quality, rng)
 		_add_kingdom_forest_floor(parent, quality, rng)
+		_add_kingdom_groves(parent, quality, rng)
 	if biome == "kingdom":
 		# Keep only the central stone plaza as a separate surface. Large grass
 		# planes here used to cover the height mesh and erase the surrounding hills.
@@ -614,6 +615,55 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 		fern.scale = Vector3.ONE * rng.randf_range(0.65, 1.15)
 		fern.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(fern)
+
+
+static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
+	# Build readable woodland pockets rather than scattering every tree uniformly.
+	# The fixed grove anchors frame the valley while leaving the keep, approach,
+	# pond and eastern river corridor open for play and camera readability.
+	var grove_root := Node3D.new()
+	grove_root.name = "kingdom_groves"
+	parent.add_child(grove_root)
+	var anchors: Array[Vector2] = [
+		Vector2(-23.0, -18.0),
+		Vector2(-25.0, 13.0),
+		Vector2(8.0, 29.0),
+		Vector2(-7.0, 31.0)
+	]
+	var tree_count := 8 if quality == "low" else (16 if quality == "med" else 24)
+	for i in tree_count:
+		var grove_index := i % anchors.size()
+		var anchor_pos: Vector2 = anchors[grove_index]
+		var angle := rng.randf() * TAU
+		var radius := rng.randf_range(1.2, 5.4)
+		var x := anchor_pos.x + cos(angle) * radius
+		var z := anchor_pos.y + sin(angle) * radius
+		if _kingdom_prop_blocked(x, z):
+			continue
+		var tree := MeshFactory.make_tree("forest", rng)
+		tree.name = "kingdom_grove_tree_%02d" % i
+		tree.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom"), z)
+		var scale_factor := rng.randf_range(0.88, 1.34)
+		tree.scale = Vector3(scale_factor * rng.randf_range(0.88, 1.12), scale_factor * rng.randf_range(0.92, 1.22), scale_factor * rng.randf_range(0.88, 1.12))
+		tree.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		grove_root.add_child(tree)
+	# Low vegetation and leaf litter visually blend each grove into the sloping
+	# terrain; these remain simple meshes and never cast expensive mobile shadows.
+	var floor_count := 8 if quality == "low" else (16 if quality == "med" else 24)
+	for i in floor_count:
+		var anchor_pos: Vector2 = anchors[i % anchors.size()]
+		var angle := rng.randf() * TAU
+		var radius := rng.randf_range(2.0, 6.2)
+		var x := anchor_pos.x + cos(angle) * radius
+		var z := anchor_pos.y + sin(angle) * radius
+		if _kingdom_prop_blocked(x, z):
+			continue
+		var plant := MeshFactory.make_grass_tuft(Color(0.13, 0.30, 0.13) if i % 3 != 0 else Color(0.25, 0.34, 0.15))
+		plant.name = "kingdom_grove_floor_plant_%02d" % i
+		plant.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.025, z)
+		plant.scale = Vector3.ONE * rng.randf_range(0.72, 1.28)
+		plant.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		grove_root.add_child(plant)
 
 
 static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
