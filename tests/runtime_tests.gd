@@ -515,6 +515,29 @@ func _run() -> void:
 		_check(faris_skeleton != null and faris_skeleton.find_bone("spine_4") >= 0, "Opening cavalry champion keeps the horse rider-mount skeleton")
 		faris_visual.free()
 
+	# Verify the imported GLB material profiles survive Godot's import tuning:
+	# skin and cloth must stay matte while forged armor retains metal response.
+	var surface_probe := ModelLibrary.instance_unit("swordsman")
+	var saw_organic_profile := false
+	var saw_fabric_profile := false
+	var saw_forged_profile := false
+	if surface_probe:
+		for surface_node in surface_probe.find_children("*", "MeshInstance3D", true, false):
+			var surface_mesh := surface_node as MeshInstance3D
+			var surface_material := surface_mesh.get_active_material(0) as StandardMaterial3D
+			if surface_material == null:
+				continue
+			var surface_name := surface_material.resource_name.to_lower()
+			if "organic_surface" in surface_name:
+				saw_organic_profile = surface_material.metallic <= 0.02 and surface_material.roughness >= 0.85
+			elif "fabric_surface" in surface_name:
+				saw_fabric_profile = surface_material.metallic <= 0.02 and surface_material.roughness >= 0.80
+			elif "forged_surface" in surface_name:
+				saw_forged_profile = surface_material.metallic >= 0.60 and surface_material.roughness <= 0.45
+	_check(saw_organic_profile and saw_fabric_profile and saw_forged_profile, "Imported troop GLB preserves distinct organic, fabric and forged-metal PBR profiles")
+	if surface_probe:
+		surface_probe.free()
+
 	var siege_gate_visual := MeshFactory.make_siege_gate()
 	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
 	siege_gate_visual.free()
