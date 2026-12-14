@@ -899,7 +899,7 @@ static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 	var slit_top := height * 0.57 + 0.21
 	for side in [-1.0, 1.0]:
 		var wall := add_box(n, Vector3(side * (length + slit_width) * 0.25, height * 0.5, 0), Vector3((length - slit_width) * 0.5, height, 0.55), STONE)
-		wall.name = "wall_core_pier"
+		wall.name = "wall_core_pier_left" if side < 0.0 else "wall_core_pier_right"
 		wall.material_override = ArtMaterials.stone(STONE, _quality)
 	var sill := add_box(n, Vector3(0, slit_bottom * 0.5, 0), Vector3(slit_width, slit_bottom, 0.55), STONE)
 	sill.name = "wall_slit_sill"

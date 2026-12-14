@@ -133,6 +133,14 @@ jobs:
             }
             END { exit failed }
           ' scene-tests.log
+      - name: Report scene test failures
+        if: failure()
+        run: |
+          if [ -f scene-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|FAIL|FAILED' scene-tests.log | head -30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
       - name: Capture Godot character turntables
         run: |
           set -euo pipefail

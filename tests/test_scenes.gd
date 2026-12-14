@@ -108,7 +108,7 @@ func _initialize() -> void:
 	pond.free()
 	var wall_segment := MeshFactory.make_wall_segment(2.2, 4.0)
 	root.add_child(wall_segment)
-	var wall_piers := wall_segment.find_children("wall_core_pier", "MeshInstance3D", false, false)
+	var wall_piers := wall_segment.find_children("wall_core_pier_*", "MeshInstance3D", false, false)
 	var wall_sill := wall_segment.find_child("wall_slit_sill", false, false) as MeshInstance3D
 	var wall_header := wall_segment.find_child("wall_slit_header", false, false) as MeshInstance3D
 	failed += _ok(wall_piers.size() == 2 and wall_sill != null and wall_header != null, "stone wall core is built around a genuine slit")
