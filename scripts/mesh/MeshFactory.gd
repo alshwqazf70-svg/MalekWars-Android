@@ -1132,8 +1132,14 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 		add_cone(root, Vector3(xz.x, tower_h + 0.35, xz.y), 0.62 if tier == 1 else 0.72, 0.85 if tier == 1 else 1.15, roof)
 		add_box(root, Vector3(xz.x, 1.6, xz.y + 0.42), Vector3(0.22, 0.38, 0.08), Color(0.12, 0.10, 0.08))
 		add_box(root, Vector3(xz.x, 2.35, xz.y + 0.42), Vector3(0.18, 0.28, 0.08), Color(0.18, 0.28, 0.42))
-	# gate
+	# Reinforced timber gate: vertical planks, iron straps and visible rivets.
 	add_box(root, Vector3(0, 0.95, 2.05), Vector3(1.35, 1.7, 0.28), Color(0.28, 0.16, 0.08))
+	for x in [-0.48, -0.24, 0.0, 0.24, 0.48]:
+		add_box(root, Vector3(x, 0.95, 2.205), Vector3(0.035, 1.55, 0.025), Color(0.16, 0.09, 0.045))
+	for y in [0.48, 1.22]:
+		add_box(root, Vector3(0, y, 2.225), Vector3(1.22, 0.075, 0.035), STEEL, Vector3.ZERO, 0.58)
+		for x in [-0.52, -0.26, 0.0, 0.26, 0.52]:
+			add_sphere(root, Vector3(x, y, 2.25), 0.027, GOLD, 0.5)
 	add_box(root, Vector3(0, 1.35, 2.18), Vector3(0.55, 1.05, 0.08), GOLD, Vector3.ZERO, 0.4)
 	add_cyl(root, Vector3(-0.85, 1.1, 2.05), 0.12, 2.1, stone_d)
 	add_cyl(root, Vector3(0.85, 1.1, 2.05), 0.12, 2.1, stone_d)
@@ -1152,9 +1158,16 @@ static func _keep(root: Node3D, level: int, tier: int) -> void:
 	for x in [-1.82, 1.82]:
 		for y in [0.55, 1.15, 1.75, 2.25]:
 			add_box(root, Vector3(x, y, 1.96), Vector3(0.13, 0.38, 0.10), cream)
-	# battlements
+	# Battlements continue around the parapet, not only across the front face.
 	for i in 7:
-		add_box(root, Vector3(-1.8 + float(i) * 0.6, 2.35, 1.95), Vector3(0.28, 0.42, 0.22), cream)
+		var offset := -1.8 + float(i) * 0.6
+		add_box(root, Vector3(offset, 2.35, 1.95), Vector3(0.28, 0.42, 0.22), cream)
+		if i % 2 == 0:
+			add_box(root, Vector3(offset, 2.35, -1.95), Vector3(0.28, 0.42, 0.22), cream)
+	for side in [-1.0, 1.0]:
+		for i in 5:
+			var z := -1.5 + float(i) * 0.75
+			add_box(root, Vector3(side * 1.95, 2.35, z), Vector3(0.22, 0.42, 0.28), cream)
 	# banner
 	add_cyl(root, Vector3(0, 3.35, 0), 0.06, 2.4, WOOD)
 	add_box(root, Vector3(0.42, 4.15, 0), Vector3(0.85, 0.55, 0.06), TEAL)
