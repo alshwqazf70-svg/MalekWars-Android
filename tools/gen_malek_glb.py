@@ -243,7 +243,7 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         ],
         10,
         HD,
-        S,
+        NECK,
         True,
         True,
     )
@@ -310,7 +310,7 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
             ],
             12,
             HD,
-            S,
+            NECK,
             True,
             True,
         )
@@ -350,7 +350,7 @@ def add_hair(hdx, hdy, hdz, kit):
             ],
             12,
             HD,
-            S,
+            NECK,
             True,
             True,
         )
@@ -363,7 +363,7 @@ def add_hair(hdx, hdy, hdz, kit):
             ],
             14,
             HD,
-            S,
+            NECK,
             False,
             True,
         )
@@ -390,7 +390,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             [0.11, 0.12, 0.10, 0.08],
             12,
             HD,
-            S,
+            NECK,
             0.95,
             0.85,
         )
@@ -408,7 +408,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             [0.09, 0.08, 0.06],
             10,
             HD,
-            S,
+            NECK,
             1,
             1,
         )
@@ -432,7 +432,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             ],
             12,
             HD,
-            S,
+            NECK,
             False,
             True,
         )
@@ -448,7 +448,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             ],
             16,
             HD,
-            S,
+            NECK,
             False,
             True,
         )
@@ -465,7 +465,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             ],
             16,
             HD,
-            S,
+            NECK,
             False,
             True,
         )
@@ -479,7 +479,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             ],
             14,
             HD,
-            S,
+            NECK,
             False,
             True,
         )
@@ -497,7 +497,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             ],
             18,
             HD,
-            S,
+            NECK,
             True,
             True,
         )
@@ -510,7 +510,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             ],
             14,
             HD,
-            S,
+            NECK,
             True,
             True,
         )
@@ -534,7 +534,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             ],
             18,
             HD,
-            S,
+            NECK,
             False,
             True,
         )
