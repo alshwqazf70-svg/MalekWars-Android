@@ -129,6 +129,7 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 	var dirt_w := 0.0
 	var grass_w := 1.0
 	var rock_w := 0.0
+	var grass_cover := 1.0
 	var radial := Vector2(px, pz).length()
 	if biome == "kingdom":
 		rock_w = smoothstep(0.30, 0.92, slope) * smoothstep(0.55, 2.6, maxf(h, 0.0))
@@ -145,8 +146,7 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 		dirt_w = maxf(dirt_w, weathered_soil * (1.0 - rock_w))
 		# Irregular grass cover leaves subtle earth windows on exposed shoulders,
 		# rather than painting every walkable patch the same uninterrupted green.
-		var grass_breakup := clampf(0.88 + detail * 0.12 + landform * 0.08, 0.62, 1.0)
-		grass_w = maxf(0.0, 1.0 - dirt_w - rock_w) * grass_breakup
+		grass_cover = clampf(0.88 + detail * 0.12 + detail * 0.08, 0.62, 1.0)
 		var pond := Vector2(px - 12.8, pz + 8.6).length()
 		if pond < 6.4:
 			var wet := clampf(1.0 - pond / 6.4, 0.0, 1.0)
@@ -167,7 +167,7 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 		if radial > 4.5:
 			dirt_w = maxf(dirt_w, earthwork * 0.38)
 			rock_w *= 1.0 - earthwork * 0.35
-		grass_w = 1.0 - dirt_w - rock_w
+		grass_w = (1.0 - dirt_w - rock_w) * grass_cover
 	else:
 		if slope > 0.42:
 			dirt_w = smoothstep(0.42, 0.95, slope) * 0.35
