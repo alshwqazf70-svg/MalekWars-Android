@@ -886,6 +886,16 @@ static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 						continue
 					var seam := add_box(n, Vector3(x, 0.48 + float(course) * 0.82, face * 0.286), Vector3(length / float(blocks) * 0.90, 0.055, 0.018), Color(0.60, 0.57, 0.51))
 					seam.material_override = ArtMaterials.stone(Color(0.82, 0.78, 0.69), _quality)
+				# Recessed vertical mortar joints create individual staggered blocks,
+				# instead of the old continuous horizontal stripe pattern.
+				for joint in range(blocks + 1):
+					var joint_x := -length * 0.5 + float(joint) * length / float(blocks)
+					if course % 2 == 1:
+						joint_x += length / float(blocks) * 0.5
+					if joint_x <= -length * 0.5 or joint_x >= length * 0.5:
+						continue
+					var mortar := add_box(n, Vector3(joint_x, 0.48 + float(course) * 0.82, face * 0.289), Vector3(0.032, 0.72, 0.018), Color(0.43, 0.40, 0.35))
+					mortar.material_override = ArtMaterials.stone(Color(0.48, 0.44, 0.38), _quality)
 			for x in [-length * 0.38, length * 0.38]:
 				var quoin := add_box(n, Vector3(x, height * 0.48, face * 0.294), Vector3(0.09, height * 0.82, 0.025), Color(0.72, 0.68, 0.59))
 				quoin.material_override = ArtMaterials.stone(Color(0.90, 0.86, 0.77), _quality)
