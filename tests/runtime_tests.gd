@@ -3,6 +3,19 @@ extends Node
 var failures := 0
 
 
+func _release_test_node(node: Node) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	# Nodes that participated in a rendered scene must leave the tree through
+	# deferred deletion so GLES3 can retire their mesh/material dependencies.
+	# Detached test fixtures have never acquired renderer RIDs and can be freed
+	# immediately to keep the regression matrix's memory footprint bounded.
+	if node.is_inside_tree():
+		node.queue_free()
+	else:
+		_release_test_node(node)
+
+
 func _ready() -> void:
 	call_deferred("_run")
 
@@ -201,11 +214,11 @@ func _run() -> void:
 	var infantry_front := formation_probe._formation_position("infantry", 0, Vector3(-8, 0, 0), 0, "swordsman")
 	_check(cavalry_left.z < -4.0 and cavalry_right.z > 4.0, "Cavalry deploys on separated battlefield wings")
 	_check(archer_rear.x < infantry_front.x, "Archers deploy behind the infantry front")
-	formation_probe.free()
+	_release_test_node(formation_probe)
 	var morale_probe := UnitActor.new()
 	morale_probe.morale = 50.0
 	_check(morale_probe.morale_multiplier() < 1.0 and morale_probe.morale_multiplier() > 0.72, "Battle morale affects combat output without disabling unit control")
-	morale_probe.free()
+	_release_test_node(morale_probe)
 	var motion_probe := UnitActor.new()
 	add_child(motion_probe)
 	motion_probe.move_speed = 4.0
@@ -234,7 +247,7 @@ func _run() -> void:
 	var separation_push := separation_brain._separation_vector()
 	_check(separation_push.x < -0.5 and separation_push.length() <= 1.001, "Nearby allies receive a bounded, stable separation steering vector")
 	separation_ally.queue_free()
-	motion_probe.free()
+	_release_test_node(motion_probe)
 	_check(FileAccess.file_exists("res://assets/models/kenney/wall.glb"), "Kenney wall GLB")
 	_check(FileAccess.file_exists("res://assets/models/malek/swordsman.glb"), "Malek swordsman GLB")
 	var farm_tex := ModelLibrary.building("farm", 1, "med")
@@ -247,12 +260,12 @@ func _run() -> void:
 			var farm_mat := farm_mi.material_override as StandardMaterial3D
 			if farm_mat != null and farm_mat.albedo_texture != null:
 				farm_textured += 1
-		farm_tex.free()
+		_release_test_node(farm_tex)
 	_check(farm_textured >= 2, "Farm barn uses authored wood or roof textures")
 	var sword_unit := MeshFactory.make_unit("swordsman", 0, false)
 	_check(sword_unit != null and sword_unit.find_child("blob_shadow", true, false) != null, "Soldiers cast a ground shadow")
 	if sword_unit:
-		sword_unit.free()
+		_release_test_node(sword_unit)
 	_check(FileAccess.file_exists("res://assets/models/malek/hero_malik.glb"), "Malek hero GLB")
 	_check(ModelLibrary.has_kenney("gate") and ModelLibrary.has_unit("swordsman"), "ModelLibrary sees GLBs")
 	_check(ModelLibrary.has_unit("wolf") and ModelLibrary.has_unit("dragon"), "Monster GLBs present")
@@ -326,8 +339,22 @@ func _run() -> void:
 		if imported_unit:
 			var imported_anim := ModelLibrary.find_anim(imported_unit)
 			_check(imported_anim != null and ModelLibrary.idle_animation_name(imported_anim) != "", "Imported GLB idle animation: " + str(visual_id))
-			imported_unit.queue_free()
-	# Let GLES3 retire imported character mesh/material RIDs after deferred deletion.
+			var surface_materials_valid := true
+			var material_stack: Array[Node] = [imported_unit]
+			while not material_stack.is_empty():
+				var material_node: Node = material_stack.pop_back()
+				if material_node is MeshInstance3D:
+					var material_mesh := (material_node as MeshInstance3D).mesh
+					if material_mesh != null:
+						for surface_index in range(material_mesh.get_surface_count()):
+							if material_mesh.surface_get_material(surface_index) == null or (material_node as MeshInstance3D).get_active_material(surface_index) == null:
+								surface_materials_valid = false
+				for nested_material_node in material_node.get_children():
+					material_stack.append(nested_material_node)
+			_check(surface_materials_valid, "Imported GLB has valid base and active material on every surface: " + str(visual_id))
+			_release_test_node(imported_unit)
+	# Flush deferred deletion and renderer dependencies before proceeding to the
+	# next large fixture batch; no rendered test node is synchronously destroyed.
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	# Building regression matrix: every level tier and both density modes must produce visible geometry.
@@ -368,7 +395,7 @@ func _run() -> void:
 					if signature_names.has(building_id):
 						_check(model.find_child(str(signature_names[building_id]), true, false) != null, "Distinct building identity: " + building_id)
 				if model:
-					model.free()
+					_release_test_node(model)
 	# New military/civic identity pass must be present in actual generated building trees.
 	var barracks_art := ModelLibrary.building("barracks", 1, "high")
 	_check(barracks_art.find_child("barracks_regiment_shield", true, false) != null and barracks_art.find_child("barracks_crossed_sword", true, false) != null, "Barracks displays regiment shields and crossed weapons")
@@ -380,7 +407,7 @@ func _run() -> void:
 	_check(warehouse_art.find_child("warehouse_hoist_beam", true, false) != null, "Warehouse has a visible loading hoist")
 	for art_node in [barracks_art, hero_hall_art, academy_art, warehouse_art]:
 		if art_node:
-			art_node.free()
+			_release_test_node(art_node)
 
 	# Imported GLBs are merged into a skinned mesh; semantic part names are
 	# validated from the authored GLB extras by tools/check_assets.py. Runtime
@@ -398,7 +425,7 @@ func _run() -> void:
 					hero_stack.append(hero_child)
 		_check(hero_model != null and hero_mesh_count > 0, "Unique hero GLB imports with skinned geometry: " + hero_id)
 		if hero_model:
-			hero_model.free()
+			_release_test_node(hero_model)
 
 	var castle_l1 := ModelLibrary.building("castle", 1, "med")
 	var castle_l7 := ModelLibrary.building("castle", 7, "med")
@@ -412,7 +439,7 @@ func _run() -> void:
 				castle_l1_meshes += 1
 			for nested in castle_part.get_children():
 				castle_stack.append(nested)
-		castle_l1.free()
+		_release_test_node(castle_l1)
 	if castle_l7:
 		var castle_stack_hi: Array[Node] = [castle_l7]
 		while not castle_stack_hi.is_empty():
@@ -421,7 +448,7 @@ func _run() -> void:
 				castle_l7_meshes += 1
 			for nested in castle_part_hi.get_children():
 				castle_stack_hi.append(nested)
-		castle_l7.free()
+		_release_test_node(castle_l7)
 	_check(castle_l7_meshes > castle_l1_meshes, "Castle L7 silhouette is denser than L1")
 	var castle_detail := ModelLibrary.building("castle", 4, "high")
 	_check(castle_detail.find_child("castle_wall_quoin", true, false) != null, "Castle curtain walls have raised masonry quoins")
@@ -442,7 +469,7 @@ func _run() -> void:
 	_check(castle_detail.find_child("castle_gate_chain", true, false) != null and castle_detail.find_child("castle_inner_path", true, false) != null, "Castle gate has hanging chains and an inner processional path")
 	_check(castle_detail.find_child("castle_tower_plinth", true, false) != null, "Corner towers rest on stone plinths")
 	_check(castle_detail.find_child("castle_tower_merlon", true, false) != null, "Corner towers keep named merlons")
-	castle_detail.free()
+	_release_test_node(castle_detail)
 	# True level-by-level progression checks: these verify architectural stages,
 	# not only a larger node count or a cosmetic material swap.
 	var castle_l1_stage := ModelLibrary.building("castle", 1, "high")
@@ -459,7 +486,7 @@ func _run() -> void:
 	_check(castle_l9_stage.find_child("castle_royal_standard", true, false) != null, "Castle L9 gains its royal standard")
 	for stage in [castle_l1_stage, castle_l3_stage, castle_l4_stage, castle_l6_stage, castle_l7_stage, castle_l9_stage]:
 		if stage:
-			stage.free()
+			_release_test_node(stage)
 	var barracks_l1_stage := ModelLibrary.building("barracks", 1, "high")
 	var barracks_l3_stage := ModelLibrary.building("barracks", 3, "high")
 	var barracks_l5_stage := ModelLibrary.building("barracks", 5, "high")
@@ -474,34 +501,34 @@ func _run() -> void:
 	_check(barracks_l10_stage.find_child("barracks_parade_ground", true, false) != null, "Barracks L10 gains an elite parade ground")
 	for stage in [barracks_l1_stage, barracks_l3_stage, barracks_l5_stage, barracks_l7_stage, barracks_l9_stage, barracks_l10_stage]:
 		if stage:
-			stage.free()
+			_release_test_node(stage)
 	var academy_detail := ModelLibrary.building("academy", 4, "high")
 	_check(academy_detail.find_child("building_stone_pilaster", true, false) != null, "Academy has stone pilasters")
 	_check(academy_detail.find_child("building_recessed_window", true, false) != null, "Civic buildings have recessed windows and lintels")
 	_check(academy_detail.find_child("building_window_mullion", true, false) != null and academy_detail.find_child("building_window_crossbar", true, false) != null, "Civic windows have timber mullions and crossbars")
 	_check(academy_detail.find_child("building_entry_step", true, false) != null, "Public buildings have tiered entrance steps")
 	_check(academy_detail.find_child("academy_observatory_dome", true, false) != null, "Academy silhouette includes an observatory dome")
-	academy_detail.free()
+	_release_test_node(academy_detail)
 	var warehouse_detail := ModelLibrary.building("warehouse", 3, "med")
 	_check(warehouse_detail.find_child("warehouse_loading_awning", true, false) != null, "Warehouse has a distinct loading awning")
-	warehouse_detail.free()
+	_release_test_node(warehouse_detail)
 	var lumber_detail := ModelLibrary.building("lumber", 2, "med")
 	_check(lumber_detail.find_child("lumber_waterwheel", true, false) != null, "Lumber mill has a waterwheel")
-	lumber_detail.free()
+	_release_test_node(lumber_detail)
 	var quarry_detail := ModelLibrary.building("quarry", 2, "med")
 	_check(quarry_detail.find_child("quarry_derrick", true, false) != null, "Quarry has a lifting derrick")
-	quarry_detail.free()
+	_release_test_node(quarry_detail)
 	var hospital_detail := ModelLibrary.building("hospital", 2, "med")
 	_check(hospital_detail.find_child("hospital_canvas_awning", true, false) != null, "Hospital has a canvas treatment awning")
-	hospital_detail.free()
+	_release_test_node(hospital_detail)
 	var workshop_detail := ModelLibrary.building("workshop", 2, "med")
 	_check(workshop_detail.find_child("building_timber_post", true, false) != null and workshop_detail.find_child("building_timber_crossbeam", true, false) != null, "Workshop architecture has timber framing")
 	_check(workshop_detail.find_child("building_oak_door_plank", true, false) != null and workshop_detail.find_child("building_door_iron_strap", true, false) != null, "Workshop doors have individual oak boards and iron straps")
-	workshop_detail.free()
+	_release_test_node(workshop_detail)
 	var scaffold := MeshFactory.make_scaffold()
 	_check(scaffold != null and scaffold.name == "scaffold" and scaffold.get_child_count() >= 8, "Build scaffold is a full timber frame")
 	if scaffold:
-		scaffold.free()
+		_release_test_node(scaffold)
 	var builder := MeshFactory.make_builder()
 	_check(builder != null and builder.name == "builder", "Builder worker mesh exists")
 	_check(ModelLibrary.has_unit("worker"), "Dedicated authored worker GLB is registered")
@@ -524,7 +551,7 @@ func _run() -> void:
 						if worker_color.a < 0.999:
 							worker_is_opaque = false
 		_check(worker_is_opaque, "Worker GLB neutralizes faction mask alpha and renders fully opaque")
-		builder.free()
+		_release_test_node(builder)
 	var faris_visual := MeshFactory.make_unit("hero_faris", 0, true)
 	_check(faris_visual != null and str(faris_visual.get_meta("malek_source", "")) == "glb", "Opening cavalry champion resolves to the authored mounted GLB")
 	if faris_visual:
@@ -543,7 +570,7 @@ func _run() -> void:
 						if faris_color.a < 0.999:
 							faris_is_opaque = false
 		_check(faris_is_opaque, "Opening Faris hero preserves his colors without unintended GLB transparency")
-		faris_visual.free()
+		_release_test_node(faris_visual)
 
 	# Verify every imported GLB material surface survives Godot's import tuning.
 	# One MeshInstance3D can contain several surfaces; inspecting only surface 0
@@ -594,23 +621,23 @@ func _run() -> void:
 	ModelLibrary.apply_team_tint(primitive_root, 0)
 	_check(primitive_probe.mesh is CylinderMesh, "PBR and dye processing leave procedural primitive meshes untouched")
 	_check(primitive_probe.get_active_material(0) != null, "Procedural character attachments receive a valid fallback PBR material")
-	primitive_root.free()
+	_release_test_node(primitive_root)
 	if surface_probe:
-		surface_probe.free()
+		_release_test_node(surface_probe)
 
 	var siege_gate_visual := MeshFactory.make_siege_gate()
 	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
-	siege_gate_visual.free()
+	_release_test_node(siege_gate_visual)
 	var assault_ladder_probe := MeshFactory.make_assault_ladder()
 	_check(assault_ladder_probe.find_child("siege_ladder_side_rail", true, false) != null and assault_ladder_probe.find_child("siege_ladder_rung", true, false) != null, "Assault ladder has timber rails and climbing rungs")
 	_check(assault_ladder_probe.find_child("siege_ladder_iron_hook", true, false) != null and assault_ladder_probe.find_child("siege_ladder_rear_brace", true, false) != null, "Assault ladder has iron wall hooks and rear braces")
-	assault_ladder_probe.free()
+	_release_test_node(assault_ladder_probe)
 	var mounted_cavalry_probe := MeshFactory.make_mounted_cavalry("rider", MeshFactory.PLAYER)
 	_check(mounted_cavalry_probe != null, "Rigged horse and mounted rider assemble")
 	if mounted_cavalry_probe:
 		_check(mounted_cavalry_probe.find_child("cavalry_saddle_blanket", true, false) != null and mounted_cavalry_probe.find_child("cavalry_saddle_seat", true, false) != null, "Mounted cavalry has a fitted saddle and team blanket")
 		_check(mounted_cavalry_probe.find_child("cavalry_iron_stirrup", true, false) != null and mounted_cavalry_probe.find_child("cavalry_saddle_heraldry", true, false) != null, "Mounted cavalry has metal stirrups and unit heraldry")
-		mounted_cavalry_probe.free()
+		_release_test_node(mounted_cavalry_probe)
 
 	# Exercise the real UnitActor death path: it must hide the intact mesh before
 	# BattleController receives the signal and leaves exactly one wreckage field.
@@ -715,14 +742,14 @@ func _run() -> void:
 		if str(wall_child.name).begins_with("wall_") and str(wall_child.name).ends_with("_debris"):
 			total_wall_wrecks += 1
 	_check(total_wall_wrecks == 2, "North and south wall segments each retain their own wreckage")
-	breach_world.free()
-	breach_controller.free()
+	_release_test_node(breach_world)
+	_release_test_node(breach_controller)
 	for p in ArtMaterials.all_texture_paths():
 		_check(FileAccess.file_exists(p), "Texture on disk: " + p)
 	_check(ArtMaterials.ground_splat("med") != null, "Ground splat material builds")
 	var label_probe := MeshFactory.make_nameplate("اختبار")
 	_check(label_probe.font_size <= 30 and label_probe.pixel_size <= 0.0055 and not label_probe.no_depth_test, "World nameplates stay small and respect scene depth")
-	label_probe.free()
+	_release_test_node(label_probe)
 	var splat := ArtMaterials.ground_splat("med")
 	_check(splat is ShaderMaterial, "Ground splat uses a GLES spatial shader")
 	if splat is ShaderMaterial:
@@ -754,9 +781,9 @@ func _run() -> void:
 	_check(hills_med != null and hills_med.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "Medium-quality hills cast terrain shadows")
 	_check(hills_low != null and hills_low.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Low-quality hills skip terrain shadow casting")
 	if hills_med:
-		hills_med.free()
+		_release_test_node(hills_med)
 	if hills_low:
-		hills_low.free()
+		_release_test_node(hills_low)
 	GameState.settings["quality"] = "med"
 	var kingdom_scene: Node = load("res://scenes/kingdom.tscn").instantiate()
 	_check(kingdom_scene != null, "kingdom.tscn loads")
@@ -850,7 +877,7 @@ func _run() -> void:
 	TutorialDirector.notify_opened("farm")
 	var after_farm_open: Dictionary = kingdom_scene.get("visuals")
 	_check(GameState.tutorial_step == 3 and not after_farm_open.has("barracks") and kingdom_scene.find_child("KingdomPlot_barracks", true, false) != null, "Opening the farm reveals a barracks plot, not a completed barracks")
-	kingdom_scene.free()
+	_release_test_node(kingdom_scene)
 	# The developed settlement must still receive the full environment and defenses.
 	GameState.tutorial_done = true
 	GameState.tutorial_step = ProgressRules.step_count()
@@ -895,7 +922,7 @@ func _run() -> void:
 	GameState.buildings["walls"] = {"level": 1, "busy_until": 0, "pending_level": 0}
 	GameState.buildings_changed.emit()
 	_check(developed_kingdom.find_child("KingdomGateGuardLeft", true, false) != null and developed_kingdom.find_child("KingdomGateGuardRight", true, false) != null, "Gate guards appear after walls are built")
-	developed_kingdom.free()
+	_release_test_node(developed_kingdom)
 	GameState.reset_new_game()
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
 		var building_node := MeshFactory.make_building(building_id, 3)
@@ -906,7 +933,7 @@ func _run() -> void:
 			_check(building_node.find_child("farm_hay_bale", true, false) != null, "Farm has stored hay bales")
 		if building_id == "workshop":
 			_check(building_node.find_child("workshop_anvil", true, false) != null, "Workshop has a smithing anvil")
-		building_node.free()
+		_release_test_node(building_node)
 	_check(GameState.building_level("castle") == 1 and GameState.building_level("farm") == 0, "New game starts castle-only")
 	_check(GameState.districts_unlocked == 1, "New game starts as a camp district")
 	_check(GameState.is_district_open("farm") and not GameState.is_district_open("academy"), "Academy stays locked until later districts")
@@ -1030,12 +1057,12 @@ func _run() -> void:
 	_check(climbing_cavalry.is_climbing and climbing_cavalry.global_position.y > 0.5, "Cavalry visibly climbs the assault ladder over the wall")
 	siege_probe.navigate_unit(climbing_cavalry, Vector3(8, 0, cavalry_lane), 1.0)
 	_check(not climbing_cavalry.is_climbing and climbing_cavalry.global_position.x >= 6.3, "Climbing cavalry reaches the inner side of the wall")
-	gate_runner.free()
-	climbing_cavalry.free()
-	obstacle_probe.free()
-	tower_target.free()
-	tower_probe.free()
-	siege_world.free()
+	_release_test_node(gate_runner)
+	_release_test_node(climbing_cavalry)
+	_release_test_node(obstacle_probe)
+	_release_test_node(tower_target)
+	_release_test_node(tower_probe)
+	_release_test_node(siege_world)
 	var pursuing_infantry := UnitActor.new()
 	var distant_enemy := UnitActor.new()
 	add_child(pursuing_infantry)
@@ -1053,19 +1080,19 @@ func _run() -> void:
 	for _step in 8:
 		pursuit_brain.tick(0.5)
 	_check(pursuing_infantry.global_position.x > 0.0, "Infantry can pursue distant enemies beyond its formation anchor")
-	pursuing_infantry.free()
-	distant_enemy.free()
-	cavalry_probe.free()
-	guard_probe.free()
-	protected_archer.free()
-	nearby_raider.free()
-	archer_threat.free()
-	ram_probe.free()
-	gate_probe.free()
-	enemy_probe.free()
-	infantry_target.free()
-	archer_target.free()
-	legacy_formation_probe.free()
+	_release_test_node(pursuing_infantry)
+	_release_test_node(distant_enemy)
+	_release_test_node(cavalry_probe)
+	_release_test_node(guard_probe)
+	_release_test_node(protected_archer)
+	_release_test_node(nearby_raider)
+	_release_test_node(archer_threat)
+	_release_test_node(ram_probe)
+	_release_test_node(gate_probe)
+	_release_test_node(enemy_probe)
+	_release_test_node(infantry_target)
+	_release_test_node(archer_target)
+	_release_test_node(legacy_formation_probe)
 
 	var scenes := [
 		"res://scenes/boot.tscn",
@@ -1357,7 +1384,7 @@ func _run() -> void:
 		unique_pool_ids[(pooled_item as Projectile).get_instance_id()] = true
 	_check(unique_pool_ids.size() == pool_ctrl._proj_pool.size(), "Projectile pool never stores duplicate node references")
 	pool_world.queue_free()
-	pool_ctrl.free()
+	_release_test_node(pool_ctrl)
 
 	var home_cam := IsoCamera.new()
 	add_child(home_cam)
@@ -1395,7 +1422,7 @@ func _run() -> void:
 	pinch_drag.position = Vector2(450, 300)
 	pinch_cam._unhandled_input(pinch_drag)
 	_check(pinch_cam.distance < pinch_start, "Native two-finger pinch zooms the camera in")
-	pinch_cam.free()
+	_release_test_node(pinch_cam)
 	home_cam.double_tap_recenter = true
 	home_cam.focus = Vector3(5, 0, 5)
 	home_cam._last_tap_ms = Time.get_ticks_msec()
@@ -1412,14 +1439,14 @@ func _run() -> void:
 	home_cam.queue_free()
 	var touch_btn := UIKit.gold_button("x", 40)
 	_check(touch_btn.custom_minimum_size.x >= 56.0 and touch_btn.custom_minimum_size.y >= 56.0, "Gold buttons keep a 56px touch target")
-	touch_btn.free()
+	_release_test_node(touch_btn)
 	# The headless runner cannot reproduce Android's OS-level touch-to-mouse
 	# conversion or reliably dispatch synthetic pointer events through the GUI.
 	# Keep the project configuration assertion here; validate real button taps on-device.
 	_check(bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", false)), "Android touch-to-mouse emulation is enabled in project settings")
 	var icon_btn := UIKit.icon_button("!")
 	_check(icon_btn.custom_minimum_size.y >= 56.0, "Nav icons keep a thumb-sized hit area")
-	icon_btn.free()
+	_release_test_node(icon_btn)
 	var meter := App.overlay.get_node_or_null("PerformanceMeter")
 	_check(meter != null, "App overlay hosts the FPS / quality meter")
 	var q_saved := str(GameState.settings.get("quality", "med"))
@@ -1460,7 +1487,7 @@ func _run() -> void:
 	_check(is_equal_approx(bc.combat_delta(0.1), 0.3), "combat_delta scales with battle speed")
 	bc.running = false
 	_check(bc.combat_delta(0.1) == 0.0, "combat_delta freezes while paused")
-	bc.free()
+	_release_test_node(bc)
 
 	# --- Audit regression: white flash never corrupts shared materials ---
 	var ua := UnitActor.new()
@@ -1474,7 +1501,7 @@ func _run() -> void:
 	ua._pulse_white(0.05)
 	ua._pulse_white(0.05)
 	_check(shared.albedo_color == original_color, "white flash never writes to shared cached material")
-	ua.free()
+	_release_test_node(ua)
 
 	# --- Audit regression: monster training API guard ---
 	GameState.reset_new_game()
@@ -1495,7 +1522,7 @@ func _run() -> void:
 	var host := CanvasLayer.new()
 	add_child(host)
 	TutorialDirector.attach_kingdom(null, host)
-	host.free()
+	_release_test_node(host)
 	GameState.tutorial_done = false
 	GameState.tutorial_step = ProgressRules.step_index("win_first")
 	TutorialDirector.notify_battle(true, "c1s1")
@@ -1511,7 +1538,7 @@ func _run() -> void:
 	var merge_probe := Node3D.new()
 	MeshFactory.merge_sibling_meshes(merge_probe, 3)
 	_check(merge_probe.get_child_count() == 0, "static mesh merger API is callable and safe on an empty root")
-	merge_probe.free()
+	_release_test_node(merge_probe)
 	MeshFactory.set_quality("med")
 	MeshFactory.reset_torch_budget(2)
 	var t1 := MeshFactory.make_torch()
@@ -1523,9 +1550,9 @@ func _run() -> void:
 			if child is OmniLight3D:
 				lights += 1
 	_check(lights == 2, "torch light budget stops at the reset cap")
-	t1.free()
-	t2.free()
-	t3.free()
+	_release_test_node(t1)
+	_release_test_node(t2)
+	_release_test_node(t3)
 
 	var badge := MeshFactory.make_count_badge(12, Color(0.18, 0.48, 0.88))
 	add_child(badge)
@@ -1537,11 +1564,11 @@ func _run() -> void:
 			if cyl.top_radius < 0.05 and absf((ch as MeshInstance3D).rotation_degrees.x) >= 170.0:
 				has_tail = true
 	_check(has_tail, "badge has a pointer tail")
-	badge.free()
+	_release_test_node(badge)
 	var shadow := MeshFactory.make_blob_shadow(0.4)
 	add_child(shadow)
 	_check(shadow.name == "blob_shadow", "troop blob has a blob shadow")
-	shadow.free()
+	_release_test_node(shadow)
 	var impostor := MeshFactory.make_unit_impostor("swordsman", 0)
 	add_child(impostor)
 	var quads := 0
@@ -1549,26 +1576,26 @@ func _run() -> void:
 		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh is QuadMesh:
 			quads += 1
 	_check(quads == 2, "impostor two quads")
-	impostor.free()
+	_release_test_node(impostor)
 	var pal := MeshFactory.make_palisade_ring(4.0, 4.0, 12, 1.2)
 	add_child(pal)
 	_check(pal.get_child_count() > 4, "palisade ring builds posts and a gate")
-	pal.free()
+	_release_test_node(pal)
 	var ghost := MeshFactory.make_monster("ghost")
 	add_child(ghost)
 	_check(ghost.get_child_count() > 3, "ghost fallback has a white body")
-	ghost.free()
+	_release_test_node(ghost)
 	var hand := MeshFactory.make_point_hand()
 	add_child(hand)
 	_check(hand.name == "point_hand", "tutorial pointing hand exists")
-	hand.free()
+	_release_test_node(hand)
 	var host3 := Node3D.new()
 	add_child(host3)
 	for i in 16:
 		MeshFactory.pickup_float(host3, Vector3.ZERO, "+1")
 	var pool: Array = host3.get_meta("pickup_float_pool", [])
 	_check(pool.size() <= 12, "pickup floater pool is capped")
-	host3.free()
+	_release_test_node(host3)
 	_check(Catalog.units.has("ghost"), "catalog includes original ghost unit")
 	var ksrc := FileAccess.get_file_as_string("res://scripts/kingdom/KingdomController.gd")
 	_check(ksrc.find("\"warehouse\": Vector3(-11, 0, 6)") >= 0, "warehouse slot sits outside the castle pad")
@@ -1590,7 +1617,7 @@ func _run() -> void:
 	_check(flash_mesh.material_override != flash_base, "older flash tween cannot restore a newer flash early")
 	await get_tree().create_timer(0.12).timeout
 	_check(flash_mesh.material_override == flash_base, "overlapping flashes restore the original per-unit material")
-	flash_unit.free()
+	_release_test_node(flash_unit)
 
 	# --- Regression: direct skill calls cannot change combat state while paused ---
 	var paused_battle := BattleController.new()
@@ -1608,9 +1635,9 @@ func _run() -> void:
 	var victim_hp_before := paused_victim.hp
 	paused_battle.cast_skill(paused_caster)
 	_check(is_equal_approx(paused_victim.hp, victim_hp_before), "paused battle rejects direct skill damage")
-	paused_battle.free()
-	paused_caster.free()
-	paused_victim.free()
+	_release_test_node(paused_battle)
+	_release_test_node(paused_caster)
+	_release_test_node(paused_victim)
 
 	# --- Regression: high-frequency spray effects reuse a bounded particle pool ---
 	var vfx_host := Node3D.new()
@@ -1623,7 +1650,7 @@ func _run() -> void:
 	CombatVfx._spray(vfx_host, Vector3.ZERO, Color(0.2, 0.6, 1.0), 6)
 	var second_pool: Array = vfx_host.get_meta("combat_vfx_particle_pool", [])
 	_check(second_pool.size() == first_pool_size, "subsequent spray reuses particles without allocating more nodes")
-	vfx_host.free()
+	_release_test_node(vfx_host)
 
 	# --- Phase 0a: imported/locomotion clips loop linearly ---
 	var loop_host := Node3D.new()
@@ -1642,7 +1669,7 @@ func _run() -> void:
 	ModelLibrary._loop_clips(loop_host)
 	_check(walk_clip.loop_mode == Animation.LOOP_LINEAR, "walk loop_mode LINEAR")
 	_check(attack_clip.loop_mode == Animation.LOOP_NONE, "attack clip stays one-shot")
-	loop_host.free()
+	_release_test_node(loop_host)
 	# Rider clips are sometimes namespaced by the imported glTF animation library.
 	var rider_probe := UnitActor.new()
 	var rider_probe_anim := AnimationPlayer.new()
@@ -1663,7 +1690,7 @@ func _run() -> void:
 	_check(rider_probe_anim.current_animation == "horse/Hit_A", "Mounted rider plays namespaced hit-reaction clip")
 	_check(rider_probe._play_rider_animation("death"), "Mounted rider resolves namespaced death clip")
 	_check(rider_probe_anim.current_animation == "horse/Death_A", "Mounted rider plays namespaced death clip")
-	rider_probe.free()
+	_release_test_node(rider_probe)
 
 	# --- Phase 0b: HP bar recolors a duplicated per-unit material ---
 	var bar_unit := UnitActor.new()
@@ -1675,7 +1702,7 @@ func _run() -> void:
 		bar_unit.hp = 100.0 - float(i) * 3.0
 		bar_unit._refresh_bar()
 	_check(MeshFactory._mats.size() == mats_before, "_mats size stable across many _refresh_bar calls")
-	bar_unit.free()
+	_release_test_node(bar_unit)
 
 	# --- Phase 0c: one-shot clips are not overwritten next frame ---
 	var vic := UnitActor.new()
@@ -1690,7 +1717,7 @@ func _run() -> void:
 	vic.state = UnitActor.ST_MOVE
 	vic._anim_limbs(true)
 	_check(vic.anim != null and vic.anim.current_animation == locked and locked != "", "victory clip persists while locked")
-	vic.free()
+	_release_test_node(vic)
 
 	# --- Phase 0d: fallback walk spine matches CharacterFactory rest pose ---
 	var walk_rig := CharacterFactory.build("swordsman", Color(0.10, 0.32, 0.32))
@@ -1704,19 +1731,19 @@ func _run() -> void:
 				spine_y = (walk_anim.track_get_key_value(ti, 0) as Vector3).y
 				break
 	_check(is_equal_approx(spine_y, 0.70), "walk spine baseline matches CharacterFactory")
-	walk_rig.free()
+	_release_test_node(walk_rig)
 
 	# --- Phase 0e: attack cooldown honors Catalog stats ---
 	var cd_unit := UnitActor.new()
 	add_child(cd_unit)
 	cd_unit.setup("swordsman", 0, {"hp": 100, "range": 1.2, "cd": 2.5, "visual": "swordsman"}, RandomNumberGenerator.new())
 	_check(is_equal_approx(cd_unit.attack_cd, 2.5), "attack_cd honors Catalog cd")
-	cd_unit.free()
+	_release_test_node(cd_unit)
 	var cd_hero := UnitActor.new()
 	add_child(cd_hero)
 	cd_hero.setup("malik", 0, {"hp": 100, "range": 1.4, "cd": 2.0, "is_hero": true, "visual": "hero_malik"}, RandomNumberGenerator.new())
 	_check(is_equal_approx(cd_hero.attack_cd, 1.8), "hero attack_cd applies 0.9 multiplier")
-	cd_hero.free()
+	_release_test_node(cd_hero)
 
 	# --- Phase 1b: fallback units merge descendant meshes per rig node ---
 	var fb := CharacterFactory.build("swordsman", Color(0.10, 0.32, 0.32))
@@ -1728,7 +1755,7 @@ func _run() -> void:
 	_check(live_mi > 0 and live_mi <= 20, "fallback unit MeshInstance3D count drops")
 	_check(fb.find_child("weapon", true, false) != null, "fallback weapon node remains")
 	_check(fb.find_child("anim", true, false) != null, "fallback anim remains after merge")
-	fb.free()
+	_release_test_node(fb)
 
 	# --- Phase 2a: authored troop dye masks keep player/enemy cloth distinct ---
 	var pcol := MeshFactory.hero_color("hero_malik", 0)
@@ -1795,9 +1822,9 @@ func _run() -> void:
 	_check(dye_uv2_found, "faction dye weights are carried in UV2 rather than opacity")
 	_check(team_colors_opaque, "player and enemy troop vertex colors remain fully opaque")
 	if ally_soldier:
-		ally_soldier.free()
+		_release_test_node(ally_soldier)
 	if foe_soldier:
-		foe_soldier.free()
+		_release_test_node(foe_soldier)
 	_check(Catalog.heroes.has("malik") and Catalog.heroes.has("layla") and Catalog.heroes.size() >= 6, "archived six-hero catalog remains")
 	_check(GameState.selectable_hero_ids() == ["malik"], "only Malik is selectable")
 	var old_save := GameState.to_save().duplicate(true)
@@ -1834,7 +1861,7 @@ func _run() -> void:
 			GameState.kingdom_named = false
 			btn.pressed.emit()
 			_check(GameState.kingdom_named == true, "confirm tap names kingdom and advances")
-		naming.free()
+		_release_test_node(naming)
 	await App._fade_to(0.0)
 	_check(App.fade != null and App.fade.visible == false, "fade hidden at alpha 0")
 	_check(App.fade != null and App.fade.mouse_filter == Control.MOUSE_FILTER_IGNORE, "fade ignores input")
@@ -1843,6 +1870,11 @@ func _run() -> void:
 	GameState.reset_new_game()
 	SaveSystem.save_game()
 
+	# Drain all queued rendered fixtures before the harness exits. The CI
+	# gate intentionally treats any remaining material/RID diagnostics as errors.
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
 	if failures == 0:
 		print("RUNTIME_SCENE_TESTS_PASSED")
 	else:
