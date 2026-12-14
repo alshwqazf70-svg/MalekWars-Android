@@ -414,12 +414,7 @@ func _move_actor_toward(unit: UnitActor, point: Vector3, delta: float) -> void:
 	offset.y = 0.0
 	if offset.length() <= 0.08:
 		return
-	unit.look_flat(point)
-	var step := offset.normalized() * unit.move_speed * delta
-	if step.length() > offset.length():
-		step = offset
-	unit.global_position += Vector3(step.x, 0, step.z)
-	unit.global_position.y = 0.0
+	unit.move_towards_point(point, delta)
 
 
 func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
