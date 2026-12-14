@@ -472,7 +472,7 @@ static func _add_kingdom_gate_approach(parent: Node3D, quality: String, rng: Ran
 static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
 	# A single continuous ribbon follows the carved valley instead of a flat pond plane.
 	var segments := 18 if quality == "low" else (28 if quality == "med" else 40)
-	var half_width := 1.18
+	var half_width := 1.48
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(segments):
@@ -513,13 +513,13 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	river.name = "kingdom_river"
 	river.mesh = st.commit()
 	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.10, 0.31, 0.43, 0.88)
+	water.albedo_color = Color(0.12, 0.38, 0.48, 0.94)
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	water.roughness = 0.19
 	water.metallic = 0.10
 	water.cull_mode = BaseMaterial3D.CULL_DISABLED
 	water.emission_enabled = true
-	water.emission = Color(0.035, 0.12, 0.18)
+	water.emission = Color(0.025, 0.075, 0.095)
 	river.material_override = water
 	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(river)
@@ -628,9 +628,11 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 		Vector2(-23.0, -18.0),
 		Vector2(-25.0, 13.0),
 		Vector2(8.0, 29.0),
-		Vector2(-7.0, 31.0)
+		Vector2(-7.0, 31.0),
+		Vector2(23.0, -2.0),
+		Vector2(-22.0, -1.0)
 	]
-	var tree_count := 12 if quality == "low" else (24 if quality == "med" else 36)
+	var tree_count := 14 if quality == "low" else (32 if quality == "med" else 48)
 	for i in tree_count:
 		var grove_index := i % anchors.size()
 		var anchor_pos: Vector2 = anchors[grove_index]
@@ -811,17 +813,21 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 		Vector3(20.0, 0, 5.5),
 		Vector3(-9.5, 0, -19.0),
 		Vector3(9.5, 0, -19.0),
+		Vector3(-15.0, 0, 22.0),
+		Vector3(15.0, 0, 22.0),
 	]
-	var count := 2 if quality == "low" else (4 if quality == "med" else 6)
+	var count := 2 if quality == "low" else (6 if quality == "med" else 8)
 	var wall_colors: Array[Color] = [
 		Color(0.72, 0.56, 0.38), Color(0.66, 0.49, 0.34),
 		Color(0.76, 0.66, 0.48), Color(0.60, 0.48, 0.36),
 		Color(0.73, 0.59, 0.43), Color(0.68, 0.54, 0.40),
+		Color(0.78, 0.62, 0.44), Color(0.64, 0.52, 0.40),
 	]
 	var roof_colors: Array[Color] = [
 		Color(0.48, 0.17, 0.13), Color(0.12, 0.32, 0.38),
 		Color(0.52, 0.27, 0.16), Color(0.18, 0.30, 0.42),
 		Color(0.46, 0.18, 0.16), Color(0.14, 0.37, 0.34),
+		Color(0.56, 0.30, 0.16), Color(0.20, 0.36, 0.30),
 	]
 	for i in count:
 		var home := Node3D.new()
@@ -910,12 +916,14 @@ static func _add_kingdom_village_paths(parent: Node3D, quality: String, rng: Ran
 	var homes: Array[Vector3] = [
 		Vector3(-18.5, 0, -8.5), Vector3(-21.5, 0, 5.5),
 		Vector3(21.5, 0, -8.5), Vector3(18.5, 0, 5.5),
-		Vector3(-9.5, 0, -20.5), Vector3(9.5, 0, -20.5)
+		Vector3(-9.5, 0, -20.5), Vector3(9.5, 0, -20.5),
+		Vector3(-15.0, 0, 22.0), Vector3(15.0, 0, 22.0)
 	]
 	var roadheads: Array[Vector3] = [
 		Vector3(-3.4, 0, -4.0), Vector3(-3.4, 0, 6.0),
 		Vector3(3.4, 0, -4.0), Vector3(3.4, 0, 6.0),
-		Vector3(-1.8, 0, -11.0), Vector3(1.8, 0, -11.0)
+		Vector3(-1.8, 0, -11.0), Vector3(1.8, 0, -11.0),
+		Vector3(-5.5, 0, 12.0), Vector3(5.5, 0, 12.0)
 	]
 	var paths_root := Node3D.new()
 	paths_root.name = "kingdom_hamlet_paths"
