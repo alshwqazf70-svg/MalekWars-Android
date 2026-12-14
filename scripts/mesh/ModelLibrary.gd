@@ -1020,14 +1020,13 @@ static func apply_neutral_vertex_alpha(n: Node) -> void:
 
 
 static func apply_team_tint(n: Node, team: int) -> void:
-	# Only authored dye-mask meshes are rebuilt. Primitive helper meshes (for example
-	# blob shadows) have no COLOR_0 and must remain untouched.
-	# Full surface arrays preserve skin joints/weights, normals, UVs and indices.
+	# Faction dye weights live in TEXCOORD_1.x. COLOR_0.a is reserved for
+	# opacity by glTF, so it is always normalized to 1 and never doubles as a mask.
+	# Rebuild full surface arrays to preserve UVs, normals, skin joints and weights.
 	if n == null:
 		return
 	var team_col := Color(0.12, 0.34, 0.78) if team == 0 else Color(0.78, 0.12, 0.12)
-	var meshes := n.find_children("*", "MeshInstance3D", true, false)
-	for item in meshes:
+	for item in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := item as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
@@ -1040,17 +1039,20 @@ static func apply_team_tint(n: Node, team: int) -> void:
 			var arrays: Array = src.surface_get_arrays(surface_index)
 			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
 				var source_colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+				var dye_weights := PackedVector2Array()
+				if arrays.size() > Mesh.ARRAY_TEX_UV2 and arrays[Mesh.ARRAY_TEX_UV2] is PackedVector2Array:
+					dye_weights = arrays[Mesh.ARRAY_TEX_UV2]
 				var dyed := PackedColorArray()
 				dyed.resize(source_colors.size())
 				for vertex_index in range(source_colors.size()):
 					var c := source_colors[vertex_index]
-					var weight := clampf(c.a, 0.0, 1.0)
+					var weight := clampf(dye_weights[vertex_index].x, 0.0, 1.0) if dye_weights.size() == source_colors.size() else clampf(c.a, 0.0, 1.0)
 					var rgb := Color(c.r, c.g, c.b)
 					if weight > 0.001:
 						rgb = rgb.lerp(team_col, weight * 0.90)
+						has_dye_mask = true
 					dyed[vertex_index] = Color(rgb.r, rgb.g, rgb.b, 1.0)
 				arrays[Mesh.ARRAY_COLOR] = dyed
-				has_dye_mask = true
 			source_surfaces.append(arrays)
 		if not has_dye_mask:
 			continue
@@ -1058,8 +1060,7 @@ static func apply_team_tint(n: Node, team: int) -> void:
 		rebuilt.resource_name = src.resource_name
 		for surface_index in range(source_surfaces.size()):
 			var surface_arrays: Array = source_surfaces[surface_index]
-			# GLB-authored character surfaces are triangles. Avoid calling ArrayMesh-only
-			# accessors on primitive meshes such as CylinderMesh and SphereMesh.
+			# GLB-authored character surfaces are triangles. Avoid primitive-mesh APIs.
 			rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface_arrays)
 			var active := mi.get_active_material(surface_index)
 			if active is StandardMaterial3D:
@@ -1067,10 +1068,7 @@ static func apply_team_tint(n: Node, team: int) -> void:
 				surface_mat.vertex_color_use_as_albedo = true
 				rebuilt.surface_set_material(surface_index, surface_mat)
 		mi.mesh = rebuilt
-		if mi.material_override is StandardMaterial3D:
-			var override_copy := (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-			override_copy.vertex_color_use_as_albedo = true
-			mi.material_override = override_copy
+
 
 static func _polish_kenney_piece(n: Node) -> void:
 	if n == null:
