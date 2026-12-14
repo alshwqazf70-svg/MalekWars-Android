@@ -506,7 +506,7 @@ func _run() -> void:
 		_check(str(builder.get_meta("malek_source", "")) == "authored_worker_glb", "Kingdom worker uses the dedicated authored skinned GLB")
 		var worker_skeleton := ModelLibrary.find_skel(builder)
 		var worker_anim := ModelLibrary.find_anim(builder)
-		_check(worker_skeleton != null and worker_skeleton.find_bone("head") >= 0 and worker_skeleton.find_bone("weapon") >= 0, "Worker head and mattock remain weighted to the authored humanoid skeleton")
+		_check(worker_skeleton != null and worker_skeleton.find_bone("head") >= 0 and worker_skeleton.find_bone("weapon") >= 0 and worker_skeleton.find_bone("forearm_l") >= 0 and worker_skeleton.find_bone("knee_r") >= 0 and worker_skeleton.find_bone("foot_l") >= 0, "Worker keeps articulated arms, legs and mattock attachment in the authored humanoid skeleton")
 		_check(worker_anim != null, "Worker keeps its authored idle/work animation player")
 		var worker_is_opaque := true
 		for worker_node in builder.find_children("*", "MeshInstance3D", true, false):
@@ -546,6 +546,8 @@ func _run() -> void:
 	# One MeshInstance3D can contain several surfaces; inspecting only surface 0
 	# misses the fabric and forged-metal slots and previously hid a real override bug.
 	var surface_probe := ModelLibrary.instance_unit("swordsman")
+	var troop_rig := ModelLibrary.find_skel(surface_probe) if surface_probe else null
+	_check(troop_rig != null and troop_rig.find_bone("neck") >= 0 and troop_rig.find_bone("forearm_l") >= 0 and troop_rig.find_bone("hand_l") >= 0 and troop_rig.find_bone("forearm_r") >= 0 and troop_rig.find_bone("hand_r") >= 0 and troop_rig.find_bone("knee_l") >= 0 and troop_rig.find_bone("foot_l") >= 0 and troop_rig.find_bone("knee_r") >= 0 and troop_rig.find_bone("foot_r") >= 0, "Troop rig has articulated neck, elbows, wrists, knees and ankles")
 	var saw_organic_profile := false
 	var saw_fabric_profile := false
 	var saw_forged_profile := false
