@@ -648,10 +648,10 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 	parent.add_child(grove_root)
 	if starter_mode:
 		var starter_anchors: Array[Vector2] = [Vector2(-27.0, -18.0), Vector2(-28.0, 17.0), Vector2(27.0, -19.0), Vector2(28.0, 17.0)]
-		var group_count := 2 if quality == "low" else (3 if quality == "med" else 4)
+		var group_count := 3 if quality == "low" else 4
 		for group_index in group_count:
 			var anchor: Vector2 = starter_anchors[group_index]
-			var members := 2 if quality == "low" else 3
+			var members := 2 if quality == "low" else (3 if quality == "med" else 4)
 			for member_index in members:
 				var angle := rng.randf() * TAU
 				var radius := rng.randf_range(0.8, 3.4)
@@ -666,7 +666,7 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 				tree.scale = Vector3(scale_factor, scale_factor * rng.randf_range(0.94, 1.2), scale_factor)
 				tree.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 				grove_root.add_child(tree)
-			for plant_index in range(3 if quality != "low" else 2):
+			for plant_index in range(3 if quality == "low" else (4 if quality == "med" else 5)):
 				var plant_angle := rng.randf() * TAU
 				var plant_radius := rng.randf_range(2.2, 4.2)
 				var px := anchor.x + cos(plant_angle) * plant_radius
