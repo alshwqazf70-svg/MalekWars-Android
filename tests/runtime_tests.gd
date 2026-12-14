@@ -626,6 +626,24 @@ func _run() -> void:
 	_check(absf(TerrainFactory.height_at(0.0, 0.0, "kingdom")) < 0.12, "Keep plaza stays a level bowl")
 	_check(TerrainFactory.height_at(28.0, 0.0, "kingdom") > 1.2, "Outer kingdom terrain rises into hills")
 	_check(TerrainFactory.height_at(12.8, -8.6, "kingdom") < TerrainFactory.height_at(28.0, 0.0, "kingdom"), "Pond sits lower than the outer ridges")
+	var terrain_samples: Array[float] = []
+	for sample_pos in [Vector2(24.0, -8.0), Vector2(30.0, 12.0), Vector2(-29.0, 9.0), Vector2(-18.0, -30.0), Vector2(36.0, -18.0)]:
+		terrain_samples.append(TerrainFactory.height_at(sample_pos.x, sample_pos.y, "kingdom"))
+	var terrain_min := terrain_samples[0]
+	var terrain_max := terrain_samples[0]
+	for sample_height in terrain_samples:
+		terrain_min = minf(terrain_min, sample_height)
+		terrain_max = maxf(terrain_max, sample_height)
+	_check(terrain_max - terrain_min > 0.55, "Kingdom outer landforms contain varied ridges and shallow valleys")
+	var grove_tree_count := 0
+	var grove_plant_count := 0
+	for scenery in kingdom_scene.find_children("*", "Node3D", true, false):
+		if scenery.name.begins_with("kingdom_grove_tree_"):
+			grove_tree_count += 1
+		elif scenery.name.begins_with("kingdom_grove_floor_plant_"):
+			grove_plant_count += 1
+	_check(grove_tree_count >= 10, "Kingdom woodland grows in clustered tree groves")
+	_check(grove_plant_count >= 8, "Kingdom groves have layered understory ground cover")
 	_check(bool(art.get("kingdom_pond", false)), "Starter kingdom retains its natural water landmark")
 	_check(bool(art.get("plaza_stone", false)), "Starter keep plaza retains stone material")
 	_check(int(art.get("well", 0)) >= 1, "Starter camp has a single well")
