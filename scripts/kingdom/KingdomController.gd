@@ -41,7 +41,7 @@ func _ready() -> void:
 	world = Node3D.new()
 	world.name = "KingdomWorld"
 	add_child(world)
-	EnvironmentBuilder.build(world, "kingdom", Vector2(32, 28), GameState.quality(), rng, starter_visuals_active)
+	EnvironmentBuilder.build(world, "kingdom", Vector2(32, 28), GameState.quality(), rng, starter_visuals_active, GameState.districts_unlocked >= 4)
 	_build_city_frame()
 	_place_buildings()
 	_spawn_wanderers()
@@ -167,7 +167,7 @@ func _build_city_frame() -> void:
 	# Build only roads that lead to structures the player has actually built.
 	var has_roads := false
 	for id in SLOTS.keys():
-		if id == "castle" or GameState.building_level(id) <= 0:
+		if id == "castle" or not GameState.is_district_open(id):
 			continue
 		var dest: Vector3 = SLOTS[id]
 		var mid := dest * 0.5
@@ -182,7 +182,7 @@ func _build_city_frame() -> void:
 		lane.position = Vector3(0, 0.02, 0)
 		city_frame_root.add_child(lane)
 
-	if wall_lv > 0:
+	if wall_lv > 0 or GameState.districts_unlocked >= 4:
 		var marker := MeshFactory.make_knight_head_marker()
 		marker.position = Vector3(0, 0, 16.4)
 		city_frame_root.add_child(marker)
