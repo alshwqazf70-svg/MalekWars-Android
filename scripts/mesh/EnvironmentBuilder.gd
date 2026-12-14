@@ -834,7 +834,7 @@ static func _build_village_hamlets(parent: Node3D, quality: String, rng: RandomN
 		home.name = "village_house_%02d" % (i + 1)
 		home.position = homes[i]
 		home.position.y = TerrainFactory.height_at(home.position.x, home.position.z, "kingdom")
-		home.rotation_degrees.y = [90.0, -90.0, 90.0, -90.0, 180.0, 180.0][i]
+		home.rotation_degrees.y = [90.0, -90.0, 90.0, -90.0, 180.0, 180.0, 0.0, 0.0][i]
 		parent.add_child(home)
 		var wall := MeshFactory.add_box(home, Vector3(0, 0.88, 0), Vector3(2.25, 1.72, 2.05), wall_colors[i])
 		wall.material_override = ArtMaterials.stone(wall_colors[i], quality)
