@@ -110,6 +110,37 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
               f"{name}: unique hero silhouette signature parts present")
     human_models = {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami", "worker",
                     "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"}
+    team_dye_models = human_models | {"knight", "hero_faris", "rider"}
+    if name in team_dye_models:
+        all_masks_valid = True
+        any_dye_weight = False
+        for primitive in primitives:
+            attrs = primitive.get("attributes", {})
+            color_index = attrs.get("COLOR_0")
+            dye_index = attrs.get("TEXCOORD_1")
+            if color_index is None or dye_index is None:
+                all_masks_valid = False
+                continue
+            color_accessor = doc["accessors"][color_index]
+            dye_accessor = doc["accessors"][dye_index]
+            if color_accessor.get("type") != "VEC4" or dye_accessor.get("type") != "VEC2" or color_accessor.get("count") != dye_accessor.get("count"):
+                all_masks_valid = False
+                continue
+            color_view = doc["bufferViews"][color_accessor["bufferView"]]
+            dye_view = doc["bufferViews"][dye_accessor["bufferView"]]
+            color_offset = color_view.get("byteOffset", 0) + color_accessor.get("byteOffset", 0)
+            dye_offset = dye_view.get("byteOffset", 0) + dye_accessor.get("byteOffset", 0)
+            color_stride = color_view.get("byteStride", 16)
+            dye_stride = dye_view.get("byteStride", 8)
+            for vertex_index in range(color_accessor["count"]):
+                alpha = struct.unpack_from("<f", binary, color_offset + vertex_index * color_stride + 12)[0]
+                dye_weight = struct.unpack_from("<f", binary, dye_offset + vertex_index * dye_stride)[0]
+                if alpha < 0.999:
+                    all_masks_valid = False
+                if dye_weight > 0.001:
+                    any_dye_weight = True
+        check(all_masks_valid, f"{name}: faction dye is stored in UV2 and COLOR_0 stays fully opaque")
+        check(any_dye_weight, f"{name}: authored faction dye mask contains weighted vertices")
     if name in human_models:
         required_human_clips = {"idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"}
         actual_human_clips = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
