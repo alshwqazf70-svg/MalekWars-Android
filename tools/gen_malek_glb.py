@@ -22,7 +22,7 @@ from malek_geom import (  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "models" / "malek"
 ATLAS_PATH = OUT / "atlas.png"
-NORMAL_ATLAS_PATH = OUT / "normal_atlas.png"
+NORMAL_ATLAS_PATH = OUT / "shared_character_normal_atlas.png"
 
 
 def human_bones():
