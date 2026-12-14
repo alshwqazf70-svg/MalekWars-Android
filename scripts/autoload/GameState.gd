@@ -909,21 +909,14 @@ func unlocked_hero_ids() -> Array:
 
 
 func is_active_hero(hero_id: String) -> bool:
-	var hid := str(hero_id)
-	if hid == "" or not Catalog.heroes.has(hid):
-		return false
-	var hs: Dictionary = heroes_state.get(hid, {})
-	return bool(hs.get("unlocked", false))
+	# Archived heroes stay in heroes_state / Catalog for save compatibility.
+	return str(hero_id) == "malik"
 
 
 func selectable_hero_ids() -> Array:
-	var out: Array = []
-	for hid in heroes_state.keys():
-		if is_active_hero(str(hid)):
-			out.append(str(hid))
-	if out.is_empty() and bool(heroes_state.get("malik", {}).get("unlocked", true)):
-		out.append("malik")
-	return out
+	if bool(heroes_state.get("malik", {}).get("unlocked", false)):
+		return ["malik"]
+	return []
 
 
 func active_selected_heroes() -> Array:

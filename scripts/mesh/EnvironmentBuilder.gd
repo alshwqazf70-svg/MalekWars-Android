@@ -296,9 +296,9 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 
 	if biome == "kingdom":
 		e.adjustment_enabled = true
-		e.adjustment_brightness = 1.04
+		e.adjustment_brightness = 0.95
 		e.adjustment_contrast = 1.10
-		e.adjustment_saturation = 1.12
+		e.adjustment_saturation = 0.96
 	else:
 		e.adjustment_enabled = false
 
