@@ -679,8 +679,6 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 				plant.scale = Vector3.ONE * rng.randf_range(0.75, 1.2)
 				grove_root.add_child(plant)
 		return
-	grove_root.name = "kingdom_groves"
-	parent.add_child(grove_root)
 	var anchors: Array[Vector2] = [
 		Vector2(-23.0, -18.0),
 		Vector2(-25.0, 13.0),
