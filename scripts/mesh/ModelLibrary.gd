@@ -934,6 +934,24 @@ static func _mine(root: Node3D, gold: bool, dense: bool) -> void:
 			nugget.material_override = MeshFactory.mat(ore, 0.55, 0.32, Color(0.8, 0.55, 0.12))
 
 
+static func _fallback_character_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.resource_name = "fallback_character_surface"
+	mat.albedo_color = Color.WHITE
+	var albedo := load("res://assets/models/malek/shared_character_atlas.png") as Texture2D
+	var normal := load("res://assets/models/malek/shared_character_normal_atlas.png") as Texture2D
+	if albedo != null:
+		mat.albedo_texture = albedo
+	if normal != null:
+		mat.normal_enabled = true
+		mat.normal_texture = normal
+		mat.normal_scale = 0.28
+	mat.vertex_color_use_as_albedo = true
+	mat.metallic = 0.0
+	mat.roughness = 0.84
+	return mat
+
+
 static func _tune_imported_materials(n: Node) -> void:
 	# GLB character meshes contain several material surfaces in one MeshInstance3D.
 	# Tune each surface independently: assigning material_override here would
@@ -948,9 +966,14 @@ static func _tune_imported_materials(n: Node) -> void:
 		var surface_count := mi.mesh.get_surface_count()
 		for surface_index in range(surface_count):
 			var active := mi.get_active_material(surface_index)
-			if not active is StandardMaterial3D:
-				continue
-			var mat := (active as StandardMaterial3D).duplicate() as StandardMaterial3D
+			var mat: StandardMaterial3D
+			if active is StandardMaterial3D:
+				mat = (active as StandardMaterial3D).duplicate() as StandardMaterial3D
+			else:
+				# Some imported auxiliary surfaces have no material resource.
+				# Give them a valid atlas-backed PBR material instead of letting
+				# GLES3 emit null-material renderer errors.
+				mat = _fallback_character_material()
 			var arrays := mi.mesh.surface_get_arrays(surface_index)
 			var has_color := false
 			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
@@ -1063,10 +1086,13 @@ static func apply_team_tint(n: Node, team: int) -> void:
 			# GLB-authored character surfaces are triangles. Avoid primitive-mesh APIs.
 			rebuilt.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface_arrays)
 			var active := mi.get_active_material(surface_index)
+			var surface_mat: StandardMaterial3D
 			if active is StandardMaterial3D:
-				var surface_mat := (active as StandardMaterial3D).duplicate() as StandardMaterial3D
-				surface_mat.vertex_color_use_as_albedo = true
-				rebuilt.surface_set_material(surface_index, surface_mat)
+				surface_mat = (active as StandardMaterial3D).duplicate() as StandardMaterial3D
+			else:
+				surface_mat = _fallback_character_material()
+			surface_mat.vertex_color_use_as_albedo = true
+			rebuilt.surface_set_material(surface_index, surface_mat)
 		mi.mesh = rebuilt
 
 
