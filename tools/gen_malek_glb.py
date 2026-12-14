@@ -912,6 +912,60 @@ def add_niqab(hdx, hdy, hdz, kit):
     return veil
 
 
+def add_hero_signature(sx, sy, sz, hdx, hdy, hdz, kit):
+    """Distinct silhouette ornaments for named heroes; all pieces follow the existing rig."""
+    style = kit.get("hero_style", "")
+    if not style:
+        return []
+    metal_c = kit.get("metal", (0.72, 0.72, 0.72))
+    trim_c = kit.get("trim_c", (0.92, 0.72, 0.28))
+    cloth_c = kit.get("cloth", (0.2, 0.3, 0.4))
+    out = []
+    crown = Mesh("hero_signature_" + style, trim_c, 0.78, 0.24, "gold" if style in ("king", "commander") else "steel")
+    if style == "king":
+        # Raised crown points and a central jewel sit above the helmet silhouette.
+        crown.torus((hdx, hdy + 0.185, hdz), (0, 1, 0), 0.105, 0.018, 14, 6, HD, S, 0.96)
+        for angle in (-0.82, -0.28, 0.28, 0.82):
+            x = hdx + math.sin(angle) * 0.085
+            z = hdz + math.cos(angle) * 0.085
+            crown.capsule((x, hdy + 0.17, z), (x * 0.98 + hdx * 0.02, hdy + 0.29, z), 0.014, 0.006, 6, 3, HD, S, 0.96, 1.0)
+        crown.ellipsoid((hdx, hdy + 0.225, hdz + 0.108), 0.025, 0.032, 0.014, 7, 9, HD, S, 0.98)
+    elif style == "ranger":
+        # Layered shoulder mantle and a visible clasp make the scout distinct from infantry.
+        mantle = Mesh("hero_ranger_mantle", cloth_c, 0.02, 0.86, kit.get("cloth_tile", "cloth"))
+        mantle.capsule((sx - 0.20, sy + 0.29, sz + 0.02), (sx + 0.20, sy + 0.29, sz + 0.02), 0.045, 0.035, 10, 5, S, H, 0.94, 1.0)
+        mantle.capsule((sx - 0.18, sy + 0.25, sz - 0.02), (sx - 0.26, sy + 0.08, sz - 0.08), 0.028, 0.018, 8, 4, S, H, 0.92, 1.0)
+        mantle.capsule((sx + 0.18, sy + 0.25, sz - 0.02), (sx + 0.26, sy + 0.08, sz - 0.08), 0.028, 0.018, 8, 4, S, H, 0.92, 1.0)
+        out.append(mantle)
+        crown.ellipsoid((sx, sy + 0.19, sz + 0.205), 0.035, 0.035, 0.016, 7, 9, S, H, 0.98)
+    elif style == "oracle":
+        # A forehead gem and layered mantle frame the veil without hiding the face.
+        crown.ellipsoid((hdx, hdy + 0.065, hdz + 0.145), 0.026, 0.036, 0.018, 8, 10, HD, S, 0.98)
+        crown.torus((hdx, hdy + 0.065, hdz + 0.148), (0, 0, 1), 0.043, 0.006, 12, 5, HD, S, 0.96)
+        mantle = Mesh("hero_oracle_mantle", cloth_c, 0.02, 0.9, kit.get("cloth_tile", "white"))
+        mantle.capsule((sx - 0.19, sy + 0.27, sz - 0.015), (sx + 0.19, sy + 0.27, sz - 0.015), 0.035, 0.028, 9, 4, S, H, 0.9, 1.0)
+        out.append(mantle)
+    elif style == "warlord":
+        # Broad raised pauldrons with outward-facing crest spikes.
+        for side in (-1, 1):
+            crown.ellipsoid((sx + side * 0.235, sy + 0.245, sz + 0.005), 0.095, 0.075, 0.10, 9, 12, S, H, 0.94)
+            crown.capsule((sx + side * 0.24, sy + 0.27, sz + 0.02), (sx + side * 0.34, sy + 0.39, sz + 0.02), 0.026, 0.006, 7, 4, S, H, 0.94, 1.0)
+        crown.ellipsoid((sx, sy + 0.16, sz + 0.205), 0.042, 0.048, 0.016, 7, 9, S, H, 0.98)
+    elif style == "duelist":
+        # A diagonal sash and bright clasp break up the compact leather silhouette.
+        sash = Mesh("hero_duelist_sash", cloth_c, 0.02, 0.82, kit.get("cloth_tile", "cloth2"))
+        sash.capsule((sx - 0.16, sy + 0.29, sz + 0.15), (sx + 0.15, sy - 0.12, sz + 0.16), 0.026, 0.018, 8, 4, S, H, 0.9, 1.0)
+        out.append(sash)
+        crown.ellipsoid((sx + 0.13, sy - 0.02, sz + 0.19), 0.028, 0.025, 0.014, 7, 9, S, H, 0.96)
+    elif style == "cavalier":
+        # A small heraldic crest and reinforced gorget identify the mounted champion.
+        crown.ellipsoid((sx, sy + 0.19, sz + 0.205), 0.052, 0.058, 0.018, 8, 10, S, H, 0.98)
+        crown.capsule((sx - 0.12, sy + 0.30, sz + 0.03), (sx + 0.12, sy + 0.30, sz + 0.03), 0.018, 0.012, 8, 4, S, H, 0.96, 1.0)
+    if crown.idx:
+        out.append(crown)
+    return out
+
+
 def build_human_meshes(kit, bones):
     hx, hy, hz = _wp(bones, H)
     sx, sy, sz = _wp(bones, S)
@@ -992,6 +1046,7 @@ def build_human_meshes(kit, bones):
     out.extend(add_armor_detail_meshes(sx, sy, sz, kit))
     out.extend(add_armor_accents(sx, sy, sz, al, ar, ll, lr, kit))
     out.extend(add_field_kit_details(sx, sy, sz, al, ar, ll, lr, kit))
+    out.extend(add_hero_signature(sx, sy, sz, hdx, hdy, hdz, kit))
 
     if kit.get("belt"):
         belt = Mesh("belt", (0.28, 0.18, 0.10), 0.08, 0.65, "leather")
@@ -1161,6 +1216,7 @@ KITS = {
         beard=True,
         hair="sides",
         royal=True,
+        hero_style="king",
         armor_kind="plate",
         cloth_tile="cloth",
         cape_tile="cloth",
@@ -1178,6 +1234,7 @@ KITS = {
         cape_c=(0.08, 0.30, 0.22),
         hair="ponytail",
         hair_c=(0.12, 0.07, 0.04),
+        hero_style="ranger",
         slim=True,
         armor_kind="leather",
         cloth_tile="cloth",
@@ -1203,6 +1260,7 @@ KITS = {
         gem_c=(0.3, 0.75, 0.7),
         niqab=False,
         niqab_c=(0.08, 0.14, 0.16),
+        hero_style="oracle",
     ),
     "hero_wardun": dict(
         armor=(0.22, 0.16, 0.34),
@@ -1221,6 +1279,7 @@ KITS = {
         beard=True,
         armor_kind="plate",
         cloth_tile="cloth",
+        hero_style="warlord",
     ),
     "hero_rami": dict(
         armor=(0.10, 0.24, 0.42),
@@ -1238,6 +1297,7 @@ KITS = {
         cloth_tile="cloth2",
         cape_tile="cloth2",
         gem_c=(0.95, 0.45, 0.1),
+        hero_style="duelist",
     ),
 }
 
