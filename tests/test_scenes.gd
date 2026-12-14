@@ -65,7 +65,7 @@ func _initialize() -> void:
 	var builder := MeshFactory.make_builder()
 	root.add_child(builder)
 	failed += _ok(builder != null and builder.name == "builder" and builder.get_child_count() > 0, "builder worker mesh")
-	failed += _ok(builder != null and builder.find_child("head", true, false) != null and builder.find_child("weapon", true, false) != null, "builder has a humanoid head and tool")
+	failed += _ok(builder != null and builder.find_child("head", true, false) != null and builder.find_child("haft", true, false) != null, "authored worker has a humanoid head and skinned mattock")
 	builder.free()
 	# The tutorial begins with a modest timber headquarters, not a fortification.
 	var starter_keep := ModelLibrary.starter_keep()
