@@ -87,6 +87,14 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     if name == "shield":
         check({"shield", "plate", "articulated_armor"}.issubset(material_parts),
               "shield bearer: tower shield and layered heavy armor")
+    if name in {"knight", "hero_faris"}:
+        required_barding = {
+            "horse_neck_barding", "horse_chest_plates", "horse_crupper",
+            "horse_caparison", "horse_caparison_gold_trim", "barding_crest",
+            "barding_rivets", "horse_chamfron",
+        }
+        check(required_barding.issubset(material_parts),
+              f"{name}: layered warhorse barding, caparison, crest and rivets present")
     human_models = {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami",
                     "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"}
     if name in human_models:
