@@ -69,7 +69,7 @@ static func metal(tint: Color, quality := "med") -> StandardMaterial3D:
 
 
 static func cloth(tint: Color, quality := "med") -> StandardMaterial3D:
-	return make(CLOTH_TEX, tint, 0.0, 0.78, 1.8, quality)
+	return make(CLOTH_TEX, tint, 0.0, 0.86, 1.8, quality)
 
 
 static func leather(tint: Color, quality := "med") -> StandardMaterial3D:

@@ -825,9 +825,19 @@ static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String,
 static func make_grass_tuft(color: Color = Color(0.20, 0.42, 0.14)) -> Node3D:
 	var root := Node3D.new()
 	root.name = "crown_grass"
-	add_box(root, Vector3(-0.10, 0.20, 0), Vector3(0.09, 0.40, 0.07), color, Vector3(0, 0, -22))
-	add_box(root, Vector3(0.08, 0.22, 0.02), Vector3(0.09, 0.44, 0.07), color.lightened(0.08), Vector3(0, 0, 18))
-	add_box(root, Vector3(0, 0.16, -0.08), Vector3(0.08, 0.32, 0.07), color.darkened(0.08), Vector3(18, 0, 0))
+	# Tapered blades replace the old rectangular strips. A few height and
+	# direction variations give the tuft a natural silhouette at close range.
+	var blades := [
+		[Vector3(-0.10, 0.25, 0.00), 0.31, Vector3(0, 0, -24), color.darkened(0.08)],
+		[Vector3(0.08, 0.28, 0.02), 0.38, Vector3(0, 0, 19), color.lightened(0.08)],
+		[Vector3(0.00, 0.22, -0.08), 0.29, Vector3(18, 0, 7), color],
+		[Vector3(-0.04, 0.20, 0.09), 0.25, Vector3(-22, 0, -12), color.lightened(0.04)],
+		[Vector3(0.13, 0.18, -0.05), 0.22, Vector3(12, 0, 25), color.darkened(0.12)],
+	]
+	for blade in blades:
+		var mesh := add_cone(root, blade[0], 0.045, blade[1], blade[3])
+		mesh.rotation_degrees = blade[2]
+		mesh.material_override = ArtMaterials.grass(blade[3], _quality)
 	root.set_script(preload("res://scripts/mesh/WindSway.gd"))
 	return root
 
