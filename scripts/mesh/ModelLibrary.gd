@@ -964,18 +964,27 @@ static func _tune_imported_materials(n: Node) -> void:
 		# skin and fabric look like painted plastic; tune each authored material
 		# family independently while preserving its embedded albedo texture.
 		var surface_key := (mat.resource_name + " " + mi.name).to_lower()
-		if "skin" in surface_key or "flesh" in surface_key:
+		# The generated GLBs expose physically distinct atlas profiles. Keep
+		# those values intact after import instead of flattening every profile
+		# back into the old generic material response.
+		if "organic_surface" in surface_key or "skin" in surface_key or "flesh" in surface_key:
+			mat.metallic = 0.0
+			mat.roughness = 0.92
+		elif "fabric_surface" in surface_key or "cloth" in surface_key or "fur" in surface_key or "horse" in surface_key:
 			mat.metallic = 0.0
 			mat.roughness = 0.88
-		elif "cloth" in surface_key or "fur" in surface_key or "horse" in surface_key:
+		elif "leather_surface" in surface_key or "leather" in surface_key:
 			mat.metallic = 0.02
-			mat.roughness = 0.90
-		elif "leather" in surface_key:
-			mat.metallic = 0.035
-			mat.roughness = 0.80
-		elif "steel" in surface_key or "mail" in surface_key or "iron" in surface_key or "gold" in surface_key or "bronze" in surface_key or "scale" in surface_key:
+			mat.roughness = 0.82
+		elif "gold_surface" in surface_key or "gold" in surface_key:
+			mat.metallic = 0.78
+			mat.roughness = 0.30
+		elif "gem_surface" in surface_key:
+			mat.metallic = 0.12
+			mat.roughness = 0.24
+		elif "forged_surface" in surface_key or "steel" in surface_key or "mail" in surface_key or "iron" in surface_key or "bronze" in surface_key or "scale" in surface_key:
 			mat.metallic = 0.72
-			mat.roughness = 0.34
+			mat.roughness = 0.36
 		else:
 			mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.42, 0.84)
 			mat.metallic = clampf(mat.metallic, 0.0, 0.68)
