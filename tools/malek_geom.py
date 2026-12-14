@@ -746,7 +746,7 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         group = groups.setdefault(profile_name, {
             "metallic": metallic, "roughness": roughness,
             "pos": [], "norm": [], "uv": [], "joints": [],
-            "weights": [], "colors": [], "idx": [],
+            "weights": [], "colors": [], "dye": [], "idx": [],
         })
         base = len(group["pos"]) // 3
         group["pos"].extend(m.pos)
@@ -757,7 +757,10 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         cr, cg, cb = float(m.color[0]), float(m.color[1]), float(m.color[2])
         tint = max(0.0, min(1.0, float(getattr(m, "tint", 0.0))))
         for _ in range(len(m.pos) // 3):
-            group["colors"].extend((cr, cg, cb, tint))
+            # glTF COLOR_0 alpha is opacity, never a faction mask. Keep every
+            # vertex fully opaque and store the dye weight in TEXCOORD_1.x.
+            group["colors"].extend((cr, cg, cb, 1.0))
+            group["dye"].extend((tint, 0.0))
         group["idx"].extend(i + base for i in m.idx)
 
     if not groups:
@@ -772,6 +775,7 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         joints = group["joints"]
         weights = group["weights"]
         colors = group["colors"]
+        dye = group["dye"]
         idx = group["idx"]
         if not idx:
             continue
@@ -785,6 +789,7 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         aj = add_accessor(pack_u16(joints), 5123, len(joints) // 4, "VEC4")
         aw = add_accessor(pack_f32(weights), 5126, len(weights) // 4, "VEC4")
         ac = add_accessor(pack_f32(colors), 5126, len(colors) // 4, "VEC4")
+        adye = add_accessor(pack_f32(dye), 5126, len(dye) // 2, "VEC2")
         ad = add_accessor(pack_u16(idx), 5123, len(idx), "SCALAR")
 
         pbr = {
@@ -804,6 +809,7 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
                 "POSITION": ai,
                 "NORMAL": an,
                 "TEXCOORD_0": au,
+                "TEXCOORD_1": adye,
                 "JOINTS_0": aj,
                 "WEIGHTS_0": aw,
                 "COLOR_0": ac,
