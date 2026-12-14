@@ -39,6 +39,7 @@ jobs:
           test -s preview/models/kenney/wall.glb
           test -s preview/materials/grass_ground.jpg
       - name: Validate GLB art assets
+        # Includes per-surface PBR, opaque faction dye UV2, normal maps and articulated humanoid rigs.
         run: |
           set -euo pipefail
           python3 tools/check_assets.py | tee asset-validation.log
