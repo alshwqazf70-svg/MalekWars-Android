@@ -15,6 +15,10 @@ var atk: float = 10.0
 var defense: float = 5.0
 var morale: float = 100.0
 var move_speed: float = 3.0
+var move_velocity := Vector3.ZERO
+var move_acceleration: float = 18.0
+var move_braking: float = 24.0
+var turn_speed: float = 7.5
 var attack_range: float = 1.3
 var attack_cd: float = 0.9
 var attack_timer: float = 0.0
@@ -173,7 +177,8 @@ func _process(delta: float) -> void:
 		if buff_time <= 0.0:
 			buff_atk = 1.0
 	var moving := state == ST_MOVE
-	bob += delta * (9.5 if moving else 2.2)
+	var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
+	bob += delta * (lerpf(2.2, 9.5, speed_ratio) if moving else 2.2)
 	_anim_limbs(moving)
 
 
@@ -197,7 +202,7 @@ func _anim_limbs(moving: bool) -> void:
 	if rider_anim:
 		_play_rider_animation(want)
 		return
-	var swing := 30.0 if moving else 4.0
+	var swing := lerpf(4.0, 30.0, clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)) if moving else 4.0
 	if is_climbing:
 		if arm_l:
 			arm_l.rotation_degrees.x = -65.0
@@ -310,14 +315,52 @@ func set_rally(p: Vector3) -> void:
 		state = ST_MOVE
 
 
+func turn_toward(to: Vector3, delta: float) -> void:
+	var direction := to - global_position
+	direction.y = 0.0
+	if direction.length_squared() < 0.0064:
+		return
+	var target_basis := Basis.looking_at(direction.normalized(), Vector3.UP)
+	var blend := clampf(delta * turn_speed, 0.0, 1.0)
+	quaternion = quaternion.slerp(target_basis.get_rotation_quaternion(), blend)
+
+
 func look_flat(to: Vector3) -> void:
-	var p := Vector3(to.x, global_position.y, to.z)
-	var dir := p - global_position
-	if dir.length() < 0.08:
+	turn_toward(to, get_process_delta_time())
+
+
+func move_towards_point(destination: Vector3, delta: float, speed_scale: float = 1.0) -> bool:
+	if not alive or is_structure or delta <= 0.0:
+		return false
+	var offset := destination - global_position
+	offset.y = 0.0
+	var distance := offset.length()
+	if distance <= 0.035:
+		stop_moving(delta)
+		return false
+	var direction := offset / distance
+	turn_toward(destination, delta)
+	var speed_cap := move_speed * maxf(0.0, speed_scale)
+	var braking_limit := sqrt(maxf(0.0, 2.0 * move_braking * distance))
+	var desired_speed := minf(speed_cap, braking_limit)
+	var desired_velocity := direction * desired_speed
+	var acceleration := move_acceleration if desired_speed >= move_velocity.length() else move_braking
+	move_velocity = move_velocity.move_toward(desired_velocity, acceleration * delta)
+	var displacement := move_velocity * delta
+	if displacement.length() >= distance:
+		global_position += direction * distance
+		move_velocity = Vector3.ZERO
+	else:
+		global_position += displacement
+	return true
+
+
+func stop_moving(delta: float) -> void:
+	if delta <= 0.0:
 		return
-	if absf(dir.normalized().dot(Vector3.UP)) > 0.98:
-		return
-	look_at(p, Vector3.UP)
+	move_velocity = move_velocity.move_toward(Vector3.ZERO, move_braking * delta)
+	if move_velocity.length_squared() < 0.0009:
+		move_velocity = Vector3.ZERO
 
 
 func morale_multiplier() -> float:
@@ -370,6 +413,7 @@ func _refresh_bar() -> void:
 func _die() -> void:
 	alive = false
 	state = ST_DEAD
+	move_velocity = Vector3.ZERO
 	hp = 0
 	if hp_bar:
 		hp_bar.visible = false
