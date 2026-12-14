@@ -65,7 +65,10 @@ func _initialize() -> void:
 	var builder := MeshFactory.make_builder()
 	root.add_child(builder)
 	failed += _ok(builder != null and builder.name == "builder" and builder.get_child_count() > 0, "builder worker mesh")
-	failed += _ok(builder != null and builder.find_child("head", true, false) != null and builder.find_child("haft", true, false) != null, "authored worker has a humanoid head and skinned mattock")
+	var builder_skeleton := ModelLibrary.find_skel(builder) if builder else null
+	var builder_anim := ModelLibrary.find_anim(builder) if builder else null
+	failed += _ok(builder != null and str(builder.get_meta("malek_source", "")) == "authored_worker_glb" and builder_skeleton != null and builder_skeleton.find_bone("head") >= 0 and builder_skeleton.find_bone("weapon") >= 0, "authored worker has a skinned humanoid head and mattock attachment")
+	failed += _ok(builder_anim != null, "authored worker keeps its imported animation player")
 	builder.free()
 	# The tutorial begins with a modest timber headquarters, not a fortification.
 	var starter_keep := ModelLibrary.starter_keep()
