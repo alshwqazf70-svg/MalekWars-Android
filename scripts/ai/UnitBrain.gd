@@ -121,8 +121,13 @@ func _separation_vector() -> Vector3:
 		return Vector3.ZERO
 	var desired_gap: float = 1.18 if unit.role != "cavalry" else 1.72
 	var push := Vector3.ZERO
-	for ally: UnitActor in allies:
-		if ally == null or ally == unit or not is_instance_valid(ally) or not ally.alive or ally.is_structure:
+	for ally_ref in allies:
+		# Army arrays can briefly retain freed units after a death/removal.
+		# Validate the Variant before casting it to a typed object reference.
+		if ally_ref == null or not is_instance_valid(ally_ref):
+			continue
+		var ally := ally_ref as UnitActor
+		if ally == null or ally == unit or not ally.alive or ally.is_structure:
 			continue
 		var away: Vector3 = unit.global_position - ally.global_position
 		away.y = 0.0
