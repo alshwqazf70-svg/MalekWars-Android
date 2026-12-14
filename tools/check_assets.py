@@ -95,6 +95,16 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         }
         check(required_barding.issubset(material_parts),
               f"{name}: layered warhorse barding, caparison, crest and rivets present")
+    hero_signature_parts = {
+        "hero_malik": {"hero_signature_king", "hero_king_mantle_clasp"},
+        "hero_layla": {"hero_ranger_mantle", "hero_ranger_quiver_badge"},
+        "hero_zahra": {"hero_signature_oracle", "hero_oracle_mantle", "hero_oracle_focus_ring"},
+        "hero_wardun": {"hero_signature_warlord", "hero_warlord_gorget_crest"},
+        "hero_rami": {"hero_duelist_sash", "hero_duelist_crossguard"},
+    }
+    if name in hero_signature_parts:
+        check(hero_signature_parts[name].issubset(material_parts),
+              f"{name}: unique hero silhouette signature parts present")
     human_models = {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami",
                     "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"}
     if name in human_models:
