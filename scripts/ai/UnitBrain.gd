@@ -103,12 +103,42 @@ func _move_to(dest: Vector3, delta: float) -> void:
 			return
 	if controller != null and controller.has_method("navigation_destination"):
 		p = controller.call("navigation_destination", unit, p)
+	# Small, continuously updated steering offset keeps moving units from
+	# occupying the same footprint without destroying their assigned lanes.
+	var separation := _separation_vector()
+	if separation.length_squared() > 0.0001:
+		p += separation * 0.72
 	var here := Vector3(unit.global_position.x, 0, unit.global_position.z)
 	var d := p - here
 	if d.length() < 0.12:
 		unit.stop_moving(delta)
 		return
 	unit.move_towards_point(p, delta)
+
+
+func _separation_vector() -> Vector3:
+	if unit == null:
+		return Vector3.ZERO
+	var desired_gap := 1.18 if unit.role != "cavalry" else 1.72
+	var push := Vector3.ZERO
+	for ally in allies:
+		if ally == null or ally == unit or not is_instance_valid(ally) or not ally.alive or ally.is_structure:
+			continue
+		var away := unit.global_position - ally.global_position
+		away.y = 0.0
+		var distance := away.length()
+		if distance >= desired_gap:
+			continue
+		if distance < 0.001:
+			# Stable tie-breaker for exact overlaps; avoids random frame-to-frame jitter.
+			var angle := TAU * float(unit.get_instance_id() % 16) / 16.0
+			away = Vector3(cos(angle), 0.0, sin(angle))
+		else:
+			away /= distance
+		push += away * (1.0 - distance / desired_gap)
+	if push.length_squared() > 1.0:
+		push = push.normalized()
+	return push
 
 
 func _select_target() -> UnitActor:
