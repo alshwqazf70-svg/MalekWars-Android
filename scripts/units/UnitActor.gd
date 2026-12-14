@@ -183,6 +183,12 @@ func _process(delta: float) -> void:
 
 
 func _anim_limbs(moving: bool) -> void:
+	var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
+	var playback_scale := lerpf(0.82, 1.28, speed_ratio) if moving else 1.0
+	if anim:
+		anim.speed_scale = playback_scale
+	if rider_anim:
+		rider_anim.speed_scale = playback_scale
 	var want := "walk" if is_climbing else "idle"
 	if not alive:
 		want = "death"
@@ -194,7 +200,7 @@ func _anim_limbs(moving: bool) -> void:
 		if _clip_lock <= 0.0:
 			var clip := _anim_clip(want)
 			if clip != "" and (anim.current_animation != clip or not anim.is_playing()):
-				anim.play(clip)
+				anim.play(clip, 0.14)
 		_play_rider_animation(want)
 		return
 	# Some imported mounts expose a separate rider AnimationPlayer while the
@@ -296,7 +302,7 @@ func _play_rider_animation(want: String) -> bool:
 	for clip in aliases:
 		if rider_anim.has_animation(str(clip)):
 			if rider_anim.current_animation != str(clip) or not rider_anim.is_playing():
-				rider_anim.play(str(clip))
+				rider_anim.play(str(clip), 0.12)
 			return true
 	# Imported glTF scenes may prefix clips with their animation-library name.
 	for imported_name in rider_anim.get_animation_list():
@@ -522,7 +528,7 @@ func play_clip(clip: String) -> void:
 	if anim:
 		var resolved := _anim_clip(clip)
 		if resolved != "":
-			anim.play(resolved)
+			anim.play(resolved, 0.10)
 			var played := anim.get_animation(resolved)
 			if played:
 				_clip_lock = played.length
