@@ -934,6 +934,14 @@ static func _mine(root: Node3D, gold: bool, dense: bool) -> void:
 			nugget.material_override = MeshFactory.mat(ore, 0.55, 0.32, Color(0.8, 0.55, 0.12))
 
 
+static func _character_mesh_instances(n: Node) -> Array:
+	var result: Array = []
+	if n is MeshInstance3D:
+		result.append(n)
+	result.append_array(n.find_children("*", "MeshInstance3D", true, false))
+	return result
+
+
 static func _fallback_character_material() -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.resource_name = "fallback_character_surface"
@@ -958,7 +966,7 @@ static func _tune_imported_materials(n: Node) -> void:
 	# flatten skin, cloth, leather and forged metal back into one plastic material.
 	if n == null:
 		return
-	var meshes := n.find_children("*", "MeshInstance3D", true, false)
+	var meshes := _character_mesh_instances(n)
 	for item in meshes:
 		var mi := item as MeshInstance3D
 		if mi == null or mi.mesh == null or not (mi.mesh is ArrayMesh):
@@ -1013,7 +1021,7 @@ static func apply_neutral_vertex_alpha(n: Node) -> void:
 	# faction mask. Current assets keep opacity in COLOR_0.a and store dye in UV2.
 	if n == null:
 		return
-	for item in n.find_children("*", "MeshInstance3D", true, false):
+	for item in _character_mesh_instances(n):
 		var mi := item as MeshInstance3D
 		if mi == null or mi.mesh == null or not (mi.mesh is ArrayMesh):
 			continue
