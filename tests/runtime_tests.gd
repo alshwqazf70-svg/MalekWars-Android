@@ -1727,6 +1727,8 @@ func _run() -> void:
 	var ally_dyed := false
 	var foe_dyed := false
 	var dyes_differ := false
+	var team_colors_opaque := true
+	var dye_uv2_found := false
 	if ally_soldier and foe_soldier:
 		var ally_meshes := ally_soldier.find_children("*", "MeshInstance3D", true, false)
 		var foe_meshes := foe_soldier.find_children("*", "MeshInstance3D", true, false)
@@ -1754,9 +1756,17 @@ func _run() -> void:
 				var ally_colors: PackedColorArray = ally_arrays[Mesh.ARRAY_COLOR]
 				var foe_colors: PackedColorArray = foe_arrays[Mesh.ARRAY_COLOR]
 				var vertex_count := mini(ally_colors.size(), foe_colors.size())
+				if ally_arrays.size() > Mesh.ARRAY_TEX_UV2 and ally_arrays[Mesh.ARRAY_TEX_UV2] is PackedVector2Array:
+					var dye_uvs: PackedVector2Array = ally_arrays[Mesh.ARRAY_TEX_UV2]
+					for dye_uv in dye_uvs:
+						if dye_uv.x > 0.001:
+							dye_uv2_found = true
+							break
 				for color_index in range(vertex_count):
 					var ally_color: Color = ally_colors[color_index]
 					var foe_color: Color = foe_colors[color_index]
+					if ally_color.a < 0.999 or foe_color.a < 0.999:
+						team_colors_opaque = false
 					if ally_color.b > ally_color.r + 0.05:
 						ally_dyed = true
 					if foe_color.r > foe_color.b + 0.05:
@@ -1767,6 +1777,8 @@ func _run() -> void:
 	_check(ally_dyed, "player soldier cloth reads blue")
 	_check(foe_dyed, "enemy soldier cloth reads red")
 	_check(dyes_differ, "team vertex colors are independent")
+	_check(dye_uv2_found, "faction dye weights are carried in UV2 rather than opacity")
+	_check(team_colors_opaque, "player and enemy troop vertex colors remain fully opaque")
 	if ally_soldier:
 		ally_soldier.free()
 	if foe_soldier:
