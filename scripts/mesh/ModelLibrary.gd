@@ -971,6 +971,21 @@ static func _tune_imported_materials(n: Node) -> void:
 		var mi := item as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
+		# Imported GLB meshes are commonly shared by every instance of a
+		# PackedScene. Never write fallback materials into that shared resource:
+		# isolate only meshes that actually contain a missing base material.
+		var needs_isolation := false
+		if mi.mesh is ArrayMesh:
+			for probe_index in range(mi.mesh.get_surface_count()):
+				if mi.mesh.surface_get_material(probe_index) == null:
+					needs_isolation = true
+					break
+		elif mi.mesh is PrimitiveMesh:
+			needs_isolation = (mi.mesh as PrimitiveMesh).material == null
+		if needs_isolation:
+			var isolated_mesh := mi.mesh.duplicate() as Mesh
+			if isolated_mesh != null:
+				mi.mesh = isolated_mesh
 		var surface_count := mi.mesh.get_surface_count()
 		if not (mi.mesh is ArrayMesh):
 			# PrimitiveMesh resources also need a base material. An override alone
