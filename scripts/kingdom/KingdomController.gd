@@ -248,7 +248,7 @@ func _spawn_locked_plots() -> void:
 		if id == "castle" or _building_visible(id):
 			continue
 		if _is_starter_mode():
-			var is_tutorial_plot := (id == "farm" and GameState.tutorial_step >= 1) or (id == "barracks" and GameState.tutorial_step >= 3)
+			var is_tutorial_plot: bool = (id == "farm" and GameState.tutorial_step >= 1) or (id == "barracks" and GameState.tutorial_step >= 3)
 			if not is_tutorial_plot:
 				continue
 		var pad := MeshFactory.make_plot()
