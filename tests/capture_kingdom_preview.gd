@@ -114,10 +114,39 @@ func _capture() -> void:
 		push_error("Failed to save kingdom terrain overview: %s" % overview_error)
 		get_tree().quit(1)
 		return
-	print("KINGDOM_VISUAL_PREVIEW_CAPTURED")
 	kingdom.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+	# Review the real developed scene as well as the starter camp. This is
+	# deliberately constructed from game state, not a separate art-only scene.
+	GameState.tutorial_done = true
+	GameState.tutorial_step = ProgressRules.step_count()
+	GameState.districts_unlocked = 4
+	for id in ["farm", "barracks", "lumber", "warehouse"]:
+		GameState.buildings[id] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	var developed := load("res://scenes/kingdom.tscn").instantiate() as Node3D
+	add_child(developed)
+	for child in developed.get_children():
+		if child is CanvasLayer:
+			(child as CanvasLayer).visible = false
+	await get_tree().process_frame
+	await get_tree().create_timer(0.6).timeout
+	await RenderingServer.frame_post_draw
+	var developed_camera := get_viewport().get_camera_3d()
+	if developed_camera == null or developed.find_child("kingdom_grove_tree_*", true, false) == null or developed.find_child("castle_wall_arrow_slit", true, false) == null:
+		push_error("Developed kingdom capture is missing camera, woodland or castle wall")
+		get_tree().quit(1)
+		return
+	var developed_image := get_viewport().get_texture().get_image()
+	if not _has_rendered_3d_content(developed_image) or developed_image.save_png(output_dir.path_join("kingdom-developed-preview.png")) != OK:
+		push_error("Could not capture developed kingdom")
+		get_tree().quit(1)
+		return
+	developed.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("KINGDOM_VISUAL_PREVIEW_CAPTURED")
 	ModelLibrary._cache.clear()
 	ArtMaterials._cache.clear()
 	MeshFactory._mats.clear()
