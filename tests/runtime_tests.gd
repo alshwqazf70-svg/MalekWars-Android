@@ -502,7 +502,15 @@ func _run() -> void:
 	var builder := MeshFactory.make_builder()
 	_check(builder != null and builder.name == "builder", "Builder worker mesh exists")
 	if builder:
+		_check(str(builder.get_meta("malek_source", "")) == "authored_worker_glb", "Kingdom worker uses the authored skinned GLB rather than the primitive fallback")
+		_check(builder.find_child("worker_leather_apron", true, false) != null, "Worker has a distinct worn leather work apron")
+		_check(builder.find_child("worker_cloth_cap", true, false) != null, "Worker has a wrapped cloth work cap")
 		builder.free()
+	var faris_visual := MeshFactory.make_unit("hero_faris", 0, true)
+	_check(faris_visual != null and str(faris_visual.get_meta("malek_source", "")) == "glb", "Opening cavalry champion resolves to the authored mounted GLB")
+	if faris_visual:
+		_check(faris_visual.find_child("horse", true, false) != null, "Opening cavalry champion keeps the integrated horse rig")
+		faris_visual.free()
 	var siege_gate_visual := MeshFactory.make_siege_gate()
 	_check(siege_gate_visual != null and siege_gate_visual.get_child_count() >= 10, "Dedicated timber-and-iron siege gate model builds")
 	siege_gate_visual.free()
