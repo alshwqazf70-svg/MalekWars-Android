@@ -228,10 +228,10 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         (cx, cy + ry * 0.90, cz - 0.016, rx * 0.52, rz * 0.50, 1.00, 0.96),
         (cx, cy + ry * 1.04, cz - 0.010, rx * 0.26, rz * 0.24, 1.00, 1.00),
     ]
-    skin.loft_rings(rings, 16, HD, S, True, True)
+    skin.loft_rings(rings, 16, HD, NECK, True, True)
     # Cheeks sit in front of the skull loft so the face reads in three-quarter view.
     for side in (-1, 1):
-        skin.ellipsoid((cx + side * rx * 0.62, cy - ry * 0.06, cz + rz * 0.42), 0.028, 0.034, 0.022, 5, 8, HD, S, 1.0)
+        skin.ellipsoid((cx + side * rx * 0.62, cy - ry * 0.06, cz + rz * 0.42), 0.028, 0.034, 0.022, 5, 8, HD, NECK, 1.0)
     nz = cz + rz * 0.84
     skin.loft_rings(
         [
@@ -249,20 +249,20 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     )
     # Defined nostril wings and dark inset nostrils give the nose a readable underside.
     for side in (-1, 1):
-        skin.ellipsoid((cx + side * 0.014, cy + 0.002, nz + 0.030), 0.010, 0.007, 0.009, 5, 7, HD, S, 1.0)
+        skin.ellipsoid((cx + side * 0.014, cy + 0.002, nz + 0.030), 0.010, 0.007, 0.009, 5, 7, HD, NECK, 1.0)
     nostrils = Mesh("nostrils", (0.22, 0.12, 0.10), 0.0, 0.9, "iron")
     for side in (-1, 1):
-        nostrils.ellipsoid((cx + side * 0.014, cy - 0.002, nz + 0.037), 0.0045, 0.0035, 0.0028, 4, 6, HD, S, 1.0)
+        nostrils.ellipsoid((cx + side * 0.014, cy - 0.002, nz + 0.037), 0.0045, 0.0035, 0.0028, 4, 6, HD, NECK, 1.0)
     # A subtle philtrum and a shaped chin keep the lower face from reading as a sphere.
-    skin.capsule((cx, cy - ry * 0.18, cz + rz * 0.61), (cx, cy - ry * 0.31, cz + rz * 0.60), 0.0035, 0.003, 5, 3, HD, S, 1.0, 1.0)
-    skin.ellipsoid((cx, cy - ry * 0.73, cz + rz * 0.25), rx * 0.43, ry * 0.19, rz * 0.55, 6, 9, HD, S, 0.98)
+    skin.capsule((cx, cy - ry * 0.18, cz + rz * 0.61), (cx, cy - ry * 0.31, cz + rz * 0.60), 0.0035, 0.003, 5, 3, HD, NECK, 1.0, 1.0)
+    skin.ellipsoid((cx, cy - ry * 0.73, cz + rz * 0.25), rx * 0.43, ry * 0.19, rz * 0.55, 6, 9, HD, NECK, 0.98)
     # Ears with a shallow inner bowl.
     for side in (-1, 1):
-        skin.ellipsoid((cx + side * (rx + 0.012), cy + 0.018, cz - 0.004), 0.016, 0.034, 0.012, 6, 8, HD, S, 1.0)
-        skin.ellipsoid((cx + side * (rx + 0.004), cy + 0.016, cz + 0.004), 0.008, 0.018, 0.006, 4, 6, HD, S, 1.0)
+        skin.ellipsoid((cx + side * (rx + 0.012), cy + 0.018, cz - 0.004), 0.016, 0.034, 0.012, 6, 8, HD, NECK, 1.0)
+        skin.ellipsoid((cx + side * (rx + 0.004), cy + 0.016, cz + 0.004), 0.008, 0.018, 0.006, 4, 6, HD, NECK, 1.0)
     # Lips: fuller lower lip, thinner upper lip.
-    skin.capsule((cx - 0.016, cy - ry * 0.26, cz + rz * 0.58), (cx + 0.016, cy - ry * 0.26, cz + rz * 0.58), 0.005, 0.005, 6, 3, HD, S, 1, 1)
-    skin.capsule((cx - 0.018, cy - ry * 0.32, cz + rz * 0.56), (cx + 0.018, cy - ry * 0.32, cz + rz * 0.56), 0.007, 0.007, 6, 3, HD, S, 1, 1)
+    skin.capsule((cx - 0.016, cy - ry * 0.26, cz + rz * 0.58), (cx + 0.016, cy - ry * 0.26, cz + rz * 0.58), 0.005, 0.005, 6, 3, HD, NECK, 1, 1)
+    skin.capsule((cx - 0.018, cy - ry * 0.32, cz + rz * 0.56), (cx + 0.018, cy - ry * 0.32, cz + rz * 0.56), 0.007, 0.007, 6, 3, HD, NECK, 1, 1)
 
     eye = Mesh("eyes", (0.93, 0.93, 0.95), 0.0, 0.35, "white")
     iris = Mesh("iris", kit.get("eye", (0.22, 0.18, 0.12)), 0.05, 0.4, "gem")
@@ -274,15 +274,15 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     for side in (-1, 1):
         ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 0.74
         # Human-scale eyes: avoid the oversized glossy spheres that made faces read as cartoon figures.
-        eye.ellipsoid((ex, ey, ez), 0.014, 0.012, 0.010, 8, 12, HD, S, 1.0)
-        iris.ellipsoid((ex, ey, ez + 0.008), 0.0075, 0.0075, 0.0045, 6, 9, HD, S, 1.0)
-        pupil.ellipsoid((ex, ey, ez + 0.011), 0.0032, 0.0032, 0.0022, 5, 7, HD, S, 1.0)
-        catch.beam_rect((ex - 0.0025, ey + 0.004, ez + 0.014), (ex + 0.0025, ey + 0.004, ez + 0.014), 0.003, 0.002, HD, S, 1.0)
-        lids.beam_rect((ex - 0.016, ey + 0.009, ez + 0.003), (ex + 0.016, ey + 0.010, ez + 0.005), 0.0055, 0.0035, HD, S, 1.0)
-        lids.beam_rect((ex - 0.015, ey - 0.008, ez + 0.002), (ex + 0.015, ey - 0.007, ez + 0.004), 0.0045, 0.003, HD, S, 1.0)
+        eye.ellipsoid((ex, ey, ez), 0.014, 0.012, 0.010, 8, 12, HD, NECK, 1.0)
+        iris.ellipsoid((ex, ey, ez + 0.008), 0.0075, 0.0075, 0.0045, 6, 9, HD, NECK, 1.0)
+        pupil.ellipsoid((ex, ey, ez + 0.011), 0.0032, 0.0032, 0.0022, 5, 7, HD, NECK, 1.0)
+        catch.beam_rect((ex - 0.0025, ey + 0.004, ez + 0.014), (ex + 0.0025, ey + 0.004, ez + 0.014), 0.003, 0.002, HD, NECK, 1.0)
+        lids.beam_rect((ex - 0.016, ey + 0.009, ez + 0.003), (ex + 0.016, ey + 0.010, ez + 0.005), 0.0055, 0.0035, HD, NECK, 1.0)
+        lids.beam_rect((ex - 0.015, ey - 0.008, ez + 0.002), (ex + 0.015, ey - 0.007, ez + 0.004), 0.0045, 0.003, HD, NECK, 1.0)
         inner = (cx + side * rx * 0.16, cy + ry * 0.38, cz + rz * 0.80)
         outer = (cx + side * rx * 0.64, cy + ry * 0.42, cz + rz * 0.58)
-        brow.beam_rect(inner, outer, 0.009, 0.006, HD, S, 1.0)
+        brow.beam_rect(inner, outer, 0.009, 0.006, HD, NECK, 1.0)
     # Curved upper/lower eyelid rims and a restrained lower orbital crease.
     for side in (-1, 1):
         ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 0.74
@@ -290,15 +290,15 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
             [(ex - 0.015, ey + 0.003, ez + 0.003), (ex - 0.008, ey + 0.010, ez + 0.005),
              (ex, ey + 0.012, ez + 0.0055), (ex + 0.008, ey + 0.010, ez + 0.005),
              (ex + 0.015, ey + 0.003, ez + 0.003)],
-            [0.0025, 0.003, 0.003, 0.003, 0.0025], 7, HD, S, 1.0, 1.0)
+            [0.0025, 0.003, 0.003, 0.003, 0.0025], 7, HD, NECK, 1.0, 1.0)
         lids.tube_points(
             [(ex - 0.014, ey - 0.006, ez + 0.003), (ex, ey - 0.010, ez + 0.004),
              (ex + 0.014, ey - 0.006, ez + 0.003)],
-            [0.002, 0.0025, 0.002], 7, HD, S, 1.0, 1.0)
+            [0.002, 0.0025, 0.002], 7, HD, NECK, 1.0, 1.0)
         brow.tube_points(
             [(ex - 0.030, ey + 0.037, ez - 0.004), (ex - 0.014, ey + 0.047, ez + 0.001),
              (ex + 0.008, ey + 0.048, ez + 0.001), (ex + 0.030, ey + 0.035, ez - 0.004)],
-            [0.006, 0.008, 0.008, 0.005], 7, HD, S, 1.0, 1.0)
+            [0.006, 0.008, 0.008, 0.005], 7, HD, NECK, 1.0, 1.0)
     extra = [eye, iris, pupil, lids, catch, brow, nostrils]
     if kit.get("beard"):
         beard = Mesh("beard", brow_c, 0.0, 0.85, "fur")
@@ -314,12 +314,12 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
             True,
             True,
         )
-        beard.capsule((cx - 0.022, cy - ry * 0.22, cz + rz * 0.52), (cx + 0.022, cy - ry * 0.22, cz + rz * 0.52), 0.008, 0.008, 6, 3, HD, S, 1, 1)
+        beard.capsule((cx - 0.022, cy - ry * 0.22, cz + rz * 0.52), (cx + 0.022, cy - ry * 0.22, cz + rz * 0.52), 0.008, 0.008, 6, 3, HD, NECK, 1, 1)
         # Split moustache wings frame the mouth instead of hiding the lips.
         for side in (-1, 1):
             beard.capsule((cx + side * 0.004, cy - ry * 0.27, cz + rz * 0.61),
                           (cx + side * 0.030, cy - ry * 0.23, cz + rz * 0.58),
-                          0.009, 0.005, 7, 3, HD, S, 1.0, 1.0)
+                          0.009, 0.005, 7, 3, HD, NECK, 1.0, 1.0)
         extra.append(beard)
     return extra
 
@@ -333,14 +333,14 @@ def add_hair(hdx, hdy, hdz, kit):
     if style == "none":
         return meshes
     if style == "short":
-        hair.ellipsoid((cx, cy + 0.04, cz - 0.01), 0.11, 0.08, 0.11, 8, 12, HD, S, 1.0)
+        hair.ellipsoid((cx, cy + 0.04, cz - 0.01), 0.11, 0.08, 0.11, 8, 12, HD, NECK, 1.0)
     elif style == "sides":
-        hair.ellipsoid((cx, cy + 0.06, cz - 0.04), 0.11, 0.06, 0.10, 8, 12, HD, S, 1.0)
-        hair.capsule((cx - 0.10, cy + 0.02, cz), (cx - 0.10, cy - 0.08, cz - 0.02), 0.03, 0.02, 8, 4, HD, S, 1, 1)
-        hair.capsule((cx + 0.10, cy + 0.02, cz), (cx + 0.10, cy - 0.08, cz - 0.02), 0.03, 0.02, 8, 4, HD, S, 1, 1)
+        hair.ellipsoid((cx, cy + 0.06, cz - 0.04), 0.11, 0.06, 0.10, 8, 12, HD, NECK, 1.0)
+        hair.capsule((cx - 0.10, cy + 0.02, cz), (cx - 0.10, cy - 0.08, cz - 0.02), 0.03, 0.02, 8, 4, HD, NECK, 1, 1)
+        hair.capsule((cx + 0.10, cy + 0.02, cz), (cx + 0.10, cy - 0.08, cz - 0.02), 0.03, 0.02, 8, 4, HD, NECK, 1, 1)
     elif style == "ponytail":
-        hair.ellipsoid((cx, cy + 0.05, cz - 0.01), 0.11, 0.07, 0.11, 8, 12, HD, S, 1.0)
-        hair.capsule((cx, cy + 0.02, cz - 0.10), (cx, cy - 0.18, cz - 0.22), 0.035, 0.02, 8, 6, HD, S, 1, 1)
+        hair.ellipsoid((cx, cy + 0.05, cz - 0.01), 0.11, 0.07, 0.11, 8, 12, HD, NECK, 1.0)
+        hair.capsule((cx, cy + 0.02, cz - 0.10), (cx, cy - 0.18, cz - 0.22), 0.035, 0.02, 8, 6, HD, NECK, 1, 1)
     elif style == "long":
         hair.loft_rings(
             [
@@ -379,7 +379,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
         return out
     if helm == "hood":
         m = Mesh("hood", cloth_c, 0.0, 0.82, kit.get("cloth_tile", "cloth"))
-        m.ellipsoid((cx, cy + 0.12, cz - 0.03), 0.12, 0.07, 0.12, 8, 12, HD, S, 0.95)
+        m.ellipsoid((cx, cy + 0.12, cz - 0.03), 0.12, 0.07, 0.12, 8, 12, HD, NECK, 0.95)
         m.tube_points(
             [
                 (cx, cy + 0.10, cz - 0.08),
@@ -398,7 +398,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
         return out
     if helm == "scarf":
         m = Mesh("hood", cloth_c, 0.0, 0.8, "cloth")
-        m.torus((cx, cy + 0.02, cz + 0.02), (1, 0, 0), 0.08, 0.028, 12, 8, HD, S, 1)
+        m.torus((cx, cy + 0.02, cz + 0.02), (1, 0, 0), 0.08, 0.028, 12, 8, HD, NECK, 1)
         m.tube_points(
             [
                 (cx, cy + 0.04, cz - 0.08),
@@ -416,9 +416,9 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
         return out
     if helm == "work_cap":
         cap = Mesh("worker_work_cap", cloth_c, 0.0, 0.92, kit.get("cloth_tile", "cloth2"))
-        cap.ellipsoid((cx, cy + 0.095, cz - 0.015), 0.125, 0.072, 0.125, 10, 14, HD, S, 0.98)
+        cap.ellipsoid((cx, cy + 0.095, cz - 0.015), 0.125, 0.072, 0.125, 10, 14, HD, NECK, 0.98)
         cap.capsule((cx - 0.135, cy + 0.045, cz + 0.018),
-                    (cx + 0.135, cy + 0.045, cz + 0.018), 0.018, 0.018, 10, 4, HD, S, 0.98, 1.0)
+                    (cx + 0.135, cy + 0.045, cz + 0.018), 0.018, 0.018, 10, 4, HD, NECK, 0.98, 1.0)
         return [cap]
     metal = Mesh("helm", metal_c, 0.72, 0.28, "steel" if helm != "crown" else "gold")
     if helm == "veil":
@@ -452,9 +452,9 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             False,
             True,
         )
-        metal.capsule((cx, cy + 0.07, cz + 0.10), (cx, cy - 0.02, cz + 0.125), 0.01, 0.008, 8, 4, HD, S, 1, 1)
+        metal.capsule((cx, cy + 0.07, cz + 0.10), (cx, cy - 0.02, cz + 0.125), 0.01, 0.008, 8, 4, HD, NECK, 1, 1)
         for side in (-1, 1):
-            metal.beam_rect((cx + side * 0.09, cy + 0.04, cz + 0.08), (cx + side * 0.10, cy - 0.08, cz + 0.04), 0.036, 0.016, HD, S, 1)
+            metal.beam_rect((cx + side * 0.09, cy + 0.04, cz + 0.08), (cx + side * 0.10, cy - 0.08, cz + 0.04), 0.036, 0.016, HD, NECK, 1)
     elif helm == "kettle":
         metal.loft_rings(
             [
@@ -483,7 +483,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             False,
             True,
         )
-        metal.capsule((cx, cy + 0.02, cz + 0.11), (cx, cy - 0.05, cz + 0.12), 0.012, 0.01, 8, 4, HD, S, 1, 1)
+        metal.capsule((cx, cy + 0.02, cz + 0.11), (cx, cy - 0.05, cz + 0.12), 0.012, 0.01, 8, 4, HD, NECK, 1, 1)
     elif helm == "great":
         # Heaume: wide cylinder, flattened front, nearly-flat crown — not a bucket sphere.
         metal.loft_rings(
@@ -516,10 +516,10 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
         )
         out.append(visor)
         slit = Mesh("visor", (0.04, 0.04, 0.05), 0.18, 0.42, "iron")
-        slit.beam_rect((cx - 0.072, cy + 0.095, cz + 0.182), (cx + 0.072, cy + 0.095, cz + 0.182), 0.012, 0.016, HD, S, 1)
-        slit.beam_rect((cx - 0.052, cy + 0.028, cz + 0.180), (cx + 0.052, cy + 0.028, cz + 0.180), 0.010, 0.012, HD, S, 1)
+        slit.beam_rect((cx - 0.072, cy + 0.095, cz + 0.182), (cx + 0.072, cy + 0.095, cz + 0.182), 0.012, 0.016, HD, NECK, 1)
+        slit.beam_rect((cx - 0.052, cy + 0.028, cz + 0.180), (cx + 0.052, cy + 0.028, cz + 0.180), 0.010, 0.012, HD, NECK, 1)
         out.append(slit)
-        metal.beam_rect((cx, cy - 0.04, cz + 0.162), (cx, cy + 0.15, cz + 0.172), 0.016, 0.018, HD, S, 1)
+        metal.beam_rect((cx, cy - 0.04, cz + 0.162), (cx, cy + 0.15, cz + 0.172), 0.016, 0.018, HD, NECK, 1)
     elif helm == "crown":
         metal.tile = "gold"
         metal.metal = 0.86
@@ -538,26 +538,26 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             False,
             True,
         )
-        metal.torus((cx, cy + 0.155, cz), (0, 1, 0), 0.126, 0.016, 18, 8, HD, S, 1)
-        metal.torus((cx, cy + 0.195, cz), (0, 1, 0), 0.122, 0.010, 16, 6, HD, S, 1)
+        metal.torus((cx, cy + 0.155, cz), (0, 1, 0), 0.126, 0.016, 18, 8, HD, NECK, 1)
+        metal.torus((cx, cy + 0.195, cz), (0, 1, 0), 0.122, 0.010, 16, 6, HD, NECK, 1)
         for i in range(8):
             a = i / 8 * math.tau
             px, pz = cx + 0.122 * math.cos(a), cz + 0.122 * math.sin(a)
             tall = 0.34 if i % 2 == 0 else 0.27
-            metal.capsule((px, cy + 0.18, pz), (px, cy + tall, pz), 0.016, 0.007, 8, 4, HD, S, 1, 1)
-            metal.ellipsoid((px, cy + tall + 0.012, pz), 0.014, 0.016, 0.014, 6, 8, HD, S, 1)
+            metal.capsule((px, cy + 0.18, pz), (px, cy + tall, pz), 0.016, 0.007, 8, 4, HD, NECK, 1, 1)
+            metal.ellipsoid((px, cy + tall + 0.012, pz), 0.014, 0.016, 0.014, 6, 8, HD, NECK, 1)
         gem = Mesh("gem", (0.72, 0.08, 0.10), 0.15, 0.18, "gem")
-        gem.ellipsoid((cx, cy + 0.22, cz + 0.13), 0.022, 0.026, 0.016, 6, 8, HD, S, 1)
+        gem.ellipsoid((cx, cy + 0.22, cz + 0.13), 0.022, 0.026, 0.016, 6, 8, HD, NECK, 1)
         out.append(gem)
         side_gems = Mesh("gem", (0.18, 0.42, 0.78), 0.16, 0.18, "gem")
         for i in (2, 6):
             a = i / 8 * math.tau
-            side_gems.ellipsoid((cx + 0.128 * math.cos(a), cy + 0.20, cz + 0.128 * math.sin(a)), 0.012, 0.014, 0.010, 5, 7, HD, S, 1)
+            side_gems.ellipsoid((cx + 0.128 * math.cos(a), cy + 0.20, cz + 0.128 * math.sin(a)), 0.012, 0.014, 0.010, 5, 7, HD, NECK, 1)
         out.append(side_gems)
     elif helm == "turban":
         cloth = Mesh("hood", cloth_c, 0.0, 0.8, "white")
-        cloth.torus((cx, cy + 0.10, cz), (0, 1, 0), 0.11, 0.04, 14, 8, HD, S, 1)
-        cloth.ellipsoid((cx, cy + 0.16, cz), 0.10, 0.06, 0.10, 8, 12, HD, S, 1)
+        cloth.torus((cx, cy + 0.10, cz), (0, 1, 0), 0.11, 0.04, 14, 8, HD, NECK, 1)
+        cloth.ellipsoid((cx, cy + 0.16, cz), 0.10, 0.06, 0.10, 8, 12, HD, NECK, 1)
         out.append(cloth)
         return out
     if metal.idx:
@@ -971,15 +971,15 @@ def add_niqab(hdx, hdy, hdz, kit):
     veil = Mesh("niqab", veil_color, 0.02, 0.92, "cloth3")
     front = cz + 0.132
     # Two narrow bands define the eye opening; the lower panel covers nose, mouth and chin.
-    veil.capsule((cx - 0.092, cy + 0.058, front), (cx + 0.092, cy + 0.058, front), 0.012, 0.012, 8, 3, HD, S, 1.0, 1.0)
-    veil.capsule((cx - 0.090, cy - 0.010, front + 0.002), (cx + 0.090, cy - 0.010, front + 0.002), 0.010, 0.010, 8, 3, HD, S, 1.0, 1.0)
+    veil.capsule((cx - 0.092, cy + 0.058, front), (cx + 0.092, cy + 0.058, front), 0.012, 0.012, 8, 3, HD, NECK, 1.0, 1.0)
+    veil.capsule((cx - 0.090, cy - 0.010, front + 0.002), (cx + 0.090, cy - 0.010, front + 0.002), 0.010, 0.010, 8, 3, HD, NECK, 1.0, 1.0)
     veil.loft_rings(
         [
             (cx, cy - 0.035, front - 0.018, 0.090, 0.020, 1.0, 0.0),
             (cx, cy - 0.095, front - 0.012, 0.086, 0.024, 1.0, 0.5),
             (cx, cy - 0.145, front - 0.018, 0.070, 0.022, 1.0, 1.0),
         ],
-        12, HD, S, False, True,
+        12, HD, NECK, False, True,
     )
     # Side drapes descend beside the jaw and merge into the shoulder line.
     for side in (-1, 1):
@@ -988,7 +988,7 @@ def add_niqab(hdx, hdy, hdz, kit):
              (cx + side * 0.105, cy - 0.020, cz + 0.055),
              (cx + side * 0.125, cy - 0.135, cz + 0.015),
              (cx + side * 0.145, cy - 0.285, cz - 0.035)],
-            [0.018, 0.022, 0.025, 0.030], 8, HD, S, 1.0, 0.75,
+            [0.018, 0.022, 0.025, 0.030], 8, HD, NECK, 1.0, 0.75,
         )
     return veil
 
@@ -1005,12 +1005,12 @@ def add_hero_signature(sx, sy, sz, hdx, hdy, hdz, kit):
     crown = Mesh("hero_signature_" + style, trim_c, 0.78, 0.24, "gold" if style in ("king", "commander") else "steel")
     if style == "king":
         # Raised crown points and a central jewel sit above the helmet silhouette.
-        crown.torus((hdx, hdy + 0.185, hdz), (0, 1, 0), 0.105, 0.018, 14, 6, HD, S, 0.96)
+        crown.torus((hdx, hdy + 0.185, hdz), (0, 1, 0), 0.105, 0.018, 14, 6, HD, NECK, 0.96)
         for angle in (-0.82, -0.28, 0.28, 0.82):
             x = hdx + math.sin(angle) * 0.085
             z = hdz + math.cos(angle) * 0.085
-            crown.capsule((x, hdy + 0.17, z), (x * 0.98 + hdx * 0.02, hdy + 0.29, z), 0.014, 0.006, 6, 3, HD, S, 0.96, 1.0)
-        crown.ellipsoid((hdx, hdy + 0.225, hdz + 0.108), 0.025, 0.032, 0.014, 7, 9, HD, S, 0.98)
+            crown.capsule((x, hdy + 0.17, z), (x * 0.98 + hdx * 0.02, hdy + 0.29, z), 0.014, 0.006, 6, 3, HD, NECK, 0.96, 1.0)
+        crown.ellipsoid((hdx, hdy + 0.225, hdz + 0.108), 0.025, 0.032, 0.014, 7, 9, HD, NECK, 0.98)
         clasp = Mesh("hero_king_mantle_clasp", trim_c, 0.82, 0.22, "gold")
         clasp.ellipsoid((sx, sy + 0.27, sz + 0.205), 0.052, 0.062, 0.022, 8, 10, S, H, 0.98)
         clasp.torus((sx, sy + 0.27, sz + 0.224), (0, 0, 1), 0.045, 0.008, 12, 5, S, H, 0.96)
@@ -1028,8 +1028,8 @@ def add_hero_signature(sx, sy, sz, hdx, hdy, hdz, kit):
         out.append(badge)
     elif style == "oracle":
         # A forehead gem and layered mantle frame the veil without hiding the face.
-        crown.ellipsoid((hdx, hdy + 0.065, hdz + 0.145), 0.026, 0.036, 0.018, 8, 10, HD, S, 0.98)
-        crown.torus((hdx, hdy + 0.065, hdz + 0.148), (0, 0, 1), 0.043, 0.006, 12, 5, HD, S, 0.96)
+        crown.ellipsoid((hdx, hdy + 0.065, hdz + 0.145), 0.026, 0.036, 0.018, 8, 10, HD, NECK, 0.98)
+        crown.torus((hdx, hdy + 0.065, hdz + 0.148), (0, 0, 1), 0.043, 0.006, 12, 5, HD, NECK, 0.96)
         mantle = Mesh("hero_oracle_mantle", cloth_c, 0.02, 0.9, kit.get("cloth_tile", "white"))
         mantle.capsule((sx - 0.19, sy + 0.27, sz - 0.015), (sx + 0.19, sy + 0.27, sz - 0.015), 0.035, 0.028, 9, 4, S, H, 0.9, 1.0)
         out.append(mantle)
