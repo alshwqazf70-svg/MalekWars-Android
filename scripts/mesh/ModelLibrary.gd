@@ -986,22 +986,19 @@ static func _tune_imported_materials(n: Node) -> void:
 
 
 static func apply_neutral_vertex_alpha(n: Node) -> void:
-	# COLOR_0.a is authored as a faction-dye mask in the GLBs. glTF treats that
-	# same channel as opacity, so un-dyed characters (workers and player heroes)
-	# become translucent unless the mask is neutralized before normal rendering.
-	# Rebuild only meshes that actually contain masked alpha; preserve every
-	# surface, UV, normal, skin joint, weight and imported material.
+	# Compatibility guard for older GLBs whose COLOR_0 alpha was used as a
+	# faction mask. Current assets keep opacity in COLOR_0.a and store dye in UV2.
 	if n == null:
 		return
 	for item in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := item as MeshInstance3D
 		if mi == null or mi.mesh == null or not (mi.mesh is ArrayMesh):
 			continue
-		var source := mi.mesh
-		var rebuilt := ArrayMesh.new()
+		var source := mi.mesh as ArrayMesh
+		var source_surfaces: Array = []
 		var changed := false
 		for surface_index in range(source.get_surface_count()):
-			var arrays := source.surface_get_arrays(surface_index)
+			var arrays: Array = source.surface_get_arrays(surface_index)
 			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
 				var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 				for color_index in range(colors.size()):
@@ -1010,14 +1007,17 @@ static func apply_neutral_vertex_alpha(n: Node) -> void:
 						colors[color_index] = Color(color.r, color.g, color.b, 1.0)
 						changed = true
 				arrays[Mesh.ARRAY_COLOR] = colors
-			rebuilt.add_surface_from_arrays(source.surface_get_primitive_type(surface_index), arrays)
+			source_surfaces.append(arrays)
+		if not changed:
+			continue
+		var rebuilt := ArrayMesh.new()
+		for surface_index in range(source_surfaces.size()):
+			rebuilt.add_surface_from_arrays(source.surface_get_primitive_type(surface_index), source_surfaces[surface_index])
 			var active := mi.get_active_material(surface_index)
 			if active != null:
 				rebuilt.surface_set_material(surface_index, active)
-		if changed:
-			rebuilt.resource_name = source.resource_name + "_opaque"
-			mi.mesh = rebuilt
-
+		rebuilt.resource_name = source.resource_name + "_opaque"
+		mi.mesh = rebuilt
 
 static func apply_team_tint(n: Node, team: int) -> void:
 	# Faction dye weights live in TEXCOORD_1.x. COLOR_0.a is reserved for
