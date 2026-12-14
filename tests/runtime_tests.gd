@@ -582,6 +582,14 @@ func _run() -> void:
 						if neutral_color.a < 0.999:
 							neutral_probe_is_opaque = false
 	_check(neutral_probe_is_opaque, "Untinted imported troop surfaces render fully opaque")
+	var primitive_root := Node3D.new()
+	var primitive_probe := MeshInstance3D.new()
+	primitive_probe.mesh = CylinderMesh.new()
+	primitive_root.add_child(primitive_probe)
+	ModelLibrary.apply_neutral_vertex_alpha(primitive_root)
+	ModelLibrary.apply_team_tint(primitive_root, 0)
+	_check(primitive_probe.mesh is CylinderMesh, "PBR and dye processing leave procedural primitive meshes untouched")
+	primitive_root.free()
 	if surface_probe:
 		surface_probe.free()
 
