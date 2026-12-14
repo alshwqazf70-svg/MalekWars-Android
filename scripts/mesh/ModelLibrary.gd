@@ -933,8 +933,9 @@ static func _mine(root: Node3D, gold: bool, dense: bool) -> void:
 
 
 static func _tune_imported_materials(n: Node) -> void:
-	# GLBs already carry the atlas. Only enable vertex-color albedo when the
-	# mesh actually has COLOR_0; otherwise it would wash the atlas to white.
+	# GLB character meshes contain several material surfaces in one MeshInstance3D.
+	# Tune each surface independently: assigning material_override here would
+	# flatten skin, cloth, leather and forged metal back into one plastic material.
 	if n == null:
 		return
 	var meshes := n.find_children("*", "MeshInstance3D", true, false)
@@ -942,59 +943,44 @@ static func _tune_imported_materials(n: Node) -> void:
 		var mi := item as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
-		var mat := mi.material_override as StandardMaterial3D
-		if mat == null:
-			var active := mi.get_active_material(0)
-			if active is StandardMaterial3D:
-				mat = active as StandardMaterial3D
-		if mat == null:
-			continue
-		mat = mat.duplicate() as StandardMaterial3D
-		mi.material_override = mat
-		var has_color := false
-		if mi.mesh.get_surface_count() > 0:
-			var arrays := mi.mesh.surface_get_arrays(0)
-			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] != null:
-				var cols = arrays[Mesh.ARRAY_COLOR]
-				if cols is PackedColorArray:
-					has_color = (cols as PackedColorArray).size() > 0
-		mat.vertex_color_use_as_albedo = has_color
-		# Imported character atlases contain distinct skin, cloth, leather and
-		# forged-metal regions. A single generic metallic/roughness value makes
-		# skin and fabric look like painted plastic; tune each authored material
-		# family independently while preserving its embedded albedo texture.
-		var surface_key := (mat.resource_name + " " + mi.name).to_lower()
-		# The generated GLBs expose physically distinct atlas profiles. Keep
-		# those values intact after import instead of flattening every profile
-		# back into the old generic material response.
-		if "organic_surface" in surface_key or "skin" in surface_key or "flesh" in surface_key:
-			mat.metallic = 0.0
-			mat.roughness = 0.92
-		elif "fabric_surface" in surface_key or "cloth" in surface_key or "fur" in surface_key or "horse" in surface_key:
-			mat.metallic = 0.0
-			mat.roughness = 0.88
-		elif "leather_surface" in surface_key or "leather" in surface_key:
-			mat.metallic = 0.02
-			mat.roughness = 0.82
-		elif "gold_surface" in surface_key or "gold" in surface_key:
-			mat.metallic = 0.78
-			mat.roughness = 0.30
-		elif "gem_surface" in surface_key:
-			mat.metallic = 0.12
-			mat.roughness = 0.24
-		elif "forged_surface" in surface_key or "steel" in surface_key or "mail" in surface_key or "iron" in surface_key or "bronze" in surface_key or "scale" in surface_key:
-			mat.metallic = 0.72
-			mat.roughness = 0.36
-		else:
-			mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.42, 0.84)
-			mat.metallic = clampf(mat.metallic, 0.0, 0.68)
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+		var surface_count := mi.mesh.get_surface_count()
+		for surface_index in range(surface_count):
+			var active := mi.get_active_material(surface_index)
+			if not active is StandardMaterial3D:
+				continue
+			var mat := (active as StandardMaterial3D).duplicate() as StandardMaterial3D
+			var arrays := mi.mesh.surface_get_arrays(surface_index)
+			var has_color := false
+			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
+				has_color = (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).size() > 0
+			mat.vertex_color_use_as_albedo = has_color
+			# Keep the GLB's material identity while applying physically plausible
+			# responses for skin, woven cloth, leather, steel, gold and gems.
+			var surface_key := mat.resource_name.to_lower()
+			if "organic_surface" in surface_key or "skin" in surface_key or "flesh" in surface_key:
+				mat.metallic = 0.0
+				mat.roughness = 0.92
+			elif "fabric_surface" in surface_key or "cloth" in surface_key or "fur" in surface_key or "horse" in surface_key:
+				mat.metallic = 0.0
+				mat.roughness = 0.88
+			elif "leather_surface" in surface_key or "leather" in surface_key:
+				mat.metallic = 0.02
+				mat.roughness = 0.82
+			elif "gold_surface" in surface_key or "gold" in surface_key:
+				mat.metallic = 0.78
+				mat.roughness = 0.30
+			elif "gem_surface" in surface_key:
+				mat.metallic = 0.12
+				mat.roughness = 0.24
+			elif "forged_surface" in surface_key or "steel" in surface_key or "mail" in surface_key or "iron" in surface_key or "bronze" in surface_key or "scale" in surface_key:
+				mat.metallic = 0.72
+				mat.roughness = 0.36
+			else:
+				mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.42, 0.84)
+				mat.metallic = clampf(mat.metallic, 0.0, 0.68)
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+			mi.set_surface_override_material(surface_index, mat)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		if mat.metallic > 0.45 and mat.albedo_texture == null:
-			var tex := ArtMaterials.texture(ArtMaterials.METAL_TEX)
-			if tex:
-				mat.albedo_texture = tex
-				mat.uv1_scale = Vector3(1.6, 1.6, 1.6)
 
 
 static func apply_team_tint(n: Node, team: int) -> void:
