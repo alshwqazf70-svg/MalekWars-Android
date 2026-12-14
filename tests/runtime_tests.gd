@@ -337,6 +337,33 @@ func _run() -> void:
 						_check(model.find_child(str(signature_names[building_id]), true, false) != null, "Distinct building identity: " + building_id)
 				if model:
 					model.free()
+	# New military/civic identity pass must be present in actual generated building trees.
+	var barracks_art := ModelLibrary.building("barracks", 1, "high")
+	_check(barracks_art.find_child("barracks_regiment_shield", true, false) != null and barracks_art.find_child("barracks_crossed_sword", true, false) != null, "Barracks displays regiment shields and crossed weapons")
+	var hero_hall_art := ModelLibrary.building("hero_hall", 1, "high")
+	_check(hero_hall_art.find_child("hero_hall_royal_crest", true, false) != null and hero_hall_art.find_child("hero_hall_royal_standard", true, false) != null, "Hero hall displays royal crest and standards")
+	var academy_art := ModelLibrary.building("academy", 1, "high")
+	_check(academy_art.find_child("academy_roof_orbital_ring", true, false) != null, "Academy observatory has roof orbital rings")
+	var warehouse_art := ModelLibrary.building("warehouse", 1, "high")
+	_check(warehouse_art.find_child("warehouse_hoist_beam", true, false) != null, "Warehouse has a visible loading hoist")
+	for art_node in [barracks_art, hero_hall_art, academy_art, warehouse_art]:
+		if art_node:
+			art_node.free()
+
+	# Hero GLBs carry their own unique named silhouette pieces, not just a scale multiplier.
+	var hero_signature_expectations := {
+		"hero_malik": "hero_signature_king",
+		"hero_layla": "hero_ranger_mantle",
+		"hero_zahra": "hero_signature_oracle",
+		"hero_wardun": "hero_signature_warlord",
+		"hero_rami": "hero_duelist_sash",
+	}
+	for hero_id in hero_signature_expectations:
+		var hero_model := ModelLibrary.instance_unit(hero_id)
+		_check(hero_model != null and hero_model.find_child(str(hero_signature_expectations[hero_id]), true, false) != null, "Unique hero silhouette: " + hero_id)
+		if hero_model:
+			hero_model.free()
+
 	var castle_l1 := ModelLibrary.building("castle", 1, "med")
 	var castle_l7 := ModelLibrary.building("castle", 7, "med")
 	var castle_l1_meshes := 0
