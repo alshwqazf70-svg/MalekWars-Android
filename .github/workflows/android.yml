@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: malekwars-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   GODOT_VERSION: 4.3
@@ -21,6 +21,7 @@ jobs:
   headless-tests:
     name: Headless tests
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Generate original Malek Wars 3D assets
@@ -237,6 +238,7 @@ jobs:
 
   android-apk:
     name: Android APK (compact + universal)
+    timeout-minutes: 45
     # APK exports are independent of headless tests.
     # Produce a compact arm64 build and a universal compatibility build.
     runs-on: ubuntu-22.04
@@ -410,6 +412,7 @@ jobs:
   web-preview:
     name: Lightweight HTML preview
     needs: headless-tests
+    timeout-minutes: 30
     runs-on: ubuntu-22.04
     environment:
       name: github-pages
