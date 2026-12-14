@@ -252,8 +252,12 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "hills"
-	mi.mesh = st.commit()
-	mi.material_override = ArtMaterials.ground_splat(quality)
+	var hill_mesh := st.commit()
+	var hill_material := ArtMaterials.ground_splat(quality)
+	if hill_mesh.get_surface_count() > 0:
+		hill_mesh.surface_set_material(0, hill_material)
+	mi.mesh = hill_mesh
+	mi.material_override = hill_material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	return mi
 
@@ -296,6 +300,7 @@ void fragment() {
 """
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
+	p.material = sm
 	root_mi.material_override = sm
 	# Soft foam ring as a child torus-ish scaled torus of quads.
 	var foam := MeshInstance3D.new()
@@ -311,6 +316,7 @@ void fragment() {
 	fm.albedo_color = Color(0.85, 0.92, 0.95, 0.35)
 	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring.material = fm
 	foam.material_override = fm
 	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root_mi.add_child(foam)
@@ -337,6 +343,7 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 	mat.roughness = 1.0
 	if quality == "low":
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	blade.material = mat
 	var inst := MultiMeshInstance3D.new()
 	inst.multimesh = mm
 	inst.material_override = mat
