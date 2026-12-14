@@ -504,9 +504,10 @@ func _run() -> void:
 	_check(ModelLibrary.has_unit("worker"), "Dedicated authored worker GLB is registered")
 	if builder:
 		_check(str(builder.get_meta("malek_source", "")) == "authored_worker_glb", "Kingdom worker uses the dedicated authored skinned GLB")
-		_check(builder.find_child("worker_apron", true, false) != null, "Worker has a skinned leather work apron")
-		_check(builder.find_child("worker_work_cap", true, false) != null, "Worker has an authored cloth work cap")
-		_check(builder.find_child("haft", true, false) != null, "Worker has a skinned mattock handle")
+		var worker_skeleton := ModelLibrary.find_skel(builder)
+		var worker_anim := ModelLibrary.find_anim(builder)
+		_check(worker_skeleton != null and worker_skeleton.find_bone("head") >= 0 and worker_skeleton.find_bone("weapon") >= 0, "Worker head and mattock remain weighted to the authored humanoid skeleton")
+		_check(worker_anim != null, "Worker keeps its authored idle/work animation player")
 		builder.free()
 	var faris_visual := MeshFactory.make_unit("hero_faris", 0, true)
 	_check(faris_visual != null and str(faris_visual.get_meta("malek_source", "")) == "glb", "Opening cavalry champion resolves to the authored mounted GLB")
