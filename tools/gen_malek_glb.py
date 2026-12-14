@@ -904,6 +904,18 @@ def add_armor_accents(sx, sy, sz, al, ar, ll, lr, kit):
         accents.ellipsoid((ax, ay - 0.17, az + 0.035), 0.068, 0.052, 0.072, 8, 10, bone, S, 0.92)
         accents.capsule((ax, ay - 0.22, az + 0.045), (ax, ay - 0.34, az + 0.05), 0.052, 0.040, 9, 5, bone, S, 0.9, 1.0)
         accents.torus((ax, ay - 0.32, az + 0.05), (0, 1, 0), 0.052, 0.008, 10, 5, bone, S, 0.92)
+        # Overlapping vambrace lames and a flared wrist cuff make the forearm
+        # read as assembled plate rather than one smooth metallic tube.
+        for band_y, band_r in ((-0.245, 0.048), (-0.285, 0.044), (-0.335, 0.039)):
+            accents.torus((ax, ay + band_y, az + 0.05), (0, 1, 0),
+                          band_r, 0.006, 10, 4, bone, S, 0.94)
+        accents.ellipsoid((ax, ay - 0.365, az + 0.052),
+                          0.044, 0.026, 0.047, 7, 9, bone, S, 0.96)
+        for side in (-1, 1):
+            accents.ellipsoid((ax + side * 0.034, ay - 0.275, az + 0.079),
+                              0.007, 0.008, 0.006, 4, 6, bone, S, 0.96)
+            accents.ellipsoid((ax + side * 0.030, ay - 0.335, az + 0.075),
+                              0.006, 0.007, 0.005, 4, 6, bone, S, 0.96)
         leather.capsule((ax, ay - 0.25, az + 0.04), (ax, ay - 0.27, az + 0.04), 0.058, 0.052, 7, 4, bone, S, 0.55, 0.7)
     if kit.get("plate"):
         # A raised breastplate ridge and paired rivet rows add readable forged-metal
@@ -928,6 +940,14 @@ def add_armor_accents(sx, sy, sz, al, ar, ll, lr, kit):
             accents.capsule((x, y - 0.23, z + 0.035), (x, y - 0.36, z + 0.025), 0.045, 0.034, 8, 5, bone, H, 0.88, 1.0)
             accents.capsule((x, y - 0.24, z + 0.080), (x, y - 0.36, z + 0.065), 0.014, 0.011, 7, 4, bone, H, 0.94, 1.0)
             accents.torus((x, y - 0.37, z + 0.02), (0, 1, 0), 0.048, 0.007, 10, 5, bone, H, 0.9)
+            # Two narrow lower-greave lames and side rivets follow the same
+            # shin bone, preserving the existing leg articulation.
+            for band_y in (-0.285, -0.335):
+                accents.torus((x, y + band_y, z + 0.035), (0, 1, 0),
+                              0.039, 0.0055, 9, 4, bone, H, 0.94)
+            for side in (-1, 1):
+                accents.ellipsoid((x + side * 0.033, y - 0.285, z + 0.060),
+                                  0.0065, 0.007, 0.005, 4, 6, bone, H, 0.96)
     return [m for m in (accents, leather) if m.idx]
 
 
