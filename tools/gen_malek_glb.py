@@ -1757,6 +1757,74 @@ def horse_meshes(heavy: bool, rider_kit):
     bit = Mesh("bit", (0.72, 0.70, 0.66), 0.7, 0.3, "steel")
     bit.capsule((hx - 0.05, hy + 0.80, hz + 1.12), (hx + 0.05, hy + 0.80, hz + 1.12), 0.008, 0.008, 6, 3, 1)
     meshes.append(bit)
+
+    # Practical cavalry tack: a padded breast collar, under-belly girth,
+    # saddle billets, stitched saddle edging and reins that visibly connect
+    # the bit to the rider's hands. All remain on the horse root bone so the
+    # existing horse/rider skeleton and animation indices stay unchanged.
+    tack = Mesh("horse_leather_tack", (0.20, 0.105, 0.055), 0.02, 0.82, "leather")
+    tack_stitch = Mesh("horse_tack_stitching", (0.76, 0.58, 0.36), 0.0, 0.94, "thread")
+    tack_metal = Mesh("horse_tack_hardware", (0.58, 0.54, 0.46), 0.68, 0.34, "steel")
+    # Breast collar follows the front of the chest and anchors on both sides.
+    tack.capsule((hx - 0.145, hy + 0.72, hz + 0.34),
+                 (hx - 0.105, hy + 0.49, hz + 0.53), 0.018, 0.014, 8, 4, 1)
+    tack.capsule((hx + 0.145, hy + 0.72, hz + 0.34),
+                 (hx + 0.105, hy + 0.49, hz + 0.53), 0.018, 0.014, 8, 4, 1)
+    tack.capsule((hx - 0.105, hy + 0.49, hz + 0.53),
+                 (hx + 0.105, hy + 0.49, hz + 0.53), 0.016, 0.012, 8, 4, 1)
+    # Girth straps pass beneath the barrel and secure the saddle tree.
+    for zoff in (-0.10, 0.16):
+        tack.capsule((hx - 0.15, hy + 0.43, hz + zoff),
+                     (hx - 0.13, hy + 0.24, hz + zoff), 0.014, 0.012, 7, 4, 1)
+        tack.capsule((hx + 0.15, hy + 0.43, hz + zoff),
+                     (hx + 0.13, hy + 0.24, hz + zoff), 0.014, 0.012, 7, 4, 1)
+        tack.capsule((hx - 0.13, hy + 0.24, hz + zoff),
+                     (hx + 0.13, hy + 0.24, hz + zoff), 0.012, 0.010, 7, 4, 1)
+    # Saddle edge piping and small metal billet buckles.
+    tack_stitch.capsule((hx - 0.135, hy + 0.79, hz - 0.14),
+                        (hx - 0.155, hy + 0.80, hz + 0.13), 0.0035, 0.003, 8, 3, 1)
+    tack_stitch.capsule((hx + 0.135, hy + 0.79, hz - 0.14),
+                        (hx + 0.155, hy + 0.80, hz + 0.13), 0.0035, 0.003, 8, 3, 1)
+    for side in (-1, 1):
+        tack_metal.ellipsoid((hx + side * 0.145, hy + 0.43, hz + 0.02),
+                             0.018, 0.024, 0.012, 5, 7, 1)
+        tack_metal.ellipsoid((hx + side * 0.14, hy + 0.25, hz + 0.16),
+                             0.014, 0.018, 0.010, 5, 7, 1)
+    # Paired reins run from the bit back toward the rider's hands.
+    reins = Mesh("horse_reins", (0.16, 0.085, 0.045), 0.02, 0.84, "leather")
+    reins.tube_points(
+        [(hx - 0.05, hy + 0.80, hz + 1.12),
+         (hx - 0.09, hy + 0.88, hz + 0.92),
+         (hx - 0.12, hy + 0.94, hz + 0.62),
+         (hx - 0.16, hy + 0.94, hz + 0.34),
+         (hx - 0.18, hy + 0.93, hz + 0.12)],
+        [0.008, 0.008, 0.007, 0.007, 0.006], 7, 1, -1, 1, 1,
+    )
+    reins.tube_points(
+        [(hx + 0.05, hy + 0.80, hz + 1.12),
+         (hx + 0.09, hy + 0.88, hz + 0.92),
+         (hx + 0.12, hy + 0.94, hz + 0.62),
+         (hx + 0.16, hy + 0.94, hz + 0.34),
+         (hx + 0.18, hy + 0.93, hz + 0.12)],
+        [0.008, 0.008, 0.007, 0.007, 0.006], 7, 1, -1, 1, 1,
+    )
+    meshes.extend([tack, tack_stitch, tack_metal, reins])
+
+    # Fine mane locks break up the single-ridge silhouette without adding
+    # expensive hair cards or changing the horse's bone hierarchy.
+    mane_locks = Mesh("mane_locks", (0.095, 0.060, 0.038), 0.0, 0.9, "fur")
+    for i in range(5):
+        t = i / 4.0
+        zoff = 0.53 + t * 0.28
+        yoff = 0.82 + t * 0.23
+        side = -1 if i % 2 == 0 else 1
+        mane_locks.capsule(
+            (hx + side * 0.018, hy + yoff, hz + zoff),
+            (hx + side * 0.030, hy + yoff - 0.075, hz + zoff + 0.045),
+            0.010, 0.004, 6, 3, 1, -1, 1, 1,
+        )
+    meshes.append(mane_locks)
+
     if heavy:
         peytral = Mesh("barding", (0.52, 0.54, 0.58), 0.62, 0.34, "steel")
         peytral.loft_rings(
