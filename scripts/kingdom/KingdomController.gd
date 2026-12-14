@@ -149,6 +149,7 @@ func _build_city_frame() -> void:
 		cart.name = "starter_cart"
 		cart.position = Vector3(-4.0, 0, 3.4)
 		city_frame_root.add_child(cart)
+		ModelLibrary.starter_camp_dressing(city_frame_root, GameState.quality())
 		if GameState.tutorial_step >= 1 or GameState.building_level("farm") > 0:
 			var farm_road := MeshFactory.make_road(8.0, 0.90)
 			farm_road.name = "starter_farm_road"
