@@ -264,6 +264,69 @@ def build_atlas(size: int = 1024) -> bytes:
     return write_png_rgb(size, size, rgb)
 
 
+def build_normal_atlas(size: int = 512) -> bytes:
+    """Tangent-space micro-normal atlas aligned exactly with the albedo TILE layout."""
+    rgb = bytearray(size * size * 3)
+    ts = size // 4
+    du = 1.0 / max(1, ts - 1)
+
+    def height(tile: str, u: float, v: float, i: float, j: float) -> float:
+        if tile == "skin":
+            return 0.012 * noise2(u * 170.0, v * 170.0) + 0.008 * noise2(u * 360.0, v * 360.0)
+        if tile == "steel":
+            return 0.018 * math.sin(v * 150.0) + 0.010 * noise2(u * 90.0, v * 26.0)
+        if tile == "gold":
+            return 0.010 * noise2(u * 95.0, v * 95.0) + 0.004 * math.sin(i * 0.18 + j * 0.12)
+        if tile == "leather":
+            return 0.030 * noise2(u * 65.0, v * 82.0) + 0.010 * noise2(u * 190.0, v * 190.0)
+        if tile in {"cloth", "cloth2", "cloth3", "white"}:
+            weave = math.cos(i * math.tau / 6.0) + math.cos(j * math.tau / 6.0)
+            return 0.022 * weave + 0.008 * noise2(u * 70.0, v * 70.0)
+        if tile == "wood":
+            return 0.022 * math.sin(u * 180.0 + noise2(u * 18.0, v * 10.0) * 2.5) + 0.008 * noise2(u * 50.0, v * 14.0)
+        if tile in {"horse", "fur"}:
+            return 0.018 * noise2(u * 55.0, v * 150.0) + 0.006 * math.sin(v * 220.0 + noise2(u * 25.0, v * 40.0))
+        if tile == "iron":
+            return 0.025 * noise2(u * 48.0, v * 48.0) + 0.008 * math.sin(u * 120.0)
+        if tile == "bronze":
+            return 0.020 * noise2(u * 58.0, v * 58.0)
+        if tile == "mail":
+            return 0.028 * (math.cos(i * math.tau / 8.0) + math.cos(j * math.tau / 8.0))
+        if tile == "scale":
+            row = int(j) // 8
+            offset = 4.0 if row % 2 else 0.0
+            return 0.032 * math.cos((i + offset) * math.tau / 10.0) * math.cos(j * math.tau / 8.0)
+        if tile == "gem":
+            return 0.004 * noise2(u * 20.0, v * 20.0)
+        return 0.0
+
+    def put(x: int, y: int, nx: float, ny: float, nz: float) -> None:
+        inv = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
+        nx, ny, nz = nx * inv, ny * inv, nz * inv
+        k = (y * size + x) * 3
+        rgb[k] = max(0, min(255, int((nx * 0.5 + 0.5) * 255)))
+        rgb[k + 1] = max(0, min(255, int((ny * 0.5 + 0.5) * 255)))
+        rgb[k + 2] = max(0, min(255, int((nz * 0.5 + 0.5) * 255)))
+
+    for tile, (tx, ty) in TILE.items():
+        x0, y0 = tx * ts, (3 - ty) * ts
+        strength = 7.0 if tile in {"cloth", "cloth2", "cloth3", "mail", "scale"} else 5.0
+        if tile in {"gem", "white"}:
+            strength = 2.0
+        for j in range(ts):
+            v = j / (ts - 1)
+            for i in range(ts):
+                u = i / (ts - 1)
+                left = height(tile, u - du, v, i - 1, j)
+                right = height(tile, u + du, v, i + 1, j)
+                down = height(tile, u, v - du, i, j - 1)
+                up = height(tile, u, v + du, i, j + 1)
+                dx = (right - left) * 0.5 * strength
+                dy = (up - down) * 0.5 * strength
+                put(x0 + i, y0 + j, -dx, -dy, 1.0)
+    return write_png_rgb(size, size, rgb)
+
+
 def tile_uv(tile: str, u: float, v: float) -> tuple[float, float]:
     tu, tv = TILE[tile]
     return (tu + 0.02 + u * 0.96) / 4.0, (tv + 0.02 + v * 0.96) / 4.0
@@ -671,7 +734,7 @@ def world_pos(bones, idx):
     return x, y, z
 
 
-def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_png: bytes | None):
+def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_png: bytes | None, normal_png: bytes | None = None):
     name_to_idx = {b["name"]: i for i, b in enumerate(bones)}
     joint_nodes = [name_to_idx[n] for n in joint_names]
     joint_lookup = {node: ji for ji, node in enumerate(joint_nodes)}
@@ -705,6 +768,9 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         return len(accessors) - 1
 
     tex_index = None
+    normal_tex_index = None
+    images = []
+    textures = []
     if image_png:
         pad = (4 - (len(bin_blob) % 4)) % 4
         bin_blob.extend(b"\x00" * pad)
@@ -712,7 +778,19 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         bin_blob.extend(image_png)
         img_view = len(views)
         views.append({"buffer": 0, "byteOffset": img_off, "byteLength": len(image_png)})
+        images.append({"bufferView": img_view, "mimeType": "image/png", "name": "albedo_atlas"})
+        textures.append({"source": 0, "name": "albedo_atlas"})
         tex_index = 0
+    if normal_png:
+        pad = (4 - (len(bin_blob) % 4)) % 4
+        bin_blob.extend(b"\x00" * pad)
+        normal_off = len(bin_blob)
+        bin_blob.extend(normal_png)
+        normal_view = len(views)
+        views.append({"buffer": 0, "byteOffset": normal_off, "byteLength": len(normal_png)})
+        images.append({"bufferView": normal_view, "mimeType": "image/png", "name": "surface_normal_atlas"})
+        textures.append({"source": len(images) - 1, "name": "surface_normal_atlas"})
+        normal_tex_index = len(textures) - 1
 
     # Keep the skinned geometry merged by physical surface family instead of
     # assigning one generic plastic-looking material to skin, cloth and steel.
@@ -800,6 +878,9 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         if tex_index is not None:
             pbr["baseColorTexture"] = {"index": tex_index}
         mat = {"name": f"{profile_name}_surface", "pbrMetallicRoughness": pbr}
+        if normal_tex_index is not None:
+            normal_scale = {"organic": 0.24, "fabric": 0.62, "leather": 0.48, "forged": 0.32, "gold": 0.20, "gem": 0.10}.get(profile_name, 0.30)
+            mat["normalTexture"] = {"index": normal_tex_index, "scale": normal_scale}
         if need_double:
             mat["doubleSided"] = True
         material_index = len(materials)
@@ -865,9 +946,9 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
     }
     if anims:
         gjson["animations"] = anims
-    if image_png:
-        gjson["images"] = [{"bufferView": img_view, "mimeType": "image/png", "name": "atlas"}]
-        gjson["textures"] = [{"source": 0, "name": "atlas"}]
+    if images:
+        gjson["images"] = images
+        gjson["textures"] = textures
 
     gjson["buffers"][0]["byteLength"] = len(bin_blob) + (4 - (len(bin_blob) % 4)) % 4
     raw = json.dumps(gjson, separators=(",", ":")).encode("utf-8")
