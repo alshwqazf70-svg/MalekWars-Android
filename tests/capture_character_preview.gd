@@ -58,8 +58,8 @@ func _capture() -> void:
 				offset = Vector3(height * 1.05, height * 0.06, height * 2.05)
 			camera.position = center + offset
 			camera.look_at(center, Vector3.UP)
-			await process_frame
-			await process_frame
+			await get_tree().process_frame
+			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			var image := get_viewport().get_texture().get_image()
 			if image == null or image.is_empty():
@@ -73,7 +73,7 @@ func _capture() -> void:
 				get_tree().quit(1)
 				return
 		actor.queue_free()
-		await process_frame
+		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		ModelLibrary._cache.clear()
 	print("CHARACTER_VISUAL_PREVIEWS_CAPTURED")
