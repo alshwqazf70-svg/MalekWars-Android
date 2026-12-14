@@ -24,8 +24,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			ground_col = Color(0.18, 0.16, 0.2)
 			sky_top = Color(0.12, 0.1, 0.16)
 		"kingdom":
-			ground_col = Color(0.24, 0.40, 0.20)
-			sky_top = Color(0.38, 0.62, 0.92)
+			ground_col = Color(0.30, 0.68, 0.24)
+			sky_top = Color(0.38, 0.72, 1.00)
 		_:
 			pass
 	_add_sky_and_lights(parent, biome, quality, sky_top, ground_col)
@@ -245,7 +245,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-52, 38, 0)
 	light.light_color = Color(1.0, 0.97, 0.90) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
-	light.light_energy = (0.56 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
+	light.light_energy = (0.58 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -259,7 +259,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-10, 12, -8)
 	fill.light_color = Color(0.55, 0.70, 0.95)
-	fill.light_energy = 0.13 if biome == "kingdom" else 0.20
+	fill.light_energy = 0.30 if biome == "kingdom" else 0.20
 	fill.omni_range = 56
 	fill.shadow_enabled = false
 	parent.add_child(fill)
@@ -267,7 +267,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var bounce := OmniLight3D.new()
 	bounce.position = Vector3(0, 8, 6)
 	bounce.light_color = Color(0.95, 0.88, 0.70)
-	bounce.light_energy = 0.07 if biome == "kingdom" else 0.12
+	bounce.light_energy = 0.16 if biome == "kingdom" else 0.12
 	bounce.omni_range = 42
 	parent.add_child(bounce)
 
@@ -278,8 +278,8 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	ps.sky_top_color = sky_top
 	ps.sky_horizon_color = sky_top.lightened(0.22)
 	if biome == "kingdom":
-		ps.ground_bottom_color = Color(0.10, 0.16, 0.09)
-		ps.ground_horizon_color = Color(0.42, 0.58, 0.36)
+		ps.ground_bottom_color = Color(0.14, 0.22, 0.10)
+		ps.ground_horizon_color = Color(0.48, 0.66, 0.40)
 	else:
 		ps.ground_bottom_color = ground_col.darkened(0.28)
 		ps.ground_horizon_color = sky_top.lightened(0.12)
@@ -290,23 +290,23 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
-	e.ambient_light_energy = 0.34 if biome == "kingdom" else 0.48
+	e.ambient_light_energy = 0.35 if biome == "kingdom" else 0.48
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES if biome == "kingdom" else Environment.TONE_MAPPER_LINEAR
-	e.tonemap_exposure = 0.64 if biome == "kingdom" else 1.0
+	e.tonemap_exposure = 0.66 if biome == "kingdom" else 1.0
 
 	if biome == "kingdom":
 		e.adjustment_enabled = true
-		e.adjustment_brightness = 0.93
+		e.adjustment_brightness = 1.04
 		e.adjustment_contrast = 1.10
-		e.adjustment_saturation = 0.94
+		e.adjustment_saturation = 1.12
 	else:
 		e.adjustment_enabled = false
 
 	e.fog_enabled = true
 	e.fog_light_color = sky_top.lerp(ground_col, 0.22)
 	# Kingdom: enough aerial depth to recede the far ridges, not a soup.
-	e.fog_density = 0.0017 if biome == "kingdom" else (0.009 if biome in ["forest", "cave"] else 0.0015)
-	e.fog_aerial_perspective = 0.22 if biome == "kingdom" else 0.35
+	e.fog_density = 0.0008 if biome == "kingdom" else (0.009 if biome in ["forest", "cave"] else 0.0015)
+	e.fog_aerial_perspective = 0.10 if biome == "kingdom" else 0.35
 	e.glow_enabled = false
 	env.environment = e
 	parent.add_child(env)
@@ -513,13 +513,14 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	river.name = "kingdom_river"
 	river.mesh = st.commit()
 	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.10, 0.31, 0.43, 0.88)
+	water.albedo_color = Color(0.16, 0.52, 0.78, 0.82)
 	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.roughness = 0.19
-	water.metallic = 0.10
+	water.roughness = 0.14
+	water.metallic = 0.18
 	water.cull_mode = BaseMaterial3D.CULL_DISABLED
 	water.emission_enabled = true
-	water.emission = Color(0.035, 0.12, 0.18)
+	water.emission = Color(0.08, 0.28, 0.42)
+	water.emission_energy_multiplier = 0.10
 	river.material_override = water
 	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(river)
