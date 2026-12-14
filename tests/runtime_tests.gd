@@ -516,7 +516,8 @@ func _run() -> void:
 			for worker_surface in range(worker_mesh.mesh.get_surface_count()):
 				var worker_arrays := worker_mesh.mesh.surface_get_arrays(worker_surface)
 				if worker_arrays.size() > Mesh.ARRAY_COLOR and worker_arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
-					for worker_color in worker_arrays[Mesh.ARRAY_COLOR] as PackedColorArray:
+					var worker_colors: PackedColorArray = worker_arrays[Mesh.ARRAY_COLOR]
+					for worker_color in worker_colors:
 						if worker_color.a < 0.999:
 							worker_is_opaque = false
 		_check(worker_is_opaque, "Worker GLB neutralizes faction mask alpha and renders fully opaque")
@@ -534,7 +535,8 @@ func _run() -> void:
 			for faris_surface in range(faris_mesh.mesh.get_surface_count()):
 				var faris_arrays := faris_mesh.mesh.surface_get_arrays(faris_surface)
 				if faris_arrays.size() > Mesh.ARRAY_COLOR and faris_arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
-					for faris_color in faris_arrays[Mesh.ARRAY_COLOR] as PackedColorArray:
+					var faris_colors: PackedColorArray = faris_arrays[Mesh.ARRAY_COLOR]
+					for faris_color in faris_colors:
 						if faris_color.a < 0.999:
 							faris_is_opaque = false
 		_check(faris_is_opaque, "Opening Faris hero preserves his colors without unintended GLB transparency")
@@ -573,7 +575,8 @@ func _run() -> void:
 			for neutral_surface in range(neutral_mesh.mesh.get_surface_count()):
 				var neutral_arrays := neutral_mesh.mesh.surface_get_arrays(neutral_surface)
 				if neutral_arrays.size() > Mesh.ARRAY_COLOR and neutral_arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
-					for neutral_color in neutral_arrays[Mesh.ARRAY_COLOR] as PackedColorArray:
+					var neutral_colors: PackedColorArray = neutral_arrays[Mesh.ARRAY_COLOR]
+					for neutral_color in neutral_colors:
 						if neutral_color.a < 0.999:
 							neutral_probe_is_opaque = false
 	_check(neutral_probe_is_opaque, "Untinted imported troop surfaces render fully opaque")
