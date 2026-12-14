@@ -622,7 +622,10 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 	# Primary cavalry language: authored Malek GLBs with a baked rider
 	# (rider.glb / knight.glb / hero_faris.glb). The CC0 external horse is
 	# fallback only — never mixed on top of a Malek mount.
-	var glb := ModelLibrary.instance_unit(visual)
+	# Preserve the authored faction dye mask only until this unit receives
+	# its team tint. The GLB alpha channel doubles as opacity in glTF, so
+	# untinted player heroes must have it normalized to fully opaque.
+	var glb := ModelLibrary.instance_unit(visual, true)
 	if glb:
 		glb.set_meta("malek_source", "glb")
 		if is_hero and visual != "hero_faris":
@@ -635,6 +638,8 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 			glb.add_child(make_blob_shadow(0.50 if is_hero else 0.38))
 		if not str(visual).begins_with("hero") or team != 0:
 			ModelLibrary.apply_team_tint(glb, team)
+		else:
+			ModelLibrary.apply_neutral_vertex_alpha(glb)
 		return glb
 	if visual in ["knight", "rider", "hero_faris"]:
 		var mounted := make_mounted_cavalry(visual, col, is_hero)
