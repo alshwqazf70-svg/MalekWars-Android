@@ -57,7 +57,7 @@ JOINTS_HUMAN = [
 ]
 H, S, HD, AL, AR, WP, LL, LR = 1, 2, 3, 4, 5, 6, 7, 8
 NECK, FL, HL, FR, HR, KL, FTL, KR, FTR = 9, 10, 11, 12, 13, 14, 15, 16, 17
-SEG = 20  # Higher silhouette resolution for smoother anatomy and armor curvature.
+SEG = 28  # Fine silhouette resolution for smoother anatomy, cloth and forged armor.
 
 
 def _wp(bones, idx):
@@ -228,7 +228,7 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         (cx, cy + ry * 0.90, cz - 0.016, rx * 0.52, rz * 0.50, 1.00, 0.96),
         (cx, cy + ry * 1.04, cz - 0.010, rx * 0.26, rz * 0.24, 1.00, 1.00),
     ]
-    skin.loft_rings(rings, 24, HD, NECK, True, True)
+    skin.loft_rings(rings, 32, HD, NECK, True, True)
     # Cheeks sit in front of the skull loft so the face reads in three-quarter view.
     for side in (-1, 1):
         skin.ellipsoid((cx + side * rx * 0.62, cy - ry * 0.06, cz + rz * 0.42), 0.028, 0.034, 0.022, 5, 8, HD, NECK, 1.0)
@@ -584,9 +584,25 @@ def add_arms(armor: Mesh, al, ar, kit, bone_l=AL, bone_r=AR, parent=S,
         side = -1 if bone == bone_l else 1
         palm = (wrist[0], wrist[1] - 0.02, wrist[2] + 0.03)
         armor.capsule(palm, (palm[0] + side * 0.03, palm[1] - 0.01, palm[2] + 0.04), 0.011, 0.009, 7, 3, hand_bone, forearm_bone, 0.9, 1.0)
+        # Separate tapered phalanges and knuckles replace the old single-line fingers.
         for k in range(4):
-            fx = palm[0] + (k - 1.5) * 0.015
-            armor.capsule((fx, palm[1], palm[2] + 0.02), (fx, palm[1] - 0.043, palm[2] + 0.05), 0.008, 0.006, 7, 3, hand_bone, forearm_bone, 0.9, 1.0)
+            spread = (k - 1.5) * 0.016
+            fx = palm[0] + spread
+            length = (0.050, 0.058, 0.056, 0.046)[k]
+            bend = (0.006, 0.002, -0.002, -0.006)[k]
+            base = (fx, palm[1] - 0.002, palm[2] + 0.022)
+            middle = (fx + bend, palm[1] - length * 0.52, palm[2] + 0.040)
+            tip = (fx + bend * 1.4, palm[1] - length, palm[2] + 0.052)
+            armor.capsule(base, middle, 0.0072, 0.0062, 9, 5, hand_bone, forearm_bone, 0.90, 1.0)
+            armor.ellipsoid(middle, 0.0068, 0.0070, 0.0065, 7, 9, hand_bone, forearm_bone, 0.92)
+            armor.capsule(middle, tip, 0.0060, 0.0042, 9, 5, hand_bone, forearm_bone, 0.90, 1.0)
+        # Opposing thumb with two visible phalanges.
+        thumb_root = (palm[0] + side * 0.030, palm[1] - 0.006, palm[2] + 0.020)
+        thumb_joint = (palm[0] + side * 0.052, palm[1] - 0.026, palm[2] + 0.040)
+        thumb_tip = (palm[0] + side * 0.050, palm[1] - 0.048, palm[2] + 0.055)
+        armor.capsule(thumb_root, thumb_joint, 0.009, 0.007, 9, 5, hand_bone, forearm_bone, 0.9, 1.0)
+        armor.ellipsoid(thumb_joint, 0.008, 0.008, 0.007, 7, 9, hand_bone, forearm_bone, 0.92)
+        armor.capsule(thumb_joint, thumb_tip, 0.007, 0.0045, 9, 5, hand_bone, forearm_bone, 0.9, 1.0)
         if kit.get("pauldrons"):
             armor.hemisphere((ax, ay + 0.04, az), r * 1.55, (0, 1, 0), 7, 12, bone, parent, 0.62)
             armor.hemisphere((ax, ay + 0.07, az + 0.02), r * 1.25, (0.15, 1, 0.25), 6, 9, bone, parent, 0.64)
@@ -1586,7 +1602,7 @@ def horse_meshes(heavy: bool, rider_kit):
         pts.append((hx, hy + yoff, hz + zoff))
         rxs.append(rx)
         rys.append(ry)
-    body.tube_ellipse(pts, rxs, rys, 18, 1, -1, 1, 1)
+    body.tube_ellipse(pts, rxs, rys, 28, 1, -1, 1, 1)
     body.ellipsoid((hx, hy + 0.60, hz - 0.50), 0.14, 0.18, 0.11, 8, 12, 1)
     body.ellipsoid((hx, hy + 0.66, hz + 0.18), 0.13, 0.10, 0.16, 8, 10, 1)
     body.ellipsoid((hx, hy + 0.58, hz + 0.50), 0.14, 0.20, 0.12, 8, 12, 1)
@@ -1605,7 +1621,7 @@ def horse_meshes(heavy: bool, rider_kit):
         npts.append((hx, hy + yoff, hz + zoff))
         nrx.append(rx)
         nry.append(ry)
-    body.tube_ellipse(npts, nrx, nry, 14, 1, -1, 1, 1)
+    body.tube_ellipse(npts, nrx, nry, 22, 1, -1, 1, 1)
     hpts, hrx, hry = [], [], []
     for zoff, yoff, rx, ry in [
         (0.78, 1.02, 0.07, 0.08),
@@ -1616,7 +1632,7 @@ def horse_meshes(heavy: bool, rider_kit):
         hpts.append((hx, hy + yoff, hz + zoff))
         hrx.append(rx)
         hry.append(ry)
-    body.tube_ellipse(hpts, hrx, hry, 12, 1, -1, 1, 1)
+    body.tube_ellipse(hpts, hrx, hry, 18, 1, -1, 1, 1)
     body.ellipsoid((hx, hy + 0.82, hz + 1.16), 0.038, 0.032, 0.04, 6, 8, 1)
     body.capsule((hx, hy + 0.88, hz + 0.92), (hx, hy + 0.79, hz + 1.08), 0.045, 0.028, 8, 4, 1, -1, 1, 1, 0.75)
     body.ellipsoid((hx - 0.016, hy + 0.83, hz + 1.16), 0.01, 0.008, 0.01, 4, 6, 1)
