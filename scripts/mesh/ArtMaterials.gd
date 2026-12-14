@@ -42,15 +42,15 @@ static func make(path: String, albedo: Color, metallic := 0.04, roughness := 0.8
 
 
 static func stone(tint: Color, quality := "med") -> StandardMaterial3D:
-	return make(STONE_TEX, tint, 0.03, 0.86, 2.4, quality)
+	return make(STONE_TEX, tint, 0.02, 0.88, 2.4, quality)
 
 
 static func roof(tint: Color, quality := "med") -> StandardMaterial3D:
-	return make(ROOF_TEX, tint, 0.06, 0.58, 2.8, quality)
+	return make(ROOF_TEX, tint, 0.04, 0.62, 2.8, quality)
 
 
 static func wood(tint: Color, quality := "med") -> StandardMaterial3D:
-	return make(WOOD_TEX, tint, 0.0, 0.92, 2.2, quality)
+	return make(WOOD_TEX, tint, 0.0, 0.9, 2.2, quality)
 
 
 static func grass(tint: Color, quality := "med") -> StandardMaterial3D:
@@ -108,7 +108,7 @@ render_mode specular_schlick_ggx, cull_back;
 uniform sampler2D grass_tex : source_color;
 uniform sampler2D dirt_tex : source_color;
 uniform sampler2D rock_tex : source_color;
-uniform vec3 grass_tint : source_color = vec3(0.74, 0.92, 0.48);
+uniform vec3 grass_tint : source_color = vec3(0.70, 0.78, 0.58);
 vec3 sample_land(sampler2D tex, vec2 uv) {
 	vec3 a = texture(tex, uv).rgb;
 	vec3 b = texture(tex, uv * 0.41 + vec2(0.19, 0.33)).rgb;
@@ -148,7 +148,6 @@ void fragment() {
 	sm.set_shader_parameter("grass_tex", grass_tex)
 	sm.set_shader_parameter("dirt_tex", dirt_tex)
 	sm.set_shader_parameter("rock_tex", stone_tex if stone_tex else dirt_tex)
-	sm.set_shader_parameter("grass_tint", Vector3(0.74, 0.92, 0.48))
 	_cache[key] = sm
 	return sm
 

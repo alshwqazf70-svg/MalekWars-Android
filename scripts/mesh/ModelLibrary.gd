@@ -509,7 +509,7 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med", leve
 		_stone_wall(root, Vector3(t, 0, -half), 180.0, wall_h, segment_len, quality)
 		_stone_wall(root, Vector3(half, 0, t), 90.0, wall_h, segment_len, quality)
 		_stone_wall(root, Vector3(-half, 0, t), -90.0, wall_h, segment_len, quality)
-	var roof_palette: Array[Color] = [Color(0.95, 0.20, 0.12), Color(0.10, 0.40, 0.68), Color(0.14, 0.50, 0.52), Color(0.88, 0.35, 0.12)]
+	var roof_palette: Array[Color] = [Color(0.92, 0.22, 0.14), Color(0.10, 0.38, 0.62), Color(0.14, 0.48, 0.50), Color(0.85, 0.32, 0.14)]
 	var front_corners: Array = [Vector3(half, 0, half), Vector3(-half, 0, half)]
 	for i in front_corners.size():
 		_castle_tower(root, front_corners[i], wall_h + 0.58 + 0.10 * float(lv - 1), dense, roof_palette[i], quality)
@@ -519,7 +519,7 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med", leve
 			_castle_tower(root, rear, wall_h + 0.68 + 0.10 * float(lv - 1), dense, roof_palette[i + 2], quality)
 	if lv >= 6:
 		for side in [-1.0, 1.0]:
-			_castle_tower(root, Vector3(side * half, 0, 0), wall_h * 0.86, dense, Color(0.78, 0.26, 0.14), quality)
+			_castle_tower(root, Vector3(side * half, 0, 0), wall_h * 0.86, dense, Color(0.72, 0.28, 0.16), quality)
 	var keep_h := 1.55 + 0.14 * float(lv - 1)
 	var keep_w := 2.45 + 0.10 * float(lv - 1)
 	var keep_d := 2.05 + 0.085 * float(lv - 1)
