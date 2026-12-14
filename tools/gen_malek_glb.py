@@ -273,27 +273,28 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     brow = Mesh("brow", brow_c, 0.0, 0.82, "fur")
     for side in (-1, 1):
         ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 0.74
-        eye.ellipsoid((ex, ey, ez), 0.026, 0.020, 0.018, 7, 9, HD, S, 1.0)
-        iris.ellipsoid((ex, ey, ez + 0.012), 0.012, 0.012, 0.007, 5, 7, HD, S, 1.0)
-        pupil.ellipsoid((ex, ey, ez + 0.017), 0.0055, 0.0055, 0.0035, 4, 6, HD, S, 1.0)
-        catch.beam_rect((ex - 0.005, ey + 0.007, ez + 0.021), (ex + 0.004, ey + 0.007, ez + 0.021), 0.006, 0.003, HD, S, 1.0)
-        lids.beam_rect((ex - 0.028, ey + 0.016, ez + 0.006), (ex + 0.028, ey + 0.018, ez + 0.010), 0.010, 0.006, HD, S, 1.0)
-        lids.beam_rect((ex - 0.026, ey - 0.014, ez + 0.004), (ex + 0.026, ey - 0.012, ez + 0.008), 0.008, 0.005, HD, S, 1.0)
+        # Human-scale eyes: avoid the oversized glossy spheres that made faces read as cartoon figures.
+        eye.ellipsoid((ex, ey, ez), 0.014, 0.012, 0.010, 8, 12, HD, S, 1.0)
+        iris.ellipsoid((ex, ey, ez + 0.008), 0.0075, 0.0075, 0.0045, 6, 9, HD, S, 1.0)
+        pupil.ellipsoid((ex, ey, ez + 0.011), 0.0032, 0.0032, 0.0022, 5, 7, HD, S, 1.0)
+        catch.beam_rect((ex - 0.0025, ey + 0.004, ez + 0.014), (ex + 0.0025, ey + 0.004, ez + 0.014), 0.003, 0.002, HD, S, 1.0)
+        lids.beam_rect((ex - 0.016, ey + 0.009, ez + 0.003), (ex + 0.016, ey + 0.010, ez + 0.005), 0.0055, 0.0035, HD, S, 1.0)
+        lids.beam_rect((ex - 0.015, ey - 0.008, ez + 0.002), (ex + 0.015, ey - 0.007, ez + 0.004), 0.0045, 0.003, HD, S, 1.0)
         inner = (cx + side * rx * 0.16, cy + ry * 0.38, cz + rz * 0.80)
         outer = (cx + side * rx * 0.64, cy + ry * 0.42, cz + rz * 0.58)
-        brow.beam_rect(inner, outer, 0.014, 0.009, HD, S, 1.0)
+        brow.beam_rect(inner, outer, 0.009, 0.006, HD, S, 1.0)
     # Curved upper/lower eyelid rims and a restrained lower orbital crease.
     for side in (-1, 1):
         ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 0.74
         lids.tube_points(
-            [(ex - 0.027, ey + 0.005, ez + 0.006), (ex - 0.014, ey + 0.018, ez + 0.010),
-             (ex, ey + 0.021, ez + 0.011), (ex + 0.014, ey + 0.017, ez + 0.010),
-             (ex + 0.027, ey + 0.004, ez + 0.006)],
-            [0.004, 0.005, 0.005, 0.005, 0.004], 6, HD, S, 1.0, 1.0)
+            [(ex - 0.015, ey + 0.003, ez + 0.003), (ex - 0.008, ey + 0.010, ez + 0.005),
+             (ex, ey + 0.012, ez + 0.0055), (ex + 0.008, ey + 0.010, ez + 0.005),
+             (ex + 0.015, ey + 0.003, ez + 0.003)],
+            [0.0025, 0.003, 0.003, 0.003, 0.0025], 7, HD, S, 1.0, 1.0)
         lids.tube_points(
-            [(ex - 0.024, ey - 0.010, ez + 0.006), (ex, ey - 0.016, ez + 0.009),
-             (ex + 0.024, ey - 0.010, ez + 0.006)],
-            [0.003, 0.004, 0.003], 6, HD, S, 1.0, 1.0)
+            [(ex - 0.014, ey - 0.006, ez + 0.003), (ex, ey - 0.010, ez + 0.004),
+             (ex + 0.014, ey - 0.006, ez + 0.003)],
+            [0.002, 0.0025, 0.002], 7, HD, S, 1.0, 1.0)
         brow.tube_points(
             [(ex - 0.030, ey + 0.037, ez - 0.004), (ex - 0.014, ey + 0.047, ez + 0.001),
              (ex + 0.008, ey + 0.048, ez + 0.001), (ex + 0.030, ey + 0.035, ez - 0.004)],
