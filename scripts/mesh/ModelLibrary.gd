@@ -958,9 +958,26 @@ static func _tune_imported_materials(n: Node) -> void:
 				if cols is PackedColorArray:
 					has_color = (cols as PackedColorArray).size() > 0
 		mat.vertex_color_use_as_albedo = has_color
-		mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.38, 0.78)
-		if mat.metallic < 0.06:
-			mat.metallic = 0.08
+		# Imported character atlases contain distinct skin, cloth, leather and
+		# forged-metal regions. A single generic metallic/roughness value makes
+		# skin and fabric look like painted plastic; tune each authored material
+		# family independently while preserving its embedded albedo texture.
+		var surface_key := (mat.resource_name + " " + mi.name).to_lower()
+		if "skin" in surface_key or "flesh" in surface_key:
+			mat.metallic = 0.0
+			mat.roughness = 0.88
+		elif "cloth" in surface_key or "fur" in surface_key or "horse" in surface_key:
+			mat.metallic = 0.02
+			mat.roughness = 0.90
+		elif "leather" in surface_key:
+			mat.metallic = 0.035
+			mat.roughness = 0.80
+		elif "steel" in surface_key or "mail" in surface_key or "iron" in surface_key or "gold" in surface_key or "bronze" in surface_key or "scale" in surface_key:
+			mat.metallic = 0.72
+			mat.roughness = 0.34
+		else:
+			mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.42, 0.84)
+			mat.metallic = clampf(mat.metallic, 0.0, 0.68)
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		if mat.metallic > 0.45 and mat.albedo_texture == null:
