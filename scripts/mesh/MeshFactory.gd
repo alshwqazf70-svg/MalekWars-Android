@@ -1072,14 +1072,35 @@ static func make_building(id: String, level: int) -> Node3D:
 
 
 static func _hall(root: Node3D, wall: Color, roof: Color, tier: int) -> void:
+	# Main masonry shell with a distinct dressed foundation and eaves.
 	add_box(root, Vector3(0, 0.85, 0), Vector3(2.6, 1.7, 2.0), wall)
-	add_box(root, Vector3(0, 1.72, 0), Vector3(2.72, 0.10, 2.12), wall.lightened(0.16))
+	add_box(root, Vector3(0, 0.12, 0), Vector3(2.72, 0.24, 2.12), wall.darkened(0.16))
+	add_box(root, Vector3(0, 1.72, 0), Vector3(2.82, 0.10, 2.22), wall.lightened(0.16))
 	add_prism(root, Vector3(0, 1.95, 0), Vector3(2.95, 0.85, 2.2), roof)
-	add_box(root, Vector3(0, 0.7, 1.05), Vector3(0.7, 1.2, 0.12), WOOD)
+	# Exposed timber gable rafters and ridge cap break up the single flat roof mass.
+	for side in [-1.0, 1.0]:
+		var rafter := add_box(root, Vector3(side * 0.73, 2.18, 0.0), Vector3(0.10, 0.92, 2.30), WOOD.darkened(0.12), Vector3(0, 0, side * -34.0))
+		rafter.material_override = ArtMaterials.wood(Color(0.34, 0.22, 0.12), _quality)
+	var ridge := add_box(root, Vector3(0, 2.39, 0), Vector3(0.16, 0.13, 2.34), WOOD.darkened(0.18))
+	ridge.material_override = ArtMaterials.wood(Color(0.30, 0.19, 0.10), _quality)
+	# Framed plank door, iron cross strap and lintel.
+	add_box(root, Vector3(0, 0.7, 1.05), Vector3(0.7, 1.2, 0.12), WOOD.darkened(0.12))
 	add_box(root, Vector3(0, 1.15, 1.02), Vector3(0.28, 0.38, 0.08), Color(0.12, 0.22, 0.32))
+	for x in [-0.39, 0.39]:
+		add_box(root, Vector3(x, 0.72, 1.12), Vector3(0.075, 1.30, 0.12), wall.lightened(0.20))
+	add_box(root, Vector3(0, 1.39, 1.12), Vector3(0.88, 0.12, 0.14), wall.lightened(0.22))
+	add_box(root, Vector3(0, 0.68, 1.125), Vector3(0.58, 0.055, 0.035), STEEL, Vector3.ZERO, 0.55)
+	# Small iron door studs and handle add scale cues without expensive geometry.
+	for x in [-0.20, 0.20]:
+		for y in [0.34, 0.96]:
+			add_sphere(root, Vector3(x, y, 1.13), 0.025, STEEL)
+	add_sphere(root, Vector3(0.19, 0.72, 1.15), 0.035, GOLD)
 	if _quality != "low":
 		_window_pane(root, Vector3(-0.7, 1.15, 1.01), Vector2(0.28, 0.36))
 		_window_pane(root, Vector3(0.7, 1.15, 1.01), Vector2(0.28, 0.36))
+		for x in [-0.7, 0.7]:
+			add_box(root, Vector3(x, 1.15, 1.065), Vector3(0.055, 0.42, 0.06), WOOD.darkened(0.18))
+			add_box(root, Vector3(x, 0.94, 1.065), Vector3(0.38, 0.045, 0.06), wall.lightened(0.16))
 		_chimney_smoke(root, Vector3(0.85, 2.35, -0.2))
 	if tier >= 2:
 		add_box(root, Vector3(1.85, 0.75, 0), Vector3(1.25, 1.4, 1.5), wall.darkened(0.05))
