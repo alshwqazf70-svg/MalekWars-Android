@@ -930,6 +930,10 @@ def add_hero_signature(sx, sy, sz, hdx, hdy, hdz, kit):
             z = hdz + math.cos(angle) * 0.085
             crown.capsule((x, hdy + 0.17, z), (x * 0.98 + hdx * 0.02, hdy + 0.29, z), 0.014, 0.006, 6, 3, HD, S, 0.96, 1.0)
         crown.ellipsoid((hdx, hdy + 0.225, hdz + 0.108), 0.025, 0.032, 0.014, 7, 9, HD, S, 0.98)
+        clasp = Mesh("hero_king_mantle_clasp", trim_c, 0.82, 0.22, "gold")
+        clasp.ellipsoid((sx, sy + 0.27, sz + 0.205), 0.052, 0.062, 0.022, 8, 10, S, H, 0.98)
+        clasp.torus((sx, sy + 0.27, sz + 0.224), (0, 0, 1), 0.045, 0.008, 12, 5, S, H, 0.96)
+        out.append(clasp)
     elif style == "ranger":
         # Layered shoulder mantle and a visible clasp make the scout distinct from infantry.
         mantle = Mesh("hero_ranger_mantle", cloth_c, 0.02, 0.86, kit.get("cloth_tile", "cloth"))
@@ -938,6 +942,9 @@ def add_hero_signature(sx, sy, sz, hdx, hdy, hdz, kit):
         mantle.capsule((sx + 0.18, sy + 0.25, sz - 0.02), (sx + 0.26, sy + 0.08, sz - 0.08), 0.028, 0.018, 8, 4, S, H, 0.92, 1.0)
         out.append(mantle)
         crown.ellipsoid((sx, sy + 0.19, sz + 0.205), 0.035, 0.035, 0.016, 7, 9, S, H, 0.98)
+        badge = Mesh("hero_ranger_quiver_badge", trim_c, 0.72, 0.28, "gold")
+        badge.ellipsoid((sx, sy + 0.08, sz - 0.205), 0.045, 0.055, 0.018, 7, 9, S, H, 0.94)
+        out.append(badge)
     elif style == "oracle":
         # A forehead gem and layered mantle frame the veil without hiding the face.
         crown.ellipsoid((hdx, hdy + 0.065, hdz + 0.145), 0.026, 0.036, 0.018, 8, 10, HD, S, 0.98)
@@ -945,18 +952,27 @@ def add_hero_signature(sx, sy, sz, hdx, hdy, hdz, kit):
         mantle = Mesh("hero_oracle_mantle", cloth_c, 0.02, 0.9, kit.get("cloth_tile", "white"))
         mantle.capsule((sx - 0.19, sy + 0.27, sz - 0.015), (sx + 0.19, sy + 0.27, sz - 0.015), 0.035, 0.028, 9, 4, S, H, 0.9, 1.0)
         out.append(mantle)
+        focus = Mesh("hero_oracle_focus_ring", trim_c, 0.78, 0.24, "gold")
+        focus.torus((sx, sy + 0.24, sz - 0.13), (0, 1, 0), 0.18, 0.012, 16, 5, S, H, 0.94)
+        out.append(focus)
     elif style == "warlord":
         # Broad raised pauldrons with outward-facing crest spikes.
         for side in (-1, 1):
             crown.ellipsoid((sx + side * 0.235, sy + 0.245, sz + 0.005), 0.095, 0.075, 0.10, 9, 12, S, H, 0.94)
             crown.capsule((sx + side * 0.24, sy + 0.27, sz + 0.02), (sx + side * 0.34, sy + 0.39, sz + 0.02), 0.026, 0.006, 7, 4, S, H, 0.94, 1.0)
         crown.ellipsoid((sx, sy + 0.16, sz + 0.205), 0.042, 0.048, 0.016, 7, 9, S, H, 0.98)
+        gorget = Mesh("hero_warlord_gorget_crest", trim_c, 0.82, 0.22, "steel")
+        gorget.ellipsoid((sx, sy + 0.04, sz + 0.19), 0.075, 0.09, 0.025, 8, 10, S, H, 0.96)
+        out.append(gorget)
     elif style == "duelist":
         # A diagonal sash and bright clasp break up the compact leather silhouette.
         sash = Mesh("hero_duelist_sash", cloth_c, 0.02, 0.82, kit.get("cloth_tile", "cloth2"))
         sash.capsule((sx - 0.16, sy + 0.29, sz + 0.15), (sx + 0.15, sy - 0.12, sz + 0.16), 0.026, 0.018, 8, 4, S, H, 0.9, 1.0)
         out.append(sash)
         crown.ellipsoid((sx + 0.13, sy - 0.02, sz + 0.19), 0.028, 0.025, 0.014, 7, 9, S, H, 0.96)
+        guard = Mesh("hero_duelist_crossguard", metal_c, 0.82, 0.22, "steel")
+        guard.capsule((wp[0] - 0.13, wp[1] + 0.10, wp[2] + 0.02), (wp[0] + 0.13, wp[1] + 0.10, wp[2] + 0.02), 0.018, 0.012, 8, 4, AR, S, 0.94, 1.0)
+        out.append(guard)
     elif style == "cavalier":
         # A small heraldic crest and reinforced gorget identify the mounted champion.
         crown.ellipsoid((sx, sy + 0.19, sz + 0.205), 0.052, 0.058, 0.018, 8, 10, S, H, 0.98)
