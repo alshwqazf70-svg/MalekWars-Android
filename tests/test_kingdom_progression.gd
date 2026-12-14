@@ -44,7 +44,11 @@ func test_starter_mode_small() -> void:
 	for id in ["farm", "barracks", "walls"]:
 		_check(state.building_level(id) == 0, "starter has no " + id)
 	var keep := ModelLibrary.starter_keep()
-	_check(keep.get_child_count() == 5, "starter keep has five basic parts")
+	_check(keep.get_child_count() >= 15, "starter keep has handcrafted architectural detail")
+	_check(keep.find_child("starter_keep_foundation", true, false) != null, "starter keep has stone foundation")
+	_check(keep.find_child("starter_keep_timber_post", true, false) != null, "starter keep has timber framing")
+	_check(keep.find_child("starter_keep_warm_window", true, false) != null, "starter keep has warm windows")
+	_check(keep.find_child("starter_keep_roof_ridge", true, false) != null, "starter keep has finished roof ridge")
 	_check(keep.find_child("starter_keep_corner_tower", true, false) == null, "starter keep has no tower")
 	keep.free()
 
