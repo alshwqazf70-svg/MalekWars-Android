@@ -513,11 +513,12 @@ func _run() -> void:
 	_check(faris_visual != null and str(faris_visual.get_meta("malek_source", "")) == "glb", "Opening cavalry champion resolves to the authored mounted GLB")
 	if faris_visual:
 		var faris_skeleton := ModelLibrary.find_skel(faris_visual)
-		_check(faris_skeleton != null and faris_skeleton.find_bone("spine_4") >= 0, "Opening cavalry champion keeps the horse rider-mount skeleton")
+		_check(faris_skeleton != null and faris_skeleton.find_bone("horse") >= 0 and faris_skeleton.find_bone("leg_fl") >= 0 and faris_skeleton.find_bone("head") >= 0 and faris_skeleton.find_bone("weapon") >= 0, "Opening cavalry champion keeps the authored horse and rider skeleton")
 		faris_visual.free()
 
-	# Verify the imported GLB material profiles survive Godot's import tuning:
-	# skin and cloth must stay matte while forged armor retains metal response.
+	# Verify every imported GLB material surface survives Godot's import tuning.
+	# One MeshInstance3D can contain several surfaces; inspecting only surface 0
+	# misses the fabric and forged-metal slots and previously hid a real override bug.
 	var surface_probe := ModelLibrary.instance_unit("swordsman")
 	var saw_organic_profile := false
 	var saw_fabric_profile := false
@@ -525,16 +526,19 @@ func _run() -> void:
 	if surface_probe:
 		for surface_node in surface_probe.find_children("*", "MeshInstance3D", true, false):
 			var surface_mesh := surface_node as MeshInstance3D
-			var surface_material := surface_mesh.get_active_material(0) as StandardMaterial3D
-			if surface_material == null:
+			if surface_mesh == null or surface_mesh.mesh == null:
 				continue
-			var surface_name := surface_material.resource_name.to_lower()
-			if "organic_surface" in surface_name:
-				saw_organic_profile = surface_material.metallic <= 0.02 and surface_material.roughness >= 0.85
-			elif "fabric_surface" in surface_name:
-				saw_fabric_profile = surface_material.metallic <= 0.02 and surface_material.roughness >= 0.80
-			elif "forged_surface" in surface_name:
-				saw_forged_profile = surface_material.metallic >= 0.60 and surface_material.roughness <= 0.45
+			for surface_index in range(surface_mesh.mesh.get_surface_count()):
+				var surface_material := surface_mesh.get_active_material(surface_index) as StandardMaterial3D
+				if surface_material == null:
+					continue
+				var surface_name := surface_material.resource_name.to_lower()
+				if "organic_surface" in surface_name:
+					saw_organic_profile = surface_material.metallic <= 0.02 and surface_material.roughness >= 0.85
+				elif "fabric_surface" in surface_name:
+					saw_fabric_profile = surface_material.metallic <= 0.02 and surface_material.roughness >= 0.80
+				elif "forged_surface" in surface_name:
+					saw_forged_profile = surface_material.metallic >= 0.60 and surface_material.roughness <= 0.45
 	_check(saw_organic_profile and saw_fabric_profile and saw_forged_profile, "Imported troop GLB preserves distinct organic, fabric and forged-metal PBR profiles")
 	if surface_probe:
 		surface_probe.free()
@@ -1671,7 +1675,7 @@ func _run() -> void:
 	_check(fb.find_child("anim", true, false) != null, "fallback anim remains after merge")
 	fb.free()
 
-	# --- Phase 2a: enemy vs player fallback colors differ ---
+	# --- Phase 2a: authored troop dye masks keep player/enemy cloth distinct ---
 	var pcol := MeshFactory.hero_color("hero_malik", 0)
 	var ecol := MeshFactory.hero_color("hero_malik", 1)
 	_check(pcol != ecol, "enemy vs player fallback colors differ")
@@ -1679,49 +1683,47 @@ func _run() -> void:
 	var foe_soldier := MeshFactory.make_unit("swordsman", 1, false)
 	var ally_mat: StandardMaterial3D = null
 	var foe_mat: StandardMaterial3D = null
-	if ally_soldier:
-		for item in ally_soldier.find_children("*", "MeshInstance3D", true, false):
-			var ally_mi := item as MeshInstance3D
-			if ally_mi and ally_mi.material_override is StandardMaterial3D:
-				ally_mat = ally_mi.material_override as StandardMaterial3D
-				break
-	if foe_soldier:
-		for item in foe_soldier.find_children("*", "MeshInstance3D", true, false):
-			var foe_mi := item as MeshInstance3D
-			if foe_mi and foe_mi.material_override is StandardMaterial3D:
-				foe_mat = foe_mi.material_override as StandardMaterial3D
-				break
-	_check(ally_mat != null and foe_mat != null and ally_mat != foe_mat, "enemy soldier material is an independent clone")
+	var independent_surface_materials := false
 	var ally_dyed := false
 	var foe_dyed := false
 	var dyes_differ := false
 	if ally_soldier and foe_soldier:
-		var ally_body: MeshInstance3D = null
-		var foe_body: MeshInstance3D = null
-		for item in ally_soldier.find_children("*", "MeshInstance3D", true, false):
-			var am := item as MeshInstance3D
-			if am and am.mesh and am.mesh.get_surface_count() > 0:
-				ally_body = am
-				break
-		for item in foe_soldier.find_children("*", "MeshInstance3D", true, false):
-			var fm := item as MeshInstance3D
-			if fm and fm.mesh and fm.mesh.get_surface_count() > 0:
-				foe_body = fm
-				break
-		if ally_body and foe_body and ally_body.mesh != foe_body.mesh:
-			var acols = ally_body.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-			var fcols = foe_body.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-			if acols is PackedColorArray and fcols is PackedColorArray:
-				var n := mini((acols as PackedColorArray).size(), (fcols as PackedColorArray).size())
-				for ci in n:
-					var ac: Color = acols[ci]
-					var fc: Color = fcols[ci]
-					if ac.b > ac.r + 0.05:
+		var ally_meshes := ally_soldier.find_children("*", "MeshInstance3D", true, false)
+		var foe_meshes := foe_soldier.find_children("*", "MeshInstance3D", true, false)
+		for mesh_index in range(mini(ally_meshes.size(), foe_meshes.size())):
+			var ally_mi := ally_meshes[mesh_index] as MeshInstance3D
+			var foe_mi := foe_meshes[mesh_index] as MeshInstance3D
+			if ally_mi == null or foe_mi == null or ally_mi.mesh == null or foe_mi.mesh == null:
+				continue
+			var surface_count := mini(ally_mi.mesh.get_surface_count(), foe_mi.mesh.get_surface_count())
+			for surface_index in range(surface_count):
+				var ally_active := ally_mi.get_active_material(surface_index) as StandardMaterial3D
+				var foe_active := foe_mi.get_active_material(surface_index) as StandardMaterial3D
+				if ally_mat == null and ally_active != null:
+					ally_mat = ally_active
+				if foe_mat == null and foe_active != null:
+					foe_mat = foe_active
+				if ally_active != null and foe_active != null and ally_active != foe_active:
+					independent_surface_materials = true
+				var ally_arrays := ally_mi.mesh.surface_get_arrays(surface_index)
+				var foe_arrays := foe_mi.mesh.surface_get_arrays(surface_index)
+				if ally_arrays.size() <= Mesh.ARRAY_COLOR or foe_arrays.size() <= Mesh.ARRAY_COLOR:
+					continue
+				if not (ally_arrays[Mesh.ARRAY_COLOR] is PackedColorArray) or not (foe_arrays[Mesh.ARRAY_COLOR] is PackedColorArray):
+					continue
+				var ally_colors: PackedColorArray = ally_arrays[Mesh.ARRAY_COLOR]
+				var foe_colors: PackedColorArray = foe_arrays[Mesh.ARRAY_COLOR]
+				var vertex_count := mini(ally_colors.size(), foe_colors.size())
+				for color_index in range(vertex_count):
+					var ally_color: Color = ally_colors[color_index]
+					var foe_color: Color = foe_colors[color_index]
+					if ally_color.b > ally_color.r + 0.05:
 						ally_dyed = true
-					if fc.r > fc.b + 0.05:
+					if foe_color.r > foe_color.b + 0.05:
 						foe_dyed = true
-					if ac != fc:
+					if ally_color != foe_color:
 						dyes_differ = true
+	_check(ally_mat != null and foe_mat != null and independent_surface_materials, "enemy soldier keeps independent per-surface material instances")
 	_check(ally_dyed, "player soldier cloth reads blue")
 	_check(foe_dyed, "enemy soldier cloth reads red")
 	_check(dyes_differ, "team vertex colors are independent")
