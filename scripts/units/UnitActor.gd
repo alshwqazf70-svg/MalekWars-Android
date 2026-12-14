@@ -56,6 +56,7 @@ var anim: AnimationPlayer
 var rider_anim: AnimationPlayer
 var battle: Node = null
 var _clip_lock := 0.0
+var _run_gait := false
 
 signal died(unit: UnitActor)
 signal struck(unit: UnitActor, amount: float)
@@ -182,6 +183,19 @@ func _process(delta: float) -> void:
 	_anim_limbs(moving)
 
 
+func _locomotion_clip() -> String:
+	# Do not switch a fast unit to its run cycle as soon as it starts moving.
+	# Hysteresis prevents gait flicker when steering speed hovers near the threshold.
+	var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
+	if move_speed < 4.2:
+		_run_gait = false
+	elif _run_gait:
+		_run_gait = speed_ratio > 0.54
+	else:
+		_run_gait = speed_ratio >= 0.68
+	return "run" if _run_gait else "walk"
+
+
 func _anim_limbs(moving: bool) -> void:
 	var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
 	var playback_scale := lerpf(0.82, 1.28, speed_ratio) if moving else 1.0
@@ -195,7 +209,7 @@ func _anim_limbs(moving: bool) -> void:
 	elif attack_pulse > 0.12:
 		want = "attack"
 	elif moving:
-		want = "run" if move_speed >= 4.2 else "walk"
+		want = _locomotion_clip()
 	if anim:
 		if _clip_lock <= 0.0:
 			var clip := _anim_clip(want)
@@ -311,7 +325,7 @@ func _play_rider_animation(want: String) -> bool:
 			var suffix := str(alias).to_lower()
 			if normalized.ends_with("|" + suffix) or normalized.ends_with("/" + suffix):
 				if rider_anim.current_animation != str(imported_name) or not rider_anim.is_playing():
-					rider_anim.play(str(imported_name))
+					rider_anim.play(str(imported_name), 0.12)
 				return true
 	return false
 
