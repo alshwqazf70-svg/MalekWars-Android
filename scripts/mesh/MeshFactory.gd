@@ -701,17 +701,31 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 		leaf = Color(0.08, 0.26, 0.10)
 	var crown_r := 0.72 + rng.randf() * 0.28
 	add_cyl(root, Vector3(0, trunk_h * 0.55, 0), 0.15, trunk_h * 0.90, WOOD.darkened(0.16))
+	# Exposed tapered boughs connect the trunk to the canopy, avoiding the
+	# old pole-with-floating-blobs silhouette.
+	var branch_count := 3 if _quality == "low" else 5
+	for branch_index in branch_count:
+		var angle := TAU * float(branch_index) / float(branch_count) + rng.randf_range(-0.24, 0.24)
+		var start_y := trunk_h * rng.randf_range(0.48, 0.76)
+		var reach := crown_r * rng.randf_range(0.48, 0.76)
+		var end_y := trunk_h + rng.randf_range(-0.05, 0.48)
+		var branch := add_cyl(root, Vector3(cos(angle) * reach * 0.48, (start_y + end_y) * 0.5, sin(angle) * reach * 0.48), 0.045, Vector2(reach, end_y - start_y).length(), WOOD.darkened(0.18))
+		branch.rotation.z = atan2(cos(angle) * reach, end_y - start_y)
+		branch.rotation.y = -angle
 	var crown := Node3D.new()
 	crown.name = "crown"
 	crown.position = Vector3(0, trunk_h, 0)
 	root.add_child(crown)
 	var blobs: Array = [
-		[Vector3(0, 0.35, 0), crown_r, leaf],
-		[Vector3(0.42, 0.18, 0.08), crown_r * 0.66, leaf.lightened(0.07)],
-		[Vector3(-0.38, 0.20, -0.12), crown_r * 0.62, leaf.darkened(0.08)],
+		[Vector3(0, 0.34, 0), crown_r * 0.82, leaf],
+		[Vector3(0.42, 0.18, 0.08), crown_r * 0.62, leaf.lightened(0.07)],
+		[Vector3(-0.38, 0.20, -0.12), crown_r * 0.60, leaf.darkened(0.08)],
+		[Vector3(0.08, 0.44, 0.40), crown_r * 0.56, leaf.lightened(0.04)],
+		[Vector3(-0.12, 0.48, -0.38), crown_r * 0.58, leaf.darkened(0.05)],
 	]
 	if _quality != "low":
-		blobs.append([Vector3(0.08, 0.70, -0.10), crown_r * 0.52, leaf.lightened(0.12)])
+		blobs.append([Vector3(0.08, 0.70, -0.10), crown_r * 0.48, leaf.lightened(0.12)])
+		blobs.append([Vector3(0.38, 0.56, -0.22), crown_r * 0.42, leaf.lightened(0.09)])
 	var canopy := MeshInstance3D.new()
 	canopy.mesh = _merged_canopy_mesh(blobs)
 	canopy.material_override = mat(leaf, 0.0, 0.92)
@@ -725,8 +739,8 @@ static func _merged_canopy_mesh(blobs: Array) -> ArrayMesh:
 	# One ArrayMesh from overlapping UV-sphere blobs — one draw call per tree crown.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var lat := 6 if _quality == "low" else 8
-	var lon := 8 if _quality == "low" else 10
+	var lat := 7 if _quality == "low" else (10 if _quality == "med" else 13)
+	var lon := 10 if _quality == "low" else (14 if _quality == "med" else 18)
 	for blob in blobs:
 		var c: Vector3 = blob[0]
 		var r: float = blob[1]
