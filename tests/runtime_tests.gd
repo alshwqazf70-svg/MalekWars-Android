@@ -586,9 +586,11 @@ func _run() -> void:
 	var primitive_probe := MeshInstance3D.new()
 	primitive_probe.mesh = CylinderMesh.new()
 	primitive_root.add_child(primitive_probe)
+	ModelLibrary._tune_imported_materials(primitive_root)
 	ModelLibrary.apply_neutral_vertex_alpha(primitive_root)
 	ModelLibrary.apply_team_tint(primitive_root, 0)
 	_check(primitive_probe.mesh is CylinderMesh, "PBR and dye processing leave procedural primitive meshes untouched")
+	_check(primitive_probe.get_active_material(0) != null, "Procedural character attachments receive a valid fallback PBR material")
 	primitive_root.free()
 	if surface_probe:
 		surface_probe.free()
