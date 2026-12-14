@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Regression checks for generated anatomy without changing the skeleton."""
+import sys
+import unittest
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+from gen_malek_glb import (KITS, JOINTS_HUMAN, HL, HR, build_human_meshes,
+                           horse_meshes, human_bones)
+
+
+class CharacterGeometryTests(unittest.TestCase):
+    def test_worker_hands_are_skin_and_keep_hand_bones(self):
+        meshes = build_human_meshes(KITS['worker'], human_bones())
+        skin = next(mesh for mesh in meshes if mesh.name == 'head')
+        arms = next(mesh for mesh in meshes if mesh.name == 'arms')
+        self.assertEqual(skin.tile, 'skin')
+        self.assertIn(HL, skin.joints)
+        self.assertIn(HR, skin.joints)
+        self.assertNotIn(HL, arms.joints)
+        self.assertNotIn(HR, arms.joints)
+        self.assertEqual(len(JOINTS_HUMAN), 17)
+
+    def test_horse_barrel_is_a_continuous_ring_surface(self):
+        bones, meshes, joints = horse_meshes(True, KITS['swordsman'])
+        body = next(mesh for mesh in meshes if mesh.name == 'horse')
+        # First ten 28-vertex rows form the uninterrupted barrel surface.
+        rows = [body.pos[i * 28 * 3:(i + 1) * 28 * 3] for i in range(10)]
+        self.assertTrue(all(len(row) == 84 for row in rows))
+        self.assertTrue(all(sum(rows[i][2::3]) < sum(rows[i + 1][2::3]) for i in range(9)))
+        self.assertEqual(joints[:7], ['horse', 'leg_fl', 'leg_fr', 'leg_bl', 'leg_br', 'leg_l', 'leg_r'])
+        self.assertEqual(len(bones), 14)
+
+if __name__ == '__main__':
+    unittest.main()

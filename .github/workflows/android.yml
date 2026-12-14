@@ -26,6 +26,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test skinned mesh UV seams
         run: python3 tests/test_mesh_uv_seams.py
+      - name: Test character anatomy geometry
+        run: python3 tests/test_character_geometry.py
       - name: Generate original Malek Wars 3D assets
         run: python3 tools/gen_malek_glb.py
       - name: Deduplicate shared character atlases

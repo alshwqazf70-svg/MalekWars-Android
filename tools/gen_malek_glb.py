@@ -566,7 +566,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
 
 
 def add_arms(armor: Mesh, al, ar, kit, bone_l=AL, bone_r=AR, parent=S,
-             forearm_l=FL, forearm_r=FR, hand_l=HL, hand_r=HR):
+             forearm_l=FL, forearm_r=FR, hand_l=HL, hand_r=HR, hand_mesh=None):
     slim = kit.get("slim", False)
     r = 0.048 if slim else 0.058
     for (ax, ay, az), bone, forearm_bone, hand_bone in (
@@ -579,11 +579,12 @@ def add_arms(armor: Mesh, al, ar, kit, bone_l=AL, bone_r=AR, parent=S,
         armor.ellipsoid(shoulder, r * 1.38, r * 1.12, r * 1.28, 8, 12, bone, parent, 0.58, extra=extra)
         armor.capsule(shoulder, elbow, r * 1.16, r * 0.92, 12, 7, bone, parent, 0.58, 0.92, 0.62, extra=extra)
         armor.capsule(elbow, wrist, r * 0.92, r * 0.68, 12, 7, forearm_bone, bone, 0.28, 0.96, 0.58, extra=((H, 0.04),))
+        hand = hand_mesh if hand_mesh is not None else armor
         # Separate hand bone improves gripping and weapon-follow-through.
-        armor.ellipsoid(wrist, r * 0.82, r * 0.54, r * 1.04, 7, 9, hand_bone, forearm_bone, 0.88)
+        hand.ellipsoid(wrist, r * 0.82, r * 0.54, r * 1.04, 7, 9, hand_bone, forearm_bone, 0.88)
         side = -1 if bone == bone_l else 1
         palm = (wrist[0], wrist[1] - 0.02, wrist[2] + 0.03)
-        armor.capsule(palm, (palm[0] + side * 0.03, palm[1] - 0.01, palm[2] + 0.04), 0.011, 0.009, 7, 3, hand_bone, forearm_bone, 0.9, 1.0)
+        hand.capsule(palm, (palm[0] + side * 0.03, palm[1] - 0.01, palm[2] + 0.04), 0.011, 0.009, 7, 3, hand_bone, forearm_bone, 0.9, 1.0)
         # Separate tapered phalanges and knuckles replace the old single-line fingers.
         for k in range(4):
             spread = (k - 1.5) * 0.016
@@ -593,16 +594,16 @@ def add_arms(armor: Mesh, al, ar, kit, bone_l=AL, bone_r=AR, parent=S,
             base = (fx, palm[1] - 0.002, palm[2] + 0.022)
             middle = (fx + bend, palm[1] - length * 0.52, palm[2] + 0.040)
             tip = (fx + bend * 1.4, palm[1] - length, palm[2] + 0.052)
-            armor.capsule(base, middle, 0.0072, 0.0062, 9, 5, hand_bone, forearm_bone, 0.90, 1.0)
-            armor.ellipsoid(middle, 0.0068, 0.0070, 0.0065, 7, 9, hand_bone, forearm_bone, 0.92)
-            armor.capsule(middle, tip, 0.0060, 0.0042, 9, 5, hand_bone, forearm_bone, 0.90, 1.0)
+            hand.capsule(base, middle, 0.0072, 0.0062, 9, 5, hand_bone, forearm_bone, 0.90, 1.0)
+            hand.ellipsoid(middle, 0.0068, 0.0070, 0.0065, 7, 9, hand_bone, forearm_bone, 0.92)
+            hand.capsule(middle, tip, 0.0060, 0.0042, 9, 5, hand_bone, forearm_bone, 0.90, 1.0)
         # Opposing thumb with two visible phalanges.
         thumb_root = (palm[0] + side * 0.030, palm[1] - 0.006, palm[2] + 0.020)
         thumb_joint = (palm[0] + side * 0.052, palm[1] - 0.026, palm[2] + 0.040)
         thumb_tip = (palm[0] + side * 0.050, palm[1] - 0.048, palm[2] + 0.055)
-        armor.capsule(thumb_root, thumb_joint, 0.009, 0.007, 9, 5, hand_bone, forearm_bone, 0.9, 1.0)
-        armor.ellipsoid(thumb_joint, 0.008, 0.008, 0.007, 7, 9, hand_bone, forearm_bone, 0.92)
-        armor.capsule(thumb_joint, thumb_tip, 0.007, 0.0045, 9, 5, hand_bone, forearm_bone, 0.9, 1.0)
+        hand.capsule(thumb_root, thumb_joint, 0.009, 0.007, 9, 5, hand_bone, forearm_bone, 0.9, 1.0)
+        hand.ellipsoid(thumb_joint, 0.008, 0.008, 0.007, 7, 9, hand_bone, forearm_bone, 0.92)
+        hand.capsule(thumb_joint, thumb_tip, 0.007, 0.0045, 9, 5, hand_bone, forearm_bone, 0.9, 1.0)
         if kit.get("pauldrons"):
             armor.hemisphere((ax, ay + 0.04, az), r * 1.55, (0, 1, 0), 7, 12, bone, parent, 0.62)
             armor.hemisphere((ax, ay + 0.07, az + 0.02), r * 1.25, (0.15, 1, 0.25), 6, 9, bone, parent, 0.64)
@@ -1263,7 +1264,7 @@ def build_human_meshes(kit, bones):
         arms.tile = kit.get("cloth_tile", "cloth3")
         arms.metal = 0.02
         arms.rough = 0.8
-    add_arms(arms, al, ar, kit)
+    add_arms(arms, al, ar, kit, hand_mesh=skin if kit.get("work_apron") else None)
     out.append(arms)
 
     sh = add_shield(al, kit, metal_c, cloth_c)
@@ -1646,13 +1647,16 @@ def horse_meshes(heavy: bool, rider_kit):
     hx, hy, hz = _wp(bones, 1)
     # Equine barrel facing +Z: deep chest, tucked loin, round croup — not a sausage or llama.
     barrel = [
-        (-0.58, 0.56, 0.11, 0.16),
-        (-0.40, 0.61, 0.16, 0.23),
-        (-0.16, 0.54, 0.14, 0.18),
-        (0.10, 0.54, 0.17, 0.22),
-        (0.34, 0.56, 0.19, 0.27),
-        (0.52, 0.58, 0.15, 0.24),
-        (0.64, 0.62, 0.09, 0.14),
+        (-0.63, 0.58, 0.045, 0.08),
+        (-0.55, 0.60, 0.125, 0.17),
+        (-0.40, 0.60, 0.165, 0.215),
+        (-0.22, 0.57, 0.155, 0.205),
+        (-0.08, 0.55, 0.145, 0.185),
+        (0.08, 0.55, 0.165, 0.215),
+        (0.26, 0.56, 0.185, 0.255),
+        (0.40, 0.57, 0.175, 0.250),
+        (0.53, 0.59, 0.140, 0.205),
+        (0.63, 0.62, 0.075, 0.115),
     ]
     pts, rxs, rys = [], [], []
     for zoff, yoff, rx, ry in barrel:
@@ -1660,17 +1664,10 @@ def horse_meshes(heavy: bool, rider_kit):
         rxs.append(rx)
         rys.append(ry)
     body.tube_ellipse(pts, rxs, rys, 28, 1, -1, 1, 1)
-    body.ellipsoid((hx, hy + 0.60, hz - 0.50), 0.14, 0.18, 0.11, 8, 12, 1)
-    body.ellipsoid((hx, hy + 0.66, hz + 0.18), 0.13, 0.10, 0.16, 8, 10, 1)
-    body.ellipsoid((hx, hy + 0.58, hz + 0.50), 0.14, 0.20, 0.12, 8, 12, 1)
-    body.ellipsoid((hx - 0.12, hy + 0.58, hz + 0.40), 0.08, 0.12, 0.12, 6, 10, 1)
-    body.ellipsoid((hx + 0.12, hy + 0.58, hz + 0.40), 0.08, 0.12, 0.12, 6, 10, 1)
-    body.ellipsoid((hx - 0.12, hy + 0.58, hz - 0.36), 0.09, 0.12, 0.11, 6, 10, 1)
-    body.ellipsoid((hx + 0.12, hy + 0.58, hz - 0.36), 0.09, 0.12, 0.11, 6, 10, 1)
     # Short thick arched neck (withers → poll), not a giraffe.
     npts, nrx, nry = [], [], []
     for zoff, yoff, rx, ry in [
-        (0.50, 0.74, 0.11, 0.13),
+        (0.46, 0.72, 0.145, 0.17),
         (0.62, 0.86, 0.09, 0.12),
         (0.72, 0.96, 0.08, 0.10),
         (0.80, 1.02, 0.07, 0.09),
