@@ -217,6 +217,7 @@ func _run() -> void:
 	var cruise_speed := motion_probe.move_velocity.length()
 	motion_probe.move_towards_point(motion_probe.global_position, 0.1)
 	_check(motion_probe.move_velocity.length() < cruise_speed, "Unit movement brakes smoothly when reaching its destination")
+	motion_probe.move_speed = 5.0
 	motion_probe.move_velocity = Vector3(2.0, 0.0, 0.0)
 	_check(motion_probe._locomotion_clip() == "walk", "Fast cavalry keeps its walk gait while accelerating")
 	motion_probe.move_velocity = Vector3(4.0, 0.0, 0.0)
