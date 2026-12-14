@@ -59,7 +59,7 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         if pos is not None and pos < len(doc.get("accessors", [])):
             vertices += doc["accessors"][pos].get("count", 0)
     check(bool(primitives), f"{name}: has mesh primitives")
-    check(len(primitives) == 1, f"{name}: single merged primitive ({len(primitives)})")
+    check(len(primitives) >= 2, f"{name}: physically separated skinned surface primitives ({len(primitives)})")
     check(any("COLOR_0" in pr.get("attributes", {}) for pr in primitives), f"{name}: COLOR_0 present")
     minimum_vertices = 500 if name in {"wolf", "spider", "giant", "dragon"} else 800
     check(vertices >= minimum_vertices, f"{name}: vertex count {vertices} >= {minimum_vertices}")
@@ -77,6 +77,9 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     if name == "hero_zahra":
         check("eyes" in material_parts and "niqab" not in material_parts,
               "hero_zahra: visible face and eyes match the unveiled reference design")
+    if name == "worker":
+        check({"worker_apron", "worker_work_cap"}.issubset(extras_parts),
+              "worker: work apron and cloth cap are present in the authored mesh")
     if name == "archer":
         check({"quiver", "fletch"}.issubset(material_parts)
               and "plate" not in material_parts and "articulated_armor" not in material_parts,
@@ -105,7 +108,7 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     if name in hero_signature_parts:
         check(hero_signature_parts[name].issubset(material_parts),
               f"{name}: unique hero silhouette signature parts present")
-    human_models = {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami",
+    human_models = {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami", "worker",
                     "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"}
     if name in human_models:
         required_human_clips = {"idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"}
@@ -113,9 +116,28 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         check(required_human_clips.issubset(actual_human_clips),
               f"{name}: complete eight-clip human animation set")
     mats = doc.get("materials", [])
-    check(len(mats) == 1, f"{name}: single atlas material ({len(mats)})")
-    textured = any(m.get("pbrMetallicRoughness", {}).get("baseColorTexture") for m in mats)
-    check(textured if require_texture else True, f"{name}: base color texture")
+    check(len(mats) >= 2, f"{name}: distinct physical surface materials ({len(mats)})")
+    material_names = {str(m.get("name", "")).lower() for m in mats}
+    check(all(0 <= int(pr.get("material", -1)) < len(mats) for pr in primitives),
+          f"{name}: every primitive references a valid surface material")
+    if name in {"hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami",
+                "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit",
+                "worker", "knight", "hero_faris", "rider"}:
+        check({"organic_surface", "fabric_surface", "forged_surface"}.issubset(material_names),
+              f"{name}: skin/fabric/forged-metal PBR profiles are separated")
+    for mat in mats:
+        pbr_mat = mat.get("pbrMetallicRoughness", {})
+        mat_name = str(mat.get("name", "")).lower()
+        metallic = float(pbr_mat.get("metallicFactor", 0.0))
+        roughness = float(pbr_mat.get("roughnessFactor", 0.5))
+        if mat_name == "organic_surface":
+            check(metallic <= 0.02 and roughness >= 0.85, f"{name}: organic surfaces remain non-metallic and matte")
+        elif mat_name == "forged_surface":
+            check(metallic >= 0.60 and roughness <= 0.45, f"{name}: forged armor has metallic response")
+        elif mat_name == "fabric_surface":
+            check(metallic <= 0.02 and roughness >= 0.80, f"{name}: fabric remains matte")
+    textured = all(m.get("pbrMetallicRoughness", {}).get("baseColorTexture") for m in mats)
+    check(textured if require_texture else True, f"{name}: every surface profile retains atlas texture")
     check(bool(doc.get("images")) and bool(doc.get("textures")) if require_texture else True, f"{name}: embedded texture image")
     if require_skin:
         check(bool(doc.get("skins")), f"{name}: skin present")
@@ -172,7 +194,7 @@ def validate_external_horse() -> None:
 def main() -> int:
     game = ROOT / "assets/models/malek"
     preview = ROOT / "preview/models/malek"
-    required = ["knight", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "catapult", "ballista", "ram", "trebuchet", "archer", "swordsman", "spearman", "shield", "crossbow", "rider", "mage", "bandit", "wolf", "spider", "giant", "dragon"]
+    required = ["knight", "worker", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "catapult", "ballista", "ram", "trebuchet", "archer", "swordsman", "spearman", "shield", "crossbow", "rider", "mage", "bandit", "wolf", "spider", "giant", "dragon"]
     for name in required:
         validate_model(name, game / f"{name}.glb", preview / f"{name}.glb", name not in {"catapult","ballista","ram","trebuchet"}, True)
     validate_external_horse()
