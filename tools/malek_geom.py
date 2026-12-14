@@ -714,14 +714,27 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         views.append({"buffer": 0, "byteOffset": img_off, "byteLength": len(image_png)})
         tex_index = 0
 
-    pos: list[float] = []
-    norm: list[float] = []
-    uv: list[float] = []
-    joints: list[int] = []
-    weights: list[float] = []
-    colors: list[float] = []
-    idx: list[int] = []
-    part_names: list[str] = []
+    # Keep the skinned geometry merged by physical surface family instead of
+    # assigning one generic plastic-looking material to skin, cloth and steel.
+    # Each primitive still shares the same atlas, skeleton and animation data.
+    surface_profiles = {
+        "organic": (0.00, 0.92, {"skin", "horse", "fur"}),
+        "fabric": (0.00, 0.88, {"cloth", "cloth2", "cloth3", "white", "wood"}),
+        "leather": (0.02, 0.82, {"leather"}),
+        "forged": (0.72, 0.36, {"steel", "iron", "bronze", "mail", "scale"}),
+        "gold": (0.78, 0.30, {"gold"}),
+        "gem": (0.12, 0.24, {"gem"}),
+    }
+
+    def profile_for(mesh):
+        tile = str(getattr(mesh, "tile", "steel")).lower()
+        for profile_name, (_metal, _rough, tiles) in surface_profiles.items():
+            if tile in tiles:
+                return profile_name, _metal, _rough
+        return "fabric", 0.0, 0.88
+
+    groups = {}
+    part_names = []
     need_double = False
     for m in meshes:
         if not m.idx:
@@ -729,42 +742,64 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         part_names.append(m.name)
         if m.name in ("cape", "hood", "hair", "wing"):
             need_double = True
-        base = len(pos) // 3
-        pos.extend(m.pos)
-        norm.extend(m.norm)
-        uv.extend(m.uv)
-        joints.extend(m.joints)
-        weights.extend(m.weights)
+        profile_name, metallic, roughness = profile_for(m)
+        group = groups.setdefault(profile_name, {
+            "metallic": metallic, "roughness": roughness,
+            "pos": [], "norm": [], "uv": [], "joints": [],
+            "weights": [], "colors": [], "idx": [],
+        })
+        base = len(group["pos"]) // 3
+        group["pos"].extend(m.pos)
+        group["norm"].extend(m.norm)
+        group["uv"].extend(m.uv)
+        group["joints"].extend(m.joints)
+        group["weights"].extend(m.weights)
         cr, cg, cb = float(m.color[0]), float(m.color[1]), float(m.color[2])
         tint = max(0.0, min(1.0, float(getattr(m, "tint", 0.0))))
         for _ in range(len(m.pos) // 3):
-            colors.extend((cr, cg, cb, tint))
-        idx.extend(i + base for i in m.idx)
-    if not idx:
+            group["colors"].extend((cr, cg, cb, tint))
+        group["idx"].extend(i + base for i in m.idx)
+
+    if not groups:
         raise RuntimeError("no mesh primitives to write")
-    if max(idx) > 65535:
-        raise RuntimeError("merged mesh too many verts for u16")
-    px, py, pz = pos[0::3], pos[1::3], pos[2::3]
-    ai = add_accessor(pack_f32(pos), 5126, len(pos) // 3, "VEC3", ([min(px), min(py), min(pz)], [max(px), max(py), max(pz)]))
-    an = add_accessor(pack_f32(norm), 5126, len(norm) // 3, "VEC3")
-    au = add_accessor(pack_f32(uv), 5126, len(uv) // 2, "VEC2")
-    aj = add_accessor(pack_u16(joints), 5123, len(joints) // 4, "VEC4")
-    aw = add_accessor(pack_f32(weights), 5126, len(weights) // 4, "VEC4")
-    ac = add_accessor(pack_f32(colors), 5126, len(colors) // 4, "VEC4")
-    ad = add_accessor(pack_u16(idx), 5123, len(idx), "SCALAR")
-    pbr = {
-        "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
-        "metallicFactor": 0.08,
-        "roughnessFactor": 0.62,
-    }
-    if tex_index is not None:
-        pbr["baseColorTexture"] = {"index": tex_index}
-    mat = {"name": "atlas_mat", "pbrMetallicRoughness": pbr}
-    if need_double:
-        mat["doubleSided"] = True
-    materials = [mat]
-    primitives = [
-        {
+
+    materials = []
+    primitives = []
+    for profile_name, group in groups.items():
+        pos = group["pos"]
+        norm = group["norm"]
+        uv = group["uv"]
+        joints = group["joints"]
+        weights = group["weights"]
+        colors = group["colors"]
+        idx = group["idx"]
+        if not idx:
+            continue
+        if max(idx) > 65535:
+            raise RuntimeError(f"{profile_name} surface exceeds u16 vertex range")
+        px, py, pz = pos[0::3], pos[1::3], pos[2::3]
+        ai = add_accessor(pack_f32(pos), 5126, len(pos) // 3, "VEC3",
+                          ([min(px), min(py), min(pz)], [max(px), max(py), max(pz)]))
+        an = add_accessor(pack_f32(norm), 5126, len(norm) // 3, "VEC3")
+        au = add_accessor(pack_f32(uv), 5126, len(uv) // 2, "VEC2")
+        aj = add_accessor(pack_u16(joints), 5123, len(joints) // 4, "VEC4")
+        aw = add_accessor(pack_f32(weights), 5126, len(weights) // 4, "VEC4")
+        ac = add_accessor(pack_f32(colors), 5126, len(colors) // 4, "VEC4")
+        ad = add_accessor(pack_u16(idx), 5123, len(idx), "SCALAR")
+
+        pbr = {
+            "baseColorFactor": [1.0, 1.0, 1.0, 1.0],
+            "metallicFactor": group["metallic"],
+            "roughnessFactor": group["roughness"],
+        }
+        if tex_index is not None:
+            pbr["baseColorTexture"] = {"index": tex_index}
+        mat = {"name": f"{profile_name}_surface", "pbrMetallicRoughness": pbr}
+        if need_double:
+            mat["doubleSided"] = True
+        material_index = len(materials)
+        materials.append(mat)
+        primitives.append({
             "attributes": {
                 "POSITION": ai,
                 "NORMAL": an,
@@ -774,9 +809,9 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
                 "COLOR_0": ac,
             },
             "indices": ad,
-            "material": 0,
-        }
-    ]
+            "material": material_index,
+        })
+
 
     ibm = []
     for jn in joint_nodes:
