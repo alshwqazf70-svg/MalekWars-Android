@@ -2,7 +2,7 @@ class_name EnvironmentBuilder
 extends RefCounted
 
 
-static func build(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, starter_mode := false) -> void:
+static func build(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, starter_mode := false, settlement_stage := false) -> void:
 	MeshFactory.set_quality(quality)
 	MeshFactory.reset_torch_budget(8)
 	var ground_col := Color(0.27, 0.42, 0.22)
@@ -211,7 +211,12 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 				hedge.position = Vector3(cos(ang) * 16.5, 0, sin(ang) * 14.5)
 				hedge.rotation_degrees.y = rad_to_deg(ang) + 90.0
 				parent.add_child(hedge)
-		# Player-built structures are added by KingdomController; do not pre-populate a finished village.
+		# The hamlet is a late expansion reward, not part of the opening kingdom.
+		if settlement_stage:
+			_dress_kingdom_life(parent, quality, rng)
+			_build_village_hamlets(parent, quality, rng)
+			_add_kingdom_village_paths(parent, quality, rng)
+			_dress_kingdom_orchard(parent, quality, rng)
 
 	# Kingdom water is required even on low quality; meadow/forest keep the extra pond off low.
 	if biome == "kingdom" or (biome in ["meadow", "forest"] and quality != "low"):
