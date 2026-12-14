@@ -72,7 +72,10 @@ func _initialize() -> void:
 	root.add_child(starter_keep)
 	for part_name in ["starter_keep_foundation", "starter_keep_body", "starter_keep_roof", "starter_keep_door", "starter_keep_step"]:
 		failed += _ok(starter_keep.find_child(part_name, true, false) != null, "starter keep contains " + part_name)
-	failed += _ok(starter_keep.get_child_count() == 5, "starter keep has exactly five basic parts")
+	failed += _ok(starter_keep.get_child_count() >= 15, "starter keep includes handcrafted architectural detailing")
+	failed += _ok(starter_keep.find_child("starter_keep_timber_post", true, false) != null, "starter keep has timber framing")
+	failed += _ok(starter_keep.find_child("starter_keep_warm_window", true, false) != null, "starter keep has warm windows")
+	failed += _ok(starter_keep.find_child("starter_keep_roof_ridge", true, false) != null, "starter keep has roof ridge detailing")
 	failed += _ok(starter_keep.find_child("starter_keep_corner_tower", true, false) == null, "starter keep has no towers")
 	failed += _ok(starter_keep.find_child("starter_keep_banner", true, false) == null, "starter keep has no banner")
 	starter_keep.free()
