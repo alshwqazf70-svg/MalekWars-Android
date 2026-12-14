@@ -1566,7 +1566,50 @@ def horse_meshes(heavy: bool, rider_kit):
             True,
             True,
         )
-        meshes.extend([shoulder, trim, emblem, chamfron])
+        # Layered cavalry barding: articulated neck lames, a protective chest
+        # peytral, a rear crupper and a heraldic caparison make heavy mounts
+        # read as armored warhorses at gameplay distance (all weighted to horse).
+        neck_plates = Mesh("horse_neck_barding", (0.58, 0.61, 0.66), 0.72, 0.30, "steel")
+        neck_gold = Mesh("horse_neck_barding_trim", (0.88, 0.68, 0.25), 0.76, 0.28, "gold")
+        for row, (zoff, yoff) in enumerate(((0.60, 0.83), (0.69, 0.92), (0.77, 1.00))):
+            for side in (-1, 1):
+                neck_plates.ellipsoid((hx + side * 0.060, hy + yoff, hz + zoff),
+                                      0.030, 0.075, 0.070, 7, 9, 1)
+                neck_gold.capsule((hx + side * 0.086, hy + yoff - 0.045, hz + zoff - 0.045),
+                                  (hx + side * 0.086, hy + yoff + 0.045, hz + zoff + 0.045),
+                                  0.006, 0.006, 6, 3, 1)
+        chest = Mesh("horse_chest_plates", (0.60, 0.62, 0.67), 0.74, 0.28, "steel")
+        chest.ellipsoid((hx, hy + 0.52, hz + 0.48), 0.145, 0.17, 0.075, 10, 12, 1)
+        chest_trim = Mesh("horse_chest_trim", (0.88, 0.68, 0.25), 0.78, 0.26, "gold")
+        chest_trim.capsule((hx - 0.12, hy + 0.62, hz + 0.49),
+                           (hx + 0.12, hy + 0.62, hz + 0.49), 0.009, 0.009, 8, 3, 1)
+        crupper = Mesh("horse_crupper", (0.54, 0.56, 0.62), 0.68, 0.32, "steel")
+        crupper.ellipsoid((hx, hy + 0.62, hz - 0.43), 0.145, 0.145, 0.13, 10, 12, 1)
+        crupper_trim = Mesh("horse_crupper_trim", (0.88, 0.68, 0.25), 0.76, 0.28, "gold")
+        for side in (-1, 1):
+            crupper_trim.capsule((hx + side * 0.12, hy + 0.54, hz - 0.49),
+                                 (hx + side * 0.12, hy + 0.68, hz - 0.38),
+                                 0.008, 0.008, 7, 3, 1)
+        caparison = Mesh("horse_caparison", cloth_c, 0.08, 0.82, "cloth")
+        caparison.ellipsoid((hx + 0.0, hy + 0.42, hz - 0.02), 0.205, 0.20, 0.43, 10, 14, 1)
+        caparison_trim = Mesh("horse_caparison_gold_trim", (0.91, 0.72, 0.30), 0.72, 0.30, "gold")
+        for side in (-1, 1):
+            caparison_trim.capsule((hx + side * 0.18, hy + 0.31, hz - 0.40),
+                                   (hx + side * 0.18, hy + 0.31, hz + 0.32),
+                                   0.010, 0.010, 8, 3, 1)
+            caparison_trim.capsule((hx + side * 0.18, hy + 0.31, hz - 0.40),
+                                   (hx + side * 0.12, hy + 0.31, hz - 0.48),
+                                   0.010, 0.010, 8, 3, 1)
+        crest = Mesh("barding_crest", (0.94, 0.76, 0.28), 0.68, 0.28, "gold")
+        crest.ellipsoid((hx, hy + 0.47, hz + 0.04), 0.055, 0.075, 0.025, 8, 10, 1)
+        rivets = Mesh("barding_rivets", (0.94, 0.78, 0.38), 0.78, 0.24, "gold")
+        for side in (-1, 1):
+            for zoff in (-0.30, -0.08, 0.14, 0.30):
+                rivets.ellipsoid((hx + side * 0.19, hy + 0.34, hz + zoff),
+                                 0.012, 0.012, 0.012, 5, 7, 1)
+        meshes.extend([shoulder, trim, emblem, chamfron, neck_plates, neck_gold,
+                       chest, chest_trim, crupper, crupper_trim, caparison,
+                       caparison_trim, crest, rivets])
     legs = Mesh("hlegs", hide_c, 0.02, 0.78, "horse")
     hooves = Mesh("horse_hooves", (0.16, 0.10, 0.07), 0.02, 0.86, "leather")
     fetlocks = Mesh("horse_fetlocks", hide_c, 0.0, 0.9, "fur")
