@@ -11,6 +11,7 @@ from malek_geom import (  # noqa: E402
     Mesh,
     basis_from,
     build_atlas,
+    build_normal_atlas,
     q_from_euler,
     vadd,
     vmul,
@@ -21,6 +22,7 @@ from malek_geom import (  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "models" / "malek"
 ATLAS_PATH = OUT / "atlas.png"
+NORMAL_ATLAS_PATH = OUT / "normal_atlas.png"
 
 
 def human_bones():
@@ -2613,23 +2615,25 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     atlas_hi = build_atlas(1024)
     atlas = build_atlas(512)
+    normal_atlas = build_normal_atlas(512)
     ATLAS_PATH.write_bytes(atlas_hi)
-    print("atlas", ATLAS_PATH, len(atlas_hi), "glb_embed", len(atlas))
+    NORMAL_ATLAS_PATH.write_bytes(normal_atlas)
+    print("atlas", ATLAS_PATH, len(atlas_hi), "normal", NORMAL_ATLAS_PATH, len(normal_atlas), "glb_embed", len(atlas))
     for name, kit in KITS.items():
         bones = human_bones()
         meshes = build_human_meshes(kit, bones)
-        write_skinned_glb(OUT / f"{name}.glb", bones, meshes, human_anims(), JOINTS_HUMAN, atlas)
+        write_skinned_glb(OUT / f"{name}.glb", bones, meshes, human_anims(), JOINTS_HUMAN, atlas, normal_atlas)
         print("skinned", name, "prims", len(meshes), "verts", sum(len(m.pos) // 3 for m in meshes))
     rider_kit = dict(KITS["swordsman"], helm="nasal", shield="round", weapon="spear", tabard=False)
     knight_kit = dict(KITS["swordsman"], helm="great", weapon="lance", shield="heater", tabard=True)
     faris_kit = dict(KITS["hero_malik"], armor=(0.62, 0.12, 0.12), cloth=(0.48, 0.06, 0.08), metal=(0.94, 0.68, 0.22), cape_c=(0.58, 0.06, 0.08), helm="turban", weapon="scimitar", shield=None, cape=True, beard=False, hair="short")
     for fname, heavy, kit in (("rider.glb", False, rider_kit), ("knight.glb", True, knight_kit), ("hero_faris.glb", True, faris_kit)):
         bones, meshes, joints = horse_meshes(heavy, kit)
-        write_skinned_glb(OUT / fname, bones, meshes, horse_anims(True), joints, atlas)
+        write_skinned_glb(OUT / fname, bones, meshes, horse_anims(True), joints, atlas, normal_atlas)
         print("skinned", fname, "verts", sum(len(m.pos) // 3 for m in meshes))
     for kind in ("wolf", "spider", "giant", "dragon"):
         bones, meshes, joints, anims = monster_quad(kind)
-        write_skinned_glb(OUT / f"{kind}.glb", bones, meshes, anims, joints, atlas)
+        write_skinned_glb(OUT / f"{kind}.glb", bones, meshes, anims, joints, atlas, normal_atlas)
         print("skinned", kind, "verts", sum(len(m.pos) // 3 for m in meshes))
     siege_idle = [
         {
@@ -2644,7 +2648,7 @@ def main():
         ("trebuchet", siege_trebuchet),
     ):
         bones, meshes, joints = builder()
-        write_skinned_glb(OUT / f"{name}.glb", bones, meshes, siege_idle, joints, atlas)
+        write_skinned_glb(OUT / f"{name}.glb", bones, meshes, siege_idle, joints, atlas, normal_atlas)
         print("siege", name, "verts", sum(len(m.pos) // 3 for m in meshes))
 
 
