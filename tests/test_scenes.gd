@@ -202,6 +202,7 @@ func _initialize() -> void:
 	for p in scenes:
 		var res = load(p)
 		failed += _ok(res != null, "scene %s" % p)
+	_debug_character_materials(root, "scene_test_root_before_exit")
 	if failed == 0:
 		print("SCENE_TESTS_PASSED")
 	else:
