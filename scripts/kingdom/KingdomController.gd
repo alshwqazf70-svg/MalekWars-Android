@@ -274,6 +274,9 @@ func _spawn_building(id: String) -> void:
 
 
 func _rebuild_buildings() -> void:
+	_build_city_frame()
+	if GameState.districts_unlocked >= 4 and world.find_child("kingdom_hamlet_paths", true, false) == null:
+		EnvironmentBuilder.add_kingdom_settlement_dressing(world, GameState.quality(), rng)
 	for id in SLOTS.keys():
 		var vis_now := _building_visible(id)
 		var sig := "%d_%s" % [GameState.building_level(id), GameState.building_busy(id)]
