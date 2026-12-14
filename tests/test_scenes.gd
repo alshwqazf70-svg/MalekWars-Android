@@ -125,12 +125,14 @@ func _initialize() -> void:
 	failed += _ok(FileAccess.file_exists("res://preview/img/castle.jpg"), "preview castle still")
 	var mounted_knight := ModelLibrary.instance_unit("knight")
 	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")
+	_debug_character_materials(mounted_knight, "knight_after_import")
 	if mounted_knight:
 		var knight_skeleton := ModelLibrary.find_skel(mounted_knight)
 		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("horse") >= 0, "knight has a horse skeleton")
 		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("head") >= 0, "mounted knight has a rider skeleton")
 		mounted_knight.free()
 	var faris_model := ModelLibrary.instance_unit("hero_faris")
+	_debug_character_materials(faris_model, "faris_after_import")
 	failed += _ok(faris_model != null, "mounted hero Faris GLB loads")
 	if faris_model:
 		var faris_skeleton := ModelLibrary.find_skel(faris_model)
@@ -205,6 +207,26 @@ func _initialize() -> void:
 	else:
 		print("SCENE_TESTS_FAILED=%d" % failed)
 	quit(0 if failed == 0 else 1)
+
+
+func _debug_character_materials(subject: Node, label: String) -> void:
+	if subject == null:
+		return
+	var mesh_nodes: Array = []
+	if subject is MeshInstance3D:
+		mesh_nodes.append(subject)
+	mesh_nodes.append_array(subject.find_children("*", "MeshInstance3D", true, false))
+	for mesh_node in mesh_nodes:
+		var mi := mesh_node as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for surface_index in range(mi.mesh.get_surface_count()):
+			if mi.get_active_material(surface_index) == null:
+				print("MATERIAL_AUDIT_NULL:", label, ":", mi.name, ":", mi.mesh.get_class(), ":", surface_index)
+	for multi_node in subject.find_children("*", "MultiMeshInstance3D", true, false):
+		var multi := multi_node as MultiMeshInstance3D
+		if multi != null and multi.multimesh != null and multi.multimesh.mesh != null and multi.material_override == null:
+			print("MATERIAL_AUDIT_MULTIMESH_NULL:", label, ":", multi.name, ":", multi.multimesh.mesh.get_class())
 
 
 func _mesh_count(n: Node) -> int:
