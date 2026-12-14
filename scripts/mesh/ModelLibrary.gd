@@ -53,7 +53,7 @@ static func instance_kenney(id: String) -> Node3D:
 	return n
 
 
-static func instance_unit(visual: String) -> Node3D:
+static func instance_unit(visual: String, preserve_dye_mask := false) -> Node3D:
 	var key := str(UNIT_FILE.get(visual, ""))
 	if key == "":
 		return null
@@ -64,6 +64,8 @@ static func instance_unit(visual: String) -> Node3D:
 		return null
 	var n := packed.instantiate() as Node3D
 	_tune_imported_materials(n)
+	if not preserve_dye_mask:
+		apply_neutral_vertex_alpha(n)
 	_loop_clips(n)
 	var ap := find_anim(n)
 	if ap:
@@ -981,6 +983,40 @@ static func _tune_imported_materials(n: Node) -> void:
 			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 			mi.set_surface_override_material(surface_index, mat)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+static func apply_neutral_vertex_alpha(n: Node) -> void:
+	# COLOR_0.a is authored as a faction-dye mask in the GLBs. glTF treats that
+	# same channel as opacity, so un-dyed characters (workers and player heroes)
+	# become translucent unless the mask is neutralized before normal rendering.
+	# Rebuild only meshes that actually contain masked alpha; preserve every
+	# surface, UV, normal, skin joint, weight and imported material.
+	if n == null:
+		return
+	for item in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := item as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var source := mi.mesh
+		var rebuilt := ArrayMesh.new()
+		var changed := false
+		for surface_index in range(source.get_surface_count()):
+			var arrays := source.surface_get_arrays(surface_index)
+			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
+				var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+				for color_index in range(colors.size()):
+					var color := colors[color_index]
+					if color.a < 0.999:
+						colors[color_index] = Color(color.r, color.g, color.b, 1.0)
+						changed = true
+				arrays[Mesh.ARRAY_COLOR] = colors
+			rebuilt.add_surface_from_arrays(source.surface_get_primitive_type(surface_index), arrays)
+			var active := mi.get_active_material(surface_index)
+			if active != null:
+				rebuilt.surface_set_material(surface_index, active)
+		if changed:
+			rebuilt.resource_name = source.resource_name + "_opaque"
+			mi.mesh = rebuilt
 
 
 static func apply_team_tint(n: Node, team: int) -> void:
