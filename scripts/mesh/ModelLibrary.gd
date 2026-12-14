@@ -973,11 +973,17 @@ static func _tune_imported_materials(n: Node) -> void:
 			continue
 		var surface_count := mi.mesh.get_surface_count()
 		if not (mi.mesh is ArrayMesh):
-			# Procedural attachment primitives (capsules/cylinders) may have no
-			# imported material resource. They still need a valid renderer material.
+			# PrimitiveMesh resources also need a base material. An override alone
+			# is not sufficient for every GLES3 shadow/dependency query path.
 			for primitive_surface in range(surface_count):
-				if mi.get_active_material(primitive_surface) == null:
-					mi.set_surface_override_material(primitive_surface, _fallback_character_material())
+				var primitive_active := mi.get_active_material(primitive_surface)
+				if primitive_active == null:
+					primitive_active = _fallback_character_material()
+				if mi.mesh is PrimitiveMesh:
+					var primitive_mesh := mi.mesh as PrimitiveMesh
+					if primitive_mesh.material == null:
+						primitive_mesh.material = primitive_active
+				mi.set_surface_override_material(primitive_surface, primitive_active)
 			continue
 		for surface_index in range(surface_count):
 			var active := mi.get_active_material(surface_index)
@@ -1019,6 +1025,11 @@ static func _tune_imported_materials(n: Node) -> void:
 				mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.42, 0.84)
 				mat.metallic = clampf(mat.metallic, 0.0, 0.68)
 			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+			# Keep the imported ArrayMesh surface valid at resource level as well
+			# as per-instance level. GLES3 may query the base material for shadows,
+			# animation and dependency updates even when an override is present.
+			if mi.mesh.surface_get_material(surface_index) == null:
+				mi.mesh.surface_set_material(surface_index, mat)
 			mi.set_surface_override_material(surface_index, mat)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 

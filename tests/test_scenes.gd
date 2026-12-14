@@ -128,21 +128,28 @@ func _initialize() -> void:
 		var busy_plot: Node3D = building_script.new() as Node3D
 		root.add_child(busy_plot)
 		busy_plot.configure("farm", 0, true)
-		_debug_character_materials(busy_plot, "busy_plot_builder")
+		failed += _ok(_debug_character_materials(busy_plot, "busy_plot_builder") == 0, "busy plot builder and shadow have valid base and active materials")
 		failed += _ok(busy_plot.find_child("scaffold", true, false) != null, "busy plot shows scaffold")
 		failed += _ok(busy_plot.find_child("builder", true, false) != null, "busy plot shows a builder")
 		busy_plot.free()
 	failed += _ok(FileAccess.file_exists("res://preview/img/castle.jpg"), "preview castle still")
+	# Audit every authored humanoid GLB, not just the hero and mounted knight.
+	for character_id in ["worker", "swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit", "hero_malik", "hero_layla", "hero_zahra", "hero_wardun", "hero_rami"]:
+		var character_model := ModelLibrary.instance_unit(character_id)
+		failed += _ok(character_model != null, "%s authored character GLB loads" % character_id)
+		if character_model:
+			failed += _ok(_debug_character_materials(character_model, "%s_material_audit" % character_id) == 0, "%s has valid base and active materials on every surface" % character_id)
+			character_model.free()
 	var mounted_knight := ModelLibrary.instance_unit("knight")
 	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")
-	_debug_character_materials(mounted_knight, "knight_after_import")
+	failed += _ok(_debug_character_materials(mounted_knight, "knight_after_import") == 0, "mounted knight has valid base and active materials on every surface")
 	if mounted_knight:
 		var knight_skeleton := ModelLibrary.find_skel(mounted_knight)
 		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("horse") >= 0, "knight has a horse skeleton")
 		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("head") >= 0, "mounted knight has a rider skeleton")
 		mounted_knight.free()
 	var faris_model := ModelLibrary.instance_unit("hero_faris")
-	_debug_character_materials(faris_model, "faris_after_import")
+	failed += _ok(_debug_character_materials(faris_model, "faris_after_import") == 0, "hero Faris has valid base and active materials on every surface")
 	failed += _ok(faris_model != null, "mounted hero Faris GLB loads")
 	if faris_model:
 		var faris_skeleton := ModelLibrary.find_skel(faris_model)
@@ -220,9 +227,10 @@ func _initialize() -> void:
 	quit(0 if failed == 0 else 1)
 
 
-func _debug_character_materials(subject: Node, label: String) -> void:
+func _debug_character_materials(subject: Node, label: String) -> int:
 	if subject == null:
-		return
+		return 1
+	var issues := 0
 	var mesh_nodes: Array = []
 	if subject is MeshInstance3D:
 		mesh_nodes.append(subject)
@@ -235,13 +243,19 @@ func _debug_character_materials(subject: Node, label: String) -> void:
 			var base_material := mi.mesh.surface_get_material(surface_index)
 			var active_material := mi.get_active_material(surface_index)
 			if base_material == null:
+				issues += 1
 				print("MATERIAL_AUDIT_BASE_NULL:", label, ":", mi.name, ":", mi.mesh.get_class(), ":", surface_index)
 			if active_material == null:
+				issues += 1
 				print("MATERIAL_AUDIT_ACTIVE_NULL:", label, ":", mi.name, ":", mi.mesh.get_class(), ":", surface_index)
 	for multi_node in subject.find_children("*", "MultiMeshInstance3D", true, false):
 		var multi := multi_node as MultiMeshInstance3D
-		if multi != null and multi.multimesh != null and multi.multimesh.mesh != null and multi.material_override == null:
-			print("MATERIAL_AUDIT_MULTIMESH_NULL:", label, ":", multi.name, ":", multi.multimesh.mesh.get_class())
+		if multi != null and multi.multimesh != null and multi.multimesh.mesh != null:
+			var base_material := multi.multimesh.mesh.surface_get_material(0) if multi.multimesh.mesh.get_surface_count() > 0 else null
+			if base_material == null and multi.material_override == null:
+				issues += 1
+				print("MATERIAL_AUDIT_MULTIMESH_NULL:", label, ":", multi.name, ":", multi.multimesh.mesh.get_class())
+	return issues
 
 
 func _mesh_count(n: Node) -> int:

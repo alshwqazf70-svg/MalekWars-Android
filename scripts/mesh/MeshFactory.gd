@@ -1483,6 +1483,7 @@ static func make_blob_shadow(radius: float) -> MeshInstance3D:
 	m.albedo_color = Color(0.05, 0.06, 0.08, 0.38)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cyl.material = m
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
