@@ -969,9 +969,16 @@ static func _tune_imported_materials(n: Node) -> void:
 	var meshes := _character_mesh_instances(n)
 	for item in meshes:
 		var mi := item as MeshInstance3D
-		if mi == null or mi.mesh == null or not (mi.mesh is ArrayMesh):
+		if mi == null or mi.mesh == null:
 			continue
 		var surface_count := mi.mesh.get_surface_count()
+		if not (mi.mesh is ArrayMesh):
+			# Procedural attachment primitives (capsules/cylinders) may have no
+			# imported material resource. They still need a valid renderer material.
+			for primitive_surface in range(surface_count):
+				if mi.get_active_material(primitive_surface) == null:
+					mi.set_surface_override_material(primitive_surface, _fallback_character_material())
+			continue
 		for surface_index in range(surface_count):
 			var active := mi.get_active_material(surface_index)
 			var mat: StandardMaterial3D
