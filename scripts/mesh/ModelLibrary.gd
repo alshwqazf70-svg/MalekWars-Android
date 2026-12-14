@@ -374,6 +374,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		root.add_child(pole)
 	_add_building_identity_details(root, id, tier, quality)
 	_add_settlement_signature(root, id, tier, level, quality)
+	_add_kingdom_building_art(root, id, tier, quality)
 	_add_architectural_finish(root, id, tier, quality)
 	_tier_dress(root, id, tier, dense)
 	_texturize_building(root, quality)
@@ -1419,6 +1420,93 @@ static func _add_architectural_finish(root: Node3D, id: String, tier: int, quali
 			var finial := MeshFactory.add_cone(root, Vector3(side * 1.42, 2.18, -0.82), 0.18, 0.42, MeshFactory.GOLD)
 			finial.name = "building_roof_finial"
 			finial.material_override = ArtMaterials.metal(MeshFactory.GOLD, quality)
+
+
+static func _add_kingdom_building_art(root: Node3D, id: String, tier: int, quality: String) -> void:
+	# A second, identity-focused art pass: distinctive roofline and readable
+	# military/civic props, rather than repeating the same tower-kit silhouette.
+	var stone := ArtMaterials.stone(Color(0.78, 0.72, 0.61), quality)
+	var timber := ArtMaterials.wood(Color(0.34, 0.21, 0.12), quality)
+	var gold := ArtMaterials.metal(Color(0.88, 0.68, 0.27), quality)
+	if id == "barracks":
+		# Crossed weapon display, shield plaques and a proper regiment banner.
+		for side in [-1.0, 1.0]:
+			var plaque := MeshFactory.add_box(root, Vector3(side * 1.12, 1.34, 1.16), Vector3(0.42, 0.48, 0.075), Color(0.18, 0.30, 0.38), Vector3(0, 0, side * 8.0))
+			plaque.name = "barracks_regiment_shield"
+			plaque.material_override = ArtMaterials.metal(Color(0.22, 0.34, 0.42), quality)
+			var boss := MeshFactory.add_sphere(root, Vector3(side * 1.12, 1.34, 1.215), 0.075, MeshFactory.GOLD, 0.72)
+			boss.name = "barracks_shield_boss"
+		for i in range(2):
+			var blade := MeshFactory.add_box(root, Vector3(-0.18 + float(i) * 0.36, 1.55, 1.19), Vector3(0.055, 0.78, 0.045), Color(0.62, 0.66, 0.70), Vector3(0, 0, -18.0 if i == 0 else 18.0))
+			blade.name = "barracks_crossed_sword"
+			blade.material_override = gold
+		var banner := MeshFactory.make_flag(Color(0.12, 0.28, 0.42))
+		banner.name = "barracks_regimental_banner"
+		banner.position = Vector3(-1.72, 0, -1.35)
+		banner.scale = Vector3(0.9, 1.15, 0.9)
+		root.add_child(banner)
+	elif id == "hero_hall":
+		# A ceremonial entrance, heraldic roundel and paired royal standards.
+		for side in [-1.0, 1.0]:
+			var column := MeshFactory.add_cyl(root, Vector3(side * 1.28, 1.10, 1.20), 0.13, 2.20, Color(0.82, 0.76, 0.65))
+			column.name = "hero_hall_royal_column"
+			column.material_override = stone
+			var capital := MeshFactory.add_cyl(root, Vector3(side * 1.28, 2.20, 1.20), 0.22, 0.16, Color(0.88, 0.76, 0.48))
+			capital.name = "hero_hall_column_capital"
+			capital.material_override = gold
+			var standard := MeshFactory.make_flag(Color(0.10, 0.24, 0.48))
+			standard.name = "hero_hall_royal_standard"
+			standard.position = Vector3(side * 1.72, 0, -0.75)
+			standard.scale = Vector3(0.88, 1.45, 0.88)
+			root.add_child(standard)
+		var crest := MeshFactory.add_cyl(root, Vector3(0, 2.05, 1.22), 0.32, 0.10, Color(0.90, 0.70, 0.24), Vector3(90, 0, 0))
+		crest.name = "hero_hall_royal_crest"
+		crest.material_override = gold
+		var jewel := MeshFactory.add_sphere(root, Vector3(0, 2.05, 1.30), 0.105, Color(0.18, 0.48, 0.66), 0.62)
+		jewel.name = "hero_hall_crest_jewel"
+	elif id == "academy":
+		# Observatory braces and a ringed roof crown distinguish the scholars' tower.
+		for side in [-1.0, 1.0]:
+			var brace := MeshFactory.add_box(root, Vector3(side * 1.12, 2.15, 0.0), Vector3(0.10, 0.72, 0.10), Color(0.38, 0.25, 0.15), Vector3(0, 0, side * 28.0))
+			brace.name = "academy_observatory_brace"
+			brace.material_override = timber
+		for band in range(2):
+			var ring := MeshFactory.add_cyl(root, Vector3(0, 2.75 + float(band) * 0.22, 0), 0.70 - float(band) * 0.08, 0.055, Color(0.82, 0.68, 0.34))
+			ring.name = "academy_roof_orbital_ring"
+			ring.material_override = gold
+		var finial := MeshFactory.add_cone(root, Vector3(0, 3.62, 0), 0.16, 0.48, Color(0.88, 0.70, 0.30))
+		finial.name = "academy_roof_finial"
+		finial.material_override = gold
+	elif id == "warehouse":
+		# A loading hoist makes the trade building legible from a distant camera.
+		for side in [-1.0, 1.0]:
+			var post := MeshFactory.add_box(root, Vector3(side * 1.38, 1.28, -1.05), Vector3(0.14, 2.55, 0.14), Color(0.34, 0.21, 0.12))
+			post.name = "warehouse_hoist_post"
+			post.material_override = timber
+		var beam := MeshFactory.add_box(root, Vector3(0, 2.50, -1.05), Vector3(2.95, 0.16, 0.16), Color(0.34, 0.21, 0.12))
+		beam.name = "warehouse_hoist_beam"
+		beam.material_override = timber
+		var axle := MeshFactory.add_cyl(root, Vector3(0, 2.25, -1.05), 0.13, 0.36, Color(0.46, 0.31, 0.17), Vector3(0, 0, 90))
+		axle.name = "warehouse_hoist_axle"
+		axle.material_override = timber
+		var rope := MeshFactory.add_cyl(root, Vector3(0, 1.72, -1.05), 0.018, 1.05, Color(0.72, 0.62, 0.44))
+		rope.name = "warehouse_hoist_rope"
+	elif id == "watchtower":
+		# Roof beacon gets a stone fire-bowl and visible metal crown.
+		var bowl := MeshFactory.add_cyl(root, Vector3(0, 3.62, 0), 0.30, 0.12, Color(0.38, 0.32, 0.25))
+		bowl.name = "watchtower_brazier_bowl"
+		bowl.material_override = stone
+		for side in [-1.0, 1.0]:
+			var support := MeshFactory.add_box(root, Vector3(side * 0.22, 3.48, 0), Vector3(0.07, 0.38, 0.07), Color(0.42, 0.30, 0.18))
+			support.name = "watchtower_brazier_support"
+			support.material_override = timber
+	elif id == "hospital":
+		# Raised medical emblem and a covered receiving porch.
+		var sign := MeshFactory.add_box(root, Vector3(0, 2.05, 1.20), Vector3(0.66, 0.52, 0.08), Color(0.86, 0.82, 0.72))
+		sign.name = "hospital_entrance_sign"
+		sign.material_override = stone
+		MeshFactory.add_box(root, Vector3(0, 2.05, 1.255), Vector3(0.12, 0.38, 0.035), Color(0.72, 0.12, 0.12))
+		MeshFactory.add_box(root, Vector3(0, 2.05, 1.258), Vector3(0.38, 0.12, 0.035), Color(0.72, 0.12, 0.12))
 
 
 static func _add_building_identity_details(root: Node3D, id: String, tier: int, quality: String) -> void:
