@@ -29,6 +29,8 @@ func _initialize() -> void:
 	if splat is ShaderMaterial:
 		var splat_code := (splat as ShaderMaterial).shader.code if (splat as ShaderMaterial).shader else ""
 		failed += _ok(splat_code.find("rock_tex") >= 0, "ground splat binds rock albedo")
+	failed += _ok(TerrainFactory._kingdom_wheel_ruts(0.9, 18.0) < -0.03 and TerrainFactory._kingdom_wheel_ruts(-0.9, 18.0) < -0.03, "road height field contains parallel wheel ruts")
+	failed += _ok(absf(TerrainFactory._kingdom_wheel_ruts(0.9, 3.0)) < 0.0001 and absf(TerrainFactory._kingdom_wheel_ruts(5.0, 18.0)) < 0.0001, "wheel ruts fade away from road and keep")
 	var plaza_w := TerrainFactory.splat_weights_at(0.0, 0.0, "kingdom", TerrainFactory.height_at(0.0, 0.0, "kingdom"), 0.04, 0.0)
 	failed += _ok(plaza_w.y > 0.55, "plaza splat weight is grass")
 	var grass_parent := Node3D.new()
@@ -104,6 +106,19 @@ func _initialize() -> void:
 	pond.name = "kingdom_pond"
 	failed += _ok(pond.name == "kingdom_pond" and pond.mesh != null, "kingdom pond mesh")
 	pond.free()
+	var wall_segment := MeshFactory.make_wall_segment(2.2, 4.0)
+	root.add_child(wall_segment)
+	var wall_piers := wall_segment.find_children("wall_core_pier", "MeshInstance3D", false, false)
+	var wall_sill := wall_segment.find_child("wall_slit_sill", false, false) as MeshInstance3D
+	var wall_header := wall_segment.find_child("wall_slit_header", false, false) as MeshInstance3D
+	failed += _ok(wall_piers.size() == 2 and wall_sill != null and wall_header != null, "stone wall core is built around a genuine slit")
+	if wall_piers.size() == 2 and wall_sill and wall_header:
+		var left_pier := wall_piers[0] as MeshInstance3D
+		var pier_box := left_pier.mesh as BoxMesh
+		var sill_box := wall_sill.mesh as BoxMesh
+		var header_box := wall_header.mesh as BoxMesh
+		failed += _ok(absf(left_pier.position.x) - pier_box.size.x * 0.5 > 0.07 and wall_sill.position.y + sill_box.size.y * 0.5 < wall_header.position.y - header_box.size.y * 0.5, "slit has clearance between piers, sill and header")
+	wall_segment.free()
 	var scaffold := MeshFactory.make_scaffold()
 	root.add_child(scaffold)
 	failed += _ok(scaffold != null and scaffold.name == "scaffold" and scaffold.get_child_count() >= 8, "scaffold has posts, decks and braces")

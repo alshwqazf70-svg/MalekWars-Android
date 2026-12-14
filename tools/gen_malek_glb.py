@@ -217,9 +217,9 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     rings = [
         (cx, cy - ry * 1.02, cz + 0.000, rx * 0.32, rz * 0.30, 0.55, 0.00),
         (cx, cy - ry * 0.86, cz + 0.012, rx * 0.44, rz * 0.40, 0.88, 0.08),
-        (cx, cy - ry * 0.62, cz + 0.026, rx * 0.76, rz * 0.62, 0.93, 0.18),
-        (cx, cy - ry * 0.40, cz + 0.038, rx * 0.90, rz * 0.70, 0.95, 0.30),
-        (cx, cy - ry * 0.18, cz + 0.042, rx * 0.96, rz * 0.80, 0.96, 0.40),
+        (cx, cy - ry * 0.62, cz + 0.021, rx * 0.71, rz * 0.66, 0.93, 0.18),
+        (cx, cy - ry * 0.40, cz + 0.027, rx * 0.83, rz * 0.75, 0.95, 0.30),
+        (cx, cy - ry * 0.18, cz + 0.028, rx * 0.94, rz * 0.84, 0.96, 0.40),
         (cx, cy + ry * 0.02, cz + 0.036, rx * 1.00, rz * 0.88, 0.98, 0.50),
         (cx, cy + ry * 0.18, cz + 0.024, rx * 1.04, rz * 0.90, 0.99, 0.58),
         (cx, cy + ry * 0.32, cz + 0.014, rx * 1.07, rz * 0.88, 1.00, 0.66),
@@ -624,7 +624,16 @@ def add_legs(pants: Mesh, metal: Mesh | None, ll, lr, kit):
         pants.capsule(hip, knee, r * 1.24, r * 0.94, 12, 7, upper_bone, H, 0.42, 0.90, 0.72, extra=extra)
         pants.capsule(knee, ankle, r * 0.92, r * 0.68, 12, 7, knee_bone, upper_bone, 0.28, 0.98, 0.70, extra=((S, 0.04),))
         boot_m = metal if kit.get("greaves") and metal is not None else pants
+        # Sculpt the existing boot vertices into a flatter sole and lower toe.
+        # Preserve topology, UVs and every skin influence; normals are rebuilt
+        # by write_skinned_glb after the deformation.
+        boot_start = len(boot_m.pos)
         boot_m.ellipsoid((x, y - 0.42, z + 0.05), 0.052, 0.038, 0.11, 7, 10, foot_bone, knee_bone, 0.88)
+        sole_y = y - 0.438
+        for i in range(boot_start, len(boot_m.pos), 3):
+            toe = max(0.0, min(1.0, (boot_m.pos[i + 2] - (z + 0.05)) / 0.11))
+            boot_m.pos[i] = x + (boot_m.pos[i] - x) * (1.0 + 0.20 * toe)
+            boot_m.pos[i + 1] = max(sole_y, boot_m.pos[i + 1] - 0.009 * toe)
         if kit.get("greaves") and metal is not None:
             metal.capsule((x, y - 0.20, z), (x, y - 0.36, z), r * 1.04, r * 0.80, 12, 5, knee_bone, upper_bone, 0.32, 0.96, 0.75)
             metal.ellipsoid(knee, r * 0.96, r * 0.78, r * 0.92, 6, 9, knee_bone, upper_bone, 0.88)

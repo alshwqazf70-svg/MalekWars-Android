@@ -623,13 +623,12 @@ static func _stone_wall(root: Node3D, pos: Vector3, yaw: float, height: float, l
 		course.name = "castle_wall_string_course"
 		course.rotation_degrees.y = yaw
 		course.material_override = ArtMaterials.stone(Color(0.85, 0.79, 0.68), quality)
-	# Recessed arrow slits on both faces make each curtain-wall segment defensive,
-	# not merely a decorative stone fence.
-	for face in [-1.0, 1.0]:
-		var slit := MeshFactory.add_box(root, pos + wall_basis * Vector3(0.0, height * 0.57, face * 0.302), Vector3(0.075, 0.36, 0.035), Color(0.075, 0.105, 0.12))
-		slit.name = "castle_wall_arrow_slit"
-		slit.rotation_degrees.y = yaw
-		slit.material_override = ArtMaterials.stone(Color(0.12, 0.16, 0.17), quality)
+	# The opening is built into the segment core; the inset shadow lies deep
+	# inside the wall rather than covering either outer face.
+	var slit := MeshFactory.add_box(root, pos + Vector3(0.0, height * 0.57, 0.0), Vector3(0.075, 0.36, 0.015), Color(0.075, 0.105, 0.12))
+	slit.name = "castle_wall_arrow_slit"
+	slit.rotation_degrees.y = yaw
+	slit.material_override = ArtMaterials.stone(Color(0.12, 0.16, 0.17), quality)
 	# A narrow timber fighting walk runs along the inner face of the wall.
 	# Its supports and deck are separate meshes so the parapet reads in profile.
 	var deck := MeshFactory.add_box(root, pos + wall_basis * Vector3(0.0, height * 0.69, -0.56), Vector3(length * 0.88, 0.10, 0.72), Color(0.34, 0.22, 0.13))

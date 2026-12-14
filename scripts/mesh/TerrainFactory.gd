@@ -70,6 +70,15 @@ static func kingdom_river_x(pz: float) -> float:
 	return 27.0 + sin(pz * 0.075) * 3.8 + sin(pz * 0.19 + 0.7) * 0.75
 
 
+# Shallow parallel cart ruts are part of the same height field queried by
+# scenery placement; they fade out before the keep and the far horizon.
+static func _kingdom_wheel_ruts(px: float, pz: float) -> float:
+	var extent := smoothstep(8.0, 12.0, pz) * (1.0 - smoothstep(27.0, 32.0, pz))
+	var left := exp(-pow((px + 0.9) / 0.48, 2.0))
+	var right := exp(-pow((px - 0.9) / 0.48, 2.0))
+	return -0.035 * extent * (left + right)
+
+
 static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vector2(64, 56)) -> float:
 	var macro_noise := _macro_noise(biome)
 	var detail_noise := _detail_noise()
@@ -101,6 +110,7 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		# South approach stays a valley so the gate road does not climb a wall.
 		var gate := clampf(1.0 - absf(px) / 3.4, 0.0, 1.0) * clampf((pz - 7.0) / 20.0, 0.0, 1.0)
 		h *= (1.0 - gate * 0.78)
+		h += _kingdom_wheel_ruts(px, pz)
 		var pond := Vector2(px - 12.8, pz + 8.6).length()
 		if pond < 6.4:
 			var pond_t := clampf(1.0 - pond / 6.4, 0.0, 1.0)

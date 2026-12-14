@@ -892,8 +892,21 @@ static func make_road(length: float, width := 1.8) -> MeshInstance3D:
 
 static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 	var n := Node3D.new()
-	var wall := add_box(n, Vector3(0, height * 0.5, 0), Vector3(length, height, 0.55), STONE)
-	wall.material_override = ArtMaterials.stone(STONE, _quality)
+	# Construct the core around a through-slit, rather than painting a dark
+	# rectangle onto a solid block. Physics remains owned by the building.
+	var slit_width := minf(0.16, length * 0.10)
+	var slit_bottom := height * 0.57 - 0.21
+	var slit_top := height * 0.57 + 0.21
+	for side in [-1.0, 1.0]:
+		var wall := add_box(n, Vector3(side * (length + slit_width) * 0.25, height * 0.5, 0), Vector3((length - slit_width) * 0.5, height, 0.55), STONE)
+		wall.name = "wall_core_pier"
+		wall.material_override = ArtMaterials.stone(STONE, _quality)
+	var sill := add_box(n, Vector3(0, slit_bottom * 0.5, 0), Vector3(slit_width, slit_bottom, 0.55), STONE)
+	sill.name = "wall_slit_sill"
+	sill.material_override = ArtMaterials.stone(STONE, _quality)
+	var header := add_box(n, Vector3(0, (height + slit_top) * 0.5, 0), Vector3(slit_width, height - slit_top, 0.55), STONE)
+	header.name = "wall_slit_header"
+	header.material_override = ArtMaterials.stone(STONE, _quality)
 	add_box(n, Vector3(-length * 0.45, height * 0.85, 0), Vector3(0.45, height * 0.55, 0.65), STONE.darkened(0.05))
 	add_box(n, Vector3(length * 0.45, height * 0.85, 0), Vector3(0.45, height * 0.55, 0.65), STONE.darkened(0.05))
 	for i in 4:
@@ -907,6 +920,9 @@ static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 					var x := -length * 0.5 + (float(block) + 0.5 + stagger) * length / float(blocks)
 					if x > length * 0.5:
 						continue
+					var seam_y := 0.48 + float(course) * 0.82
+					if seam_y > slit_bottom and seam_y < slit_top and absf(x) < length / float(blocks) * 0.5 + slit_width:
+						continue
 					var seam := add_box(n, Vector3(x, 0.48 + float(course) * 0.82, face * 0.286), Vector3(length / float(blocks) * 0.90, 0.055, 0.018), Color(0.60, 0.57, 0.51))
 					seam.material_override = ArtMaterials.stone(Color(0.82, 0.78, 0.69), _quality)
 				# Recessed vertical mortar joints create individual staggered blocks,
@@ -915,7 +931,7 @@ static func make_wall_segment(height := 2.2, length := 4.0) -> Node3D:
 					var joint_x := -length * 0.5 + float(joint) * length / float(blocks)
 					if course % 2 == 1:
 						joint_x += length / float(blocks) * 0.5
-					if joint_x <= -length * 0.5 or joint_x >= length * 0.5:
+					if joint_x <= -length * 0.5 or joint_x >= length * 0.5 or absf(joint_x) < slit_width:
 						continue
 					var mortar := add_box(n, Vector3(joint_x, 0.48 + float(course) * 0.82, face * 0.289), Vector3(0.032, 0.72, 0.018), Color(0.43, 0.40, 0.35))
 					mortar.material_override = ArtMaterials.stone(Color(0.48, 0.44, 0.38), _quality)

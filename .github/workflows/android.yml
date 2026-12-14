@@ -146,6 +146,7 @@ jobs:
             done
             for phase in 0 1; do
               test -s "build/character-${name}-walk-${phase}.png"
+              test -s "build/character-${name}-attack-${phase}.png"
             done
           done
       - name: Upload Godot character screenshots

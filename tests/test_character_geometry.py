@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Regression checks for generated anatomy without changing the skeleton."""
 import sys
+import hashlib
+import struct
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
@@ -19,6 +21,35 @@ class CharacterGeometryTests(unittest.TestCase):
         self.assertNotIn(HL, arms.joints)
         self.assertNotIn(HR, arms.joints)
         self.assertEqual(len(JOINTS_HUMAN), 17)
+
+    def test_sculpt_preserves_skin_weights_and_atlas_uvs(self):
+        # Baselines recorded before reshaping the boot and lower skull: these
+        # cover every generated joint/weight/UV value, not just joint names.
+        expected = {
+            'worker': 'd7ffd9d0c6ba6059c733f1412cc30b54d107b194cdc0fc489139befd718f3433',
+            'swordsman': 'a7e53caafc48c15f241b87a044aa60740d8fbb58ffede8b225db63bf6878bf5e',
+            'hero_malik': 'c32ad8f479f064e1e44cb512b729abc2e002c93e2b5ddae08a0fe6276a47942a',
+        }
+        for name, digest in expected.items():
+            meshes = build_human_meshes(KITS[name], human_bones())
+            result = hashlib.sha256()
+            for mesh in meshes:
+                for joint in mesh.joints:
+                    result.update(struct.pack('<I', joint))
+                for weight in mesh.weights:
+                    result.update(struct.pack('<f', weight))
+                for uv in mesh.uv:
+                    result.update(struct.pack('<f', uv))
+            self.assertEqual(result.hexdigest(), digest, name)
+
+    def test_boot_has_flat_sole(self):
+        meshes = build_human_meshes(KITS['worker'], human_bones())
+        pants = next(mesh for mesh in meshes if mesh.name == 'legs')
+        # Both feet include a flattened set of vertices at the same sole level.
+        sole = [pants.pos[i + 1] for i in range(0, len(pants.pos), 3)
+                if pants.pos[i + 1] < -0.017]
+        self.assertGreater(len(sole), 10)
+        self.assertTrue(all(abs(y + 0.018) < 1e-6 for y in sole))
 
     def test_horse_barrel_is_a_continuous_ring_surface(self):
         bones, meshes, joints = horse_meshes(True, KITS['swordsman'])

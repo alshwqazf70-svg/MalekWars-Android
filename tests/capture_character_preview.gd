@@ -110,6 +110,39 @@ func _capture() -> void:
 				push_error("Could not save walk capture: " + walk_path)
 				get_tree().quit(1)
 				return
+		# Inspect a live attack pose as well as walking. The weapon joint must
+		# actually move; screenshots retain the rider, tack and weapon together
+		# for later independent review of intersections and rein placement.
+		var attack := ""
+		for clip_name in animation.get_animation_list():
+			if ModelLibrary._clip_basename(str(clip_name)) == "attack":
+				attack = str(clip_name)
+				break
+		var weapon_index := skeleton.find_bone("weapon")
+		if attack == "" or weapon_index < 0:
+			push_error("Missing attack clip or weapon bone for " + character_id)
+			get_tree().quit(1)
+			return
+		animation.play(attack)
+		animation.pause()
+		var attack_start := Transform3D.IDENTITY
+		for phase in range(2):
+			animation.seek(0.0 if phase == 0 else 0.12, true)
+			skeleton.force_update_all_bone_transforms()
+			var weapon_pose := skeleton.get_bone_global_pose(weapon_index)
+			if phase == 0:
+				attack_start = weapon_pose
+			elif attack_start.is_equal_approx(weapon_pose):
+				push_error("Attack weapon bone did not move for " + character_id)
+				get_tree().quit(1)
+				return
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var attack_image := get_viewport().get_texture().get_image()
+			if attack_image == null or attack_image.is_empty() or attack_image.save_png(output_dir.path_join("character-%s-attack-%d.png" % [character_id, phase])) != OK:
+				push_error("Could not capture attack pose for " + character_id)
+				get_tree().quit(1)
+				return
 		actor.queue_free()
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw
