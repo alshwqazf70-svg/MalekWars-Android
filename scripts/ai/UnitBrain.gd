@@ -119,14 +119,14 @@ func _move_to(dest: Vector3, delta: float) -> void:
 func _separation_vector() -> Vector3:
 	if unit == null:
 		return Vector3.ZERO
-	var desired_gap := 1.18 if unit.role != "cavalry" else 1.72
+	var desired_gap: float = 1.18 if unit.role != "cavalry" else 1.72
 	var push := Vector3.ZERO
-	for ally in allies:
+	for ally: UnitActor in allies:
 		if ally == null or ally == unit or not is_instance_valid(ally) or not ally.alive or ally.is_structure:
 			continue
-		var away := unit.global_position - ally.global_position
+		var away: Vector3 = unit.global_position - ally.global_position
 		away.y = 0.0
-		var distance := away.length()
+		var distance: float = away.length()
 		if distance >= desired_gap:
 			continue
 		if distance < 0.001:
