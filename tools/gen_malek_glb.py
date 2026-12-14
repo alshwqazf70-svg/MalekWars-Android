@@ -995,6 +995,19 @@ def add_field_kit_details(sx, sy, sz, al, ar, ll, lr, kit):
             0.003, 0.0025, 6, 3, S, H, 0.98, 1.0,
         )
         out.extend([apron, apron_straps, apron_stitch, apron_hardware])
+    if kit.get("tabard"):
+        # Sewn edging follows the tabard's front panel and lower hem.
+        piping = Mesh("tabard_piping", kit.get("trim_c", (0.78, 0.66, 0.42)), 0.08, 0.82, "thread")
+        piping.capsule((sx - 0.155, sy + 0.20, sz + 0.164),
+                       (sx - 0.132, sy - 0.075, sz + 0.158),
+                       0.0045, 0.0035, 7, 3, S, H, 0.94, 1.0)
+        piping.capsule((sx + 0.155, sy + 0.20, sz + 0.164),
+                       (sx + 0.132, sy - 0.075, sz + 0.158),
+                       0.0045, 0.0035, 7, 3, S, H, 0.94, 1.0)
+        piping.capsule((sx - 0.132, sy - 0.075, sz + 0.158),
+                       (sx + 0.132, sy - 0.075, sz + 0.158),
+                       0.0045, 0.0035, 8, 3, S, H, 0.94, 1.0)
+        out.append(piping)
     if kit.get("greaves"):
         straps = Mesh("field_kit_boot_straps", (0.22, 0.14, 0.08), 0.04, 0.78, "leather")
         for leg, bone in ((ll, LL), (lr, LR)):
