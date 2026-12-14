@@ -142,6 +142,12 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         check(all_masks_valid, f"{name}: faction dye is stored in UV2 and COLOR_0 stays fully opaque")
         check(any_dye_weight, f"{name}: authored faction dye mask contains weighted vertices")
     if name in human_models:
+        skin_joints = doc.get("skins", [{}])[0].get("joints", []) if doc.get("skins") else []
+        node_names = {str(doc.get("nodes", [])[j].get("name", "").lower()) for j in skin_joints if j < len(doc.get("nodes", []))}
+        articulated_bones = {"neck", "forearm_l", "hand_l", "forearm_r", "hand_r",
+                             "knee_l", "foot_l", "knee_r", "foot_r"}
+        check(articulated_bones.issubset(node_names),
+              f"{name}: articulated neck, elbows, wrists, knees and ankles")
         required_human_clips = {"idle", "walk", "run", "attack", "defend", "hurt", "death", "victory"}
         actual_human_clips = {str(a.get("name", "")).lower() for a in doc.get("animations", [])}
         check(required_human_clips.issubset(actual_human_clips),
