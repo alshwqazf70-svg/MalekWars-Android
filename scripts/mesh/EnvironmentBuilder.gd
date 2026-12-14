@@ -92,10 +92,10 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	if biome == "forest":
 		tree_n *= 2
 	if biome == "kingdom":
-		tree_n = (12 if quality == "low" else (18 if quality == "med" else 24)) if starter_mode else (10 if quality == "low" else (30 if quality == "med" else 42))
+		tree_n = 4 if starter_mode else (10 if quality == "low" else (30 if quality == "med" else 42))
 	if biome in ["desert", "cave", "fortress"]:
 		tree_n = mini(tree_n, 6)
-	var unique := (8 if quality != "low" else 6) if biome == "kingdom" and starter_mode else (2 if quality == "low" else 4)
+	var unique := 4 if biome == "kingdom" and starter_mode else (2 if quality == "low" else 4)
 	var placed := 0
 	var mm_xforms: Array = []
 	for i in tree_n:
@@ -265,7 +265,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-52, 38, 0)
 	light.light_color = Color(1.0, 0.97, 0.90) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
-	light.light_energy = (0.82 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
+	light.light_energy = (0.56 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -310,14 +310,14 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
-	e.ambient_light_energy = 0.48 if biome == "kingdom" else 0.48
+	e.ambient_light_energy = 0.32 if biome == "kingdom" else 0.48
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES if biome == "kingdom" else Environment.TONE_MAPPER_LINEAR
-	e.tonemap_exposure = 0.76 if biome == "kingdom" else 1.0
+	e.tonemap_exposure = 0.64 if biome == "kingdom" else 1.0
 
 	if biome == "kingdom":
 		e.adjustment_enabled = true
-		e.adjustment_brightness = 0.98
-		e.adjustment_contrast = 1.06
+		e.adjustment_brightness = 0.94
+		e.adjustment_contrast = 1.10
 		e.adjustment_saturation = 0.94
 	else:
 		e.adjustment_enabled = false
