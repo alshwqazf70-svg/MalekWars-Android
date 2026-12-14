@@ -121,6 +121,24 @@ jobs:
             exit 1
           fi
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log; then exit 1; fi
+      - name: Capture Godot character turntables
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_character_preview.tscn 2>&1 | tee character-preview.log
+          grep -q "CHARACTER_VISUAL_PREVIEWS_CAPTURED" character-preview.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error" character-preview.log; then exit 1; fi
+          for name in worker swordsman knight hero_faris; do
+            for view in front quarter; do
+              test -s "build/character-${name}-${view}.png"
+            done
+          done
+      - name: Upload Godot character screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Character-Visual-Preview
+          path: build/character-*.png
+          if-no-files-found: error
       - name: Run runtime integration tests
         run: |
           set -euo pipefail

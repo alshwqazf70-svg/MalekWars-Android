@@ -139,7 +139,9 @@ func _initialize() -> void:
 		failed += _ok(character_model != null, "%s authored character GLB loads" % character_id)
 		if character_model:
 			failed += _ok(_debug_character_materials(character_model, "%s_material_audit" % character_id) == 0, "%s has valid base and active materials on every surface" % character_id)
-			character_model.free()
+			character_model.queue_free()
+			await process_frame
+			await RenderingServer.frame_post_draw
 	var mounted_knight := ModelLibrary.instance_unit("knight")
 	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")
 	failed += _ok(_debug_character_materials(mounted_knight, "knight_after_import") == 0, "mounted knight has valid base and active materials on every surface")
@@ -147,7 +149,9 @@ func _initialize() -> void:
 		var knight_skeleton := ModelLibrary.find_skel(mounted_knight)
 		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("horse") >= 0, "knight has a horse skeleton")
 		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("head") >= 0, "mounted knight has a rider skeleton")
-		mounted_knight.free()
+		mounted_knight.queue_free()
+		await process_frame
+		await RenderingServer.frame_post_draw
 	var faris_model := ModelLibrary.instance_unit("hero_faris")
 	failed += _ok(_debug_character_materials(faris_model, "faris_after_import") == 0, "hero Faris has valid base and active materials on every surface")
 	failed += _ok(faris_model != null, "mounted hero Faris GLB loads")
