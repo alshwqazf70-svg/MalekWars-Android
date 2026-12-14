@@ -268,7 +268,7 @@ func _run() -> void:
 		_check(base_skel.get_bone_count() == mage_skel.get_bone_count() and base_skel.get_bone_count() == bandit_skel.get_bone_count(), "Mage and bandit retain the infantry skeleton")
 	for infantry_node in [base_infantry, mage_infantry, bandit_infantry]:
 		if infantry_node:
-			infantry_node.free()
+			infantry_node.queue_free()
 	var spider_probe := ModelLibrary.instance_unit("spider")
 	var spider_skel := ModelLibrary.find_skel(spider_probe) if spider_probe else null
 	var spider_leg_bones := ["leg_l", "leg_r", "arm_l", "arm_r", "leg_back_l", "leg_back_r", "leg_front_l", "leg_front_r"]
@@ -278,7 +278,7 @@ func _run() -> void:
 			spider_has_eight_legs = spider_has_eight_legs and spider_skel.find_bone(leg_bone) >= 0
 	_check(spider_has_eight_legs, "Spider has eight named, independently rigged leg joints")
 	if spider_probe:
-		spider_probe.free()
+		spider_probe.queue_free()
 	# Visual regression smoke tests: ensure authored skinned GLBs and the building catalog instantiate.
 	for visual in ["swordsman", "spearman", "archer", "shield", "mage", "hero_malik", "hero_layla", "hero_faris", "hero_zahra", "hero_wardun", "hero_rami", "crossbow"]:
 		var visual_node := MeshFactory.make_unit(visual, 0, visual.begins_with("hero"))
@@ -291,7 +291,7 @@ func _run() -> void:
 		_check(skel != null, "Skinned Skeleton3D: " + visual)
 		if skel:
 			_check(skel.get_bone_count() >= 6, "Bone count: " + visual)
-		visual_node.free()
+		visual_node.queue_free()
 	# UI regression checks: Arabic labels stay on one horizontal line and settings routes exist.
 	var ui_source := FileAccess.get_file_as_string("res://scripts/ui/UIKit.gd")
 	var settings_source := FileAccess.get_file_as_string("res://scripts/ui/SettingsScreen.gd")
@@ -308,7 +308,7 @@ func _run() -> void:
 		var runtime_visual := MeshFactory.make_unit(str(runtime_visual_id), 0, str(runtime_visual_id).begins_with("hero"))
 		_check(runtime_visual != null and str(runtime_visual.get_meta("malek_source", "")) == "glb", "Runtime uses authored Malek GLB: " + str(runtime_visual_id))
 		if runtime_visual:
-			runtime_visual.free()
+			runtime_visual.queue_free()
 	# Exercise the imported GLB catalog in Godot itself, not only the procedural preview rigs.
 	for visual_id in ModelLibrary.UNIT_FILE.keys():
 		var imported_unit := ModelLibrary.instance_unit(str(visual_id))
@@ -326,7 +326,10 @@ func _run() -> void:
 		if imported_unit:
 			var imported_anim := ModelLibrary.find_anim(imported_unit)
 			_check(imported_anim != null and ModelLibrary.idle_animation_name(imported_anim) != "", "Imported GLB idle animation: " + str(visual_id))
-			imported_unit.free()
+			imported_unit.queue_free()
+	# Let GLES3 retire imported character mesh/material RIDs after deferred deletion.
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
 	# Building regression matrix: every level tier and both density modes must produce visible geometry.
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
 		for building_level in [1, 4, 7]:
