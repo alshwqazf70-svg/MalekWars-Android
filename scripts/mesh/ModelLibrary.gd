@@ -113,24 +113,49 @@ static func add_piece(parent: Node3D, id: String, pos: Vector3, rot_y := 0.0, sc
 
 
 static func starter_keep() -> Node3D:
-	# A modest timber headquarters, not yet a fortified castle.
+	# A modest timber headquarters: clearly a first-stage keep, but crafted
+	# with readable joinery, warm windows and a finished roof silhouette.
 	var root := Node3D.new()
 	root.name = "starter_keep"
 	var foundation := MeshFactory.add_box(root, Vector3(0, 0.10, 0), Vector3(3.2, 0.20, 3.0), Color(0.55, 0.50, 0.42))
 	foundation.name = "starter_keep_foundation"
-	foundation.material_override = ArtMaterials.stone(Color(0.60, 0.55, 0.46), "med")
+	foundation.material_override = ArtMaterials.stone(Color(0.66, 0.59, 0.47), "med")
 	var body := MeshFactory.add_box(root, Vector3(0, 0.75, 0), Vector3(2.6, 1.10, 2.4), Color(0.42, 0.28, 0.16))
 	body.name = "starter_keep_body"
-	body.material_override = ArtMaterials.wood(Color(0.45, 0.30, 0.18), "med")
-	var roof := MeshFactory.add_prism(root, Vector3(0, 1.50, 0), Vector3(2.9, 0.55, 2.7), Color(0.38, 0.20, 0.12))
+	body.material_override = ArtMaterials.wood(Color(0.48, 0.31, 0.17), "med")
+	var timber := ArtMaterials.wood(Color(0.28, 0.17, 0.09), "med")
+	for x in [-1.22, 1.22]:
+		for z in [-1.10, 1.10]:
+			var post := MeshFactory.add_box(root, Vector3(x, 0.78, z), Vector3(0.16, 1.28, 0.16), Color(0.32, 0.20, 0.11))
+			post.name = "starter_keep_timber_post"
+			post.material_override = timber
+	for y in [0.28, 1.25]:
+		var beam := MeshFactory.add_box(root, Vector3(0, y, 1.215), Vector3(2.52, 0.12, 0.13), Color(0.34, 0.21, 0.11))
+		beam.name = "starter_keep_front_beam"
+		beam.material_override = timber
+	var roof := MeshFactory.add_prism(root, Vector3(0, 1.50, 0), Vector3(3.15, 0.62, 2.92), Color(0.38, 0.20, 0.12))
 	roof.name = "starter_keep_roof"
-	roof.material_override = ArtMaterials.roof(Color(0.42, 0.22, 0.14), "med")
+	roof.material_override = ArtMaterials.roof(Color(0.46, 0.23, 0.13), "med")
+	for side in [-1.0, 1.0]:
+		var window := MeshFactory.add_box(root, Vector3(side * 0.76, 0.86, 1.225), Vector3(0.34, 0.42, 0.055), Color(0.92, 0.62, 0.24))
+		window.name = "starter_keep_warm_window"
+		window.material_override = MeshFactory.mat(Color(0.95, 0.58, 0.20), 0.0, 0.32, Color(0.72, 0.28, 0.06))
+		for edge in [-1.0, 1.0]:
+			var jamb := MeshFactory.add_box(root, Vector3(side * 0.76 + edge * 0.22, 0.86, 1.265), Vector3(0.07, 0.54, 0.07), Color(0.30, 0.18, 0.09))
+			jamb.material_override = timber
+		var sill := MeshFactory.add_box(root, Vector3(side * 0.76, 0.61, 1.27), Vector3(0.52, 0.08, 0.10), Color(0.55, 0.36, 0.18))
+		sill.material_override = timber
 	var door := MeshFactory.add_box(root, Vector3(0, 0.55, 1.22), Vector3(0.55, 1.05, 0.08), Color(0.22, 0.14, 0.08))
 	door.name = "starter_keep_door"
 	door.material_override = ArtMaterials.wood(Color(0.28, 0.18, 0.10), "med")
+	var lintel := MeshFactory.add_box(root, Vector3(0, 1.13, 1.30), Vector3(0.78, 0.12, 0.18), Color(0.34, 0.21, 0.11))
+	lintel.material_override = timber
 	var step := MeshFactory.add_box(root, Vector3(0, 0.08, 1.50), Vector3(0.90, 0.14, 0.35), Color(0.60, 0.55, 0.46))
 	step.name = "starter_keep_step"
-	step.material_override = ArtMaterials.stone(Color(0.65, 0.60, 0.50), "med")
+	step.material_override = ArtMaterials.stone(Color(0.70, 0.63, 0.50), "med")
+	var roof_ridge := MeshFactory.add_box(root, Vector3(0, 1.83, 0), Vector3(0.14, 0.12, 2.62), Color(0.30, 0.18, 0.10))
+	roof_ridge.name = "starter_keep_roof_ridge"
+	roof_ridge.material_override = timber
 	return root
 
 
