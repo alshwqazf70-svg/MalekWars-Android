@@ -29,6 +29,7 @@ func _initialize() -> void:
 	hill_rng.seed = 11
 	var hills_med := TerrainFactory.make_hills(Vector2(18, 18), "med", "kingdom", hill_rng)
 	root.add_child(hills_med)
+	_debug_character_materials(hills_med, "hills_med")
 	failed += _ok(hills_med.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "med hills cast shadows")
 	hills_med.free()
 	var hills_low := TerrainFactory.make_hills(Vector2(18, 18), "low", "kingdom", hill_rng)
@@ -37,6 +38,7 @@ func _initialize() -> void:
 	hills_low.free()
 	var plaza := MeshFactory.make_stone_ground(Vector2(11, 11), Color(0.82, 0.76, 0.64))
 	root.add_child(plaza)
+	_debug_character_materials(plaza, "plaza")
 	var plaza_mat := plaza.material_override as StandardMaterial3D
 	var plaza_tex: Texture2D = plaza_mat.albedo_texture if plaza_mat else null
 	failed += _ok(plaza_tex != null and str(plaza_tex.resource_path).ends_with("stone_wall.jpg"), "stone plaza uses stone_wall.jpg")
@@ -73,6 +75,7 @@ func _initialize() -> void:
 	# The tutorial begins with a modest timber headquarters, not a fortification.
 	var starter_keep := ModelLibrary.starter_keep()
 	root.add_child(starter_keep)
+	_debug_character_materials(starter_keep, "starter_keep")
 	for part_name in ["starter_keep_foundation", "starter_keep_body", "starter_keep_roof", "starter_keep_door", "starter_keep_step"]:
 		failed += _ok(starter_keep.find_child(part_name, true, false) != null, "starter keep contains " + part_name)
 	failed += _ok(starter_keep.get_child_count() >= 15, "starter keep includes handcrafted architectural detailing")
@@ -86,6 +89,8 @@ func _initialize() -> void:
 	var castle_l7 := ModelLibrary.building("castle", 7, "med")
 	root.add_child(castle_l1)
 	root.add_child(castle_l7)
+	_debug_character_materials(castle_l1, "castle_l1")
+	_debug_character_materials(castle_l7, "castle_l7")
 	failed += _ok(_mesh_count(castle_l1) > 0 and _mesh_count(castle_l7) > _mesh_count(castle_l1), "castle L7 has more architecture than L1")
 	failed += _ok(castle_l1.find_child("castle_wall_merlon", true, false) != null, "developed castle curtain merlons")
 	failed += _ok(castle_l1.find_child("castle_gate_banner", true, false) != null, "developed castle gate banner")
@@ -97,6 +102,7 @@ func _initialize() -> void:
 		castle_l7.free()
 	var academy_dome := ModelLibrary.building("academy", 4, "med")
 	root.add_child(academy_dome)
+	_debug_character_materials(academy_dome, "academy_dome")
 	failed += _ok(academy_dome.find_child("academy_observatory_dome", true, false) != null, "academy observatory dome")
 	academy_dome.free()
 	var farm_l1 := ModelLibrary.building("farm", 1, "med")
@@ -105,6 +111,9 @@ func _initialize() -> void:
 	root.add_child(farm_l1)
 	root.add_child(farm_l7)
 	root.add_child(barracks_l1)
+	_debug_character_materials(farm_l1, "farm_l1")
+	_debug_character_materials(farm_l7, "farm_l7")
+	_debug_character_materials(barracks_l1, "barracks_l1")
 	failed += _ok(_mesh_count(farm_l7) > _mesh_count(farm_l1), "farm L7 grows beyond L1 barn")
 	failed += _ok(_mesh_count(farm_l1) != _mesh_count(barracks_l1), "farm and barracks silhouettes differ at L1")
 	if farm_l1:
@@ -119,6 +128,7 @@ func _initialize() -> void:
 		var busy_plot: Node3D = building_script.new() as Node3D
 		root.add_child(busy_plot)
 		busy_plot.configure("farm", 0, true)
+		_debug_character_materials(busy_plot, "busy_plot_builder")
 		failed += _ok(busy_plot.find_child("scaffold", true, false) != null, "busy plot shows scaffold")
 		failed += _ok(busy_plot.find_child("builder", true, false) != null, "busy plot shows a builder")
 		busy_plot.free()
