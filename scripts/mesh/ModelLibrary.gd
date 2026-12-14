@@ -156,6 +156,34 @@ static func starter_keep() -> Node3D:
 	var roof_ridge := MeshFactory.add_box(root, Vector3(0, 1.83, 0), Vector3(0.14, 0.12, 2.62), Color(0.30, 0.18, 0.10))
 	roof_ridge.name = "starter_keep_roof_ridge"
 	roof_ridge.material_override = timber
+	# Hand-cut roof edging and restrained tile courses give the small keep a
+	# finished silhouette without turning the opening camp into a castle.
+	for side in [-1.0, 1.0]:
+		var eave := MeshFactory.add_box(root, Vector3(side * 1.43, 1.31, 0), Vector3(0.12, 0.13, 2.82), Color(0.30, 0.18, 0.10))
+		eave.name = "starter_keep_roof_eave"
+		eave.material_override = timber
+		for course in range(2):
+			var tile_line := MeshFactory.add_box(root, Vector3(side * (0.48 + float(course) * 0.43), 1.78 - float(course) * 0.16, 0), Vector3(0.055, 0.045, 2.68), Color(0.34, 0.18, 0.12))
+			tile_line.name = "starter_keep_roof_tile_course"
+			tile_line.material_override = ArtMaterials.roof(Color(0.38, 0.20, 0.13), "med")
+	# Diagonal braces make the timber frame read as joined construction.
+	for side in [-1.0, 1.0]:
+		var brace := MeshFactory.add_box(root, Vector3(side * 0.91, 0.53, 1.235), Vector3(0.11, 0.72, 0.12), Color(0.28, 0.17, 0.09), Vector3(0, 0, side * -34.0))
+		brace.name = "starter_keep_timber_brace"
+		brace.material_override = timber
+	# Individual corner stones break up the single-piece foundation silhouette.
+	for x in [-1.42, 1.42]:
+		for z in [-1.30, 1.30]:
+			var corner_stone := MeshFactory.add_box(root, Vector3(x, 0.22, z), Vector3(0.34, 0.22, 0.30), Color(0.62, 0.55, 0.44))
+			corner_stone.name = "starter_keep_corner_stone"
+			corner_stone.material_override = ArtMaterials.stone(Color(0.64, 0.57, 0.46), "med")
+	# A low rear chimney suggests a working hearth while staying below the roofline.
+	var chimney := MeshFactory.add_box(root, Vector3(-0.88, 1.82, -0.58), Vector3(0.38, 0.78, 0.42), Color(0.42, 0.37, 0.31))
+	chimney.name = "starter_keep_chimney"
+	chimney.material_override = ArtMaterials.stone(Color(0.48, 0.42, 0.34), "med")
+	var chimney_cap := MeshFactory.add_box(root, Vector3(-0.88, 2.23, -0.58), Vector3(0.52, 0.12, 0.54), Color(0.34, 0.30, 0.25))
+	chimney_cap.name = "starter_keep_chimney_cap"
+	chimney_cap.material_override = ArtMaterials.stone(Color(0.40, 0.35, 0.29), "med")
 	return root
 
 
