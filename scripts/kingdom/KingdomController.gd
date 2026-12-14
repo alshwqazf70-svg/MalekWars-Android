@@ -214,7 +214,9 @@ func _building_visible(id: String) -> bool:
 		if id == "barracks":
 			return GameState.tutorial_step >= 3
 		return false
-	return true
+	# Outside the tutorial, unlocked does not mean already constructed.
+	# A building appears only after the player starts or completes its first build.
+	return false
 
 func _place_buildings() -> void:
 	for id in SLOTS.keys():
@@ -229,10 +231,12 @@ func _spawn_locked_plots() -> void:
 		if is_instance_valid(old):
 			world.remove_child(old)
 			old.free()
-		if _is_starter_mode() or GameState.is_district_open(id) or id == "castle":
+		if _is_starter_mode() or _building_visible(id) or id == "castle":
 			continue
 		var pad := MeshFactory.make_plot()
-		pad.name = marker_name
+		pad.name = "KingdomPlot_%s" % id if GameState.is_district_open(id) else marker_name
+		pad.set_meta("building_id", id)
+		pad.set_meta("district_locked", not GameState.is_district_open(id))
 		pad.position = SLOTS[id]
 		pad.scale = Vector3(0.85, 0.7, 0.85)
 		world.add_child(pad)
