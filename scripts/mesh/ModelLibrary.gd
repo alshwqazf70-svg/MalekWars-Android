@@ -961,9 +961,11 @@ static func _fallback_character_material() -> StandardMaterial3D:
 
 
 static func _tune_imported_materials(n: Node) -> void:
-	# GLB character meshes contain several material surfaces in one MeshInstance3D.
-	# Tune each surface independently: assigning material_override here would
-	# flatten skin, cloth, leather and forged metal back into one plastic material.
+	# Imported GLTF ArrayMesh resources are shared by PackedScene instances.
+	# Per-instance overrides alone leave the shared base surface material/RID
+	# attached to the imported resource. GLES3 can then query a stale/null RID
+	# during instance teardown. Give every runtime instance its own mesh AND
+	# surface material resources before changing any material state.
 	if n == null:
 		return
 	var meshes := _character_mesh_instances(n)
@@ -971,52 +973,24 @@ static func _tune_imported_materials(n: Node) -> void:
 		var mi := item as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
-		# Imported GLB meshes are commonly shared by every instance of a
-		# PackedScene. Never write fallback materials into that shared resource:
-		# isolate only meshes that actually contain a missing base material.
-		var needs_isolation := false
-		if mi.mesh is ArrayMesh:
-			for probe_index in range(mi.mesh.get_surface_count()):
-				if mi.mesh.surface_get_material(probe_index) == null:
-					needs_isolation = true
-					break
-		elif mi.mesh is PrimitiveMesh:
-			needs_isolation = (mi.mesh as PrimitiveMesh).material == null
-		if needs_isolation:
-			var isolated_mesh := mi.mesh.duplicate() as Mesh
-			if isolated_mesh != null:
-				mi.mesh = isolated_mesh
-		var surface_count := mi.mesh.get_surface_count()
-		if not (mi.mesh is ArrayMesh):
-			# PrimitiveMesh resources also need a base material. An override alone
-			# is not sufficient for every GLES3 shadow/dependency query path.
-			for primitive_surface in range(surface_count):
-				var primitive_active := mi.get_active_material(primitive_surface)
-				if primitive_active == null:
-					primitive_active = _fallback_character_material()
-				if mi.mesh is PrimitiveMesh:
-					var primitive_mesh := mi.mesh as PrimitiveMesh
-					if primitive_mesh.material == null:
-						primitive_mesh.material = primitive_active
-				mi.set_surface_override_material(primitive_surface, primitive_active)
+		var isolated_mesh := mi.mesh.duplicate(true) as Mesh
+		if isolated_mesh == null:
+			push_error("ModelLibrary: failed to isolate imported mesh for " + str(mi.name))
 			continue
+		mi.mesh = isolated_mesh
+		var surface_count := isolated_mesh.get_surface_count()
 		for surface_index in range(surface_count):
 			var active := mi.get_active_material(surface_index)
 			var mat: StandardMaterial3D
 			if active is StandardMaterial3D:
-				mat = (active as StandardMaterial3D).duplicate() as StandardMaterial3D
+				mat = (active as StandardMaterial3D).duplicate(true) as StandardMaterial3D
 			else:
-				# Some imported auxiliary surfaces have no material resource.
-				# Give them a valid atlas-backed PBR material instead of letting
-				# GLES3 emit null-material renderer errors.
 				mat = _fallback_character_material()
-			var arrays := mi.mesh.surface_get_arrays(surface_index)
+			var arrays := isolated_mesh.surface_get_arrays(surface_index)
 			var has_color := false
 			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
 				has_color = (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).size() > 0
 			mat.vertex_color_use_as_albedo = has_color
-			# Keep the GLB's material identity while applying physically plausible
-			# responses for skin, woven cloth, leather, steel, gold and gems.
 			var surface_key := mat.resource_name.to_lower()
 			if "organic_surface" in surface_key or "skin" in surface_key or "flesh" in surface_key:
 				mat.metallic = 0.0
@@ -1040,11 +1014,9 @@ static func _tune_imported_materials(n: Node) -> void:
 				mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.42, 0.84)
 				mat.metallic = clampf(mat.metallic, 0.0, 0.68)
 			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-			# Keep the imported ArrayMesh surface valid at resource level as well
-			# as per-instance level. GLES3 may query the base material for shadows,
-			# animation and dependency updates even when an override is present.
-			if mi.mesh.surface_get_material(surface_index) == null:
-				mi.mesh.surface_set_material(surface_index, mat)
+			# The base material on the isolated ArrayMesh is authoritative for
+			# GLES3 shadow/dependency queries; keep the instance override aligned.
+			isolated_mesh.surface_set_material(surface_index, mat)
 			mi.set_surface_override_material(surface_index, mat)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
