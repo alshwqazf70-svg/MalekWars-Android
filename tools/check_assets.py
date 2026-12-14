@@ -78,8 +78,8 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
         check("eyes" in material_parts and "niqab" not in material_parts,
               "hero_zahra: visible face and eyes match the unveiled reference design")
     if name == "worker":
-        check({"worker_apron", "worker_work_cap"}.issubset(extras_parts),
-              "worker: work apron and cloth cap are present in the authored mesh")
+        check({"worker_apron", "worker_work_cap", "haft", "weapon"}.issubset(extras_parts),
+              "worker: apron, work cap and skinned mattock components are present in the authored mesh")
     if name == "archer":
         check({"quiver", "fletch"}.issubset(material_parts)
               and "plate" not in material_parts and "articulated_armor" not in material_parts,
