@@ -49,14 +49,16 @@ func tick(delta: float) -> void:
 			_move_to(retreat, delta)
 			return
 	else:
-		# A combat target takes priority over the home formation anchor.
-		# Rally points are used only when no live target is available.
-		if dist > engage:
+		# Give every melee fighter a stable ring slot around its target. This
+		# avoids the single-point pile-up that causes soldiers to clip together.
+		var melee_spot := _melee_position(target_pos)
+		var slot_distance := unit.global_position.distance_to(melee_spot)
+		if dist > engage or slot_distance > maxf(0.42, engage * 0.30):
 			unit.state = UnitActor.ST_MOVE
-			_move_to(_melee_position(target_pos), delta)
+			_move_to(melee_spot, delta)
 			return
 
-	unit.look_flat(target_pos)
+	unit.turn_toward(target_pos, delta)
 	if unit.can_attack():
 		unit.begin_attack()
 		controller.call("resolve_attack", unit, unit.target)
@@ -65,7 +67,7 @@ func tick(delta: float) -> void:
 
 
 func _ranged_position(target_pos: Vector3, distance: float) -> Vector3:
-	var away := unit.global_position - target_pos
+	var away := (unit.formation_slot if unit.has_formation_slot else unit.global_position) - target_pos
 	away.y = 0.0
 	if away.length() < 0.05:
 		away = Vector3(-1 if unit.team == 0 else 1, 0, 0)
@@ -76,12 +78,17 @@ func _ranged_position(target_pos: Vector3, distance: float) -> Vector3:
 
 
 func _melee_position(target_pos: Vector3) -> Vector3:
-	var dest := target_pos
-	# Cavalry seek the exposed flank instead of colliding with the infantry line.
+	# Stable per-unit engagement slots form a loose ring around the defender.
+	var slot_index := int(unit.get_instance_id() % 12)
+	var angle := TAU * float(slot_index) / 12.0
+	if unit.team != 0:
+		angle += PI / 12.0
+	var radius := clampf(unit.attack_range * 0.68, 0.82, 1.28)
 	if unit.role == "cavalry":
-		var side := -1.0 if int(unit.get_instance_id()) % 2 == 0 else 1.0
-		dest.z += side * 1.65
-	return Vector3(dest.x, 0, dest.z)
+		radius = maxf(radius, 1.48)
+		angle += PI * 0.25
+	var offset := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+	return Vector3(target_pos.x + offset.x, 0.0, target_pos.z + offset.z)
 
 
 func _move_to(dest: Vector3, delta: float) -> void:
@@ -94,13 +101,9 @@ func _move_to(dest: Vector3, delta: float) -> void:
 	var here := Vector3(unit.global_position.x, 0, unit.global_position.z)
 	var d := p - here
 	if d.length() < 0.12:
+		unit.stop_moving(delta)
 		return
-	unit.look_flat(dest)
-	var step := d.normalized() * unit.move_speed * delta
-	if step.length() > d.length():
-		step = d
-	unit.global_position += Vector3(step.x, 0, step.z)
-	unit.global_position.y = 0
+	unit.move_towards_point(p, delta)
 
 
 func _select_target() -> UnitActor:
