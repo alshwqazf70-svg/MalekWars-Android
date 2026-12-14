@@ -16,14 +16,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_DIR = ROOT / "assets" / "models" / "malek"
 SHARED_NAME = "shared_character_atlas.png"
+SHARED_NORMAL_NAME = "shared_character_normal_atlas.png"
 SHARED_PATH = MODEL_DIR / SHARED_NAME
+SHARED_NORMAL_PATH = MODEL_DIR / SHARED_NORMAL_NAME
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 GLB_HEADER = struct.Struct("<4sII")
 CHUNK_HEADER = struct.Struct("<I4s")
 IMAGE_MODELS = (
     "archer", "ballista", "bandit", "catapult", "crossbow", "dragon",
     "giant", "hero_faris", "hero_layla", "hero_malik", "hero_rami",
-    "hero_wardun", "hero_zahra", "knight", "mage", "ram", "rider",
+    "hero_wardun", "hero_zahra", "knight", "mage", "ram", "rider", "worker",
     "shield", "spearman", "spider", "swordsman", "trebuchet", "wolf",
 )
 
@@ -57,29 +59,32 @@ def read_glb(path: Path):
     return document, chunks, bin_chunks[0]
 
 
-def embedded_atlas(path: Path):
+def embedded_images(path: Path):
     document, chunks, binary = read_glb(path)
     images = document.get("images", [])
     views = document.get("bufferViews", [])
-    if len(images) != 1:
-        raise ValueError(f"{path.name}: expected one shared atlas image, found {len(images)}")
-    image = images[0]
-    if image.get("mimeType") != "image/png" or "bufferView" not in image:
-        raise ValueError(f"{path.name}: expected embedded PNG atlas")
-    view_index = image["bufferView"]
-    if not isinstance(view_index, int) or view_index >= len(views):
-        raise ValueError(f"{path.name}: invalid atlas bufferView")
-    view = views[view_index]
-    if view.get("buffer", 0) != 0:
-        raise ValueError(f"{path.name}: atlas is not in the GLB binary buffer")
-    start = int(view.get("byteOffset", 0))
-    end = start + int(view["byteLength"])
-    if start < 0 or end > len(binary):
-        raise ValueError(f"{path.name}: atlas byte range is outside BIN chunk")
-    atlas = binary[start:end]
-    if not atlas.startswith(PNG_SIGNATURE):
-        raise ValueError(f"{path.name}: embedded image is not a PNG")
-    return document, chunks, atlas
+    if len(images) != 2:
+        raise ValueError(f"{path.name}: expected albedo and normal atlas images, found {len(images)}")
+
+    extracted = []
+    for image_index, image in enumerate(images):
+        if image.get("mimeType") != "image/png" or "bufferView" not in image:
+            raise ValueError(f"{path.name}: expected embedded PNG at image {image_index}")
+        view_index = image["bufferView"]
+        if not isinstance(view_index, int) or view_index >= len(views):
+            raise ValueError(f"{path.name}: invalid image bufferView {view_index}")
+        view = views[view_index]
+        if view.get("buffer", 0) != 0:
+            raise ValueError(f"{path.name}: image {image_index} is not in the GLB binary buffer")
+        start = int(view.get("byteOffset", 0))
+        end = start + int(view["byteLength"])
+        if start < 0 or end > len(binary):
+            raise ValueError(f"{path.name}: image {image_index} byte range is outside BIN chunk")
+        payload = binary[start:end]
+        if not payload.startswith(PNG_SIGNATURE):
+            raise ValueError(f"{path.name}: image {image_index} is not a PNG")
+        extracted.append(payload)
+    return document, chunks, extracted
 
 
 def write_glb(path: Path, chunks, document) -> None:
@@ -103,45 +108,51 @@ def main() -> int:
     if missing:
         raise SystemExit("Missing generated character GLBs: " + ", ".join(missing))
 
-    common_atlas = None
-    common_hash = None
+    shared_payloads = [None, None]
+    shared_hashes = [None, None]
     documents = {}
     for path in paths:
-        document, chunks, atlas = embedded_atlas(path)
-        digest = hashlib.sha256(atlas).hexdigest()
-        if common_atlas is None:
-            common_atlas, common_hash = atlas, digest
-        elif digest != common_hash or atlas != common_atlas:
-            raise SystemExit(
-                f"Atlas mismatch in {path.name}; refusing to change any model. "
-                "All character atlases must be byte-identical."
-            )
+        document, chunks, payloads = embedded_images(path)
+        for image_index, payload in enumerate(payloads):
+            digest = hashlib.sha256(payload).hexdigest()
+            if shared_payloads[image_index] is None:
+                shared_payloads[image_index], shared_hashes[image_index] = payload, digest
+            elif digest != shared_hashes[image_index] or payload != shared_payloads[image_index]:
+                label = "albedo" if image_index == 0 else "normal"
+                raise SystemExit(
+                    f"{label} atlas mismatch in {path.name}; refusing to change any model. "
+                    "All character atlases must be byte-identical."
+                )
         documents[path] = (document, chunks)
 
-    assert common_atlas is not None
-    if SHARED_PATH.exists() and SHARED_PATH.read_bytes() != common_atlas:
-        raise SystemExit(f"Existing {SHARED_NAME} differs from embedded model atlas")
-    SHARED_PATH.write_bytes(common_atlas)
+    assert shared_payloads[0] is not None and shared_payloads[1] is not None
+    for shared_path, shared_name, payload in (
+        (SHARED_PATH, SHARED_NAME, shared_payloads[0]),
+        (SHARED_NORMAL_PATH, SHARED_NORMAL_NAME, shared_payloads[1]),
+    ):
+        if shared_path.exists() and shared_path.read_bytes() != payload:
+            raise SystemExit(f"Existing {shared_name} differs from embedded model image")
+        shared_path.write_bytes(payload)
 
     for path, (document, chunks) in documents.items():
-        # Keep the same image/material/texture indices; only change where the
-        # image bytes come from. All mesh, UV, skin and animation data is intact.
-        image = document["images"][0]
-        image.pop("bufferView", None)
-        image.pop("mimeType", None)
-        image["uri"] = SHARED_NAME
+        # Keep image/texture indices unchanged; only externalize shared bytes.
+        for image_index, shared_name in enumerate((SHARED_NAME, SHARED_NORMAL_NAME)):
+            image = document["images"][image_index]
+            image.pop("bufferView", None)
+            image.pop("mimeType", None)
+            image["uri"] = shared_name
         write_glb(path, chunks, document)
 
         verified, _verified_chunks, _binary = read_glb(path)
-        if verified.get("images", [{}])[0].get("uri") != SHARED_NAME:
-            raise SystemExit(f"Post-write verification failed for {path.name}")
-        if "bufferView" in verified["images"][0]:
-            raise SystemExit(f"Embedded image reference remains in {path.name}")
+        for image_index, shared_name in enumerate((SHARED_NAME, SHARED_NORMAL_NAME)):
+            if verified.get("images", [{}])[image_index].get("uri") != shared_name:
+                raise SystemExit(f"Post-write verification failed for {path.name}: {shared_name}")
+            if "bufferView" in verified["images"][image_index]:
+                raise SystemExit(f"Embedded image reference remains in {path.name}: {shared_name}")
 
-    print(f"CHARACTER_ATLAS_DEDUP_PASSED models={len(paths)}")
-    print(f"shared_png_bytes={len(common_atlas)} sha256={common_hash}")
-    print(f"duplicate_embedded_png_bytes_avoided={(len(paths) - 1) * len(common_atlas)}")
-    print("mesh, skin, UV, material indices and animation chunks were preserved")
+    print(f"DEDUPLICATED_CHARACTER_ALBEDO_ATLAS={SHARED_PATH}")
+    print(f"DEDUPLICATED_CHARACTER_NORMAL_ATLAS={SHARED_NORMAL_PATH}")
+    print(f"CHARACTER_GLB_COUNT={len(paths)}")
     return 0
 
 
