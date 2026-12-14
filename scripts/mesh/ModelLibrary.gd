@@ -1567,3 +1567,53 @@ static func _add_building_identity_details(root: Node3D, id: String, tier: int, 
 		marker.position = Vector3(-1.55, 0, 1.45)
 		marker.scale = Vector3.ONE * 0.72
 		root.add_child(marker)
+
+
+static func starter_camp_dressing(parent: Node3D, quality := "med") -> void:
+	# Small practical details make the first camp feel inhabited without
+	# implying that the player has already built a village or fortifications.
+	var wood := ArtMaterials.wood(Color(0.38, 0.24, 0.13), quality)
+	var dark_wood := ArtMaterials.wood(Color(0.24, 0.15, 0.09), quality)
+	var stone := ArtMaterials.stone(Color(0.58, 0.52, 0.42), quality)
+	# Workbench and tool rack, kept to the western edge of the camp.
+	var bench := Node3D.new()
+	bench.name = "starter_workbench"
+	bench.position = Vector3(-6.0, 0.0, -2.2)
+	parent.add_child(bench)
+	for x in [-0.62, 0.62]:
+		for z in [-0.22, 0.22]:
+			var leg := MeshFactory.add_box(bench, Vector3(x, 0.38, z), Vector3(0.11, 0.72, 0.11), Color(0.3, 0.2, 0.12))
+			leg.material_override = dark_wood
+	var top := MeshFactory.add_box(bench, Vector3(0, 0.78, 0), Vector3(1.55, 0.16, 0.68), Color(0.42, 0.28, 0.16))
+	top.material_override = wood
+	var shelf := MeshFactory.add_box(bench, Vector3(0, 0.34, -0.30), Vector3(1.25, 0.09, 0.12), Color(0.3, 0.2, 0.12))
+	shelf.material_override = dark_wood
+	# Two neatly stacked bundles of firewood; these are supplies, not a firepit.
+	for bundle in range(2):
+		for log_index in range(3):
+			var log := MeshFactory.add_cyl(parent, Vector3(-7.1 + float(log_index) * 0.30, 0.17 + float(bundle) * 0.25, -0.2), 0.13, 0.62, Color(0.34, 0.22, 0.13))
+			log.name = "starter_firewood_log"
+			log.rotation_degrees.z = 90.0
+			log.material_override = wood
+	# A low stone-edged wash basin beside the well.
+	var basin := MeshFactory.add_cyl(parent, Vector3(4.6, 0.12, 3.1), 0.62, 0.24, Color(0.55, 0.50, 0.42))
+	basin.name = "starter_stone_basin"
+	basin.material_override = stone
+	var water := MeshFactory.add_cyl(parent, Vector3(4.6, 0.245, 3.1), 0.48, 0.025, Color(0.20, 0.39, 0.43))
+	water.name = "starter_basin_water"
+	water.material_override = MeshFactory.mat(Color(0.24, 0.45, 0.49), 0.0, 0.18)
+	# A simple royal field standard identifies the camp without looking like a castle banner.
+	var pole := MeshFactory.add_cyl(parent, Vector3(-5.4, 1.55, -5.2), 0.055, 3.1, Color(0.30, 0.20, 0.12))
+	pole.name = "starter_royal_standard_pole"
+	pole.material_override = dark_wood
+	var banner := MeshFactory.add_box(parent, Vector3(-5.05, 2.35, -5.2), Vector3(0.72, 0.82, 0.055), Color(0.43, 0.12, 0.10))
+	banner.name = "starter_royal_standard"
+	banner.material_override = ArtMaterials.cloth(Color(0.48, 0.12, 0.10), quality)
+	var emblem := MeshFactory.add_sphere(parent, Vector3(-5.05, 2.38, -5.16), 0.16, Color(0.82, 0.66, 0.34))
+	emblem.name = "starter_standard_emblem"
+	# A compact tool chest beside the workbench.
+	var chest := MeshFactory.add_box(parent, Vector3(-4.85, 0.34, -1.95), Vector3(0.72, 0.58, 0.55), Color(0.34, 0.22, 0.12))
+	chest.name = "starter_tool_chest"
+	chest.material_override = wood
+	var chest_band := MeshFactory.add_box(parent, Vector3(-4.85, 0.35, -1.66), Vector3(0.76, 0.10, 0.045), Color(0.58, 0.43, 0.22))
+	chest_band.material_override = ArtMaterials.metal(Color(0.62, 0.48, 0.26), quality)
