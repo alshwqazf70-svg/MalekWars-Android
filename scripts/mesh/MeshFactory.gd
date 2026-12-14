@@ -875,61 +875,20 @@ static func make_scaffold() -> Node3D:
 static func make_builder() -> Node3D:
 	var n := Node3D.new()
 	n.name = "builder"
-	# Workers use the authored, weighted GLB body and its real locomotion clips.
-	# Keep the old procedural rig only as a defensive fallback for missing assets.
-	var rig := ModelLibrary.instance_unit("bandit")
+	# Dedicated civilian worker model: leather workwear, cloth cap, apron and
+	# a skinned mattock. All equipment is authored into the GLB and deforms
+	# with the body instead of floating on primitive scene children.
+	var rig := ModelLibrary.instance_unit("worker")
 	if rig == null:
 		rig = CharacterFactory.build("bandit", Color(0.46, 0.32, 0.18), 1.12, false)
 		n.set_meta("malek_source", "procedural_worker_fallback")
 	else:
-		n.set_meta("malek_source", "authored_worker_glb")
 		rig.scale = Vector3.ONE * 1.12
+		n.set_meta("malek_source", "authored_worker_glb")
+	rig.name = "worker_rig"
 	n.add_child(rig)
-	var weapon := _worker_bone_anchor(rig, "weapon")
-	if weapon:
-		# Replace the bandit's combat dagger with a readable wooden-handled
-		# mattock. The attachment follows the animated weapon bone when present.
-		for child in weapon.get_children():
-			weapon.remove_child(child)
-			child.free()
-		add_cyl(weapon, Vector3(0.02, -0.08, 0.16), 0.026, 0.82, WOOD, Vector3(16, 0, 8))
-		add_box(weapon, Vector3(0.04, 0.22, 0.34), Vector3(0.34, 0.105, 0.075), STEEL, Vector3(16, 0, 8), 0.24)
-		add_box(weapon, Vector3(0.04, 0.22, 0.34), Vector3(0.075, 0.22, 0.075), STEEL.darkened(0.12), Vector3(16, 0, 8), 0.18)
-	var spine := _worker_bone_anchor(rig, "spine")
-	if spine:
-		# A worn leather work apron and fastening straps distinguish laborers
-		# from combat troops without adding bones or dynamic effects.
-		var apron := add_box(spine, Vector3(0, -0.12, 0.17), Vector3(0.31, 0.39, 0.035), Color(0.30, 0.19, 0.11), Vector3(-5, 0, 0), 0.16)
-		apron.name = "worker_leather_apron"
-		for side in [-1.0, 1.0]:
-			var strap := add_box(spine, Vector3(side * 0.115, 0.02, 0.19), Vector3(0.035, 0.27, 0.025), Color(0.42, 0.27, 0.14), Vector3(0, 0, side * -8.0), 0.08)
-			strap.name = "worker_apron_strap"
-	var head := _worker_bone_anchor(rig, "head")
-	if head:
-		# A wrapped-cloth work cap sits above the existing head wrap.
-		var cap := add_sphere(head, Vector3(0, 0.205, -0.012), 0.118, Color(0.42, 0.29, 0.17), 0.82)
-		cap.name = "worker_cloth_cap"
-		var band := add_cyl(head, Vector3(0, 0.165, 0.0), 0.132, 0.035, Color(0.24, 0.16, 0.10))
-		band.name = "worker_cap_band"
 	n.add_child(make_blob_shadow(0.36))
 	return n
-
-
-static func _worker_bone_anchor(root: Node3D, bone_name: String) -> Node3D:
-	# GLB imports expose deform bones through Skeleton3D; procedural fallback
-	# rigs expose equivalent named Node3D pivots. Support both without changing
-	# either rig's public bone/animation contract.
-	var direct := root.find_child(bone_name, true, false) as Node3D
-	if direct:
-		return direct
-	var skeleton := root.find_child("*", "Skeleton3D", true, false) as Skeleton3D
-	if skeleton and skeleton.find_bone(bone_name) >= 0:
-		var attachment := BoneAttachment3D.new()
-		attachment.name = "worker_anchor_" + bone_name
-		attachment.bone_name = bone_name
-		skeleton.add_child(attachment)
-		return attachment
-	return root
 
 
 static func make_plot() -> Node3D:

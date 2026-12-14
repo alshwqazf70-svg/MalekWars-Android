@@ -374,6 +374,12 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
         )
         out.append(m)
         return out
+    if helm == "work_cap":
+        cap = Mesh("worker_work_cap", cloth_c, 0.0, 0.92, kit.get("cloth_tile", "cloth2"))
+        cap.ellipsoid((cx, cy + 0.095, cz - 0.015), 0.125, 0.072, 0.125, 10, 14, HD, S, 0.98)
+        cap.capsule((cx - 0.135, cy + 0.045, cz + 0.018),
+                    (cx + 0.135, cy + 0.045, cz + 0.018), 0.018, 0.018, 10, 4, HD, S, 0.98, 1.0)
+        return [cap]
     metal = Mesh("helm", metal_c, 0.72, 0.28, "steel" if helm != "crown" else "gold")
     if helm == "veil":
         m = Mesh("hood", cloth_c, 0.0, 0.82, kit.get("cloth_tile", "white"))
@@ -704,6 +710,19 @@ def add_weapon(wp, kit, metal_c):
         gem = Mesh("gem", kit.get("gem_c", (0.3, 0.7, 0.9)), 0.2, 0.22, "gem")
         gem.ellipsoid((wx, wy, wz + 0.92), 0.055, 0.055, 0.055, 8, 10, WP, AR, 1)
         extra = [wood, gem]
+    elif wk == "mattock":
+        wood.capsule((wx, wy - 0.12, wz - 0.08), (wx, wy + 0.70, wz + 0.06), 0.024, 0.020, 9, 7, WP, AR, 0.88, 1.0)
+        metal.capsule((wx - 0.15, wy + 0.70, wz + 0.06), (wx + 0.15, wy + 0.70, wz + 0.06), 0.046, 0.036, 9, 6, WP, AR, 1.0, 1.0)
+        metal.loft_rings(
+            [
+                (wx - 0.19, wy + 0.70, wz + 0.06, 0.018, 0.028, 0.9, 0.0),
+                (wx - 0.13, wy + 0.70, wz + 0.06, 0.050, 0.040, 1.0, 0.4),
+                (wx + 0.13, wy + 0.70, wz + 0.06, 0.050, 0.040, 1.0, 0.6),
+                (wx + 0.19, wy + 0.70, wz + 0.06, 0.018, 0.028, 0.9, 1.0),
+            ],
+            10, WP, AR, False, True,
+        )
+        extra = [wood, metal]
     elif wk == "dagger":
         leather.capsule((wx, wy, wz), (wx, wy, wz + 0.08), 0.014, 0.012, 8, 3, WP, AR, 1, 1)
         metal.blade((wx, wy, wz + 0.08), (0.0, 0.0, 1.0), 0.26, 0.032, 0.008, WP, AR)
@@ -874,6 +893,24 @@ def add_field_kit_details(sx, sy, sz, al, ar, ll, lr, kit):
             for side in (-1, 1):
                 rivets.ellipsoid((sx + side * 0.168, sy + row_y, sz + 0.145), 0.010, 0.010, 0.007, 5, 7, S, H, 0.96)
         out.append(rivets)
+    if kit.get("work_apron"):
+        apron = Mesh("worker_apron", (0.24, 0.15, 0.085), 0.02, 0.90, "leather")
+        apron.loft_rings(
+            [
+                (sx, sy + 0.02, sz + 0.176, 0.145, 0.020, 0.95, 0.0),
+                (sx, sy - 0.12, sz + 0.184, 0.165, 0.024, 1.0, 0.35),
+                (sx, sy - 0.31, sz + 0.158, 0.185, 0.020, 1.0, 1.0),
+            ],
+            14, S, H, False, True,
+        )
+        apron_straps = Mesh("worker_apron_straps", (0.19, 0.11, 0.06), 0.03, 0.86, "leather")
+        for side in (-1, 1):
+            apron_straps.capsule(
+                (sx + side * 0.105, sy + 0.24, sz + 0.115),
+                (sx + side * 0.085, sy - 0.015, sz + 0.174),
+                0.014, 0.012, 8, 4, S, H, 0.92, 1.0,
+            )
+        out.extend([apron, apron_straps])
     if kit.get("greaves"):
         straps = Mesh("field_kit_boot_straps", (0.22, 0.14, 0.08), 0.04, 0.78, "leather")
         for leg, bone in ((ll, LL), (lr, LR)):
@@ -1213,6 +1250,25 @@ KITS = {
         armor_kind="leather",
         cloth_tile="cloth2",
         slim=True,
+    ),
+    "worker": infantry_kit(
+        armor=(0.34, 0.25, 0.16),
+        cloth=(0.48, 0.38, 0.24),
+        metal=(0.52, 0.48, 0.40),
+        skin=(0.76, 0.56, 0.42),
+        pants=(0.25, 0.21, 0.16),
+        plate=False,
+        greaves=False,
+        pauldrons=False,
+        belt=True,
+        tabard=True,
+        helm="work_cap",
+        weapon="mattock",
+        shield=None,
+        hair="short",
+        armor_kind="leather",
+        cloth_tile="cloth2",
+        work_apron=True,
     ),
     "hero_malik": dict(
         armor=(0.12, 0.22, 0.42),

@@ -12,6 +12,7 @@ const UNIT_FILE := {
 	"crossbow": "crossbow",
 	"mage": "mage",
 	"bandit": "bandit",
+	"worker": "worker",
 	"rider": "rider",
 	"knight": "knight",
 	"hero_malik": "hero_malik",
