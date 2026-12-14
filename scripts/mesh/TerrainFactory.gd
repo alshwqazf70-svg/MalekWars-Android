@@ -369,13 +369,25 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 			continue
 		if biome == "kingdom" and absf(gx - kingdom_river_x(gz)) < 3.1:
 			continue
+		var ground_height := height_at(gx, gz, biome, half * 2.0)
+		if biome == "kingdom":
+			# Use the same height field and material weights as the terrain mesh:
+			# blades should not sprout through paved approaches or rocky slopes.
+			var dx := height_at(gx + 0.9, gz, biome, half * 2.0) - height_at(gx - 0.9, gz, biome, half * 2.0)
+			var dz := height_at(gx, gz + 0.9, biome, half * 2.0) - height_at(gx, gz - 0.9, biome, half * 2.0)
+			var local_slope := sqrt(dx * dx + dz * dz)
+			var cover := splat_weights_at(gx, gz, biome, ground_height, local_slope, _detail_noise().get_noise_2d(gx, gz))
+			if cover.y < 0.50:
+				continue
 		var xf := Transform3D.IDENTITY
-		xf.origin = Vector3(gx, height_at(gx, gz, biome, half * 2.0) + 0.12, gz)
+		xf.origin = Vector3(gx, ground_height + 0.12, gz)
 		var blade_h := 0.55 + rng.randf() * 0.95
 		xf.basis = Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))).scaled(Vector3(0.7 + rng.randf() * 0.7, blade_h, 0.7 + rng.randf() * 0.55))
 		mm.set_instance_transform(placed, xf)
 		placed += 1
 	if placed <= 0:
 		return
-	mm.instance_count = placed
+	# Resizing instance_count after filling clears the buffer on Godot; only
+	# restrict visibility so accepted transforms remain intact.
+	mm.visible_instance_count = placed
 	parent.add_child(inst)

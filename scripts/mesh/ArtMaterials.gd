@@ -63,8 +63,12 @@ static func dirt(tint: Color, quality := "med") -> StandardMaterial3D:
 
 static func metal(tint: Color, quality := "med") -> StandardMaterial3D:
 	# metal_armor.jpg supplies brushed breakup without a normal map (stdlib/GLES3 safe).
+	var key := "metal_offset_%s_%s" % [tint, quality]
+	if _cache.has(key):
+		return _cache[key]
 	var m := make(METAL_TEX, tint, 0.55, 0.38, 1.6, quality).duplicate() as StandardMaterial3D
 	m.uv1_offset = Vector3(0.07, 0.13, 0.0)
+	_cache[key] = m
 	return m
 
 

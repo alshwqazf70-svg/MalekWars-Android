@@ -144,6 +144,9 @@ def validate_model(name: str, game: Path, preview: Path, require_skin: bool, req
     if name in human_models:
         skin_joints = doc.get("skins", [{}])[0].get("joints", []) if doc.get("skins") else []
         node_names = {str(doc.get("nodes", [])[j].get("name", "").lower()) for j in skin_joints if j < len(doc.get("nodes", []))}
+        expected_human_joints = ["hips", "spine", "head", "arm_l", "arm_r", "weapon", "leg_l", "leg_r", "neck", "forearm_l", "hand_l", "forearm_r", "hand_r", "knee_l", "foot_l", "knee_r", "foot_r"]
+        actual_human_joints = [str(doc.get("nodes", [])[j].get("name", "")).lower() for j in skin_joints if j < len(doc.get("nodes", []))]
+        check(actual_human_joints == expected_human_joints, f"{name}: exact 17-bone humanoid skin ordering")
         articulated_bones = {"neck", "forearm_l", "hand_l", "forearm_r", "hand_r",
                              "knee_l", "foot_l", "knee_r", "foot_r"}
         check(articulated_bones.issubset(node_names),

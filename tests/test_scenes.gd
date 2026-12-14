@@ -21,6 +21,9 @@ func _initialize() -> void:
 	failed += _ok(FileAccess.file_exists("res://assets/materials/grass_ground.jpg"), "grass albedo")
 	failed += _ok(FileAccess.file_exists("res://assets/materials/dirt_path.jpg"), "dirt albedo")
 	failed += _ok(ArtMaterials.ground_splat("med") != null, "ground splat material")
+	var shared_metal := ArtMaterials.metal(Color(0.42, 0.45, 0.48), "med")
+	failed += _ok(shared_metal == ArtMaterials.metal(Color(0.42, 0.45, 0.48), "med"), "matching metal materials share a resource")
+	failed += _ok(shared_metal != ArtMaterials.metal(Color(0.42, 0.45, 0.48), "low"), "metal materials preserve quality distinctions")
 	var splat := ArtMaterials.ground_splat("med")
 	failed += _ok(splat is ShaderMaterial, "ground splat is a shader material")
 	if splat is ShaderMaterial:
@@ -28,6 +31,27 @@ func _initialize() -> void:
 		failed += _ok(splat_code.find("rock_tex") >= 0, "ground splat binds rock albedo")
 	var plaza_w := TerrainFactory.splat_weights_at(0.0, 0.0, "kingdom", TerrainFactory.height_at(0.0, 0.0, "kingdom"), 0.04, 0.0)
 	failed += _ok(plaza_w.y > 0.55, "plaza splat weight is grass")
+	var grass_parent := Node3D.new()
+	root.add_child(grass_parent)
+	var grass_rng := RandomNumberGenerator.new()
+	grass_rng.seed = 42
+	TerrainFactory.scatter_grass(grass_parent, Vector2(32, 28), "med", grass_rng, Color(0.2, 0.5, 0.2), [], "kingdom")
+	var checked_grass := 0
+	var grass_on_suitable_ground := true
+	for child in grass_parent.get_children():
+		if child is MultiMeshInstance3D:
+			var grass_mm := (child as MultiMeshInstance3D).multimesh
+			for index in grass_mm.visible_instance_count:
+				var pos := grass_mm.get_instance_transform(index).origin
+				var hh := TerrainFactory.height_at(pos.x, pos.z, "kingdom")
+				var dx := TerrainFactory.height_at(pos.x + 0.9, pos.z, "kingdom") - TerrainFactory.height_at(pos.x - 0.9, pos.z, "kingdom")
+				var dz := TerrainFactory.height_at(pos.x, pos.z + 0.9, "kingdom") - TerrainFactory.height_at(pos.x, pos.z - 0.9, "kingdom")
+				var noise := TerrainFactory._detail_noise().get_noise_2d(pos.x, pos.z)
+				var weights := TerrainFactory.splat_weights_at(pos.x, pos.z, "kingdom", hh, sqrt(dx * dx + dz * dz), noise)
+				grass_on_suitable_ground = grass_on_suitable_ground and weights.y >= 0.49
+				checked_grass += 1
+	failed += _ok(checked_grass > 0 and grass_on_suitable_ground, "instanced grass respects terrain and paths")
+	grass_parent.free()
 	var hill_rng := RandomNumberGenerator.new()
 	hill_rng.seed = 11
 	var hills_med := TerrainFactory.make_hills(Vector2(18, 18), "med", "kingdom", hill_rng)

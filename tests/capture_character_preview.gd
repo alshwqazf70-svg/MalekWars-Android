@@ -72,6 +72,44 @@ func _capture() -> void:
 				push_error("Could not save Godot character capture: " + path)
 				get_tree().quit(1)
 				return
+		# Capture actual evaluated walk poses, not merely the rest mesh. Compare
+		# an animated leg bone so a missing/broken clip fails rather than producing
+		# convincing-looking static screenshots.
+		var animation := ModelLibrary.find_anim(actor)
+		var skeleton := ModelLibrary.find_skel(actor)
+		var walk := ModelLibrary.walk_animation_name(animation)
+		var leg_name := "leg_fl" if character_id in ["knight", "hero_faris"] else "leg_l"
+		var leg_index := skeleton.find_bone(leg_name) if skeleton else -1
+		if animation == null or walk == "" or leg_index < 0:
+			push_error("Missing walk clip or leg rig for " + character_id)
+			get_tree().quit(1)
+			return
+		var clip := animation.get_animation(walk)
+		animation.play(walk)
+		animation.pause()
+		var first_pose := Transform3D.IDENTITY
+		for phase in range(2):
+			animation.seek(float(phase) * clip.length * 0.5, true)
+			skeleton.force_update_all_bone_transforms()
+			var current_pose := skeleton.get_bone_global_pose(leg_index)
+			if phase == 0:
+				first_pose = current_pose
+			elif first_pose.is_equal_approx(current_pose):
+				push_error("Walk leg did not move for " + character_id)
+				get_tree().quit(1)
+				return
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var walking_image := get_viewport().get_texture().get_image()
+			if walking_image == null or walking_image.is_empty():
+				push_error("Could not capture walking pose for " + character_id)
+				get_tree().quit(1)
+				return
+			var walk_path := output_dir.path_join("character-%s-walk-%d.png" % [character_id, phase])
+			if walking_image.save_png(walk_path) != OK:
+				push_error("Could not save walk capture: " + walk_path)
+				get_tree().quit(1)
+				return
 		actor.queue_free()
 		await get_tree().process_frame
 		await RenderingServer.frame_post_draw

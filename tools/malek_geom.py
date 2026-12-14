@@ -347,6 +347,8 @@ class Mesh:
         self.idx: list[int] = []
         self.joints: list[int] = []
         self.weights: list[float] = []
+        # Matching vertices on UV wrap boundaries must share lighting normals.
+        self._normal_seams: list[tuple[int, int]] = []
 
     def _jw(self, bone: int, parent: int, blend: float, extra=None):
         # Up to 4 normalized influences in JOINTS_0 / WEIGHTS_0 (VEC4).
@@ -406,6 +408,13 @@ class Mesh:
                 acc[i * 3] += nx
                 acc[i * 3 + 1] += ny
                 acc[i * 3 + 2] += nz
+        # The texture seam needs distinct UVs but identical smooth shading.
+        # Accumulate face normals from both sides before normalization.
+        for left, right in self._normal_seams:
+            for axis in range(3):
+                combined = acc[left * 3 + axis] + acc[right * 3 + axis]
+                acc[left * 3 + axis] = combined
+                acc[right * 3 + axis] = combined
         for i in range(n):
             nx, ny, nz = acc[i * 3], acc[i * 3 + 1], acc[i * 3 + 2]
             l = math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0
@@ -420,32 +429,34 @@ class Mesh:
         start = len(self.pos) // 3
         for ri, ring in enumerate(rings):
             cx, cy, cz, rx, rz, blend, v = ring
-            for j in range(segs):
+            for j in range(segs + 1):
                 t = j / segs
                 a = t * TAU
                 x = cx + rx * math.cos(a)
                 z = cz + rz * math.sin(a)
                 uv = tile_uv(self.tile, t, v)
                 self.vert((x, cy, z), (0, 1, 0), uv, bone, parent, blend)
+        stride = segs + 1
+        for ri in range(len(rings)):
+            self._normal_seams.append((start + ri * stride, start + ri * stride + segs))
         for ri in range(len(rings) - 1):
             for j in range(segs):
-                jn = (j + 1) % segs
-                a = start + ri * segs + j
-                b = start + ri * segs + jn
-                c = start + (ri + 1) * segs + jn
-                d = start + (ri + 1) * segs + j
+                a = start + ri * stride + j
+                b = a + 1
+                c = start + (ri + 1) * stride + j + 1
+                d = start + (ri + 1) * stride + j
                 self.quad(a, b, c, d)
         if cap_start:
             cx, cy, cz, rx, rz, blend, v = rings[0]
             cidx = self.vert((cx, cy, cz), (0, -1, 0), tile_uv(self.tile, 0.5, v), bone, parent, blend)
             for j in range(segs):
-                self.tri(cidx, start + (j + 1) % segs, start + j)
+                self.tri(cidx, start + j + 1, start + j)
         if cap_end:
             cx, cy, cz, rx, rz, blend, v = rings[-1]
-            base = start + (len(rings) - 1) * segs
+            base = start + (len(rings) - 1) * stride
             cidx = self.vert((cx, cy, cz), (0, 1, 0), tile_uv(self.tile, 0.5, v), bone, parent, blend)
             for j in range(segs):
-                self.tri(cidx, base + j, base + (j + 1) % segs)
+                self.tri(cidx, base + j, base + j + 1)
 
     def capsule(self, a, b, ra, rb, segs, rings, bone, parent=-1, blend0=0.25, blend1=1.0, flatten=1.0, extra=None):
         ax, b1, b2 = basis_from(vsub(b, a))
@@ -473,19 +484,21 @@ class Mesh:
                 blend = blend0 + (blend1 - blend0) * k
             center = vadd(a, vmul(ax, along))
             v = t
-            for j in range(segs):
+            for j in range(segs + 1):
                 ang = j / segs * TAU
                 offset = vadd(vmul(b1, math.cos(ang) * r), vmul(b2, math.sin(ang) * r * flatten))
                 p = vadd(center, offset)
                 uv = tile_uv(self.tile, j / segs, v)
                 self.vert(p, offset, uv, bone, parent, blend, extra)
+        stride = segs + 1
+        for ri in range(total + 1):
+            self._normal_seams.append((start + ri * stride, start + ri * stride + segs))
         for ri in range(total):
             for j in range(segs):
-                jn = (j + 1) % segs
-                a0 = start + ri * segs + j
-                b0 = start + ri * segs + jn
-                c0 = start + (ri + 1) * segs + jn
-                d0 = start + (ri + 1) * segs + j
+                a0 = start + ri * stride + j
+                b0 = a0 + 1
+                c0 = start + (ri + 1) * stride + j + 1
+                d0 = start + (ri + 1) * stride + j
                 self.quad(a0, b0, c0, d0)
 
     def ellipsoid(self, c, rx, ry, rz, lat, lon, bone, parent=-1, blend=1.0, squash_y=0.0, extra=None):
@@ -493,7 +506,7 @@ class Mesh:
         for i in range(lat + 1):
             v = i / lat
             phi = v * math.pi
-            for j in range(lon):
+            for j in range(lon + 1):
                 u = j / lon
                 th = u * TAU
                 x = rx * math.sin(phi) * math.cos(th)
@@ -504,13 +517,15 @@ class Mesh:
                 p = (c[0] + x, c[1] + y, c[2] + z)
                 n = vnorm((x / max(rx, 1e-6), y / max(ry, 1e-6), z / max(rz, 1e-6)))
                 self.vert(p, n, tile_uv(self.tile, u, v), bone, parent, blend, extra)
+        stride = lon + 1
+        for i in range(lat + 1):
+            self._normal_seams.append((start + i * stride, start + i * stride + lon))
         for i in range(lat):
             for j in range(lon):
-                jn = (j + 1) % lon
-                a = start + i * lon + j
-                b = start + i * lon + jn
-                c0 = start + (i + 1) * lon + jn
-                d = start + (i + 1) * lon + j
+                a = start + i * stride + j
+                b = a + 1
+                c0 = start + (i + 1) * stride + j + 1
+                d = start + (i + 1) * stride + j
                 self.quad(a, b, c0, d)
 
     def disc(self, c, nvec, r, segs, bone, parent=-1, blend=1.0, inner=0.0):

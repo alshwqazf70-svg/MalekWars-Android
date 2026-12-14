@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Test skinned mesh UV seams
+        run: python3 tests/test_mesh_uv_seams.py
       - name: Generate original Malek Wars 3D assets
         run: python3 tools/gen_malek_glb.py
       - name: Deduplicate shared character atlases
@@ -139,6 +141,9 @@ jobs:
           for name in worker swordsman knight hero_faris; do
             for view in front quarter; do
               test -s "build/character-${name}-${view}.png"
+            done
+            for phase in 0 1; do
+              test -s "build/character-${name}-walk-${phase}.png"
             done
           done
       - name: Upload Godot character screenshots
