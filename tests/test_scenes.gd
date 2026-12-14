@@ -52,6 +52,23 @@ func _initialize() -> void:
 				checked_grass += 1
 	failed += _ok(checked_grass > 0 and grass_on_suitable_ground, "instanced grass respects terrain and paths")
 	grass_parent.free()
+	# The playable meadow/forest tree is procedural even when Kenney assets exist.
+	# Roots and branches are merged into one mesh to bound mobile draw calls.
+	var tree_rng := RandomNumberGenerator.new()
+	tree_rng.seed = 73
+	var forest_tree := MeshFactory.make_tree("forest", tree_rng)
+	root.add_child(forest_tree)
+	var tree_trunk := forest_tree.find_child("tree_trunk", false, false) as MeshInstance3D
+	var tree_wood := forest_tree.find_child("tree_roots_and_branches", false, false) as MeshInstance3D
+	var tree_crown := forest_tree.find_child("crown", false, false) as Node3D
+	failed += _ok(tree_trunk != null and tree_wood != null and tree_crown != null, "forest tree has trunk, merged connected branches and crown")
+	if tree_wood and tree_wood.mesh:
+		var wood_bounds := tree_wood.mesh.get_aabb()
+		failed += _ok(wood_bounds.position.y < 0.2 and wood_bounds.end.y > 1.0 and wood_bounds.size.x > 0.4 and wood_bounds.size.z > 0.4, "tree roots reach ground and branches extend into crown")
+		failed += _ok(tree_wood.mesh.get_surface_count() == 1 and forest_tree.get_child_count() == 3, "tree geometry uses bounded draw calls")
+	else:
+		failed += _ok(false, "tree branch mesh exists")
+	forest_tree.free()
 	var hill_rng := RandomNumberGenerator.new()
 	hill_rng.seed = 11
 	var hills_med := TerrainFactory.make_hills(Vector2(18, 18), "med", "kingdom", hill_rng)
@@ -106,6 +123,8 @@ func _initialize() -> void:
 	for part_name in ["starter_keep_foundation", "starter_keep_body", "starter_keep_roof", "starter_keep_door", "starter_keep_step"]:
 		failed += _ok(starter_keep.find_child(part_name, true, false) != null, "starter keep contains " + part_name)
 	failed += _ok(starter_keep.get_child_count() >= 15, "starter keep includes handcrafted architectural detailing")
+	var keep_shell := starter_keep.find_child("starter_keep_body", true, false) as Node3D
+	failed += _ok(keep_shell != null and keep_shell.get_child_count() >= 8 and keep_shell.find_child("starter_keep_front_pier", false, false) != null and keep_shell.find_child("starter_keep_rear_wall", false, false) != null, "starter keep has separate thick walls and openings rather than a solid block")
 	failed += _ok(starter_keep.find_child("starter_keep_timber_post", true, false) != null, "starter keep has timber framing")
 	failed += _ok(starter_keep.find_child("starter_keep_warm_window", true, false) != null, "starter keep has warm windows")
 	failed += _ok(starter_keep.find_child("starter_keep_roof_ridge", true, false) != null, "starter keep has roof ridge detailing")

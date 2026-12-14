@@ -671,7 +671,7 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 
 
 static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
-	if biome != "desert" and ModelLibrary.has_kenney("tree-large"):
+	if biome == "snow" and ModelLibrary.has_kenney("tree-large"):
 		var id := "tree-small" if rng.randf() > 0.55 else "tree-large"
 		if biome == "snow":
 			id = "tree-small"
@@ -688,7 +688,11 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	root.name = "tree"
 	var trunk_h := 1.3 + rng.randf() * 1.2
-	add_cyl(root, Vector3(0, trunk_h * 0.5, 0), 0.13 + rng.randf() * 0.06, trunk_h, WOOD.darkened(0.12))
+	var trunk_radius := 0.13 + rng.randf() * 0.06
+	var bark := WOOD.darkened(0.12)
+	var trunk := add_cyl(root, Vector3(0, trunk_h * 0.5, 0), trunk_radius, trunk_h, bark)
+	trunk.name = "tree_trunk"
+	(trunk.mesh as CylinderMesh).top_radius = trunk_radius * 0.48
 	var leaf := Color(0.16, 0.40, 0.16)
 	if biome == "snow":
 		leaf = Color(0.82, 0.86, 0.88)
@@ -700,32 +704,49 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 	elif biome == "forest":
 		leaf = Color(0.08, 0.26, 0.10)
 	var crown_r := 0.72 + rng.randf() * 0.28
-	add_cyl(root, Vector3(0, trunk_h * 0.55, 0), 0.15, trunk_h * 0.90, WOOD.darkened(0.16))
-	# Exposed tapered boughs connect the trunk to the canopy, avoiding the
-	# old pole-with-floating-blobs silhouette.
+	# Tapered roots and boughs connect directly to the trunk. Branch direction
+	# is derived from its endpoints rather than Euler angles, so the far end
+	# really reaches its associated foliage cluster in every quadrant.
+	var wood_geometry := SurfaceTool.new()
+	wood_geometry.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 4:
+		var root_angle := TAU * float(i) / 4.0 + 0.2
+		var root_start := Vector3(0, 0.20, 0)
+		var root_end := Vector3(cos(root_angle) * trunk_radius * 2.4, 0.015, sin(root_angle) * trunk_radius * 2.4)
+		var root_dir := root_end - root_start
+		var root_mesh := CylinderMesh.new()
+		root_mesh.bottom_radius = trunk_radius * 0.46
+		root_mesh.top_radius = trunk_radius * 0.16
+		root_mesh.height = root_dir.length()
+		root_mesh.radial_segments = 7
+		var root_basis := Basis(Quaternion(Vector3.UP, root_dir.normalized()))
+		wood_geometry.append_from(root_mesh, 0, Transform3D(root_basis, (root_start + root_end) * 0.5))
 	var branch_count := 3 if _quality == "low" else 5
+	var blobs: Array = [[Vector3(0, 0.38, 0), crown_r * 0.72, leaf]]
 	for branch_index in branch_count:
 		var angle := TAU * float(branch_index) / float(branch_count) + rng.randf_range(-0.24, 0.24)
-		var start_y := trunk_h * rng.randf_range(0.48, 0.76)
-		var reach := crown_r * rng.randf_range(0.48, 0.76)
-		var end_y := trunk_h + rng.randf_range(-0.05, 0.48)
-		var branch := add_cyl(root, Vector3(cos(angle) * reach * 0.48, (start_y + end_y) * 0.5, sin(angle) * reach * 0.48), 0.045, Vector2(reach, end_y - start_y).length(), WOOD.darkened(0.18))
-		branch.rotation.z = atan2(cos(angle) * reach, end_y - start_y)
-		branch.rotation.y = -angle
+		var start := Vector3(0, trunk_h * rng.randf_range(0.55, 0.75), 0)
+		var reach := crown_r * rng.randf_range(0.48, 0.72)
+		var end := Vector3(cos(angle) * reach, trunk_h + rng.randf_range(0.06, 0.35), sin(angle) * reach)
+		var direction := end - start
+		var branch_mesh := CylinderMesh.new()
+		branch_mesh.bottom_radius = trunk_radius * 0.48
+		branch_mesh.top_radius = trunk_radius * 0.14
+		branch_mesh.height = direction.length()
+		branch_mesh.radial_segments = 7
+		var branch_basis := Basis(Quaternion(Vector3.UP, direction.normalized()))
+		wood_geometry.append_from(branch_mesh, 0, Transform3D(branch_basis, (start + end) * 0.5))
+		blobs.append([end - Vector3(0, trunk_h, 0), crown_r * rng.randf_range(0.48, 0.62), leaf])
+	var wood_details := MeshInstance3D.new()
+	wood_details.name = "tree_roots_and_branches"
+	wood_details.mesh = wood_geometry.commit()
+	wood_details.material_override = mat(bark, 0.0, 0.92)
+	wood_details.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	root.add_child(wood_details)
 	var crown := Node3D.new()
 	crown.name = "crown"
 	crown.position = Vector3(0, trunk_h, 0)
 	root.add_child(crown)
-	var blobs: Array = [
-		[Vector3(0, 0.34, 0), crown_r * 0.82, leaf],
-		[Vector3(0.42, 0.18, 0.08), crown_r * 0.62, leaf.lightened(0.07)],
-		[Vector3(-0.38, 0.20, -0.12), crown_r * 0.60, leaf.darkened(0.08)],
-		[Vector3(0.08, 0.44, 0.40), crown_r * 0.56, leaf.lightened(0.04)],
-		[Vector3(-0.12, 0.48, -0.38), crown_r * 0.58, leaf.darkened(0.05)],
-	]
-	if _quality != "low":
-		blobs.append([Vector3(0.08, 0.70, -0.10), crown_r * 0.48, leaf.lightened(0.12)])
-		blobs.append([Vector3(0.38, 0.56, -0.22), crown_r * 0.42, leaf.lightened(0.09)])
 	var canopy := MeshInstance3D.new()
 	canopy.mesh = _merged_canopy_mesh(blobs)
 	canopy.material_override = mat(leaf, 0.0, 0.92)
@@ -736,7 +757,7 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 
 
 static func _merged_canopy_mesh(blobs: Array) -> ArrayMesh:
-	# One ArrayMesh from overlapping UV-sphere blobs — one draw call per tree crown.
+	# One draw call: flattened, lobed foliage layers instead of spherical blobs.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var lat := 7 if _quality == "low" else (10 if _quality == "med" else 13)
@@ -755,10 +776,12 @@ static func _merged_canopy_mesh(blobs: Array) -> ArrayMesh:
 				var u1 := float(j + 1) / float(lon)
 				var th0 := u0 * TAU
 				var th1 := u1 * TAU
-				var p00 := c + Vector3(r * sin(phi0) * cos(th0), r * cos(phi0), r * sin(phi0) * sin(th0))
-				var p10 := c + Vector3(r * sin(phi0) * cos(th1), r * cos(phi0), r * sin(phi0) * sin(th1))
-				var p01 := c + Vector3(r * sin(phi1) * cos(th0), r * cos(phi1), r * sin(phi1) * sin(th0))
-				var p11 := c + Vector3(r * sin(phi1) * cos(th1), r * cos(phi1), r * sin(phi1) * sin(th1))
+				var r0 := r * (1.0 + 0.13 * cos(5.0 * th0 + c.x * 4.0))
+				var r1 := r * (1.0 + 0.13 * cos(5.0 * th1 + c.x * 4.0))
+				var p00 := c + Vector3(r0 * sin(phi0) * cos(th0), r * 0.48 * cos(phi0), r0 * sin(phi0) * sin(th0))
+				var p10 := c + Vector3(r1 * sin(phi0) * cos(th1), r * 0.48 * cos(phi0), r1 * sin(phi0) * sin(th1))
+				var p01 := c + Vector3(r0 * sin(phi1) * cos(th0), r * 0.48 * cos(phi1), r0 * sin(phi1) * sin(th0))
+				var p11 := c + Vector3(r1 * sin(phi1) * cos(th1), r * 0.48 * cos(phi1), r1 * sin(phi1) * sin(th1))
 				st.set_color(col)
 				st.add_vertex(p00)
 				st.set_color(col)

@@ -123,9 +123,30 @@ static func starter_keep() -> Node3D:
 	var foundation := MeshFactory.add_box(root, Vector3(0, 0.10, 0), Vector3(3.2, 0.20, 3.0), Color(0.55, 0.50, 0.42))
 	foundation.name = "starter_keep_foundation"
 	foundation.material_override = ArtMaterials.stone(Color(0.66, 0.59, 0.47), "med")
-	var body := MeshFactory.add_box(root, Vector3(0, 0.75, 0), Vector3(2.6, 1.10, 2.4), Color(0.42, 0.28, 0.16))
+	# A hollow shell, not a solid block: the front is split around the door
+	# and windows. Keep the named body node used by progression/scene checks.
+	var body := Node3D.new()
 	body.name = "starter_keep_body"
-	body.material_override = ArtMaterials.wood(Color(0.48, 0.31, 0.17), "med")
+	root.add_child(body)
+	var wall_material := ArtMaterials.wood(Color(0.48, 0.31, 0.17), "med")
+	for side in [-1.0, 1.0]:
+		var side_wall := MeshFactory.add_box(body, Vector3(side * 1.21, 0.75, 0), Vector3(0.18, 1.10, 2.4), Color(0.42, 0.28, 0.16))
+		side_wall.name = "starter_keep_side_wall"
+		side_wall.material_override = wall_material
+	var rear_wall := MeshFactory.add_box(body, Vector3(0, 0.75, -1.11), Vector3(2.24, 1.10, 0.18), Color(0.42, 0.28, 0.16))
+	rear_wall.name = "starter_keep_rear_wall"
+	rear_wall.material_override = wall_material
+	for interval in [Vector2(-1.12, -0.93), Vector2(-0.59, -0.28), Vector2(0.28, 0.59), Vector2(0.93, 1.12)]:
+		var front_pier := MeshFactory.add_box(body, Vector3((interval.x + interval.y) * 0.5, 0.75, 1.11), Vector3(interval.y - interval.x, 1.10, 0.18), Color(0.42, 0.28, 0.16))
+		front_pier.name = "starter_keep_front_pier"
+		front_pier.material_override = wall_material
+	for side in [-1.0, 1.0]:
+		var below_window := MeshFactory.add_box(body, Vector3(side * 0.76, 0.425, 1.11), Vector3(0.34, 0.45, 0.18), Color(0.42, 0.28, 0.16))
+		below_window.name = "starter_keep_window_sill_wall"
+		below_window.material_override = wall_material
+	var front_header := MeshFactory.add_box(body, Vector3(0, 1.185, 1.11), Vector3(2.24, 0.23, 0.18), Color(0.42, 0.28, 0.16))
+	front_header.name = "starter_keep_front_header"
+	front_header.material_override = wall_material
 	var timber := ArtMaterials.wood(Color(0.28, 0.17, 0.09), "med")
 	for x in [-1.22, 1.22]:
 		for z in [-1.10, 1.10]:
