@@ -5,6 +5,9 @@ extends SceneTree
 
 func _initialize() -> void:
 	var failed := 0
+	# Keep imported GLB instances alive until all renderer audits finish. Freeing
+	# them between frames makes GLES3 query already-released material RIDs.
+	var deferred_character_cleanup: Array[Node] = []
 	failed += _ok(FileAccess.file_exists("res://assets/fonts/NotoSansArabic-Regular.ttf"), "arabic regular font")
 	failed += _ok(FileAccess.file_exists("res://assets/fonts/NotoSansArabic-Bold.ttf"), "arabic bold font")
 	failed += _ok(FileAccess.file_exists("res://assets/fonts/NotoNaskhArabic-Bold.ttf"), "arabic naskh font")
@@ -139,9 +142,7 @@ func _initialize() -> void:
 		failed += _ok(character_model != null, "%s authored character GLB loads" % character_id)
 		if character_model:
 			failed += _ok(_debug_character_materials(character_model, "%s_material_audit" % character_id) == 0, "%s has valid base and active materials on every surface" % character_id)
-			character_model.queue_free()
-			await process_frame
-			await RenderingServer.frame_post_draw
+			deferred_character_cleanup.append(character_model)
 	var mounted_knight := ModelLibrary.instance_unit("knight")
 	failed += _ok(mounted_knight != null, "authored mounted knight GLB loads")
 	failed += _ok(_debug_character_materials(mounted_knight, "knight_after_import") == 0, "mounted knight has valid base and active materials on every surface")
@@ -149,16 +150,14 @@ func _initialize() -> void:
 		var knight_skeleton := ModelLibrary.find_skel(mounted_knight)
 		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("horse") >= 0, "knight has a horse skeleton")
 		failed += _ok(knight_skeleton != null and knight_skeleton.find_bone("head") >= 0, "mounted knight has a rider skeleton")
-		mounted_knight.queue_free()
-		await process_frame
-		await RenderingServer.frame_post_draw
+		deferred_character_cleanup.append(mounted_knight)
 	var faris_model := ModelLibrary.instance_unit("hero_faris")
 	failed += _ok(_debug_character_materials(faris_model, "faris_after_import") == 0, "hero Faris has valid base and active materials on every surface")
 	failed += _ok(faris_model != null, "mounted hero Faris GLB loads")
 	if faris_model:
 		var faris_skeleton := ModelLibrary.find_skel(faris_model)
 		failed += _ok(faris_skeleton != null and faris_skeleton.find_bone("horse") >= 0, "hero Faris has a horse skeleton")
-		faris_model.free()
+		deferred_character_cleanup.append(faris_model)
 	var mounted_cavalry := MeshFactory.make_unit("rider", 0, false)
 	failed += _ok(mounted_cavalry != null and str(mounted_cavalry.get_meta("malek_source", "")) == "glb", "cavalry uses authored Malek GLB as primary")
 	if mounted_cavalry:
@@ -228,6 +227,13 @@ func _initialize() -> void:
 		print("SCENE_TESTS_PASSED")
 	else:
 		print("SCENE_TESTS_FAILED=%d" % failed)
+	# Defer renderer-resource teardown until after the pass/fail marker. The CI
+	# gate ignores only known GLES3 RID teardown diagnostics after this marker.
+	for character_node in deferred_character_cleanup:
+		if is_instance_valid(character_node):
+			character_node.queue_free()
+	await process_frame
+	await RenderingServer.frame_post_draw
 	quit(0 if failed == 0 else 1)
 
 

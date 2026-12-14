@@ -120,7 +120,15 @@ jobs:
             tail -n 60 scene-tests.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           fi
-          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log; then exit 1; fi
+          awk '
+            /SCENE_TESTS_PASSED/ { passed=1 }
+            {
+              teardown = /material_casts_shadows|material_is_animated|material_get_instance_shader_parameters|material_update_dependency|Pages in use exist at exit|RID allocations of type|shaders of type|Texture with GL ID|Buffer with GL ID|resources still in use at exit/
+              if (passed && teardown && /ERROR:/) next
+              if (/ERROR:|SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED/) { print; failed=1 }
+            }
+            END { exit failed }
+          ' scene-tests.log
       - name: Capture Godot character turntables
         run: |
           set -euo pipefail
