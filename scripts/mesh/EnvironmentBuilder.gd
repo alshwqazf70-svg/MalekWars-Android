@@ -211,10 +211,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 				hedge.position = Vector3(cos(ang) * 16.5, 0, sin(ang) * 14.5)
 				hedge.rotation_degrees.y = rad_to_deg(ang) + 90.0
 				parent.add_child(hedge)
-		_dress_kingdom_life(parent, quality, rng)
-		_build_village_hamlets(parent, quality, rng)
-		_add_kingdom_village_paths(parent, quality, rng)
-		_dress_kingdom_orchard(parent, quality, rng)
+		# Player-built structures are added by KingdomController; do not pre-populate a finished village.
 
 	# Kingdom water is required even on low quality; meadow/forest keep the extra pond off low.
 	if biome == "kingdom" or (biome in ["meadow", "forest"] and quality != "low"):
