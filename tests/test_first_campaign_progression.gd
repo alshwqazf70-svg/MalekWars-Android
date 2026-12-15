@@ -62,6 +62,8 @@ func _run() -> void:
 	app.go_battle({"stage_id": "c1s1", "player": {"swordsman": 1}})
 	check(app.pending_battle.has("sentinel"), "understrength custom campaign composition cannot bypass guard")
 	state.reset_new_game()
+	check(not state.inventory.is_empty(), "new player starts with equipment")
+	state.inventory.clear() # Simulate an older save without any equipment.
 	state.campaign_stars["c1s1"] = 1
 	state.tutorial_step = ProgressRules.step_index("open_heroes")
 	tutorial.notify_tab("heroes")
