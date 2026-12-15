@@ -5,6 +5,7 @@ var _deployment: Control
 var _deployment_stage := ""
 var _deployment_counts: Dictionary = {}
 var _deployment_labels: Dictionary = {}
+var _formation_picker: OptionButton
 
 
 func _ready() -> void:
@@ -120,6 +121,16 @@ func _open_deployment_picker(sid: String) -> void:
 	for hero_id in GameState.available_selected_heroes():
 		hero_names.append(Loc.hero_name(str(hero_id)))
 	layout.add_child(UIKit.label("الأبطال المشاركون: " + ("، ".join(hero_names) if not hero_names.is_empty() else "لا يوجد بطل متاح"), 14, UIKit.GOLD, true))
+	var formation_row := UIKit.hbox(8)
+	formation_row.add_child(UIKit.label("التشكيل:", 14, UIKit.GOLD))
+	_formation_picker = OptionButton.new()
+	_formation_picker.name = "FormationStyle"
+	_formation_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_formation_picker.add_item("متوازن")
+	_formation_picker.add_item("دفاعي — حماية الرماة")
+	_formation_picker.add_item("هجومي — تقدم المقدمة")
+	formation_row.add_child(_formation_picker)
+	layout.add_child(formation_row)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -189,8 +200,10 @@ func _launch_selected_army() -> void:
 		if count > 0:
 			selected[unit_id] = count
 	var sid := _deployment_stage
+	var styles := ["balanced", "guard", "assault"]
+	var style: String = styles[clampi(_formation_picker.selected, 0, styles.size() - 1)] if is_instance_valid(_formation_picker) else "balanced"
 	_close_deployment_picker()
-	App.go_battle({"stage_id": sid, "player": selected})
+	App.go_battle({"stage_id": sid, "player": selected, "formation": style})
 
 
 func _close_deployment_picker() -> void:
@@ -198,6 +211,7 @@ func _close_deployment_picker() -> void:
 		remove_child(_deployment)
 		_deployment.queue_free()
 	_deployment = null
+	_formation_picker = null
 
 
 func _refresh_requirements() -> void:

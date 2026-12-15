@@ -6,6 +6,7 @@ var march_id: String = ""
 var biome: String = "meadow"
 # Standalone probes default to siege; configured battles derive it from the stage.
 var siege_enabled := true
+var formation_style := "balanced"
 var player_units: Array = []
 var enemy_units: Array = []
 var brains: Array = []
@@ -42,6 +43,9 @@ signal battle_over(result: Dictionary)
 func configure(cfg: Dictionary) -> void:
 	stage_id = str(cfg.get("stage_id", "c1s1"))
 	march_id = str(cfg.get("march_id", ""))
+	formation_style = str(cfg.get("formation", "balanced"))
+	if formation_style not in ["balanced", "guard", "assault"]:
+		formation_style = "balanced"
 	var st: Dictionary = Catalog.stage(stage_id)
 	biome = str(cfg.get("biome", st.get("biome", "meadow")))
 	siege_enabled = bool(cfg.get("siege", biome == "fortress"))
@@ -278,6 +282,20 @@ func _formation_position(role: String, team: int, origin: Vector3, index: int, u
 	var row := int(index / columns)
 	var x := origin.x + direction * depth - direction * float(row) * rank_spacing
 	var z := origin.z + z_shift + float(column) * lateral_spacing + float(row) * 0.8
+	# Formations alter real deployment positions, not hidden stat bonuses.
+	# The enemy keeps its authored formation regardless of the player's choice.
+	if team == 0:
+		if formation_style == "guard":
+			if role in ["archer", "magic", "siege"] and unit_id != "ram":
+				x -= 1.0
+			elif role == "infantry":
+				x += 0.4
+				z = origin.z + (z - origin.z) * 0.78
+		elif formation_style == "assault":
+			if role in ["infantry", "cavalry"] or unit_id == "ram":
+				x += 1.5
+			else:
+				x += 0.6
 	return Vector3(x, 0, z)
 
 

@@ -107,6 +107,20 @@ jobs:
           if [ -f economy-tests.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|ECONOMY_TEST_FAILED' economy-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test full army and research progression
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-phase3-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-phase3-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_phase3_progression.gd 2>&1 | tee phase3-progress.log
+          grep -q "PHASE3_PROGRESS_TESTS_PASSED" phase3-progress.log
+          grep '^PHASE3_PROGRESS_CHECKS=' phase3-progress.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|PHASE3_TEST_FAILED" phase3-progress.log; then exit 1; fi
+      - name: Report army and research progression failures
+        if: failure()
+        run: |
+          if [ -f phase3-progress.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|PHASE3_TEST_FAILED' phase3-progress.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Test save backup recovery
         run: |
           set -euo pipefail
@@ -153,6 +167,19 @@ jobs:
         run: |
           if [ -f first-battle-live.log ]; then
             tail -30 first-battle-live.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Run live siege integration test
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-siege-live-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-siege-live-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 160s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_siege_live.gd 2>&1 | tee siege-live.log
+          grep -q "SIEGE_LIVE_PASSED" siege-live.log
+          if grep -E "SCRIPT ERROR|Parse Error|SIEGE_LIVE_TEST_FAILED" siege-live.log; then exit 1; fi
+      - name: Report live siege failures
+        if: failure()
+        run: |
+          if [ -f siege-live.log ]; then
+            tail -40 siege-live.log | while IFS= read -r line; do echo "::error::$line"; done
           fi
       - name: Run kingdom progression tests
         run: |

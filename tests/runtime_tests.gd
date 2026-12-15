@@ -1079,6 +1079,16 @@ func _run() -> void:
 	var cavalry_slot := legacy_formation_probe._formation_position("cavalry", 0, Vector3(-8, 0, 0), 0)
 	_check(infantry_slot.x > archer_slot.x, "Infantry deploy ahead of ranged support")
 	_check(absf(cavalry_slot.z) >= 4.0, "Cavalry deploy on a flank lane")
+	legacy_formation_probe.formation_style = "guard"
+	var guard_archer := legacy_formation_probe._formation_position("archer", 0, Vector3(-8, 0, 0), 0)
+	var guard_infantry := legacy_formation_probe._formation_position("infantry", 0, Vector3(-8, 0, 0), 0)
+	_check(guard_archer.x < archer_slot.x and absf(guard_infantry.z) < absf(infantry_slot.z), "Defensive formation protects ranged troops with a tighter line")
+	legacy_formation_probe.formation_style = "assault"
+	var assault_infantry := legacy_formation_probe._formation_position("infantry", 0, Vector3(-8, 0, 0), 0)
+	_check(assault_infantry.x > infantry_slot.x, "Assault formation actually advances the frontline")
+	var enemy_assault := legacy_formation_probe._formation_position("infantry", 1, Vector3(8, 0, 0), 0)
+	legacy_formation_probe.formation_style = "balanced"
+	_check(enemy_assault == legacy_formation_probe._formation_position("infantry", 1, Vector3(8, 0, 0), 0), "Player formation choice does not alter the enemy deployment")
 	_check(not Catalog.units["dragon"].get("skill", {}).is_empty(), "Dragon has a data-driven boss ability")
 	_check(not Catalog.units["giant"].get("skill", {}).is_empty(), "Giant has a data-driven boss ability")
 	_check(Catalog.units.has("ballista") and ModelLibrary.has_unit("ballista"), "Ballista is a playable siege unit")
