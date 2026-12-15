@@ -140,6 +140,7 @@ func _run() -> void:
 	check(state.start_research("food_prod"), "research can start with unchanged cost")
 	check(int(state.resources["gold"]) == 410 and int(state.resources["food"]) == 432, "actual research deducts 1.5 growth cost")
 	check(not state.can_upgrade("alliance"), "alliance remains disabled")
+	_test_building_effects()
 	_test_offline_timed_transitions()
 	state.last_tick_unix = 12345.0
 	state._offline_processing = true
@@ -184,3 +185,50 @@ func _test_offline_timed_transitions() -> void:
 	state.apply_offline_progress()
 	amount = float(state.resources["food"]) + float(state.prod_frac["food"])
 	check(absf(amount - (16.8 * 8.0 - 6.0 * 0.12 * 4.0)) < 0.02 and state.army_count("swordsman") == 6, "offline training upkeep begins at completion")
+
+
+func _test_building_effects() -> void:
+	# Exercise the real effects separately from the model-rendering tests.
+	state.reset_new_game()
+	state.tutorial_done = true
+	var cap_before: Dictionary = state.storage_caps()
+	state.buildings["warehouse"] = {"level": 2, "busy_until": 0, "pending_level": 0}
+	var cap_after: Dictionary = state.storage_caps()
+	check(int(cap_after["food"]) - int(cap_before["food"]) == 5000, "warehouse level changes actual food capacity")
+	check(int(cap_after["iron"]) - int(cap_before["iron"]) == 3500, "warehouse level changes actual iron capacity")
+	var attack_before: float = state.unit_stat_bonus("infantry", "atk")
+	var defense_before: float = state.unit_stat_bonus("infantry", "def")
+	state.buildings["training_grounds"] = {"level": 2, "busy_until": 0, "pending_level": 0}
+	state.buildings["walls"] = {"level": 2, "busy_until": 0, "pending_level": 0}
+	check(is_equal_approx(state.unit_stat_bonus("infantry", "atk") - attack_before, 0.04), "training ground changes actual troop attack multiplier")
+	check(is_equal_approx(state.unit_stat_bonus("infantry", "def") - defense_before, 0.06), "walls change actual troop defense multiplier")
+	state.wounded = {"swordsman": 3}
+	state._heal_wounded(20.0)
+	check(state.wounded_total() == 3, "no passive healing without hospital")
+	state.buildings["hospital"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	state._heal_wounded(20.0)
+	check(state.wounded_total() == 0 and state.army_count("swordsman") == 3, "hospital restores wounded to home army")
+	var item_count: int = state.inventory.size()
+	check(not state.craft_item("iron_sword"), "workshop required to craft")
+	state.buildings["workshop"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	check(state.craft_item("iron_sword") and state.inventory.size() == item_count + 1, "workshop crafts an actual inventory item")
+	var snapshot: Dictionary = state.to_save().duplicate(true)
+	state.apply_save(snapshot)
+	check(state.building_level("warehouse") == 2 and state.building_level("hospital") == 1 and state.building_level("workshop") == 1 and state.inventory.size() == item_count + 1, "building effects and crafted item survive save")
+	state.reset_new_game()
+	state.tutorial_done = true
+	state.army["swordsman"] = 1
+	var plain_id: String = state.start_march("oasis", {"swordsman": 1}, [])
+	check(plain_id != "", "baseline watchtower march starts")
+	if plain_id != "":
+		var plain: Dictionary = state.march_by_id(plain_id)
+		var plain_duration: float = float(plain["arrive"]) - float(plain["depart"])
+		state.reset_new_game()
+		state.tutorial_done = true
+		state.army["swordsman"] = 1
+		state.buildings["watchtower"] = {"level": 10, "busy_until": 0, "pending_level": 0}
+		var tower_id: String = state.start_march("oasis", {"swordsman": 1}, [])
+		check(tower_id != "", "watchtower march starts")
+		if tower_id != "":
+			var fast: Dictionary = state.march_by_id(tower_id)
+			check(float(fast["arrive"]) - float(fast["depart"]) < plain_duration, "watchtower reduces actual march time")
