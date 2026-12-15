@@ -145,14 +145,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/malek-first-battle-data"
-          XDG_DATA_HOME="$RUNNER_TEMP/malek-first-battle-data" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_first_battle_live.gd 2>&1 | tee first-battle-live.log
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-first-battle-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 150s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_first_battle_live.gd 2>&1 | tee first-battle-live.log
           grep -q "FIRST_BATTLE_LIVE_PASSED" first-battle-live.log
           if grep -E "SCRIPT ERROR|Parse Error|FIRST_BATTLE_TEST_FAILED" first-battle-live.log; then exit 1; fi
       - name: Report first battle failures
         if: failure()
         run: |
           if [ -f first-battle-live.log ]; then
-            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|FIRST_BATTLE_TEST_FAILED' first-battle-live.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+            tail -30 first-battle-live.log | while IFS= read -r line; do echo "::error::$line"; done
           fi
       - name: Run kingdom progression tests
         run: |

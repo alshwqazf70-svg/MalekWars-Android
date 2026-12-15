@@ -20,6 +20,7 @@ func check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
+	print("FIRST_BATTLE_LIVE_SETUP")
 	state = root.get_node("GameState")
 	app = root.get_node("App")
 	app.pending_battle = {}
@@ -34,7 +35,9 @@ func _run() -> void:
 	state.tutorial_step = ProgressRules.step_index("win_first")
 	battle = load("res://scenes/battle.tscn").instantiate() as BattleController
 	battle.configure({"stage_id": "c1s1"})
+	print("FIRST_BATTLE_LIVE_INSTANTIATING")
 	root.add_child(battle)
+	print("FIRST_BATTLE_LIVE_STARTED")
 	battle.rng.seed = 2026
 	battle.battle_over.connect(_on_battle_over)
 	battle.speed = 3.0
