@@ -995,7 +995,7 @@ func _tick_marches(t: float) -> void:
 					# identify collection missions by their resource-only node.
 					if reason == "":
 						var destination := world_node(str(m.get("node_id", "")))
-						reason = "gather" if destination.has("reward") and str(destination.get("stage", "")) == "" else "battle"
+						reason = "gather" if str(destination.get("kind", "")) == "resource" else "battle"
 					if reason == "gather":
 						gathering_delivered[resource] = int(gathering_delivered.get(resource, 0)) + amount
 			home_changed = true
@@ -1009,8 +1009,15 @@ func _tick_marches(t: float) -> void:
 	if home_changed:
 		army_changed.emit()
 		resources_changed.emit()
-		if not delivered.is_empty():
-			resources_gained.emit(delivered, "gather" if not gathering_delivered.is_empty() else "battle")
+		if not gathering_delivered.is_empty():
+			resources_gained.emit(gathering_delivered, "gather")
+		var battle_delivered := delivered.duplicate()
+		for resource in gathering_delivered:
+			battle_delivered[resource] = int(battle_delivered.get(resource, 0)) - int(gathering_delivered[resource])
+			if int(battle_delivered[resource]) <= 0:
+				battle_delivered.erase(resource)
+		if not battle_delivered.is_empty():
+			resources_gained.emit(battle_delivered, "battle")
 		if not gathering_delivered.is_empty() and QuestManager:
 			QuestManager.notify_gather(gathering_delivered)
 	marches_changed.emit()

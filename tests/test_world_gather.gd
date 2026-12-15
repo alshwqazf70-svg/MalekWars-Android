@@ -110,6 +110,38 @@ func _run() -> void:
 	check(int(state.resources["gold"]) == mission_gold + 30, "world quest grants its disclosed reward")
 	state._tick_marches(state.now() + 10000.0)
 	check(int(state.resources["gold"]) == mission_gold + 30, "quest reward cannot be claimed twice on repeated ticks")
+	# Full storage and recalls must never trigger either quest.
+	state.reset_new_game()
+	state.tutorial_done = true
+	state.army["swordsman"] = 1
+	state.resources["food"] = int(state.storage_caps()["food"])
+	var full_mid: String = state.start_march("wild_fields", {"swordsman": 1}, [])
+	state.march_by_id(full_mid)["status"] = "arrived"
+	state.gather_arrived(full_mid)
+	state._tick_marches(float(state.march_by_id(full_mid)["return_arrive"]))
+	check(not state.quest_claimed.has("q_world_gather") and not state.daily_claimed.has("d_world_gather"), "full storage does not complete delivery quests")
+	var recall_mid: String = state.start_march("cedar_grove", {"swordsman": 1}, [])
+	state.march_by_id(recall_mid)["status"] = "arrived"
+	state.gather_arrived(recall_mid)
+	state.recall_march(recall_mid)
+	state._tick_marches(float(state.march_by_id(recall_mid)["return_arrive"]))
+	check(not state.quest_claimed.has("q_world_gather") and not state.daily_claimed.has("d_world_gather"), "cancelled cargo does not complete delivery quests")
+	# A pre-feature version-five collection lacks the reason tag. It must
+	# still complete its delivery and daily quest after a reload and absence.
+	var legacy_mid: String = state.start_march("iron_outcrop", {"swordsman": 1}, [])
+	state.march_by_id(legacy_mid)["status"] = "arrived"
+	state.gather_arrived(legacy_mid)
+	state.march_by_id(legacy_mid).erase("return_reason")
+	var legacy: Dictionary = state.to_save().duplicate(true)
+	legacy["daily_day"] = "2000-01-01"
+	state.apply_save(legacy)
+	var legacy_march: Dictionary = state.march_by_id(legacy_mid)
+	legacy_march["gather_finish"] = state.now() - 20.0
+	legacy_march["return_arrive"] = state.now() - 10.0
+	state.last_tick_unix = state.now() - 40.0
+	state.apply_offline_progress()
+	check(bool(state.quest_claimed.get("q_world_gather", false)) and bool(state.daily_claimed.get("d_world_gather", false)), "legacy collection completes both quests offline after the daily rollover")
+	check(state.daily_day == root.get_node("QuestManager").snapshot_day(), "offline delivery uses the current daily quest date")
 	print("WORLD_GATHER_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("WORLD_GATHER_TESTS_PASSED")
