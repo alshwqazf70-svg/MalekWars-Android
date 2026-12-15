@@ -40,6 +40,7 @@ var _plot_sig := ""
 var _worker_paths = KingdomPathPlannerScript.new()
 var _worker_path_sig := ""
 var _worker_path_version := 0
+var _construction_sites: Array[String] = []
 
 # Visual workers do not own resources. GameState remains the sole producer.
 const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
@@ -406,7 +407,12 @@ func _spawn_wanderers() -> void:
 		world.add_child(worker)
 		var home := worker.position
 		var target := SLOTS["farm"] + Vector3(-1.0 if worker_index == 0 else 1.0, 0, 0.8)
-		wanderers.append({"n": worker, "t": home + Vector3(0.7, 0, 0.3), "home": home, "target": target, "worker": true, "site": "farm", "index": worker_index, "bob": rng.randf() * TAU, "still": false})
+		var builder_actor := {"n": worker, "t": home + Vector3(0.7, 0, 0.3), "home": home, "target": target, "worker": true, "site": "farm", "index": worker_index, "bob": rng.randf() * TAU, "still": false}
+		if not starter_visuals_active:
+			builder_actor["kind"] = "builder"
+			builder_actor["phase"] = "idle"
+			builder_actor["t"] = home
+		wanderers.append(builder_actor)
 	if not starter_visuals_active:
 		var sites: Array = []
 		for sid in ["farm", "lumber", "quarry", "iron_mine", "gold_mine"]:
@@ -455,7 +461,7 @@ func _spawn_wanderers() -> void:
 		actor["idle_clip"] = ModelLibrary.idle_animation_name(animation)
 		actor["walk_clip"] = ModelLibrary.walk_animation_name(animation)
 		actor["work_clip"] = ""
-		if animation != null and str(actor.get("kind", "")) == "resource_worker":
+		if animation != null and str(actor.get("kind", "")) in ["resource_worker", "builder"]:
 			for animation_name in animation.get_animation_list():
 				if ModelLibrary._clip_basename(str(animation_name)) == "attack":
 					actor["work_clip"] = str(animation_name)
@@ -468,12 +474,17 @@ func _spawn_wanderers() -> void:
 func _refresh_worker_navigation() -> void:
 	var signature_parts: PackedStringArray = []
 	var obstacles: Array = []
+	var busy_sites: Array[String] = []
 	for id in SLOTS:
-		if GameState.building_level(str(id)) <= 0 and not GameState.building_busy(str(id)):
+		var busy := GameState.building_busy(str(id))
+		if busy:
+			busy_sites.append(str(id))
+		if GameState.building_level(str(id)) <= 0 and not busy:
 			continue
 		signature_parts.append(str(id))
 		var radius := 3.0 if id == "castle" else 1.6
 		obstacles.append({"position": SLOTS[id], "radius": radius})
+	_construction_sites = busy_sites
 	var signature := ",".join(signature_parts)
 	if signature == _worker_path_sig:
 		return
@@ -520,6 +531,33 @@ func _advance_worker_route(actor: Dictionary, delta: float) -> void:
 		index += 1
 	actor["route_index"] = index
 	actor["t"] = route[index] if index < route.size() else target
+
+
+func _tick_builder(actor: Dictionary, delta: float, sites: Array) -> void:
+	var worker: Node3D = actor.get("n")
+	if not is_instance_valid(worker):
+		return
+	_advance_worker_route(actor, delta)
+	var home: Vector3 = actor.get("home", worker.position)
+	var job := ""
+	if not sites.is_empty():
+		job = str(sites[int(actor.get("index", 0)) % sites.size()])
+	if job != str(actor.get("job", "")):
+		actor["job"] = job
+		if job == "":
+			actor["phase"] = "return"
+			_send_worker(actor, home)
+		elif SLOTS.has(job):
+			var site: Vector3 = SLOTS[job]
+			var offset := Vector3(-2.0 + float(int(actor.get("index", 0)) % 3) * 1.4, 0, 2.5)
+			actor["phase"] = "to_build"
+			_send_worker(actor, site + offset)
+	var phase := str(actor.get("phase", "idle"))
+	if phase in ["to_build", "return"]:
+		var target: Vector3 = actor.get("trip_target", worker.position)
+		if not (actor.get("route", []) as Array).is_empty() and worker.position.distance_to(target) < 0.2:
+			actor["phase"] = "building" if phase == "to_build" else "idle"
+			actor["t"] = target
 
 
 func _tick_patrol(actor: Dictionary, delta: float) -> void:
@@ -647,6 +685,8 @@ func _process(delta: float) -> void:
 			if worker_caps.is_empty():
 				worker_caps = GameState.storage_caps()
 			_tick_resource_worker(w, delta, worker_caps)
+		elif str(w.get("kind", "")) == "builder":
+			_tick_builder(w, delta, _construction_sites)
 		elif w.has("patrol"):
 			_tick_patrol(w, delta)
 		var dest: Vector3 = w["t"]
@@ -655,7 +695,7 @@ func _process(delta: float) -> void:
 		var animation: AnimationPlayer = w.get("anim")
 		if is_instance_valid(animation):
 			var clip := str(w.get("walk_clip", "")) if moving else str(w.get("idle_clip", ""))
-			if not moving and str(w.get("kind", "")) == "resource_worker" and str(w.get("phase", "")) == "work" and str(w.get("work_clip", "")) != "":
+			if not moving and str(w.get("phase", "")) in ["work", "building"] and str(w.get("kind", "")) in ["resource_worker", "builder"] and str(w.get("work_clip", "")) != "":
 				clip = str(w["work_clip"])
 			if clip == "":
 				clip = str(w.get("idle_clip", ""))
@@ -668,7 +708,7 @@ func _process(delta: float) -> void:
 				(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * (28.0 if moving else 6.0)
 			if is_instance_valid(leg_r) and leg_r is Node3D:
 				(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * (28.0 if moving else 6.0)
-		if str(w.get("kind", "")) == "resource_worker" or w.has("patrol"):
+		if str(w.get("kind", "")) in ["resource_worker", "builder"] or w.has("patrol"):
 			continue
 		if bool(w.get("still", false)):
 			continue

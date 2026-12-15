@@ -945,6 +945,27 @@ func _run() -> void:
 		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
 		_check(str(resource_worker["phase"]) == "to_site", "Worker resumes once storage has room")
 		GameState.resources = before_worker_resources
+	var builder_actor: Dictionary = {}
+	for actor in developed_kingdom.get("wanderers"):
+		if str(actor.get("kind", "")) == "builder":
+			builder_actor = actor
+			break
+	_check(not builder_actor.is_empty(), "Developed kingdom has a mobile construction crew")
+	if not builder_actor.is_empty():
+		var builder_node: Node3D = builder_actor["n"]
+		var builder_resources := GameState.resources.duplicate(true)
+		GameState.buildings["academy"] = {"level": 0, "pending_level": 1, "busy_until": GameState.now() + 3600.0}
+		developed_kingdom.call("_refresh_worker_navigation")
+		var building_sites: Array = developed_kingdom.get("_construction_sites")
+		developed_kingdom.call("_tick_builder", builder_actor, 0.1, building_sites)
+		_check(str(builder_actor.get("job", "")) == "academy" and str(builder_actor.get("phase", "")) == "to_build" and not (builder_actor.get("route", []) as Array).is_empty(), "Builder routes to a real active construction")
+		builder_node.position = builder_actor["trip_target"]
+		developed_kingdom.call("_tick_builder", builder_actor, 0.1, building_sites)
+		_check(str(builder_actor.get("phase", "")) == "building", "Builder begins work on arrival")
+		GameState.buildings.erase("academy")
+		developed_kingdom.call("_refresh_worker_navigation")
+		developed_kingdom.call("_tick_builder", builder_actor, 0.1, developed_kingdom.get("_construction_sites"))
+		_check(str(builder_actor.get("phase", "")) == "return" and GameState.resources == builder_resources, "Builder returns when construction ends without producing resources")
 	var motion_node := Node3D.new()
 	developed_kingdom.add_child(motion_node)
 	var motion_actor := {"n": motion_node, "t": Vector3(3, 0, 0), "still": false}
