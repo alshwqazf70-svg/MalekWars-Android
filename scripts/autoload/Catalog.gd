@@ -252,7 +252,11 @@ func _init_world() -> void:
 		{"id": "woods", "kind": "monster", "name_ar": "الغابة المظلمة", "name_en": "Dark Woods", "pos": Vector2(-8, -20), "stage": "c3s1"},
 		{"id": "fort", "kind": "fort", "name_ar": "حصن الغرب", "name_en": "West Fort", "pos": Vector2(30, -18), "stage": "c4s1"},
 		{"id": "drake", "kind": "boss", "name_ar": "وكر الجمر", "name_en": "Ember Lair", "pos": Vector2(-28, -8), "stage": "c5s1"},
-		{"id": "oasis", "kind": "resource", "name_ar": "واحة الذهب", "name_en": "Gold Oasis", "pos": Vector2(8, 22), "reward": {"gold": 80}},
+		{"id": "oasis", "kind": "resource", "name_ar": "واحة الذهب", "name_en": "Gold Oasis", "pos": Vector2(8, 22), "visual": "gold_mine", "reward": {"gold": 80}},
+		{"id": "wild_fields", "kind": "resource", "name_ar": "حقول السهل", "name_en": "Wild Fields", "pos": Vector2(16, 5), "visual": "farm", "reward": {"food": 120}},
+		{"id": "cedar_grove", "kind": "resource", "name_ar": "غابة الأرز", "name_en": "Cedar Grove", "pos": Vector2(-12, -11), "visual": "lumber", "reward": {"wood": 120}},
+		{"id": "stone_ridge", "kind": "resource", "name_ar": "حافة الحجر", "name_en": "Stone Ridge", "pos": Vector2(5, -15), "visual": "quarry", "reward": {"stone": 100}},
+		{"id": "iron_outcrop", "kind": "resource", "name_ar": "عرق الحديد", "name_en": "Iron Outcrop", "pos": Vector2(-27, 5), "visual": "iron_mine", "reward": {"iron": 80}},
 	]
 
 

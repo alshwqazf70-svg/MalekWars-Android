@@ -181,6 +181,8 @@ var _t: Dictionary = {
 	"upgrade_skill": "تطوير المهارة",
 	"quests": "المهام",
 	"quest_farm": "ابنِ المزرعة",
+	"quest_world_gather": "أعِد موارد من خريطة العالم",
+	"daily_world_gather": "أعِد موارد من رحلة جمع اليوم",
 	"quest_barracks": "ابنِ الثكنات",
 	"quest_train": "درّب جنوداً",
 	"quest_c1s1": "انتصر في أول أمر",

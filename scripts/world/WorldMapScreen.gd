@@ -33,7 +33,7 @@ func _ready() -> void:
 			"monster", "boss":
 				vis = MeshFactory.make_unit("dragon" if kind == "boss" else "wolf", 1, false)
 			"resource":
-				vis = MeshFactory.make_building("gold_mine", 2)
+				vis = MeshFactory.make_building(str(node.get("visual", "iron_mine")), 2)
 			_:
 				vis = MeshFactory.make_building("farm", 2)
 		vis.position = Vector3(pos.x, 0, pos.y)

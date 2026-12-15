@@ -27,6 +27,8 @@ func _run() -> void:
 	state.daily_day = root.get_node("QuestManager").snapshot_day()
 	for quest in ProgressRules.DAILY:
 		state.daily_claimed[str(quest.get("id", ""))] = true
+	state.quest_claimed.erase("q_world_gather")
+	state.daily_claimed.erase("d_world_gather")
 	state.unlocked_stage = "c2s1"
 	state.army["swordsman"] = 10
 	var before_resources: Dictionary = state.resources.duplicate(true)
@@ -47,6 +49,7 @@ func _run() -> void:
 	state._tick_marches(float(returning.get("return_arrive", 0.0)))
 	check(state.army_count("swordsman") == 9 and int(state.army_away.get("swordsman", 0)) == 0 and not state.hero_is_away("malik"), "reload preserves the exact returning army and hero")
 	check(int(state.resources["food"]) == int(before_resources["food"]) + int(reward.get("food", 0)) and int(state.resources["wood"]) == int(before_resources["wood"]) + int(reward.get("wood", 0)), "carried rewards arrive once with the army")
+	check(not bool(state.quest_claimed.get("q_world_gather", false)), "battle spoils cannot claim a gathering quest")
 	var after_delivery: Dictionary = state.resources.duplicate(true)
 	state._tick_marches(state.now() + 1000.0)
 	check(state.resources == after_delivery and state.army_count("swordsman") == 9, "repeating return settlement grants nothing")

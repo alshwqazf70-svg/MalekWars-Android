@@ -1391,6 +1391,10 @@ func _run() -> void:
 
 	GameState.reset_new_game()
 	GameState.army["swordsman"] = 4
+	# Isolate cargo accounting from separately tested quest rewards.
+	GameState.quest_claimed["q_world_gather"] = true
+	GameState.daily_day = QuestManager.snapshot_day()
+	GameState.daily_claimed["d_world_gather"] = true
 	var gold_before_gather := int(GameState.resources.get("gold", 0))
 	var gather_home := GameState.army_count("swordsman")
 	var gather_id := GameState.start_march("oasis", {"swordsman": 1}, [])

@@ -80,6 +80,36 @@ func _run() -> void:
 	old_save.erase("world_resource_stock")
 	state.apply_save(old_save)
 	check(int(state.resource_node_stock("oasis").get("gold", -1)) == 80, "version-four saves migrate without inventing or losing army")
+	# Each resource node reserves and delivers the correct resource, not a
+	# cosmetic flag or an unrelated fixed gold reward.
+	var sites := {"wild_fields": "food", "cedar_grove": "wood", "stone_ridge": "stone", "iron_outcrop": "iron"}
+	for site in sites:
+		var resource := str(sites[site])
+		state.resources[resource] = 0
+		var site_mid: String = state.start_march(str(site), {"swordsman": 1}, [])
+		check(site_mid != "", "resource site accepts real troops: " + str(site))
+		if site_mid == "":
+			continue
+		state.march_by_id(site_mid)["status"] = "arrived"
+		var site_cargo: Dictionary = state.gather_arrived(site_mid)
+		check(int(site_cargo.get(resource, 0)) == 20 and int(state.resources[resource]) == 0, "resource is reserved, not granted instantly: " + str(site))
+		state._tick_marches(float(state.march_by_id(site_mid)["return_arrive"]))
+		check(int(state.resources[resource]) == 20 and state.army_count("swordsman") == 10, "resource and soldier return exactly once: " + str(site))
+	# World quests are awarded for a real positive delivery only; dispatching
+	# and reserving cargo are not sufficient, and rewards cannot repeat.
+	state.reset_new_game()
+	state.tutorial_done = true
+	state.army["swordsman"] = 1
+	var mission_gold: int = int(state.resources["gold"])
+	var quest_mid: String = state.start_march("wild_fields", {"swordsman": 1}, [])
+	state.march_by_id(quest_mid)["status"] = "arrived"
+	state.gather_arrived(quest_mid)
+	check(not bool(state.quest_claimed.get("q_world_gather", false)), "gather quest is not completed at reservation")
+	state._tick_marches(float(state.march_by_id(quest_mid)["return_arrive"]))
+	check(bool(state.quest_claimed.get("q_world_gather", false)) and bool(state.daily_claimed.get("d_world_gather", false)), "actual delivery completes the one-time and daily world quests")
+	check(int(state.resources["gold"]) == mission_gold + 30, "world quest grants its disclosed reward")
+	state._tick_marches(state.now() + 10000.0)
+	check(int(state.resources["gold"]) == mission_gold + 30, "quest reward cannot be claimed twice on repeated ticks")
 	print("WORLD_GATHER_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("WORLD_GATHER_TESTS_PASSED")

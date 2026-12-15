@@ -963,6 +963,7 @@ func _tick_marches(t: float) -> void:
 	var changed := false
 	var home_changed := false
 	var delivered := {}
+	var gathering_delivered := {}
 	var remaining: Array = []
 	for m in marches:
 		var status := str(m.get("status", ""))
@@ -989,6 +990,14 @@ func _tick_marches(t: float) -> void:
 				resources[resource] = int(resources[resource]) + amount
 				if amount > 0:
 					delivered[resource] = int(delivered.get(resource, 0)) + amount
+					var reason := str(m.get("return_reason", ""))
+					# Version-five saves created before return_reason was introduced
+					# identify collection missions by their resource-only node.
+					if reason == "":
+						var destination := world_node(str(m.get("node_id", "")))
+						reason = "gather" if destination.has("reward") and str(destination.get("stage", "")) == "" else "battle"
+					if reason == "gather":
+						gathering_delivered[resource] = int(gathering_delivered.get(resource, 0)) + amount
 			home_changed = true
 			changed = true
 			continue
@@ -1001,7 +1010,9 @@ func _tick_marches(t: float) -> void:
 		army_changed.emit()
 		resources_changed.emit()
 		if not delivered.is_empty():
-			resources_gained.emit(delivered, "gather")
+			resources_gained.emit(delivered, "gather" if not gathering_delivered.is_empty() else "battle")
+		if not gathering_delivered.is_empty() and QuestManager:
+			QuestManager.notify_gather(gathering_delivered)
 	marches_changed.emit()
 	SaveSystem.save_game()
 
@@ -1026,6 +1037,7 @@ func recall_march(mid: String) -> bool:
 				remaining[resource] = mini(int(limits[resource]), maxi(0, int(remaining.get(resource, 0))) + maxi(0, int(cargo[resource])))
 		world_resource_stock[node_id] = {"remaining": remaining, "refresh_at": 0.0}
 	m["cargo"] = {}
+	m["return_reason"] = "recall"
 	var depart := float(m.get("depart", now()))
 	var arrive := float(m.get("arrive", depart + 8.0))
 	var duration := maxf(1.0, arrive - depart)
@@ -1088,6 +1100,7 @@ func _return_march_by_id(march_id: String, _win: bool, losses: Dictionary) -> vo
 		var travel := maxf(8.0, float(m.get("arrive", now())) - float(m.get("depart", now())))
 		m["army"] = survivors
 		m["status"] = "returning"
+		m["return_reason"] = "battle"
 		m["return_from"] = 1.0
 		m["return_depart"] = now()
 		m["return_arrive"] = now() + travel
@@ -1201,6 +1214,7 @@ func gather_arrived(mid: String) -> Dictionary:
 	var finish := now() + maxf(10.0, 12.0 + float(collected) / maxf(1.0, float(troops)) * 0.5)
 	var travel := maxf(8.0, float(m.get("arrive", now())) - float(m.get("depart", now())))
 	m["status"] = "gathering"
+	m["return_reason"] = "gather"
 	m["cargo"] = cargo
 	m["gather_finish"] = finish
 	m["return_depart"] = finish

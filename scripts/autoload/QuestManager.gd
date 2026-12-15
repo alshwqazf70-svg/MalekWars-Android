@@ -85,6 +85,17 @@ func notify_battle(win: bool, stage_id: String) -> void:
 	_try_claim(ProgressRules.DAILY, "id", GameState.daily_claimed, "battle_win", {"stage": stage_id, "win": true})
 
 
+func notify_gather(delivered: Dictionary) -> void:
+	var total := 0
+	for resource in delivered:
+		total += maxi(0, int(delivered[resource]))
+	if total <= 0:
+		return
+	_roll_daily_if_needed()
+	_try_claim(ProgressRules.QUESTS, "id", GameState.quest_claimed, "gather", {})
+	_try_claim(ProgressRules.DAILY, "id", GameState.daily_claimed, "gather", {})
+
+
 func notify_research() -> void:
 	_roll_daily_if_needed()
 	_try_claim(ProgressRules.QUESTS, "id", GameState.quest_claimed, "research", {})

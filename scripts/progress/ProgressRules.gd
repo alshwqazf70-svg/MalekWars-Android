@@ -26,6 +26,7 @@ const QUESTS: Array = [
 	{"id": "q_train", "text_key": "quest_train", "event": "train", "reward": {"gold": 30, "iron": 10}},
 	{"id": "q_c1s1", "text_key": "quest_c1s1", "event": "battle_win", "stage": "c1s1", "reward": {"wood": 80, "gold": 50, "xp": 20}},
 	{"id": "q_research", "text_key": "quest_research", "event": "research", "reward": {"gold": 45, "iron": 20, "xp": 15}},
+	{"id": "q_world_gather", "text_key": "quest_world_gather", "event": "gather", "reward": {"gold": 30, "food": 30}},
 ]
 
 const DAILY: Array = [
@@ -33,6 +34,7 @@ const DAILY: Array = [
 	{"id": "d_upgrade", "text_key": "daily_upgrade", "event": "level_ready", "reward": {"wood": 40, "stone": 20}},
 	{"id": "d_battle", "text_key": "daily_battle", "event": "battle_win", "reward": {"gold": 35, "iron": 15}},
 	{"id": "d_research", "text_key": "daily_research", "event": "research", "reward": {"gold": 20, "stone": 20}},
+	{"id": "d_world_gather", "text_key": "daily_world_gather", "event": "gather", "reward": {"wood": 25}},
 ]
 
 
