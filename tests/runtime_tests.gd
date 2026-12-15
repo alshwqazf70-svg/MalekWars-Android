@@ -914,6 +914,26 @@ func _run() -> void:
 	_check(bool(developed_art.get("distant_shrub_multimesh", false)), "Distant kingdom shrubs are batched into a mobile-friendly MultiMesh")
 	_check(int(developed_art.get("kingdom_path_cobbles", 0)) >= 8, "Castle approach has individually laid cobbles")
 	_check(int(developed_art.get("village_timber_posts", 0)) >= 8, "Village houses have exposed timber framing")
+	# Expansion during a live kingdom must produce the same settlement exactly
+	# once, including paths. Use a temporary owned environment as the probe.
+	var original_environment: Node = developed_kingdom.get("environment_root")
+	var expansion_environment := Node3D.new()
+	(developed_kingdom.get("world") as Node3D).add_child(expansion_environment)
+	developed_kingdom.set("environment_root", expansion_environment)
+	GameState.districts_unlocked = 3
+	developed_kingdom.call("_rebuild_buildings")
+	_check(expansion_environment.find_child("kingdom_hamlet_paths", true, false) == null, "Hamlet paths stay absent before district four")
+	GameState.districts_unlocked = 4
+	developed_kingdom.call("_rebuild_buildings")
+	var dynamic_paths := expansion_environment.find_children("kingdom_hamlet_paths", "Node3D", true, false)
+	var dynamic_houses := expansion_environment.find_children("village_house_*", "Node3D", true, false)
+	_check(dynamic_paths.size() == 1 and not dynamic_houses.is_empty(), "Live expansion creates connected hamlet once")
+	developed_kingdom.call("_rebuild_buildings")
+	developed_kingdom.call("_rebuild_buildings")
+	_check(expansion_environment.find_children("kingdom_hamlet_paths", "Node3D", true, false).size() == 1 and expansion_environment.find_children("village_house_*", "Node3D", true, false).size() == dynamic_houses.size(), "Repeated state signals do not duplicate the hamlet")
+	developed_kingdom.set("environment_root", original_environment)
+	(developed_kingdom.get("world") as Node3D).remove_child(expansion_environment)
+	expansion_environment.queue_free()
 	# Resource workers represent production visually; their delivery loop must
 	# never create stock, and a full store stops a new production trip.
 	var resource_worker: Dictionary = {}

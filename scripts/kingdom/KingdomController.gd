@@ -307,8 +307,10 @@ func _spawn_building(id: String) -> void:
 func _rebuild_buildings() -> void:
 	_build_city_frame()
 	_refresh_worker_navigation()
-	if GameState.districts_unlocked >= 4 and world.find_child("kingdom_hamlet_paths", true, false) == null:
-		EnvironmentBuilder.add_kingdom_settlement_dressing(world, GameState.quality(), rng)
+	# Dynamic expansion uses the same owned environment as a loaded settlement.
+	# The path root is its idempotency marker; never duplicate hamlets on signals.
+	if not starter_visuals_active and GameState.districts_unlocked >= 4 and is_instance_valid(environment_root) and environment_root.find_child("kingdom_hamlet_paths", true, false) == null:
+		EnvironmentBuilder.add_kingdom_settlement_dressing(environment_root, GameState.quality(), rng)
 	for id in SLOTS.keys():
 		var vis_now := _building_visible(id)
 		var sig := "%d_%s" % [GameState.building_level(id), GameState.building_busy(id)]

@@ -726,6 +726,7 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
 	_dress_kingdom_life(parent, quality, rng)
 	_build_village_hamlets(parent, quality, rng)
+	_add_kingdom_village_paths(parent, quality, rng)
 	_dress_kingdom_orchard(parent, quality, rng)
 
 
