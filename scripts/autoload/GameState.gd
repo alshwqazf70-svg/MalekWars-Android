@@ -1,6 +1,6 @@
 extends Node
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const OFFLINE_CAP_SECONDS := 8.0 * 3600.0
 const DISTRICT_OF := {
 	"castle": 1, "farm": 1, "barracks": 1, "walls": 1,
@@ -176,6 +176,19 @@ func apply_save(data: Dictionary) -> void:
 		else:
 			districts_unlocked = 1
 	districts_unlocked = clampi(districts_unlocked, 1, 4)
+	# Version 3 stored numeric tutorial indices before the army and expansion
+	# steps were inserted. Preserve completed progress and route unfinished
+	# first battles through training without replaying already won stages.
+	if ver >= 2 and ver < 4 and not tutorial_done:
+		var old_step := tutorial_step
+		if old_step >= 4:
+			tutorial_step = old_step + 1
+		if old_step >= 9:
+			tutorial_step += 1
+		if old_step in [4, 5] and int(campaign_stars.get("c1s1", 0)) < 1 and army_count("swordsman") < 6:
+			tutorial_step = ProgressRules.step_index("train_first_army")
+		elif old_step == 9 and districts_unlocked < 4 and building_level("academy") <= 0:
+			tutorial_step = ProgressRules.step_index("expand_academy_district")
 	quest_claimed = data.get("quest_claimed", {})
 	daily_day = str(data.get("daily_day", ""))
 	daily_claimed = data.get("daily_claimed", {})
@@ -373,6 +386,8 @@ func requirement_missing(id: String) -> String:
 func can_upgrade(id: String) -> bool:
 	var lv := building_level(id)
 	var def: Dictionary = Catalog.buildings.get(id, {})
+	if def.is_empty() or not is_district_open(id):
+		return false
 	if lv >= int(def.get("max_level", 10)):
 		return false
 	if id != "castle" and lv > 0 and lv >= castle_cap():
@@ -598,6 +613,21 @@ func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String
 func is_stage_unlocked(id: String) -> bool:
 	var order: Array = Catalog.stage_ids_in_order()
 	return order.find(id) >= 0 and order.find(id) <= order.find(unlocked_stage)
+
+
+func campaign_missing_troops(id: String) -> Dictionary:
+	var missing := {}
+	var stage: Dictionary = Catalog.stages.get(id, {})
+	var required: Dictionary = stage.get("player", {})
+	for unit in required:
+		var shortage := maxi(0, int(required[unit]) - available_army(str(unit)))
+		if shortage > 0:
+			missing[unit] = shortage
+	return missing
+
+
+func can_launch_campaign(id: String) -> bool:
+	return Catalog.stages.has(id) and is_stage_unlocked(id) and campaign_missing_troops(id).is_empty()
 
 
 func _grant_hero_xp(xp: int) -> void:

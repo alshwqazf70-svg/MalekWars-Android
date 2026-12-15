@@ -153,6 +153,21 @@ func go_campaign() -> void:
 
 
 func go_battle(cfg: Dictionary) -> void:
+	# Marches have already reserved their own troops; campaign battles must
+	# validate the actual home garrison even if called outside the campaign UI.
+	if not cfg.has("march_id"):
+		var sid := str(cfg.get("stage_id", ""))
+		if not GameState.can_launch_campaign(sid):
+			return
+		if cfg.has("player"):
+			var selected: Dictionary = cfg["player"]
+			var required: Dictionary = Catalog.stages[sid].get("player", {})
+			for unit in required:
+				if int(selected.get(unit, 0)) < int(required[unit]) or int(selected.get(unit, 0)) > GameState.available_army(str(unit)):
+					return
+			for unit in selected:
+				if int(selected[unit]) < 0 or int(selected[unit]) > GameState.available_army(str(unit)):
+					return
 	pending_battle = cfg
 	_change(BATTLE)
 

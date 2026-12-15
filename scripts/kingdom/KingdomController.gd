@@ -856,6 +856,10 @@ func _open_army() -> void:
 		var details := UIKit.gold_button("التفاصيل", 88)
 		details.pressed.connect(_open_unit_details.bind(id, GameState.army_count(id)))
 		row.add_child(details)
+		var b1 := UIKit.gold_button("+1", 70)
+		b1.disabled = GameState.building_level("barracks") <= 0 or (str(def.get("role", "")) == "siege" and GameState.building_level("workshop") <= 0)
+		b1.pressed.connect(_on_train.bind(id, 1))
+		row.add_child(b1)
 		var b5 := UIKit.gold_button("+5", 70)
 		b5.disabled = GameState.building_level("barracks") <= 0 or (str(def.get("role", "")) == "siege" and GameState.building_level("workshop") <= 0)
 		b5.pressed.connect(_on_train.bind(id))
@@ -968,17 +972,17 @@ func _on_upgrade_building(id: String) -> void:
 		_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, cost) else Loc.t("busy"))
 
 
-func _on_train(unit_id: String) -> void:
+func _on_train(unit_id: String, count: int = 5) -> void:
 	AudioManager.play_click()
 	if str(Catalog.units.get(unit_id, {}).get("role", "")) == "siege" and GameState.building_level("workshop") <= 0:
 		_toast(Loc.t("locked"))
 		return
-	if GameState.start_training(unit_id, 5):
+	if GameState.start_training(unit_id, count):
 		if TutorialDirector:
 			TutorialDirector.notify_trained(unit_id)
 		_open_army()
 	else:
-		_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, GameState.train_cost(unit_id, 5)) else Loc.t("busy"))
+		_toast(Loc.t("not_enough") if not EconomyMath.can_afford(GameState.resources, GameState.train_cost(unit_id, count)) else Loc.t("busy"))
 
 
 func _on_toggle_hero(hid: String) -> void:

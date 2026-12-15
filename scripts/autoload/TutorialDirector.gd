@@ -39,6 +39,8 @@ func allow_building(id: String) -> bool:
 	if not is_active():
 		return true
 	var st := current()
+	if str(st.get("id", "")) == "expand_academy_district" and id in ["castle", "farm", "lumber", "quarry", "gold_mine"]:
+		return true
 	var target := str(st.get("target", ""))
 	if target == "":
 		return true
@@ -114,7 +116,7 @@ func _on_buildings() -> void:
 
 
 func _on_army() -> void:
-	pass
+	_sync_satisfied()
 
 
 func _on_campaign() -> void:
@@ -133,6 +135,10 @@ func _satisfied(st: Dictionary) -> bool:
 		return false
 	var ev := str(st.get("event", ""))
 	match ev:
+		"army_ready":
+			return GameState.army_count(str(st.get("unit", ""))) >= int(st.get("min_count", 1))
+		"district_ready":
+			return GameState.districts_unlocked >= int(st.get("min_district", 1))
 		"level_ready":
 			return GameState.building_level(str(st.get("target", ""))) >= int(st.get("min_level", 1))
 		"battle_win":

@@ -113,6 +113,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
 
+      - name: Run first campaign progression tests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-first-campaign-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-first-campaign-data" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_first_campaign_progression.gd 2>&1 | tee first-campaign-tests.log
+          grep -q "FIRST_CAMPAIGN_TESTS_PASSED" first-campaign-tests.log
+          grep '^FIRST_CAMPAIGN_CHECKS=' first-campaign-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|FIRST_CAMPAIGN_TEST_FAILED" first-campaign-tests.log; then exit 1; fi
+      - name: Report first campaign test failures
+        if: failure()
+        run: |
+          if [ -f first-campaign-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|FIRST_CAMPAIGN_TEST_FAILED' first-campaign-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Run kingdom progression tests
         run: |
           set -euo pipefail
