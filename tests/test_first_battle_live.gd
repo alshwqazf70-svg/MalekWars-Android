@@ -2,7 +2,7 @@ extends SceneTree
 
 # A real BattleController, actors and AI under GL compatibility. The clock is
 # accelerated, but no damage, outcome or enemy deaths are injected by the test.
-var battle: BattleController
+var battle
 var state
 var app
 var result: Dictionary = {}
@@ -33,7 +33,7 @@ func _run() -> void:
 	state._resolve_timers(state.now() + 120.0)
 	check(state.can_launch_campaign("c1s1"), "completed training permits the first stage")
 	state.tutorial_step = ProgressRules.step_index("win_first")
-	battle = load("res://scenes/battle.tscn").instantiate() as BattleController
+	battle = load("res://scenes/battle.tscn").instantiate()
 	battle.configure({"stage_id": "c1s1"})
 	print("FIRST_BATTLE_LIVE_INSTANTIATING")
 	root.add_child(battle)
