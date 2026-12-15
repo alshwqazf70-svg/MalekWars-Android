@@ -953,6 +953,7 @@ func _run() -> void:
 		_check(str(resource_worker["phase"]) == "to_store" and cargo.visible, "Working worker carries cargo toward storage")
 		_check(not (resource_worker.get("route", []) as Array).is_empty(), "Worker plans a bounded path to its drop-off")
 		worker_node.position = resource_worker["trip_target"]
+		resource_worker["route_index"] = (resource_worker["route"] as Array).size() - 1
 		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
 		_check(str(resource_worker["phase"]) == "unload" and not cargo.visible, "Arrival unloads the visual cargo")
 		resource_worker["phase_time"] = 0.0
@@ -980,12 +981,21 @@ func _run() -> void:
 		developed_kingdom.call("_tick_builder", builder_actor, 0.1, building_sites)
 		_check(str(builder_actor.get("job", "")) == "academy" and str(builder_actor.get("phase", "")) == "to_build" and not (builder_actor.get("route", []) as Array).is_empty(), "Builder routes to a real active construction")
 		builder_node.position = builder_actor["trip_target"]
+		builder_actor["route_index"] = (builder_actor["route"] as Array).size() - 1
 		developed_kingdom.call("_tick_builder", builder_actor, 0.1, building_sites)
 		_check(str(builder_actor.get("phase", "")) == "building", "Builder begins work on arrival")
 		GameState.buildings.erase("academy")
 		developed_kingdom.call("_refresh_worker_navigation")
 		developed_kingdom.call("_tick_builder", builder_actor, 0.1, developed_kingdom.get("_construction_sites"))
 		_check(str(builder_actor.get("phase", "")) == "return" and GameState.resources == builder_resources, "Builder returns when construction ends without producing resources")
+	# A worker can stand near the final point while the route first leads away
+	# around an obstacle. Never skip those waypoints or prematurely unload.
+	var detour_node := Node3D.new()
+	developed_kingdom.add_child(detour_node)
+	var detour := {"n": detour_node, "route": [Vector3(0, 0, 2), Vector3(0.1, 0, 0)], "route_index": 0, "route_version": developed_kingdom.get("_worker_path_version"), "route_destination": Vector3(0.1, 0, 0), "trip_target": Vector3(0.1, 0, 0)}
+	developed_kingdom.call("_advance_worker_route", detour, 0.1)
+	_check(int(detour["route_index"]) == 0 and (detour["t"] as Vector3).is_equal_approx(Vector3(0, 0, 2)), "Nearby destination does not bypass obstacle detour")
+	detour_node.queue_free()
 	var motion_node := Node3D.new()
 	developed_kingdom.add_child(motion_node)
 	var motion_actor := {"n": motion_node, "t": Vector3(3, 0, 0), "still": false}

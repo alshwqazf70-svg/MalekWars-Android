@@ -524,10 +524,8 @@ func _advance_worker_route(actor: Dictionary, delta: float) -> void:
 			_send_worker(actor, actor["route_destination"])
 		return
 	var target: Vector3 = actor.get("trip_target", worker.position)
-	if worker.position.distance_to(target) < 0.2:
-		actor["route_index"] = route.size()
-		actor["t"] = target
-		return
+	# Reaching the destination geometrically does not prove that intervening
+	# waypoints were followed: a wall can separate two nearby positions.
 	var index := int(actor.get("route_index", 0))
 	while index < route.size() and worker.position.distance_to(route[index]) < 0.2:
 		index += 1
@@ -557,7 +555,7 @@ func _tick_builder(actor: Dictionary, delta: float, sites: Array) -> void:
 	var phase := str(actor.get("phase", "idle"))
 	if phase in ["to_build", "return"]:
 		var target: Vector3 = actor.get("trip_target", worker.position)
-		if not (actor.get("route", []) as Array).is_empty() and worker.position.distance_to(target) < 0.2:
+		if not (actor.get("route", []) as Array).is_empty() and int(actor.get("route_index", 0)) >= (actor.get("route", []) as Array).size() and worker.position.distance_to(target) < 0.2:
 			actor["phase"] = "building" if phase == "to_build" else "idle"
 			actor["t"] = target
 
@@ -619,7 +617,7 @@ func _tick_resource_worker(actor: Dictionary, delta: float, caps: Dictionary = {
 		return
 	if phase == "to_site":
 		var target: Vector3 = actor.get("trip_target", home)
-		if not (actor.get("route", []) as Array).is_empty() and worker.position.distance_to(target) < 0.2:
+		if not (actor.get("route", []) as Array).is_empty() and int(actor.get("route_index", 0)) >= (actor.get("route", []) as Array).size() and worker.position.distance_to(target) < 0.2:
 			actor["home"] = target
 			actor["phase"] = "work"
 			actor["phase_time"] = 2.0
@@ -633,7 +631,7 @@ func _tick_resource_worker(actor: Dictionary, delta: float, caps: Dictionary = {
 			cargo.visible = true
 	elif phase == "to_store":
 		var target: Vector3 = actor.get("trip_target", worker.position)
-		if not (actor.get("route", []) as Array).is_empty() and worker.position.distance_to(target) < 0.2:
+		if not (actor.get("route", []) as Array).is_empty() and int(actor.get("route_index", 0)) >= (actor.get("route", []) as Array).size() and worker.position.distance_to(target) < 0.2:
 			actor["phase"] = "unload"
 			actor["phase_time"] = 1.2
 			cargo.visible = false
