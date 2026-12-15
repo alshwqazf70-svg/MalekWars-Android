@@ -945,6 +945,14 @@ func _run() -> void:
 		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
 		_check(str(resource_worker["phase"]) == "to_site", "Worker resumes once storage has room")
 		GameState.resources = before_worker_resources
+	var motion_node := Node3D.new()
+	developed_kingdom.add_child(motion_node)
+	var motion_actor := {"n": motion_node, "t": Vector3(3, 0, 0), "still": false}
+	developed_kingdom.call("_move_wanderer", motion_actor, 0.05)
+	_check(motion_node.position.x > 0.0 and motion_node.position.x < 1.55 * 0.05, "Kingdom actors accelerate rather than instantly jumping to full speed")
+	developed_kingdom.call("_move_wanderer", motion_actor, 10.0)
+	_check(motion_node.position.is_equal_approx(Vector3(3, 0, 0)), "Actor movement reaches a waypoint without overshooting")
+	motion_node.queue_free()
 	var king_actor: Dictionary = {}
 	for actor in developed_kingdom.get("wanderers"):
 		if str(actor.get("hero_id", "")) == "malik":

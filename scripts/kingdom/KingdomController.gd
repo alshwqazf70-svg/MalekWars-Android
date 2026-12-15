@@ -617,6 +617,26 @@ func _make_worker(index: int) -> Node3D:
 	return root
 
 
+func _move_wanderer(actor: Dictionary, delta: float) -> bool:
+	var node: Node3D = actor.get("n")
+	if not is_instance_valid(node) or bool(actor.get("still", false)):
+		return false
+	var destination: Vector3 = actor.get("t", node.position)
+	var direction := destination - node.position
+	direction.y = 0.0
+	var remaining := direction.length()
+	var dt := maxf(delta, 0.0)
+	var target_speed := 1.55 if remaining > 0.05 else 0.0
+	var speed := move_toward(float(actor.get("speed", 0.0)), target_speed, dt * 3.2)
+	actor["speed"] = speed
+	if remaining <= 0.001 or dt <= 0.0:
+		return false
+	var facing := atan2(-direction.x, -direction.z)
+	node.rotation.y = lerp_angle(node.rotation.y, facing, clampf(dt * 6.0, 0.0, 1.0))
+	node.position = node.position.move_toward(destination, minf(remaining, speed * dt))
+	return node.position.distance_to(destination) > 0.18
+
+
 func _process(delta: float) -> void:
 	var worker_caps: Dictionary = {}
 	for w in wanderers:
@@ -630,9 +650,8 @@ func _process(delta: float) -> void:
 		elif w.has("patrol"):
 			_tick_patrol(w, delta)
 		var dest: Vector3 = w["t"]
-		n.position = n.position.move_toward(dest, 1.55 * delta)
+		var moving := _move_wanderer(w, delta)
 		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
-		var moving := (not bool(w.get("still", false))) and n.position.distance_to(dest) > 0.18
 		var animation: AnimationPlayer = w.get("anim")
 		if is_instance_valid(animation):
 			var clip := str(w.get("walk_clip", "")) if moving else str(w.get("idle_clip", ""))
@@ -650,10 +669,6 @@ func _process(delta: float) -> void:
 			if is_instance_valid(leg_r) and leg_r is Node3D:
 				(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * (28.0 if moving else 6.0)
 		if str(w.get("kind", "")) == "resource_worker" or w.has("patrol"):
-			if moving:
-				var face := dest - n.position
-				if face.length_squared() > 0.01:
-					n.look_at(Vector3(dest.x, n.position.y, dest.z), Vector3.UP)
 			continue
 		if bool(w.get("still", false)):
 			continue
@@ -667,11 +682,6 @@ func _process(delta: float) -> void:
 					w["t"] = home + Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-0.8, 0.8))
 			else:
 				w["t"] = Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7))
-		elif n.position.distance_to(dest) > 0.15:
-			var p := Vector3(dest.x, n.position.y, dest.z)
-			var face := p - n.position
-			if face.length() > 0.1 and absf(face.normalized().dot(Vector3.UP)) <= 0.98:
-				n.look_at(p, Vector3.UP)
 
 
 func _build_hud() -> void:
