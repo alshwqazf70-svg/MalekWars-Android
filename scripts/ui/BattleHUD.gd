@@ -223,6 +223,8 @@ func show_result(result: Dictionary) -> void:
 	var lines := Loc.t("rewards") + "\n"
 	for k in rw.keys():
 		lines += "%s: %s\n" % [Loc.t(str(k)) if str(k) != "hero" else Loc.hero_name(str(rw[k])), str(rw[k]) if str(k) != "hero" else Loc.t("heroes")]
+	if App.pending_battle.has("march_id"):
+		lines += "تعـود القوات والموارد المحمولة بعد رحلة العودة.\n"
 	var losses: Dictionary = result.get("losses", {})
 	lines += Loc.t("losses") + "\n"
 	if losses.is_empty():

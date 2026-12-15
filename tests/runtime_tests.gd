@@ -1344,9 +1344,12 @@ func _run() -> void:
 		GameState.marches[0]["status"] = "arrived"
 		_check(not GameState.begin_march_battle(march_id).is_empty(), "Arrived march can enter battle")
 		GameState.apply_battle_outcome(true, {"swordsman": 1}, "c2s1", 2)
-		_check(GameState.army_count("swordsman") == army_before_march - 1, "March victory returns survivors exactly once")
-		_check(int(GameState.army_away.get("swordsman", 0)) == 0 and GameState.marches.is_empty(), "March victory clears away army and mission")
+		_check(GameState.army_count("swordsman") == army_before_march - 4 and int(GameState.army_away.get("swordsman", 0)) == 3 and str(GameState.march_by_id(march_id).get("status", "")) == "returning", "March survivors remain away during their return journey")
 		_check(bool(GameState.occupied.get("village_a", false)), "Successful world battle occupies its target")
+		var return_at := float(GameState.march_by_id(march_id).get("return_arrive", 0.0))
+		GameState._tick_marches(return_at)
+		_check(GameState.army_count("swordsman") == army_before_march - 1, "March victory returns survivors exactly once after travel")
+		_check(int(GameState.army_away.get("swordsman", 0)) == 0 and GameState.marches.is_empty(), "Returning march clears away army and mission")
 
 	GameState.reset_new_game()
 	GameState.army["swordsman"] = 4

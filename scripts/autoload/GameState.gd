@@ -721,7 +721,8 @@ func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: Strin
 				if k == "xp":
 					var participants: Array = (march.get("heroes", []) as Array) if march_fight else (available_selected_heroes() if campaign_heroes == null else campaign_heroes)
 					_grant_hero_xp_for(int(gained[k]), participants)
-			grant_resources(gained)
+			if not march_fight:
+				grant_resources(gained)
 			var nxt := Catalog.next_stage(stage_id)
 			if nxt != "":
 				var order: Array = Catalog.stage_ids_in_order()
@@ -737,6 +738,13 @@ func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: Strin
 			_maybe_drop_item(stars)
 			_occupy_stage(stage_id)
 	if march_fight:
+		if win:
+			occupied[str(march.get("node_id", ""))] = true
+		var cargo := {}
+		for resource in gained:
+			if resources.has(resource):
+				cargo[resource] = maxi(0, int(gained[resource]))
+		march["cargo"] = cargo
 		_return_march_by_id(march_id, win, applied_losses)
 	army_changed.emit()
 	resources_changed.emit()
@@ -1057,21 +1065,35 @@ func _return_march_if_any(win: bool, losses: Dictionary) -> void:
 			return
 
 
-func _return_march_by_id(march_id: String, win: bool, losses: Dictionary) -> void:
+func _return_march_by_id(march_id: String, _win: bool, losses: Dictionary) -> void:
 	var out: Array = []
 	for m in marches:
 		if str(m.get("status", "")) != "in_battle" or str(m.get("id", "")) != march_id:
 			out.append(m)
 			continue
 		var sent: Dictionary = m.get("army", {})
+		var survivors := {}
+		var count_survivors := 0
 		for k in sent.keys():
-			var n := int(sent[k])
-			var lost := mini(n, int(losses.get(k, 0)))
+			var n := maxi(0, int(sent[k]))
+			var lost := clampi(int(losses.get(k, 0)), 0, n)
 			var back := n - lost
-			army_away[k] = maxi(0, int(army_away.get(k, 0)) - n)
-			army[k] = army_count(str(k)) + back
-		if not win:
-			occupied[str(m.get("node_id", ""))] = false
+			army_away[k] = maxi(0, int(army_away.get(k, 0)) - lost)
+			if back > 0:
+				survivors[k] = back
+				count_survivors += back
+		# An entirely destroyed force without heroes has nobody left to return.
+		if count_survivors == 0 and (m.get("heroes", []) as Array).is_empty():
+			continue
+		var travel := maxf(8.0, float(m.get("arrive", now())) - float(m.get("depart", now())))
+		m["army"] = survivors
+		m["status"] = "returning"
+		m["return_from"] = 1.0
+		m["return_depart"] = now()
+		m["return_arrive"] = now() + travel
+		if not m.has("cargo"):
+			m["cargo"] = {}
+		out.append(m)
 	marches = out
 	marches_changed.emit()
 

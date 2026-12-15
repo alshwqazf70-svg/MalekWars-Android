@@ -135,6 +135,20 @@ jobs:
           if [ -f world-gather.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_GATHER_TEST_FAILED' world-gather.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test world battle return and carried rewards
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-battle-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-battle-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_battle_return.gd 2>&1 | tee world-battle-return.log
+          grep -q "WORLD_BATTLE_RETURN_PASSED" world-battle-return.log
+          grep '^WORLD_BATTLE_RETURN_CHECKS=' world-battle-return.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_BATTLE_RETURN_FAILED" world-battle-return.log; then exit 1; fi
+      - name: Report world battle return failures
+        if: failure()
+        run: |
+          if [ -f world-battle-return.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_BATTLE_RETURN_FAILED' world-battle-return.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Test save backup recovery
         run: |
           set -euo pipefail
