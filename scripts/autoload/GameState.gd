@@ -1,6 +1,6 @@
 extends Node
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const OFFLINE_CAP_SECONDS := 8.0 * 3600.0
 const DISTRICT_OF := {
 	"castle": 1, "farm": 1, "barracks": 1, "walls": 1,
@@ -24,6 +24,7 @@ var unlocked_stage: String = "c1s1"
 var occupied: Dictionary = {}
 var marches: Array = []
 var army_away: Dictionary = {}
+var world_resource_stock: Dictionary = {}
 var item_seq: int = 1
 var settings: Dictionary = {}
 signal marches_changed
@@ -77,6 +78,7 @@ func reset_new_game() -> void:
 	occupied = {"home": true}
 	marches = []
 	army_away = {}
+	world_resource_stock = {}
 	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false}
 	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 	heal_frac = 0.0
@@ -110,6 +112,7 @@ func to_save() -> Dictionary:
 		"occupied": occupied,
 		"marches": marches,
 		"army_away": army_away,
+		"world_resource_stock": world_resource_stock,
 		"item_seq": item_seq,
 		"settings": settings,
 		"last_tick_unix": last_tick_unix,
@@ -146,6 +149,7 @@ func apply_save(data: Dictionary) -> void:
 	occupied = data.get("occupied", occupied)
 	marches = data.get("marches", [])
 	army_away = _to_int_dict(data.get("army_away", {}))
+	world_resource_stock = data.get("world_resource_stock", {})
 	item_seq = int(data.get("item_seq", 1))
 	settings = _merge_dict(settings, data.get("settings", {}))
 	settings["lang"] = "ar"
@@ -243,18 +247,34 @@ func _advance_economy_window(start: float, end: float) -> void:
 		var completion := float(timer.get("finish_at", 0.0))
 		if completion > start and completion <= end:
 			events.append(completion)
+	for march in marches:
+		var status := str(march.get("status", ""))
+		var deadlines: Array = []
+		if status == "marching":
+			deadlines = [march.get("arrive", 0.0)]
+		elif status == "gathering":
+			deadlines = [march.get("gather_finish", 0.0), march.get("return_arrive", 0.0)]
+		elif status == "returning":
+			deadlines = [march.get("return_arrive", 0.0)]
+		for deadline in deadlines:
+			var completion := float(deadline)
+			if completion > start and completion <= end:
+				events.append(completion)
 	events.sort()
 	_resolve_timers(start)
+	_tick_marches(start)
 	var cursor := start
 	for completion in events:
 		var elapsed := maxf(0.0, completion - cursor)
 		_produce(elapsed)
 		_heal_wounded(elapsed)
 		_resolve_timers(completion)
+		_tick_marches(completion)
 		cursor = completion
 	_produce(maxf(0.0, end - cursor))
 	_heal_wounded(maxf(0.0, end - cursor))
 	_resolve_timers(end)
+	_tick_marches(end)
 
 
 func _has_due_timed_event(t: float) -> bool:
@@ -266,7 +286,15 @@ func _has_due_timed_event(t: float) -> bool:
 		if timer.has("finish_at") and float(timer["finish_at"]) <= t:
 			return true
 	for march in marches:
-		if str(march.get("status", "")) == "marching" and float(march.get("arrive", 0.0)) <= t:
+		var status := str(march.get("status", ""))
+		var deadline := 0.0
+		if status == "marching":
+			deadline = float(march.get("arrive", 0.0))
+		elif status == "gathering":
+			deadline = float(march.get("gather_finish", 0.0))
+		elif status == "returning":
+			deadline = float(march.get("return_arrive", 0.0))
+		if deadline > 0.0 and deadline <= t:
 			return true
 	return false
 
@@ -284,7 +312,6 @@ func tick(delta: float) -> void:
 	var was_processing := _offline_processing
 	_offline_processing = true
 	_advance_economy_window(t - maxf(0.0, delta), t)
-	_tick_marches(t)
 	last_tick_unix = t
 	_offline_processing = was_processing
 	if due and not _offline_processing:
@@ -861,7 +888,7 @@ func available_army(id: String) -> int:
 func has_active_march() -> bool:
 	for m in marches:
 		var st := str(m.get("status", ""))
-		if st in ["marching", "arrived", "in_battle"]:
+		if st in ["marching", "arrived", "in_battle", "gathering", "returning"]:
 			return true
 	return false
 
@@ -874,6 +901,8 @@ func start_march(node_id: String, composition: Dictionary, heroes: Array) -> Str
 	if target_stage != "":
 		if not Catalog.stages.has(target_stage) or not is_stage_unlocked(target_stage):
 			return ""
+	elif not destination.has("reward"):
+		return ""
 	if has_active_march():
 		return ""
 	if composition.is_empty():
@@ -905,7 +934,7 @@ func start_march(node_id: String, composition: Dictionary, heroes: Array) -> Str
 	var dist := home.distance_to(dest)
 	var bonus := 0.05 * float(research_level("march_spd")) + 0.04 * float(building_level("watchtower"))
 	var secs := maxf(8.0, dist * 1.15 / maxf(0.35, 1.0 + bonus))
-	var mid := "m%d" % int(now())
+	var mid := "m%d-%d" % [int(now() * 1000.0), Time.get_ticks_usec()]
 	marches.append({
 		"id": mid,
 		"node_id": node_id,
@@ -924,18 +953,90 @@ func start_march(node_id: String, composition: Dictionary, heroes: Array) -> Str
 
 func _tick_marches(t: float) -> void:
 	var changed := false
+	var home_changed := false
+	var delivered := {}
+	var remaining: Array = []
 	for m in marches:
-		if str(m.get("status", "")) == "marching" and t >= float(m.get("arrive", 0)):
+		var status := str(m.get("status", ""))
+		if status == "marching" and t >= float(m.get("arrive", INF)):
 			m["status"] = "arrived"
+			status = "arrived"
 			changed = true
-	if changed:
-		marches_changed.emit()
-		SaveSystem.save_game()
+		if status == "gathering" and t >= float(m.get("gather_finish", INF)):
+			m["status"] = "returning"
+			status = "returning"
+			changed = true
+		if status == "returning" and t >= float(m.get("return_arrive", INF)):
+			var sent: Dictionary = m.get("army", {})
+			for id in sent:
+				var count := maxi(0, int(sent[id]))
+				army_away[id] = maxi(0, int(army_away.get(id, 0)) - count)
+				army[id] = army_count(str(id)) + count
+			var caps := storage_caps()
+			var cargo: Dictionary = m.get("cargo", {})
+			for resource in cargo:
+				if not resources.has(resource) or not caps.has(resource):
+					continue
+				var amount := mini(maxi(0, int(cargo[resource])), maxi(0, int(caps[resource]) - int(resources[resource])))
+				resources[resource] = int(resources[resource]) + amount
+				if amount > 0:
+					delivered[resource] = int(delivered.get(resource, 0)) + amount
+			home_changed = true
+			changed = true
+			continue
+		remaining.append(m)
+	if not changed:
+		return
+	marches = remaining
+	# Publish only after both the march and its cargo/garrison are committed.
+	if home_changed:
+		army_changed.emit()
+		resources_changed.emit()
+		if not delivered.is_empty():
+			resources_gained.emit(delivered, "gather")
+	marches_changed.emit()
+	SaveSystem.save_game()
+
+
+func recall_march(mid: String) -> bool:
+	# Resolve any already-due collection first: completed cargo goes home and
+	# cannot be cancelled into a second copy of the resource stock.
+	_tick_marches(now())
+	var m := march_by_id(mid)
+	if m.is_empty():
+		return false
+	var status := str(m.get("status", ""))
+	if status not in ["marching", "arrived", "gathering"]:
+		return false
+	if status == "gathering":
+		var node_id := str(m.get("node_id", ""))
+		var remaining := resource_node_stock(node_id)
+		var cargo: Dictionary = m.get("cargo", {})
+		var limits: Dictionary = world_node(node_id).get("reward", {})
+		for resource in cargo:
+			if limits.has(resource):
+				remaining[resource] = mini(int(limits[resource]), maxi(0, int(remaining.get(resource, 0))) + maxi(0, int(cargo[resource])))
+		world_resource_stock[node_id] = {"remaining": remaining, "refresh_at": 0.0}
+	m["cargo"] = {}
+	var depart := float(m.get("depart", now()))
+	var arrive := float(m.get("arrive", depart + 8.0))
+	var duration := maxf(1.0, arrive - depart)
+	var distance_fraction := clampf((now() - depart) / duration, 0.0, 1.0) if status == "marching" else 1.0
+	m["status"] = "returning"
+	m["return_from"] = distance_fraction
+	m["return_depart"] = now()
+	m["return_arrive"] = now() + maxf(1.0, duration * distance_fraction)
+	marches_changed.emit()
+	SaveSystem.save_game()
+	return true
 
 
 func begin_march_battle(mid: String) -> Dictionary:
 	for m in marches:
 		if str(m.get("id", "")) == mid and str(m.get("status", "")) == "arrived":
+			var stage := str(m.get("stage_id", ""))
+			if stage == "" or not Catalog.stages.has(stage) or not is_stage_unlocked(stage):
+				return {}
 			m["status"] = "in_battle"
 			SaveSystem.save_game()
 			return m
@@ -1033,29 +1134,58 @@ func world_node(id: String) -> Dictionary:
 	return {}
 
 
+func resource_node_stock(node_id: String) -> Dictionary:
+	var node := world_node(node_id)
+	if node.is_empty() or not node.has("reward") or str(node.get("stage", "")) != "":
+		return {}
+	var stock: Dictionary = world_resource_stock.get(node_id, {})
+	if stock.is_empty() or (float(stock.get("refresh_at", 0.0)) > 0.0 and now() >= float(stock["refresh_at"])):
+		stock = {"remaining": (node.get("reward", {}) as Dictionary).duplicate(true), "refresh_at": 0.0}
+		world_resource_stock[node_id] = stock
+	return (stock.get("remaining", {}) as Dictionary).duplicate(true)
+
+
 func gather_arrived(mid: String) -> Dictionary:
-	for m in marches:
-		if str(m.get("id", "")) != mid:
+	# Reserve finite stock and start a timed collection. The return value is the
+	# planned cargo, not an immediate resource grant; it arrives with the army.
+	var m := march_by_id(mid)
+	if m.is_empty() or str(m.get("status", "")) != "arrived":
+		return {}
+	var node_id := str(m.get("node_id", ""))
+	var stock := resource_node_stock(node_id)
+	var troops := 0
+	for id in (m.get("army", {}) as Dictionary):
+		troops += maxi(0, int(m["army"][id]))
+	var capacity := troops * 20
+	var cargo := {}
+	var collected := 0
+	var keys: Array = stock.keys()
+	keys.sort()
+	for resource in keys:
+		if capacity <= 0 or not resources.has(resource):
 			continue
-		if str(m.get("status", "")) != "arrived":
-			return {}
-		var node := world_node(str(m.get("node_id", "")))
-		if node.is_empty() or not node.has("reward"):
-			return {}
-		m["status"] = "in_battle"
-		var gained: Dictionary = node.get("reward", {}).duplicate()
-		for k in gained.keys():
-			if resources.has(k):
-				resources[k] = int(resources[k]) + int(gained[k])
-		occupied[str(node["id"])] = true
-		_return_march_if_any(true, {})
-		resources_changed.emit()
-		if not gained.is_empty():
-			resources_gained.emit(gained, "gather")
-		army_changed.emit()
-		SaveSystem.save_game()
-		return gained
-	return {}
+		var amount := mini(capacity, maxi(0, int(stock[resource])))
+		if amount > 0:
+			cargo[resource] = amount
+			stock[resource] = int(stock[resource]) - amount
+			capacity -= amount
+			collected += amount
+	if cargo.is_empty():
+		return {}
+	var remaining_total := 0
+	for resource in stock:
+		remaining_total += maxi(0, int(stock[resource]))
+	world_resource_stock[node_id] = {"remaining": stock, "refresh_at": now() + 1800.0 if remaining_total <= 0 else 0.0}
+	var finish := now() + maxf(10.0, 12.0 + float(collected) / maxf(1.0, float(troops)) * 0.5)
+	var travel := maxf(8.0, float(m.get("arrive", now())) - float(m.get("depart", now())))
+	m["status"] = "gathering"
+	m["cargo"] = cargo
+	m["gather_finish"] = finish
+	m["return_depart"] = finish
+	m["return_arrive"] = finish + travel
+	marches_changed.emit()
+	SaveSystem.save_game()
+	return cargo.duplicate(true)
 
 
 func march_by_id(mid: String) -> Dictionary:
@@ -1107,7 +1237,7 @@ func active_selected_heroes() -> Array:
 
 func hero_is_away(hero_id: String) -> bool:
 	for march in marches:
-		if str(march.get("status", "")) in ["marching", "arrived", "in_battle"] and (march.get("heroes", []) as Array).has(hero_id):
+		if str(march.get("status", "")) in ["marching", "arrived", "in_battle", "gathering", "returning"] and (march.get("heroes", []) as Array).has(hero_id):
 			return true
 	return false
 

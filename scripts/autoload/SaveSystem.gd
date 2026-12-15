@@ -67,7 +67,7 @@ func _is_loadable_data(data: Variant) -> bool:
 	# Older saves can omit fields, but present collections must have the types
 	# expected by apply_save. A syntactically valid JSON object can still be
 	# damaged; reject it before replacing a known-good backup.
-	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed"]:
+	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed", "world_resource_stock"]:
 		if data.has(key) and typeof(data[key]) != TYPE_DICTIONARY:
 			return false
 	for key in ["selected_heroes", "inventory", "marches"]:
@@ -81,9 +81,26 @@ func _is_loadable_data(data: Variant) -> bool:
 		var hero: Dictionary = data["heroes_state"][id]
 		if hero.has("gear") and typeof(hero["gear"]) != TYPE_DICTIONARY:
 			return false
+	for stock in data.get("world_resource_stock", {}).values():
+		if typeof(stock) != TYPE_DICTIONARY or (stock.has("remaining") and typeof(stock["remaining"]) != TYPE_DICTIONARY):
+			return false
 	for march in data.get("marches", []):
 		if typeof(march) != TYPE_DICTIONARY:
 			return false
+		for key in ["army", "cargo"]:
+			if march.has(key) and typeof(march[key]) != TYPE_DICTIONARY:
+				return false
+		if march.has("heroes") and typeof(march["heroes"]) != TYPE_ARRAY:
+			return false
+		var status := str(march.get("status", ""))
+		if status in ["gathering", "returning"]:
+			if not march.has("cargo") or typeof(march["cargo"]) != TYPE_DICTIONARY:
+				return false
+			for key in ["return_depart", "return_arrive"]:
+				if not march.has(key) or typeof(march[key]) not in [TYPE_INT, TYPE_FLOAT]:
+					return false
+			if status == "gathering" and (not march.has("gather_finish") or typeof(march["gather_finish"]) not in [TYPE_INT, TYPE_FLOAT]):
+				return false
 	return true
 
 

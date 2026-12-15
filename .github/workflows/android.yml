@@ -121,6 +121,20 @@ jobs:
           if [ -f phase3-progress.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|PHASE3_TEST_FAILED' phase3-progress.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test world gathering and offline return
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-gather-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-gather-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_gather.gd 2>&1 | tee world-gather.log
+          grep -q "WORLD_GATHER_TESTS_PASSED" world-gather.log
+          grep '^WORLD_GATHER_CHECKS=' world-gather.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_GATHER_TEST_FAILED" world-gather.log; then exit 1; fi
+      - name: Report world gathering failures
+        if: failure()
+        run: |
+          if [ -f world-gather.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_GATHER_TEST_FAILED' world-gather.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Test save backup recovery
         run: |
           set -euo pipefail

@@ -40,10 +40,11 @@ func _ready() -> void:
 		vis.set_meta("node_id", str(node["id"]))
 		world_root.add_child(vis)
 		var occ := bool(GameState.occupied.get(node["id"], false))
-		var flag := MeshFactory.make_flag(MeshFactory.PLAYER if occ else MeshFactory.ENEMY)
+		var neutral_resource := kind == "resource" and str(node.get("stage", "")) == ""
+		var flag := MeshFactory.make_flag(Color(0.76, 0.68, 0.42) if neutral_resource else (MeshFactory.PLAYER if occ else MeshFactory.ENEMY))
 		flag.position = vis.position + Vector3(1.2, 0, 0)
 		world_root.add_child(flag)
-		if str(node["id"]) != "home":
+		if str(node["id"]) != "home" and not neutral_resource:
 			var stg := str(node.get("stage", ""))
 			var enemy_n := 12
 			if stg != "" and Catalog.stages.has(stg):
@@ -54,7 +55,7 @@ func _ready() -> void:
 			var blob := MeshFactory.make_troop_blob(maxi(enemy_n, 6), 0 if occ else 1, "bandit" if not occ else "swordsman")
 			blob.position = vis.position + Vector3(-2.4, 0, 1.6)
 			world_root.add_child(blob)
-		else:
+		elif str(node["id"]) == "home":
 			var home_n := GameState.total_army()
 			if home_n > 0:
 				var hb := MeshFactory.make_troop_blob(home_n, 0, "swordsman")
@@ -185,27 +186,44 @@ func _refresh_status() -> void:
 			if st == "in_battle":
 				status_lbl.text = Loc.t("start_battle")
 				return
+			if st == "gathering":
+				status_lbl.text = "جارٍ الجمع — %d ث" % maxi(0, ceili(float(m.get("gather_finish", 0)) - GameState.now()))
+				return
+			if st == "returning":
+				status_lbl.text = "القوات عائدة — %d ث" % maxi(0, ceili(float(m.get("return_arrive", 0)) - GameState.now()))
+				return
 	status_lbl.text = Loc.t("idle")
 
 
 func _process(_d: float) -> void:
 	_refresh_status()
-	if march_vis and is_instance_valid(march_vis):
-		var m := {}
-		for it in GameState.marches:
-			if str(it.get("status", "")) == "marching":
-				m = it
-				break
-		if m.is_empty():
-			return
-		var dest := Vector2.ZERO
-		for node in Catalog.world_nodes:
-			if str(node["id"]) == str(m.get("node_id", "")):
-				dest = node["pos"]
-		var t0 := float(m.get("depart", 0))
-		var t1 := float(m.get("arrive", 1))
-		var u := clampf((GameState.now() - t0) / maxf(0.01, t1 - t0), 0.0, 1.0)
-		march_vis.position = Vector3(dest.x * u, 0, dest.y * u)
+	var march: Dictionary = {}
+	for candidate in GameState.marches:
+		if str(candidate.get("status", "")) in ["marching", "arrived", "gathering", "returning"]:
+			march = candidate
+			break
+	if march.is_empty():
+		if is_instance_valid(march_vis):
+			march_vis.queue_free()
+			march_vis = null
+		return
+	if not is_instance_valid(march_vis):
+		_spawn_march_vis()
+	if not is_instance_valid(march_vis):
+		return
+	var node := GameState.world_node(str(march.get("node_id", "")))
+	var dest: Vector2 = node.get("pos", Vector2.ZERO)
+	var status := str(march.get("status", ""))
+	var progress := 1.0
+	if status == "marching":
+		var depart := float(march.get("depart", 0.0))
+		var arrive := float(march.get("arrive", depart + 1.0))
+		progress = clampf((GameState.now() - depart) / maxf(0.01, arrive - depart), 0.0, 1.0)
+	elif status == "returning":
+		var depart := float(march.get("return_depart", 0.0))
+		var arrive := float(march.get("return_arrive", depart + 1.0))
+		progress = float(march.get("return_from", 1.0)) * (1.0 - clampf((GameState.now() - depart) / maxf(0.01, arrive - depart), 0.0, 1.0))
+	march_vis.position = Vector3(dest.x * progress, 0, dest.y * progress)
 
 
 func _on_tap(point: Vector3) -> void:
@@ -278,6 +296,11 @@ func _open_node(id: String) -> void:
 	body.add_child(UIKit.title(str(node.get("name_ar", id))))
 	var occ := bool(GameState.occupied.get(id, false))
 	body.add_child(UIKit.label(Loc.t("occupied") if occ else Loc.t("neutral"), 14))
+	if node.has("reward") and str(node.get("stage", "")) == "":
+		var stock := GameState.resource_node_stock(id)
+		for resource in stock:
+			body.add_child(UIKit.label("المخزون المتاح: %s %d" % [Loc.t(str(resource)), int(stock[resource])], 14, UIKit.GOLD))
+		body.add_child(UIKit.label("حمولة الجندي 20؛ عند العودة يضيع ما يتجاوز سعة المخزن.", 13, UIKit.GOLD, true))
 	var m := GameState.active_march_for_node(id)
 	if not m.is_empty():
 		var st := str(m.get("status", ""))
@@ -294,7 +317,17 @@ func _open_node(id: String) -> void:
 				fight.pressed.connect(_start_arrived.bind(str(m.get("id", ""))))
 				footer.add_child(fight)
 		elif st == "in_battle":
-			body.add_child(UIKit.label(Loc.t("wait_arrive"), 14))
+			var resume := UIKit.gold_button("استئناف المعركة")
+			resume.pressed.connect(_resume_march_battle.bind(str(m.get("id", ""))))
+			footer.add_child(resume)
+		elif st == "gathering":
+			body.add_child(UIKit.label("جارٍ الجمع: %d ث" % maxi(0, ceili(float(m.get("gather_finish", 0.0)) - GameState.now())), 15, UIKit.GOLD))
+		elif st == "returning":
+			body.add_child(UIKit.label("القوات عائدة: %d ث" % maxi(0, ceili(float(m.get("return_arrive", 0.0)) - GameState.now())), 15, UIKit.GOLD))
+		if st in ["marching", "arrived", "gathering"]:
+			var recall := UIKit.gold_button("استدعاء القوات")
+			recall.pressed.connect(_recall_march.bind(str(m.get("id", ""))))
+			footer.add_child(recall)
 	else:
 		var stage_id := str(node.get("stage", ""))
 		var stage_valid := stage_id != "" and Catalog.stages.has(stage_id)
@@ -380,12 +413,10 @@ func _open_march_picker() -> void:
 		var lab := UIKit.label("%s  %d" % [Loc.unit_name(str(k)), int(pick_comp[k])], 15)
 		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lab)
-		var minus := UIKit.gold_button("−", 56)
-		minus.pressed.connect(_pick_delta.bind(str(k), -5, lab))
-		row.add_child(minus)
-		var plus := UIKit.gold_button("+", 56)
-		plus.pressed.connect(_pick_delta.bind(str(k), 5, lab))
-		row.add_child(plus)
+		for delta in [-5, -1, 1, 5]:
+			var button := UIKit.gold_button("+%d" % delta if delta > 0 else str(delta), 56)
+			button.pressed.connect(_pick_delta.bind(str(k), delta, lab))
+			row.add_child(button)
 		body.add_child(row)
 	var go := UIKit.gold_button(Loc.t("send"))
 	go.pressed.connect(_confirm_march)
@@ -423,8 +454,13 @@ func _spawn_march_vis() -> void:
 	if march_vis and is_instance_valid(march_vis):
 		march_vis.queue_free()
 	var n := 0
-	for k in pick_comp.keys():
-		n += int(pick_comp[k])
+	var composition: Dictionary = pick_comp
+	for march in GameState.marches:
+		if str(march.get("status", "")) in ["marching", "arrived", "gathering", "returning"]:
+			composition = march.get("army", {})
+			break
+	for k in composition.keys():
+		n += int(composition[k])
 	march_vis = MeshFactory.make_troop_blob(maxi(n, 1), 0, "swordsman")
 	march_vis.position = Vector3.ZERO
 	if world_root:
@@ -435,10 +471,26 @@ func _gather_arrived(mid: String) -> void:
 	AudioManager.play_click()
 	var gained := GameState.gather_arrived(mid)
 	if gained.is_empty():
-		_toast(Loc.t("wait_arrive"))
+		_toast("لا يوجد مخزون متاح للجمع الآن.")
 		return
 	_close_modal()
-	_toast(Loc.t("gathered"))
+	_toast("بدأ الجمع؛ تصل الموارد مع عودة القوات.")
+
+
+func _recall_march(mid: String) -> void:
+	if GameState.recall_march(mid):
+		_close_modal()
+		_toast("بدأت القوات رحلة العودة.")
+	else:
+		_toast("تعذر استدعاء هذه المسيرة.")
+
+
+func _resume_march_battle(mid: String) -> void:
+	var march := GameState.march_by_id(mid)
+	if march.is_empty() or str(march.get("status", "")) != "in_battle":
+		_toast(Loc.t("wait_arrive"))
+		return
+	App.go_battle({"march_id": mid})
 
 
 func _start_arrived(mid: String) -> void:

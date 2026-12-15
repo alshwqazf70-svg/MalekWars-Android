@@ -1,0 +1,86 @@
+extends SceneTree
+
+# Uses an isolated save directory; clocks are advanced explicitly, not by
+# granting resources or troops. Covers persistence and offline processing.
+var state
+var checks := 0
+var failures := 0
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error("WORLD_GATHER_TEST_FAILED: " + message)
+
+
+func _run() -> void:
+	state = root.get_node("GameState")
+	state.reset_new_game()
+	state.tutorial_done = true
+	for quest in ProgressRules.QUESTS:
+		state.quest_claimed[str(quest.get("id", ""))] = true
+	state.daily_day = root.get_node("QuestManager").snapshot_day()
+	for quest in ProgressRules.DAILY:
+		state.daily_claimed[str(quest.get("id", ""))] = true
+	state.army["swordsman"] = 10
+	state.resources["gold"] = int(state.storage_caps()["gold"]) - 5
+	var gold_before: int = int(state.resources["gold"])
+	var mid: String = state.start_march("oasis", {"swordsman": 4}, ["malik"])
+	check(mid != "" and state.army_count("swordsman") == 6 and state.hero_is_away("malik"), "march reserves real soldiers and hero")
+	var march: Dictionary = state.march_by_id(mid)
+	state._tick_marches(float(march.get("arrive", 0.0)))
+	check(str(state.march_by_id(mid).get("status", "")) == "arrived", "outbound journey must arrive first")
+	check(state.begin_march_battle(mid).is_empty(), "resource node cannot initiate battle")
+	var cargo: Dictionary = state.gather_arrived(mid)
+	check(int(cargo.get("gold", 0)) == 80 and int(state.resources["gold"]) == gold_before, "four troops collect capacity-limited cargo without instant grant")
+	check(int(state.resource_node_stock("oasis").get("gold", -1)) == 0, "resource node is depleted by the reservation")
+	check(state.gather_arrived(mid).is_empty() and state.start_march("oasis", {"swordsman": 1}, []).is_empty(), "active collection cannot be duplicated or bypassed")
+	march = state.march_by_id(mid)
+	var saved: Dictionary = state.to_save().duplicate(true)
+	check(int(saved.get("version", 0)) == 5, "new resource mission uses a versioned save")
+	var malformed := saved.duplicate(true)
+	malformed["marches"][0]["cargo"] = "broken"
+	check(not root.get_node("SaveSystem")._is_loadable_data(malformed), "invalid cargo is rejected before overwriting a sound backup")
+	state.apply_save(saved)
+	check(str(state.march_by_id(mid).get("status", "")) == "gathering" and int(state.resource_node_stock("oasis").get("gold", -1)) == 0, "collection and depletion survive reload")
+	# Simulate the app being closed through collection and the return trip.
+	march = state.march_by_id(mid)
+	var current: float = state.now()
+	march["gather_finish"] = current - 20.0
+	march["return_depart"] = current - 20.0
+	march["return_arrive"] = current - 10.0
+	state.last_tick_unix = current - 40.0
+	state.apply_offline_progress()
+	check(state.march_by_id(mid).is_empty() and not state.hero_is_away("malik"), "offline completion returns the march and hero")
+	check(state.army_count("swordsman") == 10 and int(state.army_away.get("swordsman", 0)) == 0, "offline completion returns the army once")
+	check(int(state.resources["gold"]) == gold_before + 5, "delivery respects available storage capacity")
+	state.apply_offline_progress()
+	check(state.army_count("swordsman") == 10 and int(state.resources["gold"]) == gold_before + 5, "repeating offline processing does not duplicate cargo or troops")
+	check(int(state.resource_node_stock("oasis").get("gold", -1)) == 0, "exhausted node does not regenerate immediately")
+	var empty_mid: String = state.start_march("oasis", {"swordsman": 1}, [])
+	state.march_by_id(empty_mid)["status"] = "arrived"
+	check(state.gather_arrived(empty_mid).is_empty() and state.recall_march(empty_mid), "Army can be recalled from an exhausted node")
+	state._tick_marches(float(state.march_by_id(empty_mid)["return_arrive"]))
+	check(state.army_count("swordsman") == 10 and int(state.resource_node_stock("oasis").get("gold", -1)) == 0, "Empty-node recall returns soldiers without creating stock")
+	state.world_resource_stock["oasis"]["refresh_at"] = state.now() - 1.0
+	check(int(state.resource_node_stock("oasis").get("gold", -1)) == 80, "exhausted node regenerates after its cooldown")
+	var cancel_mid: String = state.start_march("oasis", {"swordsman": 2}, [])
+	state.march_by_id(cancel_mid)["status"] = "arrived"
+	check(int(state.gather_arrived(cancel_mid).get("gold", 0)) == 40, "second team reserves its own cargo")
+	check(state.recall_march(cancel_mid) and int(state.resource_node_stock("oasis").get("gold", -1)) == 80, "cancelling collection restores reserved stock")
+	state._tick_marches(float(state.march_by_id(cancel_mid)["return_arrive"]))
+	check(state.army_count("swordsman") == 10 and int(state.resources["gold"]) == gold_before + 5, "cancelled gathering returns no cargo and no duplicate troops")
+	var old_save: Dictionary = state.to_save().duplicate(true)
+	old_save["version"] = 4
+	old_save.erase("world_resource_stock")
+	state.apply_save(old_save)
+	check(int(state.resource_node_stock("oasis").get("gold", -1)) == 80, "version-four saves migrate without inventing or losing army")
+	print("WORLD_GATHER_CHECKS=", checks, " FAILURES=", failures)
+	if failures == 0:
+		print("WORLD_GATHER_TESTS_PASSED")
+	quit(0 if failures == 0 else 1)

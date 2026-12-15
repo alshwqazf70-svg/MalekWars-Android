@@ -1288,7 +1288,7 @@ func _run() -> void:
 	GameState.apply_save(snapshot)
 	_check(absf(GameState.heal_frac - 0.42) < 0.001, "Healing fraction survives save and restore")
 	_check(absf(float(GameState.prod_frac.get("food", 0.0)) - 0.37) < 0.001, "Production fraction survives save and restore")
-	_check(int(snapshot.get("version", 0)) == 4, "Save version is 4")
+	_check(int(snapshot.get("version", 0)) == 5, "Save version is 5")
 
 	GameState.reset_new_game()
 	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
@@ -1393,10 +1393,24 @@ func _run() -> void:
 	var gather_id := GameState.start_march("oasis", {"swordsman": 1}, [])
 	if gather_id != "":
 		GameState.marches[0]["status"] = "arrived"
+		_check(GameState.begin_march_battle(gather_id).is_empty(), "A resource-only march cannot enter a fake battle")
 		var gathered := GameState.gather_arrived(gather_id)
-		_check(not gathered.is_empty(), "Arrived resource mission can be gathered")
-		_check(int(GameState.resources.get("gold", 0)) == gold_before_gather + 80, "Gathering applies the exact gold reward")
-		_check(GameState.army_count("swordsman") == gather_home, "Gathering returns dispatched troops")
+		_check(int(gathered.get("gold", 0)) == 20, "One soldier reserves only its carrying capacity")
+		_check(int(GameState.resources.get("gold", 0)) == gold_before_gather and GameState.army_count("swordsman") == gather_home - 1, "Collection does not instantly grant cargo or return troops")
+		_check(int(GameState.resource_node_stock("oasis").get("gold", 0)) == 60 and GameState.gather_arrived(gather_id).is_empty(), "Finite stock is reserved once")
+		var gather_finish := float(GameState.march_by_id(gather_id)["gather_finish"])
+		var return_finish := float(GameState.march_by_id(gather_id)["return_arrive"])
+		GameState._tick_marches(gather_finish - 0.01)
+		_check(str(GameState.march_by_id(gather_id).get("status", "")) == "gathering", "Army stays at the node until collection completes")
+		GameState._tick_marches(gather_finish)
+		_check(str(GameState.march_by_id(gather_id).get("status", "")) == "returning" and GameState.has_active_march(), "Collected cargo travels home on a timed return")
+		var gather_save := GameState.to_save().duplicate(true)
+		GameState.apply_save(gather_save)
+		_check(str(GameState.march_by_id(gather_id).get("status", "")) == "returning" and int(GameState.resource_node_stock("oasis").get("gold", 0)) == 60, "Cargo and depleted node survive save/load")
+		GameState._tick_marches(return_finish)
+		_check(int(GameState.resources.get("gold", 0)) == gold_before_gather + 20 and GameState.army_count("swordsman") == gather_home and GameState.march_by_id(gather_id).is_empty(), "Cargo and troops arrive home together")
+		GameState._tick_marches(return_finish + 1.0)
+		_check(int(GameState.resources.get("gold", 0)) == gold_before_gather + 20 and GameState.army_count("swordsman") == gather_home, "Return cannot duplicate troops or cargo")
 
 	GameState.reset_new_game()
 	var gold_before := int(GameState.resources.get("gold", 0))
