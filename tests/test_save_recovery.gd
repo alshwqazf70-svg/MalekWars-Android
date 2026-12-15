@@ -86,6 +86,32 @@ func _run() -> void:
 	check(str(save_system.load_error) != "", "newer save version blocks this older build")
 	save_system.save_game()
 	check(FileAccess.get_file_as_string(SAVE_PATH) == original_newer and FileAccess.get_file_as_string(BACKUP_PATH) == bad_backup, "newer save and backup remain untouched")
+	# A future version can change even currently mandatory field types. It must
+	# not be mistaken for corruption and replaced with an older valid backup.
+	var good_backup: Dictionary = state.to_save().duplicate(true)
+	good_backup["version"] = state.SAVE_VERSION
+	var good_backup_text := JSON.stringify(good_backup)
+	backup_file = FileAccess.open(BACKUP_PATH, FileAccess.WRITE)
+	backup_file.store_string(good_backup_text)
+	backup_file.close()
+	var future_schema := JSON.stringify({"version": state.SAVE_VERSION + 1, "buildings": ["future schema"]})
+	primary_file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	primary_file.store_string(future_schema)
+	primary_file.close()
+	save_system.load_game()
+	check(str(save_system.load_error).contains("أحدث"), "newer primary with an incompatible schema is recognized before recovery")
+	save_system.save_game()
+	check(FileAccess.get_file_as_string(SAVE_PATH) == future_schema and FileAccess.get_file_as_string(BACKUP_PATH) == good_backup_text, "newer incompatible primary and older valid backup remain byte-for-byte unchanged")
+	# The same protection applies if the only readable copy is a newer backup.
+	primary_file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	primary_file.store_string(bad_primary)
+	primary_file.close()
+	backup_file = FileAccess.open(BACKUP_PATH, FileAccess.WRITE)
+	backup_file.store_string(future_schema)
+	backup_file.close()
+	save_system.load_game()
+	check(str(save_system.load_error).contains("أحدث"), "newer incompatible backup is recognized before structural validation")
+	check(FileAccess.get_file_as_string(SAVE_PATH) == bad_primary and FileAccess.get_file_as_string(BACKUP_PATH) == future_schema, "newer backup and damaged primary are not overwritten")
 	print("SAVE_RECOVERY_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("SAVE_RECOVERY_PASSED")

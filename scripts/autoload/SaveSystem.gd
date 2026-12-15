@@ -22,8 +22,17 @@ func load_game() -> void:
 	load_error = ""
 	var data: Variant = _read_json(PATH)
 	var recovered_from_backup := false
+	# A newer release may legitimately have a schema this build cannot parse.
+	# Detect its version before structural validation or backup recovery could
+	# replace the newer primary with an older (but otherwise valid) backup.
+	if _is_newer_save(data):
+		_block_newer_save()
+		return
 	if not _is_loadable_data(data):
 		data = _read_json(PATH_BAK)
+		if _is_newer_save(data):
+			_block_newer_save()
+			return
 		if _is_loadable_data(data):
 			recovered_from_backup = true
 			push_warning("ملف الحفظ الأساسي غير صالح؛ جارٍ الاستعادة من النسخة الاحتياطية.")
@@ -35,10 +44,6 @@ func load_game() -> void:
 			GameState.reset_new_game()
 			save_game()
 			return
-	if int(data.get("version", 1)) > GameState.SAVE_VERSION:
-		load_error = "هذا الحفظ من إصدار أحدث. لم تُغيّر ملفاته؛ حدّث اللعبة قبل المتابعة."
-		push_warning(load_error)
-		return
 	GameState.apply_save(data)
 	GameState.apply_offline_progress()
 	if recovered_from_backup and FileAccess.file_exists(PATH):
@@ -46,6 +51,18 @@ func load_game() -> void:
 		if remove_error != OK:
 			push_warning("تعذر إزالة ملف الحفظ التالف قبل الاستعادة (رمز الخطأ %d)." % remove_error)
 	save_game()
+
+
+func _is_newer_save(data: Variant) -> bool:
+	if typeof(data) != TYPE_DICTIONARY:
+		return false
+	var version: Variant = data.get("version", 1)
+	return typeof(version) in [TYPE_INT, TYPE_FLOAT] and float(version) > float(GameState.SAVE_VERSION)
+
+
+func _block_newer_save() -> void:
+	load_error = "هذا الحفظ من إصدار أحدث. لم تُغيّر ملفاته؛ حدّث اللعبة قبل المتابعة."
+	push_warning(load_error)
 
 
 func _read_json(p: String) -> Variant:
