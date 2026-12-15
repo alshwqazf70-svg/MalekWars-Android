@@ -966,6 +966,22 @@ func _run() -> void:
 		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
 		_check(str(resource_worker["phase"]) == "to_site", "Worker resumes once storage has room")
 		GameState.resources = before_worker_resources
+	# Training or losing troops must not reset an unrelated visual delivery.
+	if not resource_worker.is_empty():
+		var continuing_node: Node3D = resource_worker["n"]
+		resource_worker["phase"] = "to_store"
+		resource_worker["cargo"].visible = true
+		var saved_army := GameState.army.duplicate(true)
+		GameState.army["swordsman"] = int(GameState.army.get("swordsman", 0)) + 1
+		GameState.army_changed.emit()
+		var retained_worker: Dictionary = {}
+		for actor in developed_kingdom.get("wanderers"):
+			if str(actor.get("kind", "")) == "resource_worker" and str(actor.get("site", "")) == "farm":
+				retained_worker = actor
+				break
+		_check(not retained_worker.is_empty() and retained_worker.get("n") == continuing_node and str(retained_worker.get("phase", "")) == "to_store" and retained_worker["cargo"].visible, "Army changes preserve worker position, cargo and delivery phase")
+		GameState.army = saved_army
+		GameState.army_changed.emit()
 	var builder_actor: Dictionary = {}
 	for actor in developed_kingdom.get("wanderers"):
 		if str(actor.get("kind", "")) == "builder":

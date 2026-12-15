@@ -336,14 +336,31 @@ func _army_signature() -> String:
 	return "%s|%s|%s|%d|%d:%d:%d:%d:%d:%d:%d" % [",".join(parts), ",".join(heroes), starter_visuals_active, GameState.building_level("hero_hall"), GameState.building_level("farm"), GameState.building_level("lumber"), GameState.building_level("quarry"), GameState.building_level("iron_mine"), GameState.building_level("gold_mine"), GameState.building_level("walls"), GameState.building_level("barracks")]
 
 
+func _worker_identity(actor: Dictionary) -> String:
+	var kind := str(actor.get("kind", ""))
+	if kind == "resource_worker":
+		return "resource:" + str(actor.get("site", ""))
+	if kind == "builder":
+		return "builder:%d" % int(actor.get("index", 0))
+	return ""
+
+
 func _spawn_wanderers() -> void:
 	var sig := _army_signature()
 	if sig == _army_sig and wanderers.size() > 0:
 		return
 	_army_sig = sig
 	_refresh_worker_navigation()
+	# Army changes and new sites rebuild the roster. Keep continuing workers,
+	# their cargo and their routes instead of teleporting them back to work.
+	var continuing_workers: Dictionary = {}
 	for w in wanderers:
-		if w.has("n") and is_instance_valid(w["n"]):
+		if not w.has("n") or not is_instance_valid(w["n"]):
+			continue
+		var identity := _worker_identity(w)
+		if identity != "" and not continuing_workers.has(identity):
+			continuing_workers[identity] = w
+		else:
 			w["n"].queue_free()
 	wanderers.clear()
 	var spots := [Vector3(-6.5, 0, 8.2), Vector3(6.5, 0, 8.2), Vector3(-7.5, 0, -1.5), Vector3(7.5, 0, -1.5), Vector3(0, 0, 10.5)]
@@ -454,6 +471,22 @@ func _spawn_wanderers() -> void:
 			guard_root.rotation_degrees.y = 180.0
 			world.add_child(guard_root)
 			wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": false, "kind": "gate_guard", "patrol": [guard_root.position, Vector3(side * 4.0, 0, 17.1)], "patrol_index": 0, "patrol_wait": 2.0 + absf(side)})
+
+	# Reuse still-relevant workers after the new roster is known. Removed sites
+	# are freed; route versioning sends survivors around any new obstacles.
+	for actor_index in wanderers.size():
+		var new_actor: Dictionary = wanderers[actor_index]
+		var identity := _worker_identity(new_actor)
+		if identity != "" and continuing_workers.has(identity):
+			var replacement: Node = new_actor["n"]
+			world.remove_child(replacement)
+			replacement.queue_free()
+			wanderers[actor_index] = continuing_workers[identity]
+			continuing_workers.erase(identity)
+	for retired in continuing_workers.values():
+		var retired_node: Node = retired.get("n")
+		if is_instance_valid(retired_node):
+			retired_node.queue_free()
 
 	# Resolve skeleton/animation nodes once, not by recursive tree search every frame.
 	for actor in wanderers:
