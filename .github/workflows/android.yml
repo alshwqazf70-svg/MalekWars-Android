@@ -149,6 +149,20 @@ jobs:
           if [ -f ai-diplomacy.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|AI_DIPLOMACY_FAILED' ai-diplomacy.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test world raid composition budgets
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-raid-rules-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-raid-rules-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_raid_rules.gd 2>&1 | tee world-raid-rules.log
+          grep -q "WORLD_RAID_RULES_PASSED" world-raid-rules.log
+          grep '^WORLD_RAID_RULES_CHECKS=' world-raid-rules.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_RAID_RULES_FAILED" world-raid-rules.log; then exit 1; fi
+      - name: Report world raid composition failures
+        if: failure()
+        run: |
+          if [ -f world-raid-rules.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_RAID_RULES_FAILED' world-raid-rules.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Test world raid lifecycle
         run: |
           set -euo pipefail

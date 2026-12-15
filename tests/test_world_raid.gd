@@ -27,6 +27,7 @@ func _run() -> void:
 	state.campaign_stars["c1s1"] = 1
 	state._update_world_raid(state.now())
 	check(str(state.world_raid.get("status", "")) == "warning" and not state.world_raid.get("enemy", {}).is_empty(), "raid has a warning and a real enemy composition")
+	check(str(state.world_raid.get("kind", "")) == "bandits" and state.world_raid_sequence == 1, "first raid starts the authored rotation exactly once")
 	check(state.begin_world_raid().is_empty(), "raid cannot start before warning expires")
 	var before: Dictionary = state.resources.duplicate(true)
 	state.world_raid["arrive"] = state.now() - 20.0
@@ -36,7 +37,7 @@ func _run() -> void:
 	check(int(state.resources["gold"]) >= int(before["gold"]), "offline arrival does not steal resources")
 	var saved: Dictionary = state.to_save().duplicate(true)
 	state.apply_save(saved)
-	check(str(state.world_raid.get("status", "")) == "ready", "ready raid survives reload")
+	check(str(state.world_raid.get("status", "")) == "ready" and state.world_raid_sequence == 1, "ready raid and rotation survive reload")
 	var started: Dictionary = state.begin_world_raid()
 	var raid_id := str(started.get("id", ""))
 	check(raid_id != "" and state.begin_world_raid().is_empty(), "the same raid cannot start twice")
@@ -53,6 +54,7 @@ func _run() -> void:
 	check(state.world_raid.is_empty(), "cooldown prevents immediate regeneration")
 	state.world_raid_next_at = state.now() - 1.0
 	state._update_world_raid(state.now())
+	check(str(state.world_raid.get("kind", "")) == "raiders" and state.world_raid_sequence == 2, "next raid advances to a different authored faction")
 	state.world_raid["arrive"] = state.now() - 1.0
 	state._update_world_raid(state.now())
 	var loss_raid: Dictionary = state.begin_world_raid()

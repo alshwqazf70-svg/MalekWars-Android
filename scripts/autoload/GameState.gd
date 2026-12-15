@@ -1,6 +1,7 @@
 extends Node
 
 const SAVE_VERSION := 5
+const _WorldRaidRules := preload("res://scripts/world/WorldRaidRules.gd")
 # Computer-controlled partners only; no network or simulated player presence.
 const AI_PARTNERS := {
 	"cedar": {"name_ar": "إمارة الأرز", "give": "food", "receive": "wood"},
@@ -39,6 +40,7 @@ var world_bounty_next_at: Dictionary = {}
 var ai_diplomacy: Dictionary = {}
 var world_raid: Dictionary = {}
 var world_raid_next_at := 0.0
+var world_raid_sequence := 0
 var item_seq: int = 1
 var settings: Dictionary = {}
 signal marches_changed
@@ -97,6 +99,7 @@ func reset_new_game() -> void:
 	ai_diplomacy = {"partner": "", "next_trade": 0.0, "trust": {}}
 	world_raid = {}
 	world_raid_next_at = 0.0
+	world_raid_sequence = 0
 	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false}
 	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 	heal_frac = 0.0
@@ -135,6 +138,7 @@ func to_save() -> Dictionary:
 		"ai_diplomacy": ai_diplomacy,
 		"world_raid": world_raid,
 		"world_raid_next_at": world_raid_next_at,
+		"world_raid_sequence": world_raid_sequence,
 		"item_seq": item_seq,
 		"settings": settings,
 		"last_tick_unix": last_tick_unix,
@@ -176,6 +180,7 @@ func apply_save(data: Dictionary) -> void:
 	ai_diplomacy = _merge_dict(ai_diplomacy, data.get("ai_diplomacy", {}))
 	world_raid = data.get("world_raid", {})
 	world_raid_next_at = float(data.get("world_raid_next_at", 0.0))
+	world_raid_sequence = maxi(0, int(data.get("world_raid_sequence", 0)))
 	# An interrupted defense can be started again, as with world marches.
 	if str(world_raid.get("status", "")) == "in_battle":
 		world_raid["status"] = "ready"
@@ -1049,13 +1054,9 @@ func _update_world_raid(t: float) -> void:
 		return
 	var changed := false
 	if world_raid.is_empty() and t >= world_raid_next_at:
-		var level := clampi(building_level("castle"), 2, 10)
-		var enemies := {"bandit": 6 + level * 2, "archer": maxi(2, level)}
-		if level >= 4:
-			enemies["spearman"] = level
-		if level >= 5:
-			enemies["ram"] = maxi(1, floori(float(level) / 3.0))
-		world_raid = {"id": "raid-%d-%d" % [int(t * 1000.0), Time.get_ticks_usec()], "status": "warning", "arrive": t + 900.0, "enemy": enemies, "reward": {"gold": 40 + level * 10, "wood": 40 + level * 10}}
+		var plan := _WorldRaidRules.plan(building_level("castle"), world_raid_sequence)
+		world_raid = {"id": "raid-%d-%d" % [int(t * 1000.0), Time.get_ticks_usec()], "status": "warning", "arrive": t + 900.0, "kind": plan["kind"], "name_ar": plan["name_ar"], "enemy": plan["enemy"], "reward": plan["reward"]}
+		world_raid_sequence += 1
 		changed = true
 	elif str(world_raid.get("status", "")) == "warning" and t >= float(world_raid.get("arrive", INF)):
 		world_raid["status"] = "ready"

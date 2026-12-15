@@ -303,6 +303,7 @@ func _open_raid() -> void:
 		body.add_child(UIKit.label("لا يوجد هجوم حالي. يظهر التحذير بعد ترقية القلعة والانتصار في المعركة الأولى.", 15, UIKit.CREAM, true))
 	else:
 		body.add_child(UIKit.label("جيش معادٍ تديره اللعبة. لن تُسلب مواردك أو تخسر قوات أثناء غيابك؛ الهجوم ينتظر قرارك.", 15, UIKit.CREAM, true))
+		body.add_child(UIKit.label("المهاجمون: %s" % str(raid.get("name_ar", "قوات معادية")), 15, UIKit.GOLD))
 		var enemies: Dictionary = raid.get("enemy", {})
 		for id in enemies:
 			body.add_child(UIKit.label("%s: %d" % [Loc.unit_name(str(id)), int(enemies[id])], 14))

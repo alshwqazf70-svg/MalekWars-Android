@@ -100,6 +100,8 @@ func _is_loadable_data(data: Variant) -> bool:
 			return false
 	if data.has("world_raid_next_at") and typeof(data["world_raid_next_at"]) not in [TYPE_INT, TYPE_FLOAT]:
 		return false
+	if data.has("world_raid_sequence") and (typeof(data["world_raid_sequence"]) not in [TYPE_INT, TYPE_FLOAT] or float(data["world_raid_sequence"]) < 0.0 or float(data["world_raid_sequence"]) != floor(float(data["world_raid_sequence"]))):
+		return false
 	for deadline in data.get("world_bounty_next_at", {}).values():
 		if typeof(deadline) not in [TYPE_INT, TYPE_FLOAT] or float(deadline) < 0.0:
 			return false
