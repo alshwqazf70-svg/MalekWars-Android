@@ -56,6 +56,23 @@ func _run() -> void:
 	check(state.army_count("swordsman") == 6, "six swordsmen completed")
 	check(state.tutorial_step == ProgressRules.step_index("open_campaign"), "tutorial opens campaign after six completed soldiers")
 	check(state.can_launch_campaign("c1s1"), "first campaign can launch with actual required army")
+	state.army["swordsman"] = 10
+	state.army["archer"] = 3
+	var picker = load("res://scripts/campaign/CampaignScreen.gd").new()
+	root.add_child(picker)
+	picker._open_deployment_picker("c1s1")
+	check(int(picker._deployment_counts.get("swordsman", 0)) == 6 and int(picker._deployment_counts.get("archer", -1)) == 0, "campaign picker begins with required troops and keeps extras in reserve")
+	picker._adjust_deployment("swordsman", -5)
+	check(int(picker._deployment_counts["swordsman"]) == 6, "campaign picker cannot go below stage minimum")
+	picker._adjust_deployment("swordsman", 5)
+	picker._adjust_deployment("archer", 5)
+	check(int(picker._deployment_counts["swordsman"]) == 10 and int(picker._deployment_counts["archer"]) == 3, "campaign picker can deploy extras without exceeding the home garrison")
+	picker._adjust_deployment("archer", -1)
+	check(int(picker._deployment_counts["archer"]) == 2 and state.army_count("archer") == 3, "adjusting formation preserves uncommitted reserves")
+	picker._close_deployment_picker()
+	picker.free()
+	state.army["swordsman"] = 6
+	state.army.erase("archer")
 	var battle = load("res://scripts/combat/BattleController.gd").new()
 	battle.configure({"stage_id": "c1s1"})
 	check(not battle.siege_enabled, "first battle does not spawn fortress defenses")

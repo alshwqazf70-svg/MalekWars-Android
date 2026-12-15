@@ -1,6 +1,10 @@
 extends Control
 
 var _requirement_labels: Dictionary = {}
+var _deployment: Control
+var _deployment_stage := ""
+var _deployment_counts: Dictionary = {}
+var _deployment_labels: Dictionary = {}
 
 
 func _ready() -> void:
@@ -83,7 +87,117 @@ func _start_stage(sid: String, unlocked: bool) -> void:
 	if not GameState.can_launch_campaign(sid):
 		_toast(_troop_requirement_text(sid))
 		return
-	App.go_battle({"stage_id": sid})
+	_open_deployment_picker(sid)
+
+
+func _open_deployment_picker(sid: String) -> void:
+	_close_deployment_picker()
+	_deployment_stage = sid
+	_deployment_counts = {}
+	_deployment_labels = {}
+	var required: Dictionary = (Catalog.stages.get(sid, {}) as Dictionary).get("player", {})
+	_deployment = Control.new()
+	_deployment.name = "CampaignDeployment"
+	_deployment.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_deployment.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_deployment)
+	_deployment.add_child(UIKit.dimmer())
+	var viewport_size := get_viewport().get_visible_rect().size
+	var width := minf(720.0, maxf(220.0, viewport_size.x - 24.0))
+	var height := minf(560.0, maxf(220.0, viewport_size.y - 24.0))
+	var panel := UIKit.panel()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.offset_left = -width * 0.5
+	panel.offset_right = width * 0.5
+	panel.offset_top = -height * 0.5
+	panel.offset_bottom = height * 0.5
+	_deployment.add_child(panel)
+	var layout := UIKit.vbox(8)
+	panel.add_child(layout)
+	layout.add_child(UIKit.title("اختيار قوات المعركة"))
+	layout.add_child(UIKit.label("اختر القوات من الحامية؛ الحد الأدنى مطلوب لبدء المرحلة.", 14, UIKit.GOLD, true))
+	var hero_names: Array[String] = []
+	for hero_id in GameState.available_selected_heroes():
+		hero_names.append(Loc.hero_name(str(hero_id)))
+	layout.add_child(UIKit.label("الأبطال المشاركون: " + ("، ".join(hero_names) if not hero_names.is_empty() else "لا يوجد بطل متاح"), 14, UIKit.GOLD, true))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layout.add_child(scroll)
+	var body := UIKit.vbox(6)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(body)
+	for unit_id in Catalog.units:
+		var available := GameState.available_army(str(unit_id))
+		if available <= 0:
+			continue
+		var minimum := int(required.get(unit_id, 0))
+		_deployment_counts[unit_id] = minimum
+		var row := UIKit.hbox(4)
+		var label := UIKit.label("", 14, UIKit.GOLD, true)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(label)
+		_deployment_labels[unit_id] = label
+		for amount in [-5, -1, 1, 5]:
+			var button := UIKit.gold_button("+%d" % amount if amount > 0 else str(amount), 56)
+			button.pressed.connect(_adjust_deployment.bind(str(unit_id), amount))
+			row.add_child(button)
+		body.add_child(row)
+		_refresh_deployment_label(str(unit_id))
+	var actions := UIKit.hbox(8)
+	layout.add_child(actions)
+	var cancel := UIKit.gold_button(Loc.t("close"), 120)
+	cancel.pressed.connect(_close_deployment_picker)
+	actions.add_child(cancel)
+	var launch := UIKit.gold_button(Loc.t("start_battle"), 160)
+	launch.name = "LaunchSelectedArmy"
+	launch.pressed.connect(_launch_selected_army)
+	actions.add_child(launch)
+
+
+func _adjust_deployment(unit_id: String, delta: int) -> void:
+	if not _deployment_counts.has(unit_id):
+		return
+	var required: Dictionary = (Catalog.stages.get(_deployment_stage, {}) as Dictionary).get("player", {})
+	var available := GameState.available_army(unit_id)
+	var minimum := mini(available, int(required.get(unit_id, 0)))
+	_deployment_counts[unit_id] = clampi(int(_deployment_counts[unit_id]) + delta, minimum, available)
+	_refresh_deployment_label(unit_id)
+
+
+func _refresh_deployment_label(unit_id: String) -> void:
+	var label: Label = _deployment_labels.get(unit_id)
+	if not is_instance_valid(label):
+		return
+	var required: Dictionary = (Catalog.stages.get(_deployment_stage, {}) as Dictionary).get("player", {})
+	label.text = "%s: %d / %d — الأدنى %d" % [Loc.unit_name(unit_id), int(_deployment_counts.get(unit_id, 0)), GameState.available_army(unit_id), int(required.get(unit_id, 0))]
+
+
+func _launch_selected_army() -> void:
+	if not GameState.can_launch_campaign(_deployment_stage):
+		_toast(_troop_requirement_text(_deployment_stage))
+		_close_deployment_picker()
+		return
+	var selected := {}
+	for unit_id in _deployment_counts:
+		var count := int(_deployment_counts[unit_id])
+		if count > GameState.available_army(str(unit_id)):
+			_toast("تغيّرت قوات الحامية؛ أعد اختيار التشكيل.")
+			_close_deployment_picker()
+			return
+		if count > 0:
+			selected[unit_id] = count
+	var sid := _deployment_stage
+	_close_deployment_picker()
+	App.go_battle({"stage_id": sid, "player": selected})
+
+
+func _close_deployment_picker() -> void:
+	if is_instance_valid(_deployment):
+		remove_child(_deployment)
+		_deployment.queue_free()
+	_deployment = null
 
 
 func _refresh_requirements() -> void:
