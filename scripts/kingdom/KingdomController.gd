@@ -381,7 +381,13 @@ func _spawn_wanderers() -> void:
 		hero_root.add_child(hero_label)
 		hero_root.add_child(MeshFactory.make_blob_shadow(0.55))
 		world.add_child(hero_root)
-		wanderers.append({"n": hero_root, "t": hero_root.position, "bob": rng.randf() * TAU, "still": true, "kind": "hero", "hero_id": str(hero_id)})
+		var hero_actor := {"n": hero_root, "t": hero_root.position, "bob": rng.randf() * TAU, "still": true, "kind": "hero", "hero_id": str(hero_id)}
+		if str(hero_id) == "malik" and not starter_visuals_active:
+			hero_actor["still"] = false
+			hero_actor["patrol"] = [hero_root.position, Vector3(3.1, 0, 5.7), Vector3(0.8, 0, 6.2), Vector3(1.0, 0, 3.7)]
+			hero_actor["patrol_index"] = 0
+			hero_actor["patrol_wait"] = 3.0
+		wanderers.append(hero_actor)
 		hero_index += 1
 
 	# Two builders form the tiny starting crew. When the farm enters construction,
@@ -432,7 +438,7 @@ func _spawn_wanderers() -> void:
 			guard_root.position = Vector3(side * 2.65, 0, 17.1)
 			guard_root.rotation_degrees.y = 180.0
 			world.add_child(guard_root)
-			wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": true})
+			wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": false, "kind": "gate_guard", "patrol": [guard_root.position, Vector3(side * 4.0, 0, 17.1)], "patrol_index": 0, "patrol_wait": 2.0 + absf(side)})
 
 	# Resolve skeleton/animation nodes once, not by recursive tree search every frame.
 	for actor in wanderers:
@@ -450,6 +456,22 @@ func _spawn_wanderers() -> void:
 		if animation == null:
 			actor["leg_l"] = actor_node.find_child("leg_l", true, false)
 			actor["leg_r"] = actor_node.find_child("leg_r", true, false)
+
+
+func _tick_patrol(actor: Dictionary, delta: float) -> void:
+	var actor_node: Node3D = actor.get("n")
+	var route: Array = actor.get("patrol", [])
+	if not is_instance_valid(actor_node) or route.size() < 2:
+		return
+	var destination: Vector3 = actor.get("t", actor_node.position)
+	if actor_node.position.distance_to(destination) > 0.2:
+		return
+	actor["patrol_wait"] = maxf(0.0, float(actor.get("patrol_wait", 0.0)) - delta)
+	if float(actor["patrol_wait"]) <= 0.0:
+		var next_index := (int(actor.get("patrol_index", 0)) + 1) % route.size()
+		actor["patrol_index"] = next_index
+		actor["t"] = route[next_index]
+		actor["patrol_wait"] = 2.5
 
 
 func _make_worker_cargo(site: String) -> Node3D:
@@ -530,6 +552,8 @@ func _process(delta: float) -> void:
 			continue
 		if str(w.get("kind", "")) == "resource_worker":
 			_tick_resource_worker(w, delta)
+		elif w.has("patrol"):
+			_tick_patrol(w, delta)
 		var dest: Vector3 = w["t"]
 		n.position = n.position.move_toward(dest, 1.55 * delta)
 		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
@@ -550,7 +574,7 @@ func _process(delta: float) -> void:
 				(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * (28.0 if moving else 6.0)
 			if is_instance_valid(leg_r) and leg_r is Node3D:
 				(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * (28.0 if moving else 6.0)
-		if str(w.get("kind", "")) == "resource_worker":
+		if str(w.get("kind", "")) == "resource_worker" or w.has("patrol"):
 			if moving:
 				var face := dest - n.position
 				if face.length_squared() > 0.01:

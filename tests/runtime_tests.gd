@@ -944,6 +944,18 @@ func _run() -> void:
 		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
 		_check(str(resource_worker["phase"]) == "to_site", "Worker resumes once storage has room")
 		GameState.resources = before_worker_resources
+	var king_actor: Dictionary = {}
+	for actor in developed_kingdom.get("wanderers"):
+		if str(actor.get("hero_id", "")) == "malik":
+			king_actor = actor
+			break
+	_check(not king_actor.is_empty() and king_actor.has("patrol"), "King patrol is present in the developed kingdom")
+	if not king_actor.is_empty() and king_actor.has("patrol"):
+		var king_node: Node3D = king_actor["n"]
+		var king_resources := GameState.resources.duplicate(true)
+		king_actor["patrol_wait"] = 0.0
+		developed_kingdom.call("_tick_patrol", king_actor, 0.1)
+		_check(king_node.position.distance_to(king_actor["t"]) > 0.2 and GameState.resources == king_resources, "King selects a patrol destination without changing resources")
 	var city_frame_before: Node = developed_kingdom.get("city_frame_root")
 	var farm_plot_before := developed_kingdom.find_child("KingdomPlot_gold_mine", true, false)
 	GameState.buildings_changed.emit()
@@ -956,6 +968,11 @@ func _run() -> void:
 	GameState.buildings["walls"] = {"level": 1, "busy_until": 0, "pending_level": 0}
 	GameState.buildings_changed.emit()
 	_check(developed_kingdom.find_child("KingdomGateGuardLeft", true, false) != null and developed_kingdom.find_child("KingdomGateGuardRight", true, false) != null, "Gate guards appear after walls are built")
+	var patrolling_guards := 0
+	for actor in developed_kingdom.get("wanderers"):
+		if str(actor.get("kind", "")) == "gate_guard" and actor.has("patrol"):
+			patrolling_guards += 1
+	_check(patrolling_guards == 2, "Built walls receive two bounded gate patrols")
 	_release_test_node(developed_kingdom)
 	GameState.reset_new_game()
 	for building_id in ["castle", "barracks", "farm", "lumber", "quarry", "iron_mine", "gold_mine", "warehouse", "academy", "hospital", "workshop", "hero_hall", "training_grounds", "walls", "watchtower", "alliance"]:
