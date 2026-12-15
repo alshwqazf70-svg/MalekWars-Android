@@ -15,6 +15,9 @@ var _last := Vector2.ZERO
 var _moved := 0.0
 var _pinch := 0.0
 var _touches: Dictionary = {}
+var _touch_tokens: Dictionary = {}
+var _touch_serial := 0
+var _mouse_generation := 0
 var consume_taps := true
 var double_tap_recenter := false
 var _shake := 0.0
@@ -121,18 +124,33 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if not touch.pressed and _touches.has(touch.index):
-			call_deferred("_finish_touch", touch.index)
+			call_deferred("_finish_touch_if_current", touch.index, int(_touch_tokens.get(touch.index, 0)))
 	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_LEFT and not mouse.pressed:
-			call_deferred("_finish_mouse_drag")
+			call_deferred("_finish_mouse_if_current", _mouse_generation)
+
+
+func _finish_touch_if_current(index: int, token: int) -> void:
+	if _touches.has(index) and int(_touch_tokens.get(index, 0)) == token:
+		_finish_touch(index)
+
+
+func _finish_mouse_if_current(generation: int) -> void:
+	if generation == _mouse_generation:
+		_finish_mouse_drag()
 
 
 func _finish_touch(index: int) -> void:
 	if not _touches.has(index):
 		return
 	_touches.erase(index)
-	if _touches.size() == 1:
+	_touch_tokens.erase(index)
+	if _touches.size() >= 2:
+		_pinch = _touch_dist()
+		_moved = 18.0
+		_dragging = true
+	elif _touches.size() == 1:
 		var remaining: Array = _touches.values()
 		_last = remaining[0]
 		_moved = 18.0
@@ -159,6 +177,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if st.pressed:
 			if _gui_blocks(st.position):
 				return
+			_touch_serial += 1
+			_touch_tokens[st.index] = _touch_serial
 			_touches[st.index] = st.position
 			if _touches.size() == 1:
 				_dragging = true
@@ -209,6 +229,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_apply()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
+				_mouse_generation += 1
 				_dragging = true
 				_last = mb.position
 				_moved = 0.0

@@ -1538,6 +1538,46 @@ func _run() -> void:
 	orphan_drag.position = Vector2(500, 300)
 	pinch_cam._unhandled_input(orphan_drag)
 	_check(pinch_cam._touches.is_empty(), "A drag without a captured press cannot start a ghost gesture")
+	# A queued GUI cleanup belongs only to the gesture that ended, even when
+	# the OS reuses a touch index or mouse press before deferred calls run.
+	pinch_cam._unhandled_input(finger_a)
+	var reused_release := InputEventScreenTouch.new()
+	reused_release.index = 0
+	reused_release.pressed = false
+	pinch_cam._input(reused_release)
+	pinch_cam._unhandled_input(reused_release)
+	pinch_cam._unhandled_input(finger_a)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(pinch_cam._touches.has(0) and pinch_cam._dragging, "Deferred release cannot cancel a reused touch index")
+	pinch_cam._finish_touch(0)
+	var finger_c := InputEventScreenTouch.new()
+	finger_c.index = 2
+	finger_c.position = Vector2(600, 300)
+	finger_c.pressed = true
+	pinch_cam._unhandled_input(finger_a)
+	pinch_cam._unhandled_input(finger_b)
+	pinch_cam._unhandled_input(finger_c)
+	pinch_cam._finish_touch(0)
+	_check(is_equal_approx(pinch_cam._pinch, 200.0) and pinch_cam._moved >= 18.0, "Three-to-two finger transition resets the pinch baseline")
+	pinch_cam._finish_touch(1)
+	pinch_cam._finish_touch(2)
+	var mouse_press := InputEventMouseButton.new()
+	mouse_press.button_index = MOUSE_BUTTON_LEFT
+	mouse_press.position = Vector2(500, 300)
+	mouse_press.pressed = true
+	var mouse_release := InputEventMouseButton.new()
+	mouse_release.button_index = MOUSE_BUTTON_LEFT
+	mouse_release.position = mouse_press.position
+	mouse_release.pressed = false
+	pinch_cam._unhandled_input(mouse_press)
+	pinch_cam._input(mouse_release)
+	pinch_cam._unhandled_input(mouse_release)
+	pinch_cam._unhandled_input(mouse_press)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(pinch_cam._dragging, "Deferred mouse release cannot cancel a new drag")
+	pinch_cam._finish_mouse_drag()
 	var accidental_taps := [0]
 	pinch_cam.world_tapped.connect(func(_point): accidental_taps[0] += 1)
 	var orphan_mouse_release := InputEventMouseButton.new()
