@@ -2051,14 +2051,35 @@ func _run() -> void:
 		_release_test_node(ally_soldier)
 	if foe_soldier:
 		_release_test_node(foe_soldier)
-	_check(Catalog.heroes.has("malik") and Catalog.heroes.has("layla") and Catalog.heroes.size() >= 6, "archived six-hero catalog remains")
-	_check(GameState.selectable_hero_ids() == ["malik"], "only Malik is selectable")
+	_check(Catalog.heroes.has("malik") and Catalog.heroes.has("layla") and Catalog.heroes.size() >= 6, "six-hero catalog remains intact")
 	var old_save := GameState.to_save().duplicate(true)
-	old_save["selected_heroes"] = ["malik", "layla", "wardun"]
+	old_save["selected_heroes"] = ["malik", "layla", "layla", "wardun", "faris", "not_a_hero"]
 	old_save["heroes_state"]["layla"] = {"unlocked": true, "level": 2, "xp": 10, "gear": {}, "skill_lv": 1}
+	old_save["heroes_state"]["wardun"] = {"unlocked": true, "level": 3, "xp": 5, "gear": {}, "skill_lv": 1}
+	old_save["heroes_state"]["faris"] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1}
+	old_save["heroes_state"]["zahra"] = {"unlocked": false, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1}
 	GameState.apply_save(old_save)
-	_check(GameState.active_selected_heroes() == ["malik"], "old save keeps only Malik active")
-	_check(bool(GameState.heroes_state.get("layla", {}).get("unlocked", false)), "archived hero data survives save load")
+	_check(GameState.active_selected_heroes() == ["malik", "layla", "wardun"], "old saves restore unlocked heroes without duplicates and respect the three-hero cap")
+	_check(GameState.selectable_hero_ids().has("faris") and not GameState.selectable_hero_ids().has("zahra"), "only unlocked catalog heroes can be selected")
+	_check(int(GameState.heroes_state["layla"]["level"]) == 2 and int(GameState.heroes_state["layla"]["xp"]) == 10, "restored hero progression survives save load")
+	var hero_config_probe := BattleController.new()
+	hero_config_probe.configure({"stage_id": "c1s1", "heroes": ["malik", "layla", "layla", "wardun", "faris", "zahra"]})
+	_check(hero_config_probe.deploy_heroes == ["malik", "layla", "wardun"], "battle deployment rejects duplicates, locked heroes and excess heroes")
+	hero_config_probe.free()
+	GameState.army["swordsman"] = 6
+	_check(GameState.start_march("oasis", {"swordsman": 1}, ["malik", "malik"]) == "", "A march rejects duplicate heroes without spending troops")
+	_check(GameState.start_march("oasis", {"swordsman": 1}, ["zahra"]) == "" and GameState.army_count("swordsman") == 6, "Locked heroes cannot be sent on a march")
+	var hero_march := GameState.start_march("oasis", {"swordsman": 1}, ["malik"])
+	_check(hero_march != "" and GameState.hero_is_away("malik") and not GameState.available_selected_heroes().has("malik"), "Dispatched heroes are unavailable to a home campaign")
+	var home_battle_probe := BattleController.new()
+	home_battle_probe.configure({"stage_id": "c1s1", "heroes": ["malik", "layla"]})
+	_check(home_battle_probe.deploy_heroes == ["layla"], "An away hero cannot be deployed in a simultaneous home battle")
+	home_battle_probe.free()
+	var malik_before: Dictionary = GameState.heroes_state["malik"].duplicate(true)
+	var layla_before: Dictionary = GameState.heroes_state["layla"].duplicate(true)
+	GameState.campaign_stars.erase("c1s1")
+	GameState.apply_campaign_battle_outcome(true, {}, "c1s1", 1)
+	_check(GameState.heroes_state["malik"] == malik_before and GameState.heroes_state["layla"] != layla_before, "Home victory awards XP only to available selected heroes")
 	GameState.reset_new_game()
 
 	# --- Audit regression: naming confirm actually advances on tap ---

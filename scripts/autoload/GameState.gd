@@ -640,6 +640,10 @@ func apply_campaign_battle_outcome(win: bool, player_losses: Dictionary, stage_i
 	return _apply_battle_outcome(win, player_losses, stage_id, stars, "")
 
 
+func apply_campaign_battle_outcome_with_heroes(win: bool, player_losses: Dictionary, stage_id: String, stars: int, heroes: Array) -> Dictionary:
+	return _apply_battle_outcome(win, player_losses, stage_id, stars, "", heroes)
+
+
 func apply_march_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int, march_id: String) -> Dictionary:
 	var march := march_by_id(march_id)
 	if march.is_empty() or str(march.get("status", "")) != "in_battle" or str(march.get("stage_id", "")) != stage_id:
@@ -647,7 +651,7 @@ func apply_march_battle_outcome(win: bool, player_losses: Dictionary, stage_id: 
 	return _apply_battle_outcome(win, player_losses, stage_id, stars, march_id)
 
 
-func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int, march_id: String) -> Dictionary:
+func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int, march_id: String, campaign_heroes = null) -> Dictionary:
 	var march_fight := march_id != ""
 	var march := march_by_id(march_id) if march_fight else {}
 	var sent: Dictionary = march.get("army", {})
@@ -677,7 +681,8 @@ func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: Strin
 			gained = st.get("reward", {}).duplicate()
 			for k in gained.keys():
 				if k == "xp":
-					_grant_hero_xp(int(gained[k]))
+					var participants: Array = (march.get("heroes", []) as Array) if march_fight else (available_selected_heroes() if campaign_heroes == null else campaign_heroes)
+					_grant_hero_xp_for(int(gained[k]), participants)
 			grant_resources(gained)
 			var nxt := Catalog.next_stage(stage_id)
 			if nxt != "":
@@ -689,7 +694,7 @@ func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: Strin
 				if not bool(heroes_state.get(uh, {}).get("unlocked", false)):
 					heroes_state[uh] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}, "skill_lv": 1}
 					gained["hero"] = uh
-				if is_active_hero(uh) and not selected_heroes.has(uh):
+				if is_active_hero(uh) and not selected_heroes.has(uh) and selected_heroes.size() < 3:
 					selected_heroes.append(uh)
 			_maybe_drop_item(stars)
 			_occupy_stage(stage_id)
@@ -723,14 +728,20 @@ func can_launch_campaign(id: String) -> bool:
 
 
 func _grant_hero_xp(xp: int) -> void:
+	_grant_hero_xp_for(xp, active_selected_heroes())
+
+
+func _grant_hero_xp_for(xp: int, participants: Array) -> void:
 	# The hall improves new experience awards only; existing XP is untouched.
 	var awarded := int(floor(float(maxi(xp, 0) * (20 + maxi(building_level("hero_hall"), 0))) / 20.0))
-	for hid in selected_heroes:
-		if not heroes_state.has(hid):
+	var rewarded: Array = []
+	for hid in participants:
+		if rewarded.has(hid) or not heroes_state.has(hid):
 			continue
 		var hs: Dictionary = heroes_state[hid]
 		if not bool(hs.get("unlocked", false)):
 			continue
+		rewarded.append(hid)
 		hs["xp"] = int(hs.get("xp", 0)) + awarded
 		while int(hs["xp"]) >= _xp_to_next(int(hs.get("level", 1))):
 			hs["xp"] = int(hs["xp"]) - _xp_to_next(int(hs["level"]))
@@ -861,6 +872,12 @@ func start_march(node_id: String, composition: Dictionary, heroes: Array) -> Str
 		var amount := int(composition[k])
 		if amount <= 0 or not Catalog.units.has(unit_id) or amount > available_army(unit_id):
 			return ""
+	var unique_heroes: Array = []
+	for hid in heroes:
+		var hero_id := str(hid)
+		if not is_active_hero(hero_id) or not bool(heroes_state.get(hero_id, {}).get("unlocked", false)) or hero_is_away(hero_id) or unique_heroes.has(hero_id) or unique_heroes.size() >= 3:
+			return ""
+		unique_heroes.append(hero_id)
 	for k in composition.keys():
 		var n := int(composition[k])
 		army[k] = army_count(str(k)) - n
@@ -883,7 +900,7 @@ func start_march(node_id: String, composition: Dictionary, heroes: Array) -> Str
 		"node_id": node_id,
 		"stage_id": stage_id,
 		"army": composition.duplicate(),
-		"heroes": heroes.duplicate(),
+		"heroes": unique_heroes,
 		"depart": now(),
 		"arrive": now() + secs,
 		"status": "marching",
@@ -1053,24 +1070,43 @@ func unlocked_hero_ids() -> Array:
 
 
 func is_active_hero(hero_id: String) -> bool:
-	# Archived heroes stay in heroes_state / Catalog for save compatibility.
-	return str(hero_id) == "malik"
+	return Catalog.heroes.has(hero_id)
 
 
 func selectable_hero_ids() -> Array:
-	if bool(heroes_state.get("malik", {}).get("unlocked", false)):
-		return ["malik"]
-	return []
+	var out: Array = []
+	for hid in Catalog.heroes.keys():
+		if bool(heroes_state.get(hid, {}).get("unlocked", false)):
+			out.append(str(hid))
+	return out
 
 
 func active_selected_heroes() -> Array:
 	var out: Array = []
 	for hid in selected_heroes:
-		if is_active_hero(str(hid)):
-			out.append(str(hid))
+		var id := str(hid)
+		if is_active_hero(id) and bool(heroes_state.get(id, {}).get("unlocked", false)) and not out.has(id):
+			out.append(id)
+		if out.size() >= 3:
+			break
 	if out.is_empty() and bool(heroes_state.get("malik", {}).get("unlocked", true)):
 		out.append("malik")
 	return out
+
+
+func hero_is_away(hero_id: String) -> bool:
+	for march in marches:
+		if str(march.get("status", "")) in ["marching", "arrived", "in_battle"] and (march.get("heroes", []) as Array).has(hero_id):
+			return true
+	return false
+
+
+func available_selected_heroes() -> Array:
+	var result: Array = []
+	for hero_id in active_selected_heroes():
+		if not hero_is_away(str(hero_id)):
+			result.append(hero_id)
+	return result
 
 
 func hero_level(id: String) -> int:
@@ -1089,13 +1125,9 @@ func _normalize_heroes() -> void:
 		if not hs.has("gear"):
 			hs["gear"] = {}
 		heroes_state[hid] = hs
-	var kept: Array = []
-	for hid in selected_heroes:
-		if is_active_hero(str(hid)):
-			kept.append(str(hid))
-	if kept.is_empty() and bool(heroes_state.get("malik", {}).get("unlocked", true)):
-		kept.append("malik")
-	selected_heroes = kept
+	# Retain unlocked heroes from older saves, but never allow duplicates,
+	# unknown/locked IDs or a formation larger than the UI's three-hero limit.
+	selected_heroes = active_selected_heroes()
 
 
 func hero_skill_level(hero_id: String) -> int:

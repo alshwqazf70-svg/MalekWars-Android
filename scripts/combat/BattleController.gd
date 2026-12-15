@@ -63,13 +63,13 @@ func configure(cfg: Dictionary) -> void:
 		if home > 0:
 			spawn_plan_player = {"swordsman": home}
 	spawn_plan_enemy = cfg.get("enemy", st.get("enemy", {"bandit": 4}))
-	var requested_heroes: Array = cfg.get("heroes", GameState.active_selected_heroes())
+	var requested_heroes: Array = cfg.get("heroes", GameState.available_selected_heroes())
 	deploy_heroes = []
 	for hid_v in requested_heroes:
-		if GameState.is_active_hero(str(hid_v)):
+		if GameState.is_active_hero(str(hid_v)) and bool(GameState.heroes_state.get(str(hid_v), {}).get("unlocked", false)) and not deploy_heroes.has(str(hid_v)) and (cfg.has("march_id") or not GameState.hero_is_away(str(hid_v))):
 			deploy_heroes.append(str(hid_v))
-	if deploy_heroes.is_empty() and not cfg.has("march_id"):
-		deploy_heroes = GameState.active_selected_heroes()
+		if deploy_heroes.size() >= 3:
+			break
 
 
 func _enter_tree() -> void:
@@ -471,7 +471,7 @@ func cast_skill(caster: UnitActor) -> void:
 	var kind := str(sk.get("kind", "aoe"))
 	var radius := float(sk.get("radius", 4.0))
 	var slv := 1
-	if GameState:
+	if GameState and caster.team == 0 and caster.is_hero:
 		slv = GameState.hero_skill_level(caster.def_id)
 	var pmul := 1.0 + 0.08 * float(maxi(0, slv - 1))
 	match kind:
@@ -719,7 +719,7 @@ func _check_end() -> void:
 func _apply_outcome(win: bool, losses: Dictionary, stars: int) -> Dictionary:
 	if march_id != "":
 		return GameState.apply_march_battle_outcome(win, losses, stage_id, stars, march_id)
-	return GameState.apply_campaign_battle_outcome(win, losses, stage_id, stars)
+	return GameState.apply_campaign_battle_outcome_with_heroes(win, losses, stage_id, stars, deploy_heroes)
 
 
 func actual_losses() -> Dictionary:

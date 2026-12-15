@@ -1309,8 +1309,11 @@ func _on_toggle_hero(hid: String) -> void:
 	if GameState.selected_heroes.has(hid):
 		GameState.selected_heroes.erase(hid)
 	else:
+		if GameState.active_selected_heroes().size() >= 3:
+			_toast(Loc.t("max_heroes"))
+			return
 		GameState.selected_heroes.append(hid)
-	if GameState.active_selected_heroes().is_empty():
+	if GameState.selected_heroes.is_empty():
 		GameState.selected_heroes = ["malik"]
 	SaveSystem.save_game()
 	_open_heroes()
