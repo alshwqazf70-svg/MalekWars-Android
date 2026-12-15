@@ -39,7 +39,7 @@ func allow_building(id: String) -> bool:
 	if not is_active():
 		return true
 	var st := current()
-	if str(st.get("id", "")) == "expand_academy_district" and id in ["castle", "farm", "lumber", "quarry", "gold_mine"]:
+	if str(st.get("id", "")) in ["upgrade_castle", "expand_academy_district"] and id in ["castle", "farm", "lumber", "quarry", "iron_mine", "gold_mine"]:
 		return true
 	var target := str(st.get("target", ""))
 	if target == "":

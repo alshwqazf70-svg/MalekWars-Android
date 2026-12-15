@@ -107,7 +107,82 @@ func _run() -> void:
 	var saved: Dictionary = state.to_save().duplicate(true)
 	state.apply_save(saved)
 	check(state.tutorial_step == ProgressRules.step_index("expand_academy_district"), "new save is not migrated twice")
+	_test_playable_tutorial_path()
+	_test_due_jobs_not_overwritten()
 	print("FIRST_CAMPAIGN_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("FIRST_CAMPAIGN_TESTS_PASSED")
 	quit(0 if failures == 0 else 1)
+
+
+func _finish_jobs() -> void:
+	state._resolve_timers(state.now() + 10000.0)
+
+
+func _test_playable_tutorial_path() -> void:
+	# Model-level playthrough: no resource injection and no forced building
+	# levels. Combat outcome is simulated, not a real-time battle test.
+	state.reset_new_game()
+	tutorial.notify_opened("castle")
+	check(state.start_upgrade("farm"), "playthrough starts farm")
+	_finish_jobs()
+	tutorial.notify_opened("farm")
+	check(state.start_upgrade("barracks"), "playthrough starts barracks")
+	_finish_jobs()
+	check(state.start_training("swordsman", 5), "playthrough trains first batch")
+	_finish_jobs()
+	check(state.start_training("swordsman", 1), "playthrough trains sixth swordsman")
+	_finish_jobs()
+	tutorial.notify_tab("campaign")
+	check(state.can_launch_campaign("c1s1"), "playthrough reaches a launchable first battle")
+	state.apply_battle_outcome(true, {}, "c1s1", 1)
+	tutorial.notify_battle(true, "c1s1")
+	check(state.tutorial_step == ProgressRules.step_index("open_heroes"), "playthrough progresses after simulated victory")
+	tutorial.notify_tab("heroes")
+	var item: Dictionary = state.inventory[0]
+	var definition: Dictionary = root.get_node("Catalog").equipment[str(item["def_id"])]
+	check(state.equip_item("malik", str(item["uid"]), str(definition["slot"])), "playthrough equips an existing item")
+	tutorial.notify_equip()
+	check(tutorial.allow_building("quarry"), "castle lesson permits resource recovery")
+	check(state.start_upgrade("castle"), "playthrough starts castle level two")
+	_finish_jobs()
+	check(state.expand_district(), "playthrough opens district two")
+	check(state.start_upgrade("quarry"), "playthrough constructs quarry")
+	_finish_jobs()
+	check(state.start_upgrade("gold_mine"), "playthrough constructs gold mine")
+	_finish_jobs()
+	check(state.start_upgrade("lumber"), "playthrough constructs lumber mill")
+	_finish_jobs()
+	# Fast-forward gathering only; the rates and storage remain real game logic.
+	state._produce(100.0 * 3600.0)
+	check(state.expand_district(), "playthrough opens district three")
+	check(state.start_upgrade("castle"), "playthrough starts castle level three")
+	_finish_jobs()
+	check(state.expand_district(), "playthrough opens academy district")
+	check(state.start_upgrade("academy"), "playthrough builds academy")
+	_finish_jobs()
+	check(state.tutorial_step == ProgressRules.step_index("start_research"), "playthrough reaches research lesson")
+	check(state.start_research("food_prod"), "playthrough starts research")
+	tutorial.notify_research()
+	check(state.tutorial_step == ProgressRules.step_index("open_world"), "research advances to world lesson")
+	_finish_jobs()
+	var persisted: Dictionary = state.to_save().duplicate(true)
+	state.apply_save(persisted)
+	check(state.building_level("academy") == 1 and state.research_level("food_prod") == 1 and state.districts_unlocked == 4, "playthrough buildings, research and districts survive save")
+
+
+func _test_due_jobs_not_overwritten() -> void:
+	state.reset_new_game()
+	state.tutorial_done = true
+	state.resources = {"food": 5000, "wood": 5000, "stone": 5000, "iron": 3000, "gold": 3000, "gems": 10}
+	state.buildings["farm"] = {"level": 1, "pending_level": 2, "busy_until": state.now() - 1.0}
+	state.buildings["castle"]["level"] = 3
+	state.buildings["barracks"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	state.buildings["academy"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	state.training = {"unit": "swordsman", "count": 3, "finish_at": state.now() - 1.0}
+	state.researching = {"id": "food_prod", "finish_at": state.now() - 1.0}
+	check(state.start_training("swordsman", 1), "new training starts after resolving expired jobs")
+	check(state.building_level("farm") == 2 and state.army_count("swordsman") == 3 and state.research_level("food_prod") == 1, "all simultaneous completed jobs are applied before replacement")
+	check(int(state.training.get("count", 0)) == 1, "new queue retains the new batch")
+	check(state.start_research("food_prod"), "new research starts at the completed level")
+	check(state.start_upgrade("farm") and int(state.buildings["farm"]["pending_level"]) == 3, "new building upgrade follows completed level")

@@ -359,6 +359,7 @@ func _heal_wounded(seconds: float) -> void:
 
 func _resolve_timers(t: float) -> void:
 	var changed := false
+	var army_updated := false
 	for id in buildings.keys():
 		var b: Dictionary = buildings[id]
 		if float(b.get("busy_until", 0)) > 0.0 and t >= float(b["busy_until"]):
@@ -373,13 +374,17 @@ func _resolve_timers(t: float) -> void:
 		var count := int(training.get("count", 0))
 		army[uid] = int(army.get(uid, 0)) + count
 		training = {}
-		army_changed.emit()
+		army_updated = true
 		changed = true
 	if researching.has("finish_at") and t >= float(researching["finish_at"]):
 		var rid := str(researching.get("id", ""))
 		research_lv[rid] = research_level(rid) + 1
 		researching = {}
 		changed = true
+	# Signals may synchronously save; publish only after every due timer has
+	# been applied so a save cannot capture half of a simultaneous completion.
+	if army_updated:
+		army_changed.emit()
 	if changed:
 		buildings_changed.emit()
 
@@ -435,6 +440,8 @@ func upgrade_cost(id: String) -> Dictionary:
 
 
 func start_upgrade(id: String) -> bool:
+	# Never overwrite a completed job that has not yet been processed by tick.
+	_resolve_timers(now())
 	if id == "alliance":
 		return false
 	if not can_upgrade(id):
@@ -503,6 +510,8 @@ func train_cost(unit_id: String, count: int) -> Dictionary:
 
 
 func start_training(unit_id: String, count: int) -> bool:
+	# Never overwrite a completed job that has not yet been processed by tick.
+	_resolve_timers(now())
 	if count <= 0:
 		return false
 	if building_level("barracks") <= 0:
@@ -532,6 +541,8 @@ func start_training(unit_id: String, count: int) -> bool:
 
 
 func start_research(id: String) -> bool:
+	# Never overwrite a completed job that has not yet been processed by tick.
+	_resolve_timers(now())
 	if not Catalog.research.has(id):
 		return false
 	if building_level("academy") <= 0:
