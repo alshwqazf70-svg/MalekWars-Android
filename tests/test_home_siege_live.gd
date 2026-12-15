@@ -46,9 +46,12 @@ func _run() -> void:
 		await process_frame
 		if is_instance_valid(gate) and gate.hp < gate.max_hp:
 			gate_attacked = true
-		for enemy in battle.enemy_units:
-			if is_instance_valid(enemy) and enemy.alive and enemy.global_position.x < -4.25:
-				crossed_early = true
+		if not battle.gate_breached:
+			for enemy in battle.enemy_units:
+				if is_instance_valid(enemy) and enemy.alive and enemy.global_position.x < -4.25:
+					crossed_early = true
+	# A heavily grouped ram attack may destroy the gate in a single frame.
+	gate_attacked = gate_attacked or battle.gate_breached
 	check(gate_attacked, "AI attackers deal real damage to the gate")
 	check(not crossed_early, "attackers cannot cross intact fortifications")
 	check(battle.gate_breached, "real AI attacks eventually breach the gate")
