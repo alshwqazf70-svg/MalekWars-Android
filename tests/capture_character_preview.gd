@@ -1,6 +1,6 @@
 extends Node3D
 
-const CHARACTER_IDS := ["worker", "swordsman", "knight", "hero_faris", "malik"]
+const CHARACTER_IDS := ["worker", "swordsman", "knight", "hero_faris", "hero_malik"]
 const VIEWS := ["front", "quarter", "profile", "rear"]
 
 
