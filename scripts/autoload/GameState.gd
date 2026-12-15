@@ -28,6 +28,7 @@ var item_seq: int = 1
 var settings: Dictionary = {}
 signal marches_changed
 var last_tick_unix: float = 0.0
+var _offline_processing := false
 var player_name: String = "المالك"
 var tutorial_done: bool = false
 var tutorial_step: int = 0
@@ -217,6 +218,9 @@ func now() -> float:
 
 
 func apply_offline_progress() -> void:
+	# SaveSystem commits after this method returns; intermediate tutorial and
+	# quest signals must not persist a half-applied offline window.
+	_offline_processing = true
 	var t := now()
 	var dt: float = clampf(t - last_tick_unix, 0.0, OFFLINE_CAP_SECONDS)
 	# Timers change production, research and upkeep at their completion time,
@@ -247,6 +251,7 @@ func apply_offline_progress() -> void:
 	resources_changed.emit()
 	buildings_changed.emit()
 	army_changed.emit()
+	_offline_processing = false
 
 
 func tick(delta: float) -> void:

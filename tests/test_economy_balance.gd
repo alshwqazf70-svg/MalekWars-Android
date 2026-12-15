@@ -141,6 +141,11 @@ func _run() -> void:
 	check(int(state.resources["gold"]) == 410 and int(state.resources["food"]) == 432, "actual research deducts 1.5 growth cost")
 	check(not state.can_upgrade("alliance"), "alliance remains disabled")
 	_test_offline_timed_transitions()
+	state.last_tick_unix = 12345.0
+	state._offline_processing = true
+	root.get_node("SaveSystem").save_game()
+	check(state.last_tick_unix == 12345.0, "intermediate offline signal cannot commit partial timestamp")
+	state._offline_processing = false
 	print("ECONOMY_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("ECONOMY_TESTS_PASSED")
@@ -164,6 +169,7 @@ func _test_offline_timed_transitions() -> void:
 	var now := _prepare_offline()
 	state.buildings["farm"] = {"level": 1, "pending_level": 2, "busy_until": now - 4.0 * 3600.0}
 	state.apply_offline_progress()
+	check(not state._offline_processing, "offline processing flag clears after completion")
 	var amount: float = float(state.resources["food"]) + float(state.prod_frac["food"])
 	check(absf(amount - (16.8 * 4.0 + 24.0 * 4.0)) < 0.02, "offline upgrade affects only time after completion")
 	now = _prepare_offline()

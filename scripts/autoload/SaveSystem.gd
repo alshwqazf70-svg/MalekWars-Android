@@ -63,6 +63,10 @@ func _remove_if_exists(p: String) -> bool:
 
 
 func save_game() -> void:
+	# load_game saves once offline progress and its signals are fully applied.
+	# A quest/tutorial callback must not write a partially processed window.
+	if GameState._offline_processing:
+		return
 	GameState.last_tick_unix = GameState.now()
 	GameState.settings["lang"] = "ar"
 	var txt := JSON.stringify(GameState.to_save())
