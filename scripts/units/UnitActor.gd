@@ -10,6 +10,8 @@ var def_id: String = ""
 var role: String = "infantry"
 var team: int = 0
 var max_hp: float = 100.0
+var squad_size: int = 1
+var member_max_hp: float = 100.0
 var hp: float = 100.0
 var atk: float = 10.0
 var defense: float = 5.0
@@ -80,6 +82,7 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	rng = p_rng
 	role = str(stats.get("role", "infantry"))
 	max_hp = float(stats.get("hp", 100))
+	member_max_hp = maxf(max_hp, 0.001)
 	hp = max_hp
 	atk = float(stats.get("atk", 10))
 	defense = float(stats.get("def", 5))
@@ -385,6 +388,22 @@ func stop_moving(delta: float) -> void:
 
 func morale_multiplier() -> float:
 	return lerpf(0.72, 1.0, clampf(morale / 100.0, 0.0, 1.0))
+
+
+func set_squad_size(count: int) -> void:
+	# Called once immediately after setup. One actor represents several actual
+	# soldiers when the mobile visual budget cannot display them individually.
+	squad_size = maxi(1, count)
+	member_max_hp = maxf(max_hp, 0.001)
+	max_hp = member_max_hp * float(squad_size)
+	hp = max_hp
+	_refresh_bar()
+
+
+func living_squad_members() -> int:
+	if not alive or hp <= 0.0:
+		return 0
+	return clampi(ceili(hp / maxf(member_max_hp, 0.001)), 1, squad_size)
 
 
 func take_damage(amount: float) -> void:

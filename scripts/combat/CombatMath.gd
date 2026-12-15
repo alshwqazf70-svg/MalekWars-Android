@@ -27,6 +27,47 @@ static func roll_damage(atk: float, defense: float, attacker_type: String, defen
 	return maxf(1.0, raw * variance)
 
 
+## Assign a bounded number of battlefield actors without dropping small unit
+## types. The remaining soldiers are represented by these actors as squads.
+static func allocate_squads(plan: Dictionary, visual_cap: int) -> Dictionary:
+	var keys: Array = []
+	var total := 0
+	for key in plan.keys():
+		var count := maxi(0, int(plan[key]))
+		if count > 0:
+			keys.append(str(key))
+			total += count
+	keys.sort()
+	var result := {}
+	for key in keys:
+		result[key] = 1
+	var slots := mini(total, maxi(maxi(visual_cap, 0), keys.size()))
+	var used := keys.size()
+	while used < slots:
+		var best := ""
+		var best_score := -1.0
+		for key in keys:
+			var count := int(plan[key])
+			var assigned := int(result[key])
+			if assigned >= count:
+				continue
+			var score := float(count) / float(assigned + 1)
+			if score > best_score:
+				best_score = score
+				best = key
+		if best == "":
+			break
+		result[best] = int(result[best]) + 1
+		used += 1
+	return result
+
+
+static func squad_members(total: int, squads: int, index: int) -> int:
+	if total <= 0 or squads <= 0 or index < 0 or index >= squads:
+		return 0
+	return int(total / squads) + (1 if index < total % squads else 0)
+
+
 ## Positional attack modifier: rear attacks are decisive, flanks are useful.
 static func positional_mul(defender_forward: Vector3, attacker_direction: Vector3) -> float:
 	var forward := Vector2(defender_forward.x, defender_forward.z)

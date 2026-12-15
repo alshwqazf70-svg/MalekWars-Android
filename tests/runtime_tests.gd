@@ -1865,6 +1865,47 @@ func _run() -> void:
 	_release_test_node(paused_caster)
 	_release_test_node(paused_victim)
 
+	# Large armies retain their actual strength and casualties even when the
+	# visual actor budget is lower than the number of soldiers.
+	var squad_probe := BattleController.new()
+	squad_probe.world_root = Node3D.new()
+	add_child(squad_probe.world_root)
+	squad_probe.spawn_plan_player = {"swordsman": 100, "archer": 3}
+	squad_probe._spawn_side(squad_probe.spawn_plan_player, 0, Vector3.ZERO, [])
+	var represented := 0
+	var total_swords := 0
+	var sample_squad: UnitActor = null
+	for member in squad_probe.player_units:
+		represented += member.squad_size
+		if member.def_id == "swordsman":
+			total_swords += member.squad_size
+			if member.squad_size > 1:
+				sample_squad = member
+	_check(represented == 103 and total_swords == 100 and squad_probe.player_units.size() <= 22, "Large deployment represents every soldier with bounded actor count")
+	if sample_squad != null:
+		_check(is_equal_approx(sample_squad.max_hp, sample_squad.member_max_hp * sample_squad.squad_size), "Squad durability scales with the soldiers represented")
+		var target_dummy := UnitActor.new()
+		target_dummy.team = 1
+		target_dummy.hp = 1000000.0
+		target_dummy.max_hp = 1000000.0
+		squad_probe.world_root.add_child(target_dummy)
+		squad_probe.rng.seed = 99
+		squad_probe.resolve_attack(sample_squad, target_dummy)
+		var full_damage := 1000000.0 - target_dummy.hp
+		target_dummy.hp = 1000000.0
+		sample_squad.hp = sample_squad.member_max_hp
+		squad_probe.rng.seed = 99
+		squad_probe.resolve_attack(sample_squad, target_dummy)
+		var one_damage := 1000000.0 - target_dummy.hp
+		_check(is_equal_approx(full_damage, one_damage * sample_squad.squad_size), "Squad attack scales with surviving soldiers, not visual model count")
+		sample_squad.hp = sample_squad.max_hp - sample_squad.member_max_hp - 1.0
+		_check(sample_squad.living_squad_members() == sample_squad.squad_size - 1 and int(squad_probe.actual_losses().get("swordsman", 0)) == 1, "Partial squad damage records actual fallen soldiers")
+		sample_squad.alive = false
+		squad_probe._on_died(sample_squad)
+		_check(int(squad_probe.actual_losses().get("swordsman", 0)) == sample_squad.squad_size, "Destroyed squad losses are counted exactly once")
+	squad_probe.world_root.queue_free()
+	squad_probe.free()
+
 	# Ranged hero area skills must hit the enemy group, not the empty ground
 	# around a backline caster, and must not spend cooldown without a target.
 	var skill_battle := BattleController.new()

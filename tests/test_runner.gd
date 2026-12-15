@@ -27,6 +27,7 @@ func _init() -> void:
 	failed += _test_art_assets()
 	failed += _test_anim_clip_names()
 	failed += _test_scale_losses()
+	failed += _test_squad_allocation()
 	failed += _test_skinned_glb()
 	failed += _test_landscape_startup()
 	failed += _test_export_remap_gates()
@@ -246,6 +247,33 @@ func _test_scale_losses() -> int:
 	f += _ok(CombatMathScr.scale_losses(8, 8, 0) == 0, "no deaths")
 	f += _ok(CombatMathScr.scale_losses(5, 0, 0) == 0, "none spawned")
 	f += _ok(CombatMathScr.scale_losses(3, 3, 10) == 3, "cannot exceed sent")
+	return f
+
+
+func _test_squad_allocation() -> int:
+	var f := 0
+	var plans := [{"swordsman": 6}, {"swordsman": 99, "archer": 1, "rider": 3}, {"a": 0, "b": 5, "c": 8, "d": 11}]
+	for plan in plans:
+		for cap in [1, 14, 22, 100]:
+			var allocation: Dictionary = CombatMathScr.allocate_squads(plan, cap)
+			var actors := 0
+			var troop_total := 0
+			var valid_types := 0
+			var represented_exactly := true
+			for key in plan:
+				var count := int(plan[key])
+				if count <= 0:
+					continue
+				valid_types += 1
+				troop_total += count
+				var slots := int(allocation.get(key, 0))
+				actors += slots
+				var represented := 0
+				for index in slots:
+					represented += CombatMathScr.squad_members(count, slots, index)
+				represented_exactly = represented_exactly and slots > 0 and slots <= count and represented == count
+			f += _ok(represented_exactly and actors == mini(troop_total, maxi(cap, valid_types)), "squad allocation preserves every soldier within the visual budget")
+	f += _ok(CombatMathScr.allocate_squads({"b": 7, "a": 7}, 3) == CombatMathScr.allocate_squads({"a": 7, "b": 7}, 3), "squad allocation is deterministic regardless of dictionary order")
 	return f
 
 

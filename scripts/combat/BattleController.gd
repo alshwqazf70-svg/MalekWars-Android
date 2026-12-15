@@ -115,7 +115,9 @@ func _ready() -> void:
 	tower_cooldowns.clear()
 	if siege_enabled:
 		_spawn_siege_defenses()
-	initial_player = player_units.size()
+	initial_player = 0
+	for player in player_units:
+		initial_player += player.squad_size if not player.is_hero else 1
 	hud = BattleHUD.new()
 	add_child(hud)
 	hud.setup(self)
@@ -156,16 +158,13 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 	var i := 0
 	var role_counts: Dictionary = {}
 	var cap := 22 if GameState.quality() != "low" else 14
-	var total := 0
-	for k in plan.keys():
-		total += int(plan[k])
-	var ratio := 1.0
-	if total > cap:
-		ratio = float(cap) / float(total)
-	for k in plan.keys():
-		var n := maxi(1, int(round(float(plan[k]) * ratio))) if int(plan[k]) > 0 else 0
-		if int(plan[k]) > 0 and n < 1:
-			n = 1
+	var valid_plan := {}
+	for key in plan.keys():
+		if Catalog.units.has(key) and int(plan[key]) > 0:
+			valid_plan[str(key)] = int(plan[key])
+	var allocations := CombatMath.allocate_squads(valid_plan, cap)
+	for k in allocations.keys():
+		var n := int(allocations[k])
 		for j in n:
 			var stats: Dictionary = Catalog.units.get(k, {}).duplicate()
 			if stats.is_empty():
@@ -185,6 +184,7 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			u.formation_slot = slot
 			u.has_formation_slot = true
 			u.setup(k, team, stats, rng)
+			u.set_squad_size(CombatMath.squad_members(int(valid_plan[k]), n, j))
 			u.battle = self
 			u.rally = slot
 			u.died.connect(_on_died)
@@ -436,7 +436,7 @@ func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
 		var forward := -defender.global_transform.basis.z
 		var incoming := attacker.global_position - defender.global_position
 		positional = CombatMath.positional_mul(forward, incoming)
-	var dmg := CombatMath.roll_damage(attacker.atk * attacker.buff_atk * morale_mul, defender.defense, attacker.role, defender.role, rng) * positional
+	var dmg := CombatMath.roll_damage(attacker.atk * attacker.buff_atk * morale_mul, defender.defense, attacker.role, defender.role, rng) * positional * float(attacker.living_squad_members())
 	if defender.is_structure:
 		if attacker.def_id == "ram":
 			dmg *= 3.2 if defender.def_id == "gate" else 2.4
@@ -513,12 +513,12 @@ func cast_skill(caster: UnitActor) -> void:
 		"charge":
 			if caster.target and is_instance_valid(caster.target):
 				caster.global_position = caster.global_position.move_toward(caster.target.global_position, 2.4)
-				caster.target.take_damage(caster.atk * float(sk.get("power", 1.8)) * pmul)
+				caster.target.take_damage(caster.atk * float(caster.living_squad_members()) * float(sk.get("power", 1.8)) * pmul)
 			_burst(caster, Color(0.95, 0.35, 0.18), "charge")
 		_:
 			for u in _enemies(caster.team):
 				if is_instance_valid(u) and u.alive and u.global_position.distance_to(impact) <= radius:
-					u.take_damage(caster.atk * float(sk.get("power", 1.5)) * pmul)
+					u.take_damage(caster.atk * float(caster.living_squad_members()) * float(u.living_squad_members()) * float(sk.get("power", 1.5)) * pmul)
 			_burst_at(caster, impact, Color(1.0, 0.55, 0.15), "aoe")
 	AudioManager.play_skill()
 	if hud:
@@ -540,7 +540,7 @@ func boss_phase_changed(boss: UnitActor, phase: int) -> void:
 		var distance: float = victim.global_position.distance_to(boss.global_position)
 		if distance <= radius:
 			var power := 0.16 if phase == 2 else 0.26
-			victim.take_damage(boss.atk * power * (1.0 - distance / (radius * 1.8)))
+			victim.take_damage(boss.atk * float(boss.living_squad_members()) * float(victim.living_squad_members()) * power * (1.0 - distance / (radius * 1.8)))
 	AudioManager.play_skill()
 
 
@@ -692,7 +692,7 @@ func _on_died(u: UnitActor) -> void:
 			if ally.global_position.distance_to(u.global_position) <= 7.0:
 				ally.morale = maxf(0.0, ally.morale - (14.0 if u.is_hero else 8.0))
 	if u.team == 0 and not u.is_hero:
-		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + 1
+		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + u.squad_size
 
 
 func _alive_count(arr: Array) -> int:
@@ -714,7 +714,11 @@ func _check_end() -> void:
 	running = false
 	speed = 1.0
 	var win := pa > 0
-	var remaining := CombatMath.remaining_ratio(pa, maxi(1, initial_player))
+	var survivors := 0
+	for player in player_units:
+		if is_instance_valid(player) and player.alive:
+			survivors += 1 if player.is_hero else player.living_squad_members()
+	var remaining := CombatMath.remaining_ratio(survivors, maxi(1, initial_player))
 	var st: Dictionary = Catalog.stage(stage_id)
 	var stars := CombatMath.star_rating(win, remaining, time_acc, float(st.get("par_time", 60)))
 	var losses := actual_losses()
@@ -749,9 +753,11 @@ func actual_losses() -> Dictionary:
 		if k in Catalog.heroes:
 			continue
 		var sent := int(spawn_plan_player[k])
-		var spawned := int(player_spawned.get(k, 0))
-		var dead := int(player_dead.get(k, 0))
-		var lost := CombatMath.scale_losses(sent, spawned, dead)
+		var lost := int(player_dead.get(k, 0))
+		for player in player_units:
+			if is_instance_valid(player) and player.alive and not player.is_hero and player.def_id == str(k):
+				lost += player.squad_size - player.living_squad_members()
+		lost = clampi(lost, 0, sent)
 		if lost > 0:
 			losses[k] = lost
 	return losses
