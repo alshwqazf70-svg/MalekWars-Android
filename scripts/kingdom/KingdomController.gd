@@ -1091,7 +1091,9 @@ func _add_ai_diplomacy(v: VBoxContainer) -> void:
 		return
 	var partner: Dictionary = GameState.AI_PARTNERS[partner_id]
 	v.add_child(UIKit.label("الحليف: %s" % str(partner["name_ar"]), 15, UIKit.GOLD))
-	v.add_child(UIKit.label("الثقة %d/6: ترتفع بالتجارة والدفاع الناجح، وتنخفض عند الهزيمة أو إنهاء الاتفاق." % GameState.ai_partner_trust(partner_id), 14, UIKit.GOLD, true))
+	v.add_child(UIKit.label("الثقة %d/6: ترتفع بالتجارة والدفاع وعقود الحليف، وتنخفض عند الهزيمة أو إنهاء الاتفاق." % GameState.ai_partner_trust(partner_id), 14, UIKit.GOLD, true))
+	var target: Dictionary = GameState.world_node(str(partner.get("target", "")))
+	v.add_child(UIKit.label("عقد الحليف: اهزم %s عند توفر غنيمتها لتحصل على %d ذهب إضافي ونقطة ثقة. يعود الذهب مع المسيرة." % [str(target.get("name_ar", "")), int(partner.get("contract_gold", 0))], 14, UIKit.CREAM, true))
 	v.add_child(UIKit.label("يرسل الحليف %d جنود مؤقتين للدفاع؛ لا ينضمون إلى جيشك. تزيد المساندة مع الثقة." % GameState.ai_support_size(partner_id), 14, UIKit.CREAM, true))
 	v.add_child(UIKit.label("تبادل 100 %s مقابل %d %s كل 6 ساعات. يزيد العائد مع الثقة، ويلزم توفر مساحة كاملة." % [Loc.t(str(partner["give"])), GameState.ai_trade_yield(partner_id), Loc.t(str(partner["receive"]))], 14, UIKit.CREAM, true))
 	var remaining := maxi(0, ceili(float(GameState.ai_diplomacy.get("next_trade", 0.0)) - GameState.now()))

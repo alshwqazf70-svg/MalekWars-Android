@@ -219,6 +219,20 @@ jobs:
           if [ -f world-encounter.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_ENCOUNTER_FAILED' world-encounter.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test AI world contracts
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-ai-world-contracts-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-ai-world-contracts-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_ai_world_contracts.gd 2>&1 | tee ai-world-contracts.log
+          grep -q "AI_WORLD_CONTRACT_PASSED" ai-world-contracts.log
+          grep '^AI_WORLD_CONTRACT_CHECKS=' ai-world-contracts.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|AI_WORLD_CONTRACT_FAILED" ai-world-contracts.log; then exit 1; fi
+      - name: Report AI world contract failures
+        if: failure()
+        run: |
+          if [ -f ai-world-contracts.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|AI_WORLD_CONTRACT_FAILED' ai-world-contracts.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Test save backup recovery
         run: |
           set -euo pipefail

@@ -381,6 +381,10 @@ func _open_node(id: String) -> void:
 		body.add_child(UIKit.label("حمولة الجندي 20؛ عند العودة يضيع ما يتجاوز سعة المخزن.", 13, UIKit.GOLD, true))
 	if bool(node.get("encounter", false)):
 		body.add_child(UIKit.label("مواجهة عالم مستقلة عن تقدم الحملة.", 14, UIKit.CREAM, true))
+		var partner_id := str(GameState.ai_diplomacy.get("partner", ""))
+		var partner: Dictionary = GameState.AI_PARTNERS.get(partner_id, {})
+		if GameState.building_level("alliance") > 0 and str(partner.get("target", "")) == id:
+			body.add_child(UIKit.label("عقد %s: +%d ذهب ونقطة ثقة عند غنيمة متاحة؛ يعود الذهب مع القوات." % [str(partner.get("name_ar", "")), int(partner.get("contract_gold", 0))], 14, UIKit.GOLD, true))
 		for unit_id in (node.get("enemy", {}) as Dictionary):
 			body.add_child(UIKit.label("%s: %d" % [Loc.unit_name(str(unit_id)), int(node["enemy"][unit_id])], 14))
 	var m := GameState.active_march_for_node(id)

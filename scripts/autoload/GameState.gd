@@ -4,9 +4,9 @@ const SAVE_VERSION := 5
 const _WorldRaidRules := preload("res://scripts/world/WorldRaidRules.gd")
 # Computer-controlled partners only; no network or simulated player presence.
 const AI_PARTNERS := {
-	"cedar": {"name_ar": "إمارة الأرز", "give": "food", "receive": "wood"},
-	"quarry": {"name_ar": "اتحاد المحاجر", "give": "wood", "receive": "stone"},
-	"forge": {"name_ar": "حلف الحدادين", "give": "food", "receive": "iron"},
+	"cedar": {"name_ar": "إمارة الأرز", "give": "food", "receive": "wood", "target": "moonpack", "contract_gold": 30},
+	"quarry": {"name_ar": "اتحاد المحاجر", "give": "wood", "receive": "stone", "target": "ancient_giant", "contract_gold": 50},
+	"forge": {"name_ar": "حلف الحدادين", "give": "food", "receive": "iron", "target": "ember_camp", "contract_gold": 40},
 }
 const AI_PACT_COST := 50
 const AI_TRADE_COST := 100
@@ -745,6 +745,13 @@ func _apply_world_encounter(win: bool, player_losses: Dictionary, march_id: Stri
 	if win and now() >= float(world_bounty_next_at.get(node_id, 0.0)):
 		gained = (node.get("bounty", {}) as Dictionary).duplicate(true)
 		world_bounty_next_at[node_id] = now() + float(node.get("bounty_seconds", 21600.0))
+		# A partner's contract requires this real, cooldown-eligible encounter;
+		# its bonus is carried home with the same march, not created instantly.
+		var partner_id := str(ai_diplomacy.get("partner", ""))
+		var partner: Dictionary = AI_PARTNERS.get(partner_id, {})
+		if building_level("alliance") > 0 and str(partner.get("target", "")) == node_id:
+			gained["gold"] = int(gained.get("gold", 0)) + int(partner.get("contract_gold", 0))
+			_change_ai_trust(partner_id, 1)
 	if win and str(node.get("kind", "")) == "enemy":
 		occupied[node_id] = true
 	march["cargo"] = gained.duplicate(true)
