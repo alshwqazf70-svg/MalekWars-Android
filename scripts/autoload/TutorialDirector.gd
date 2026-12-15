@@ -53,6 +53,10 @@ func allow_tab(id: String) -> bool:
 	if id == "kingdom":
 		return true
 	var st := current()
+	# The player may return from a defeat (or leave the campaign screen)
+	# before this step completes. Allow rebuilding and retrying the army.
+	if str(st.get("id", "")) == "win_first" and id in ["army", "campaign"]:
+		return true
 	var tab := str(st.get("tab", ""))
 	if tab == "":
 		return false

@@ -56,6 +56,12 @@ func _run() -> void:
 	check(state.army_count("swordsman") == 6, "six swordsmen completed")
 	check(state.tutorial_step == ProgressRules.step_index("open_campaign"), "tutorial opens campaign after six completed soldiers")
 	check(state.can_launch_campaign("c1s1"), "first campaign can launch with actual required army")
+	var battle = load("res://scripts/combat/BattleController.gd").new()
+	battle.configure({"stage_id": "c1s1"})
+	check(not battle.siege_enabled, "first battle does not spawn fortress defenses")
+	battle.configure({"stage_id": "c4s1"})
+	check(battle.siege_enabled, "fortress stage keeps siege defenses")
+	battle.free()
 	state.unlocked_stage = "c1s2"
 	check(not state.can_launch_campaign("c1s2") and int(state.campaign_missing_troops("c1s2").get("swordsman", 0)) == 2, "later stage troop requirements also enforced")
 	app.pending_battle = {"sentinel": true}
@@ -108,6 +114,7 @@ func _run() -> void:
 	state.apply_save(saved)
 	check(state.tutorial_step == ProgressRules.step_index("expand_academy_district"), "new save is not migrated twice")
 	_test_playable_tutorial_path()
+	_test_first_defeat_recovery()
 	_test_due_jobs_not_overwritten()
 	print("FIRST_CAMPAIGN_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
@@ -135,6 +142,7 @@ func _test_playable_tutorial_path() -> void:
 	_finish_jobs()
 	tutorial.notify_tab("campaign")
 	check(state.can_launch_campaign("c1s1"), "playthrough reaches a launchable first battle")
+	check(tutorial.allow_tab("army") and tutorial.allow_tab("campaign"), "first-battle lesson permits retraining and retrying after defeat")
 	state.apply_battle_outcome(true, {}, "c1s1", 1)
 	tutorial.notify_battle(true, "c1s1")
 	check(state.tutorial_step == ProgressRules.step_index("open_heroes"), "playthrough progresses after simulated victory")
@@ -186,3 +194,21 @@ func _test_due_jobs_not_overwritten() -> void:
 	check(int(state.training.get("count", 0)) == 1, "new queue retains the new batch")
 	check(state.start_research("food_prod"), "new research starts at the completed level")
 	check(state.start_upgrade("farm") and int(state.buildings["farm"]["pending_level"]) == 3, "new building upgrade follows completed level")
+
+
+func _test_first_defeat_recovery() -> void:
+	state.reset_new_game()
+	state.buildings["farm"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	state.buildings["barracks"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	state.army = {"swordsman": 6}
+	state.tutorial_step = ProgressRules.step_index("win_first")
+	state.apply_battle_outcome(false, {"swordsman": 6}, "c1s1", 0)
+	tutorial.notify_battle(false, "c1s1")
+	check(state.tutorial_step == ProgressRules.step_index("win_first"), "defeat does not advance victory lesson")
+	check(tutorial.allow_tab("army") and tutorial.allow_tab("campaign") and tutorial.allow_building("barracks"), "defeat leaves recovery and retry accessible")
+	check(not state.can_launch_campaign("c1s1"), "lost soldiers must be replaced before retry")
+	check(state.start_training("swordsman", 5), "first replacement batch starts")
+	_finish_jobs()
+	check(state.start_training("swordsman", 1), "sixth replacement starts")
+	_finish_jobs()
+	check(state.can_launch_campaign("c1s1"), "retrained army can retry first battle")

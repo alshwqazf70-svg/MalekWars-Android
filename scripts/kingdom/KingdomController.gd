@@ -807,6 +807,7 @@ func _add_building_status(v: VBoxContainer, id: String, level: int) -> void:
 			v.add_child(UIKit.label("الأبحاث المسجلة: %d" % GameState.research_lv.size(), 14))
 		"hero_hall":
 			v.add_child(UIKit.label("الأبطال المفتوحون: %d" % GameState.unlocked_hero_ids().size(), 14))
+			v.add_child(UIKit.label("مكافأة الخبرة المكتسبة: +%d%%" % (level * 5), 14))
 		"workshop":
 			v.add_child(UIKit.label("المعدات في المخزون: %d" % GameState.inventory.size(), 14))
 

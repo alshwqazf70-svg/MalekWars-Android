@@ -3,6 +3,8 @@ extends Node3D
 
 var stage_id: String = ""
 var biome: String = "meadow"
+# Standalone probes default to siege; configured battles derive it from the stage.
+var siege_enabled := true
 var player_units: Array = []
 var enemy_units: Array = []
 var brains: Array = []
@@ -40,6 +42,7 @@ func configure(cfg: Dictionary) -> void:
 	stage_id = str(cfg.get("stage_id", "c1s1"))
 	var st: Dictionary = Catalog.stage(stage_id)
 	biome = str(cfg.get("biome", st.get("biome", "meadow")))
+	siege_enabled = bool(cfg.get("siege", biome == "fortress"))
 	var planned: Dictionary = cfg.get("player", st.get("player", {"swordsman": 6}))
 	spawn_plan_player = {}
 	var from_march: bool = cfg.has("march_id") or cfg.has("player")
@@ -108,7 +111,8 @@ func _ready() -> void:
 	wall_south_debris_spawned = false
 	tower_debris_ids.clear()
 	tower_cooldowns.clear()
-	_spawn_siege_defenses()
+	if siege_enabled:
+		_spawn_siege_defenses()
 	initial_player = player_units.size()
 	hud = BattleHUD.new()
 	add_child(hud)
@@ -331,6 +335,8 @@ func _tick_defense_towers(delta: float) -> void:
 
 
 func navigate_unit(unit: UnitActor, destination: Vector3, delta: float) -> bool:
+	if not siege_enabled:
+		return false
 	if unit == null or not is_instance_valid(unit):
 		return false
 	# Finish a climb even if target selection changes mid-animation.

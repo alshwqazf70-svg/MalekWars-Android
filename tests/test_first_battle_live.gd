@@ -1,0 +1,56 @@
+extends SceneTree
+
+# A real BattleController, actors and AI under GL compatibility. The clock is
+# accelerated, but no damage, outcome or enemy deaths are injected by the test.
+var battle: BattleController
+var result: Dictionary = {}
+var failures := 0
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error("FIRST_BATTLE_TEST_FAILED: " + message)
+
+
+func _run() -> void:
+	App.pending_battle = {}
+	GameState.reset_new_game()
+	GameState.settings["quality"] = "low"
+	GameState.buildings["farm"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	GameState.buildings["barracks"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	GameState.tutorial_step = ProgressRules.step_index("train_first_army")
+	check(GameState.start_training("swordsman", 6), "six soldiers can start training")
+	GameState._resolve_timers(GameState.now() + 120.0)
+	check(GameState.can_launch_campaign("c1s1"), "completed training permits the first stage")
+	GameState.tutorial_step = ProgressRules.step_index("win_first")
+	battle = load("res://scenes/battle.tscn").instantiate() as BattleController
+	battle.configure({"stage_id": "c1s1"})
+	root.add_child(battle)
+	battle.rng.seed = 2026
+	battle.battle_over.connect(_on_battle_over)
+	battle.speed = 3.0
+	check(not battle.siege_enabled, "first stage is an open-field encounter")
+	check(battle.player_units.size() == 7 and battle.enemy_units.size() == 4, "actual armies spawn without fortress structures")
+	var deadline := Time.get_ticks_msec() + 90000
+	while result.is_empty() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	check(not result.is_empty(), "real-time AI battle finishes within 90 seconds")
+	if not result.is_empty():
+		check(bool(result.get("win", false)), "starting force can win the first encounter")
+		check(int(GameState.campaign_stars.get("c1s1", 0)) > 0, "real victory records first stage")
+		check(GameState.tutorial_step == ProgressRules.step_index("open_heroes"), "real victory advances tutorial")
+		print("FIRST_BATTLE_RESULT=", JSON.stringify(result))
+	battle.queue_free()
+	await process_frame
+	if failures == 0:
+		print("FIRST_BATTLE_LIVE_PASSED")
+	quit(0 if failures == 0 else 1)
+
+
+func _on_battle_over(outcome: Dictionary) -> void:
+	result = outcome

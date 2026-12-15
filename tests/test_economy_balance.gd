@@ -212,8 +212,16 @@ func _test_building_effects() -> void:
 	check(not state.craft_item("iron_sword"), "workshop required to craft")
 	state.buildings["workshop"] = {"level": 1, "busy_until": 0, "pending_level": 0}
 	check(state.craft_item("iron_sword") and state.inventory.size() == item_count + 1, "workshop crafts an actual inventory item")
+	state.heroes_state["malik"]["xp"] = 0
+	state._grant_hero_xp(100)
+	check(int(state.heroes_state["malik"]["xp"]) == 100, "experience unchanged without a hero hall")
+	state.heroes_state["malik"]["xp"] = 0
+	state.buildings["hero_hall"] = {"level": 2, "busy_until": 0, "pending_level": 0}
+	state._grant_hero_xp(100)
+	check(int(state.heroes_state["malik"]["xp"]) == 110, "hero hall increases newly granted experience by five percent per level")
 	var snapshot: Dictionary = state.to_save().duplicate(true)
 	state.apply_save(snapshot)
+	check(state.building_level("hero_hall") == 2 and int(state.heroes_state["malik"]["xp"]) == 110, "hero hall and earned experience survive save")
 	check(state.building_level("warehouse") == 2 and state.building_level("hospital") == 1 and state.building_level("workshop") == 1 and state.inventory.size() == item_count + 1, "building effects and crafted item survive save")
 	state.reset_new_game()
 	state.tutorial_done = true

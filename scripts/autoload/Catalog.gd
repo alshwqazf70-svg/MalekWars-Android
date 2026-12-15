@@ -135,7 +135,7 @@ func _init_buildings() -> void:
 	_b("castle", "القلعة", "Keep", "core", {"wood": 80, "stone": 120, "gold": 40}, "ترفع حد المباني الأخرى.", "Raises the cap of other buildings.")
 	_b("barracks", "الثكنات", "Barracks", "army", {"wood": 60, "food": 40}, "تدريب المشاة والرماة.", "Train infantry and archers.")
 	_b("training_grounds", "ساحة التدريب", "Training Yard", "army", {"wood": 50, "iron": 20}, "تعزيز قدرات الجنود.", "Boosts trained troop stats.")
-	_b("hero_hall", "قاعة الأبطال", "Hero Hall", "army", {"stone": 70, "gold": 40}, "إدارة الأبطال ومعداتهم.", "Manage heroes and gear.")
+	_b("hero_hall", "قاعة الأبطال", "Hero Hall", "army", {"stone": 70, "gold": 40}, "إدارة الأبطال ومعداتهم؛ تزيد الخبرة المكتسبة 5٪ لكل مستوى.", "Manage heroes and gear; +5% experience per level.")
 	_b("academy", "الأكاديمية", "Academy", "tech", {"wood": 40, "stone": 80, "gold": 30}, "شجرة الأبحاث.", "Research tree.")
 	_b("farm", "المزرعة", "Farm", "res", {"wood": 30}, "إنتاج الطعام.", "Produces food.")
 	_b("lumber", "المنشرة", "Lumber Mill", "res", {"wood": 20, "stone": 15}, "إنتاج الخشب.", "Produces wood.")

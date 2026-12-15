@@ -670,13 +670,15 @@ func can_launch_campaign(id: String) -> bool:
 
 
 func _grant_hero_xp(xp: int) -> void:
+	# The hall improves new experience awards only; existing XP is untouched.
+	var awarded := int(floor(float(maxi(xp, 0) * (20 + maxi(building_level("hero_hall"), 0))) / 20.0))
 	for hid in selected_heroes:
 		if not heroes_state.has(hid):
 			continue
 		var hs: Dictionary = heroes_state[hid]
 		if not bool(hs.get("unlocked", false)):
 			continue
-		hs["xp"] = int(hs.get("xp", 0)) + xp
+		hs["xp"] = int(hs.get("xp", 0)) + awarded
 		while int(hs["xp"]) >= _xp_to_next(int(hs.get("level", 1))):
 			hs["xp"] = int(hs["xp"]) - _xp_to_next(int(hs["level"]))
 			hs["level"] = int(hs["level"]) + 1
