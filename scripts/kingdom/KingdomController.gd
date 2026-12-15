@@ -704,13 +704,23 @@ func _open_building(id: String) -> void:
 	if GameState.building_busy(id):
 		var left := int(float(GameState.buildings[id]["busy_until"]) - GameState.now())
 		v.add_child(UIKit.label("%s: %ds" % [Loc.t("in_progress"), maxi(0, left)], 16, UIKit.GOLD))
-	var cost := GameState.upgrade_cost(id)
-	v.add_child(UIKit.label("%s: %s" % [Loc.t("cost"), _cost_text(cost)], 16))
-	var up := UIKit.gold_button(Loc.t("build") if lv <= 0 else Loc.t("upgrade"), 220)
-	up.custom_minimum_size = Vector2(220, 64)
-	up.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	up.pressed.connect(_on_upgrade_building.bind(id))
-	v.add_child(up)
+	var max_level := int(def.get("max_level", 10))
+	if lv >= max_level:
+		v.add_child(UIKit.label("بلغ المبنى المستوى الأقصى.", 15, UIKit.GOLD))
+	else:
+		var cost := GameState.upgrade_cost(id)
+		var seconds := EconomyMath.build_seconds(lv + 1, 0.05 * float(GameState.research_level("build_spd")))
+		v.add_child(UIKit.label("%s: %s — المدة: %d ث" % [Loc.t("cost"), _cost_text(cost), seconds], 16))
+		if id != "castle" and lv > 0 and lv >= GameState.castle_cap():
+			v.add_child(UIKit.label("يتطلب قلعة بالمستوى %d." % (lv + 1), 14, UIKit.GOLD))
+		if not EconomyMath.can_afford(GameState.resources, cost):
+			v.add_child(UIKit.label(Loc.t("not_enough"), 14, UIKit.GOLD))
+		var up := UIKit.gold_button(Loc.t("build") if lv <= 0 else Loc.t("upgrade"), 220)
+		up.custom_minimum_size = Vector2(220, 64)
+		up.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		up.disabled = not GameState.can_upgrade(id)
+		up.pressed.connect(_on_upgrade_building.bind(id))
+		v.add_child(up)
 	match id:
 		"barracks", "training_grounds":
 			var tr := UIKit.gold_button(Loc.t("train"))
@@ -922,10 +932,18 @@ func _open_research() -> void:
 		var def: Dictionary = Catalog.research[id]
 		var lv := GameState.research_level(id)
 		var row := UIKit.hbox(8)
-		var lab := UIKit.label("%s  %s %d/%d" % [str(def.get("name_ar", id)), Loc.t("level"), lv, int(def.get("max_level", 10))], 14)
+		var max_level := int(def.get("max_level", 10))
+		var description := "%s  %s %d/%d" % [str(def.get("name_ar", id)), Loc.t("level"), lv, max_level]
+		var cost := EconomyMath.empty_res()
+		if lv < max_level:
+			cost = EconomyMath.scale_cost(def.get("base_cost", {}), lv + 1, 1.5)
+			var seconds := EconomyMath.research_seconds(lv + 1, 0.04 * float(GameState.research_level("build_spd")))
+			description += "\n%s: %s — المدة: %d ث" % [Loc.t("cost"), _cost_text(cost), seconds]
+		var lab := UIKit.label(description, 14, UIKit.CREAM, true)
 		lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(lab)
 		var b := UIKit.gold_button("+", 56)
+		b.disabled = lv >= max_level or (not GameState.researching.is_empty() and float(GameState.researching.get("finish_at", 0)) > GameState.now()) or not EconomyMath.can_afford(GameState.resources, cost)
 		b.pressed.connect(_on_research.bind(str(id)))
 		row.add_child(b)
 		list.add_child(row)

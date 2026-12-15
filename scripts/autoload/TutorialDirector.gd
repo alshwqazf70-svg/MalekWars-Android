@@ -124,6 +124,7 @@ func _on_campaign() -> void:
 
 
 func _sync_satisfied() -> void:
+	_ensure_tutorial_equipment()
 	var guard := 0
 	while is_active() and _satisfied(current()) and guard < 20:
 		guard += 1
@@ -178,8 +179,17 @@ func _try_event(ev: String, payload: Dictionary) -> void:
 	_advance()
 
 
+func _ensure_tutorial_equipment() -> void:
+	# A one-star first victory has no random drop. Also repair older saves that
+	# reached this lesson without equipment; never duplicate an existing item.
+	if is_active() and str(current().get("id", "")) == "equip_gear" and int(GameState.campaign_stars.get("c1s1", 0)) > 0 and GameState.inventory.is_empty() and not _satisfied(current()):
+		GameState._add_item("iron_sword", 1)
+		SaveSystem.save_game()
+
+
 func _advance() -> void:
 	GameState.tutorial_step = ProgressRules.clamp_step(GameState.tutorial_step + 1)
+	_ensure_tutorial_equipment()
 	if GameState.tutorial_step >= ProgressRules.step_count():
 		GameState.tutorial_done = true
 	SaveSystem.save_game()

@@ -532,6 +532,8 @@ func start_training(unit_id: String, count: int) -> bool:
 
 
 func start_research(id: String) -> bool:
+	if not Catalog.research.has(id):
+		return false
 	if building_level("academy") <= 0:
 		return false
 	if not researching.is_empty() and float(researching.get("finish_at", 0)) > now():

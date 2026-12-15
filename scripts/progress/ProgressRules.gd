@@ -12,11 +12,11 @@ const TUTORIAL: Array = [
 	{"id": "open_campaign", "text_key": "tut_open_campaign", "tab": "campaign", "event": "tab"},
 	{"id": "win_first", "text_key": "tut_win_first", "event": "battle_win", "stage": "c1s1"},
 	{"id": "open_heroes", "text_key": "tut_open_heroes", "tab": "heroes", "event": "tab"},
-	{"id": "equip_gear", "text_key": "tut_equip_gear", "event": "equip"},
+	{"id": "equip_gear", "text_key": "tut_equip_gear", "tab": "heroes", "event": "equip"},
 	{"id": "upgrade_castle", "text_key": "tut_upgrade_castle", "target": "castle", "event": "level_ready", "min_level": 2},
 	{"id": "expand_academy_district", "text_key": "tut_expand_academy", "target": "castle", "event": "district_ready", "min_district": 4},
 	{"id": "build_academy", "text_key": "tut_build_academy", "target": "academy", "event": "level_ready", "min_level": 1},
-	{"id": "start_research", "text_key": "tut_start_research", "event": "research"},
+	{"id": "start_research", "text_key": "tut_start_research", "target": "academy", "tab": "research", "event": "research"},
 	{"id": "open_world", "text_key": "tut_open_world", "tab": "world", "event": "tab"},
 ]
 
