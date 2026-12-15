@@ -976,15 +976,13 @@ func _on_expand() -> void:
 
 
 func _open_building(id: String) -> void:
-	if id == "alliance":
-		var v0 := _open_shell(Loc.building_name(id))
-		v0.add_child(UIKit.label(Loc.t("coming"), 16))
-		return
 	var def: Dictionary = Catalog.buildings.get(id, {})
 	var lv := GameState.building_level(id)
 	var v := _open_shell("%s  %s %d" % [Loc.building_name(id), Loc.t("level"), lv])
 	v.add_child(UIKit.label(str(def.get("desc_ar", "")), 16, UIKit.CREAM, true))
 	_add_building_status(v, id, lv)
+	if id == "alliance" and lv > 0:
+		_add_ai_diplomacy(v)
 	var hint_key := "hint_%s" % id
 	var hint := Loc.t(hint_key)
 	if hint == hint_key:
@@ -1078,6 +1076,47 @@ func _open_hero_details(hero_id: String) -> void:
 	skill.disabled = GameState.hero_skill_level(hero_id) >= 5
 	skill.pressed.connect(_on_upgrade_skill.bind(hero_id))
 	v.add_child(skill)
+
+
+func _add_ai_diplomacy(v: VBoxContainer) -> void:
+	v.add_child(UIKit.label("إمارات يديرها الحاسوب — لا يوجد لاعبون آخرون أو اتصال شبكي.", 14, UIKit.GOLD, true))
+	var partner_id := str(GameState.ai_diplomacy.get("partner", ""))
+	if not GameState.AI_PARTNERS.has(partner_id):
+		v.add_child(UIKit.label("اختر حليفاً واحداً. تكلفة الاتفاق 50 ذهباً.", 14, UIKit.CREAM, true))
+		for id in GameState.AI_PARTNERS:
+			var partner: Dictionary = GameState.AI_PARTNERS[id]
+			var button := UIKit.gold_button("اتفاق مع %s" % str(partner["name_ar"]))
+			button.pressed.connect(_on_ai_pact.bind(str(id)))
+			v.add_child(button)
+		return
+	var partner: Dictionary = GameState.AI_PARTNERS[partner_id]
+	v.add_child(UIKit.label("الحليف: %s" % str(partner["name_ar"]), 15, UIKit.GOLD))
+	v.add_child(UIKit.label("تبادل 100 %s مقابل 120 %s كل 6 ساعات. يلزم توفر مساحة للمكافأة كاملة." % [Loc.t(str(partner["give"])), Loc.t(str(partner["receive"]))], 14, UIKit.CREAM, true))
+	var remaining := maxi(0, ceili(float(GameState.ai_diplomacy.get("next_trade", 0.0)) - GameState.now()))
+	if remaining > 0:
+		v.add_child(UIKit.label("التبادل التالي بعد %d ث" % remaining, 14))
+	var trade := UIKit.gold_button("تبادل الموارد")
+	trade.disabled = remaining > 0
+	trade.pressed.connect(_on_ai_trade)
+	v.add_child(trade)
+	var end := UIKit.gold_button("إنهاء الاتفاق")
+	end.pressed.connect(_on_ai_end_pact)
+	v.add_child(end)
+
+
+func _on_ai_pact(id: String) -> void:
+	_toast("تم الاتفاق" if GameState.establish_ai_pact(id) else "تعذر الاتفاق: تحقق من الذهب أو الاتفاق الحالي")
+	_open_building("alliance")
+
+
+func _on_ai_trade() -> void:
+	_toast("اكتمل التبادل" if GameState.trade_with_ai_pact() else "تعذر التبادل: تحقق من الموارد والمساحة والوقت")
+	_open_building("alliance")
+
+
+func _on_ai_end_pact() -> void:
+	GameState.end_ai_pact()
+	_open_building("alliance")
 
 
 func _add_building_status(v: VBoxContainer, id: String, level: int) -> void:

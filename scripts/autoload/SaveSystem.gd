@@ -67,7 +67,7 @@ func _is_loadable_data(data: Variant) -> bool:
 	# Older saves can omit fields, but present collections must have the types
 	# expected by apply_save. A syntactically valid JSON object can still be
 	# damaged; reject it before replacing a known-good backup.
-	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed", "world_resource_stock"]:
+	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed", "world_resource_stock", "ai_diplomacy"]:
 		if data.has(key) and typeof(data[key]) != TYPE_DICTIONARY:
 			return false
 	for key in ["selected_heroes", "inventory", "marches"]:
@@ -81,6 +81,11 @@ func _is_loadable_data(data: Variant) -> bool:
 		var hero: Dictionary = data["heroes_state"][id]
 		if hero.has("gear") and typeof(hero["gear"]) != TYPE_DICTIONARY:
 			return false
+	var diplomacy: Dictionary = data.get("ai_diplomacy", {})
+	if diplomacy.has("partner") and typeof(diplomacy["partner"]) != TYPE_STRING:
+		return false
+	if diplomacy.has("next_trade") and typeof(diplomacy["next_trade"]) not in [TYPE_INT, TYPE_FLOAT]:
+		return false
 	for stock in data.get("world_resource_stock", {}).values():
 		if typeof(stock) != TYPE_DICTIONARY or (stock.has("remaining") and typeof(stock["remaining"]) != TYPE_DICTIONARY):
 			return false

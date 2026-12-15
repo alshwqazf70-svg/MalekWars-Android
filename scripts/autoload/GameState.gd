@@ -1,6 +1,16 @@
 extends Node
 
 const SAVE_VERSION := 5
+# Computer-controlled partners only; no network or simulated player presence.
+const AI_PARTNERS := {
+	"cedar": {"name_ar": "إمارة الأرز", "give": "food", "receive": "wood"},
+	"quarry": {"name_ar": "اتحاد المحاجر", "give": "wood", "receive": "stone"},
+	"forge": {"name_ar": "حلف الحدادين", "give": "food", "receive": "iron"},
+}
+const AI_PACT_COST := 50
+const AI_TRADE_COST := 100
+const AI_TRADE_YIELD := 120
+const AI_TRADE_COOLDOWN := 21600.0
 const OFFLINE_CAP_SECONDS := 8.0 * 3600.0
 const DISTRICT_OF := {
 	"castle": 1, "farm": 1, "barracks": 1, "walls": 1,
@@ -25,6 +35,7 @@ var occupied: Dictionary = {}
 var marches: Array = []
 var army_away: Dictionary = {}
 var world_resource_stock: Dictionary = {}
+var ai_diplomacy: Dictionary = {}
 var item_seq: int = 1
 var settings: Dictionary = {}
 signal marches_changed
@@ -79,6 +90,7 @@ func reset_new_game() -> void:
 	marches = []
 	army_away = {}
 	world_resource_stock = {}
+	ai_diplomacy = {"partner": "", "next_trade": 0.0}
 	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false}
 	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 	heal_frac = 0.0
@@ -113,6 +125,7 @@ func to_save() -> Dictionary:
 		"marches": marches,
 		"army_away": army_away,
 		"world_resource_stock": world_resource_stock,
+		"ai_diplomacy": ai_diplomacy,
 		"item_seq": item_seq,
 		"settings": settings,
 		"last_tick_unix": last_tick_unix,
@@ -150,6 +163,7 @@ func apply_save(data: Dictionary) -> void:
 	marches = data.get("marches", [])
 	army_away = _to_int_dict(data.get("army_away", {}))
 	world_resource_stock = data.get("world_resource_stock", {})
+	ai_diplomacy = _merge_dict(ai_diplomacy, data.get("ai_diplomacy", {}))
 	item_seq = int(data.get("item_seq", 1))
 	settings = _merge_dict(settings, data.get("settings", {}))
 	settings["lang"] = "ar"
@@ -480,8 +494,6 @@ func can_upgrade(id: String) -> bool:
 		return false
 	if building_busy(id):
 		return false
-	if id == "alliance":
-		return false
 	if requirement_missing(id) != "":
 		return false
 	var cost := upgrade_cost(id)
@@ -497,8 +509,6 @@ func upgrade_cost(id: String) -> Dictionary:
 func start_upgrade(id: String) -> bool:
 	# Never overwrite a completed job that has not yet been processed by tick.
 	_resolve_timers(now())
-	if id == "alliance":
-		return false
 	if not can_upgrade(id):
 		return false
 	var cost := upgrade_cost(id)
@@ -891,6 +901,48 @@ func equip_item(hero_id: String, uid: String, slot: String) -> bool:
 func available_army(id: String) -> int:
 	# `army` is already the home garrison (away troops were deducted on march).
 	return army_count(id)
+
+
+func establish_ai_pact(partner_id: String) -> bool:
+	if building_level("alliance") <= 0 or not AI_PARTNERS.has(partner_id):
+		return false
+	if str(ai_diplomacy.get("partner", "")) != "" or int(resources.get("gold", 0)) < AI_PACT_COST:
+		return false
+	resources["gold"] = int(resources["gold"]) - AI_PACT_COST
+	ai_diplomacy["partner"] = partner_id
+	resources_changed.emit()
+	SaveSystem.save_game()
+	return true
+
+
+func end_ai_pact() -> bool:
+	if str(ai_diplomacy.get("partner", "")) == "":
+		return false
+	# The trade cooldown survives leaving and switching partners.
+	ai_diplomacy["partner"] = ""
+	SaveSystem.save_game()
+	return true
+
+
+func trade_with_ai_pact() -> bool:
+	var partner_id := str(ai_diplomacy.get("partner", ""))
+	if building_level("alliance") <= 0 or not AI_PARTNERS.has(partner_id) or now() < float(ai_diplomacy.get("next_trade", 0.0)):
+		return false
+	var partner: Dictionary = AI_PARTNERS[partner_id]
+	var give := str(partner["give"])
+	var receive := str(partner["receive"])
+	if int(resources.get(give, 0)) < AI_TRADE_COST:
+		return false
+	# Never charge a player for goods that do not fit in storage.
+	if int(resources.get(receive, 0)) + AI_TRADE_YIELD > int(storage_caps().get(receive, 0)):
+		return false
+	resources[give] = int(resources[give]) - AI_TRADE_COST
+	resources[receive] = int(resources[receive]) + AI_TRADE_YIELD
+	ai_diplomacy["next_trade"] = now() + AI_TRADE_COOLDOWN
+	resources_changed.emit()
+	resources_gained.emit({receive: AI_TRADE_YIELD}, "ai_trade")
+	SaveSystem.save_game()
+	return true
 
 
 func has_active_march() -> bool:

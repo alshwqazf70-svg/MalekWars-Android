@@ -139,7 +139,7 @@ func _run() -> void:
 	state.resources["food"] = 500
 	check(state.start_research("food_prod"), "research can start with unchanged cost")
 	check(int(state.resources["gold"]) == 410 and int(state.resources["food"]) == 432, "actual research deducts 1.5 growth cost")
-	check(not state.can_upgrade("alliance"), "alliance remains disabled")
+	check(not state.can_upgrade("alliance"), "alliance remains gated before its district is unlocked")
 	_test_building_effects()
 	_test_offline_timed_transitions()
 	_test_live_timed_transitions()

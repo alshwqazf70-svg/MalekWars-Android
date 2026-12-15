@@ -135,6 +135,20 @@ jobs:
           if [ -f world-gather.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_GATHER_TEST_FAILED' world-gather.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test AI diplomacy and trade
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-ai-diplomacy-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-ai-diplomacy-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_ai_diplomacy.gd 2>&1 | tee ai-diplomacy.log
+          grep -q "AI_DIPLOMACY_PASSED" ai-diplomacy.log
+          grep '^AI_DIPLOMACY_CHECKS=' ai-diplomacy.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|AI_DIPLOMACY_FAILED" ai-diplomacy.log; then exit 1; fi
+      - name: Report AI diplomacy failures
+        if: failure()
+        run: |
+          if [ -f ai-diplomacy.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|AI_DIPLOMACY_FAILED' ai-diplomacy.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Test world battle return and carried rewards
         run: |
           set -euo pipefail

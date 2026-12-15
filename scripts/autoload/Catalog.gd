@@ -164,7 +164,7 @@ func _init_buildings() -> void:
 	_b("workshop", "ورشة السلاح", "Workshop", "tech", {"wood": 45, "iron": 25, "gold": 25}, "تصنيع المعدات.", "Crafts equipment.")
 	_b("walls", "الأسوار", "Walls", "def", {"stone": 90, "iron": 20}, "دفاع المملكة.", "Kingdom defense.")
 	_b("watchtower", "برج المراقبة", "Watchtower", "def", {"wood": 40, "stone": 50}, "يسرّع المسيرات.", "Speeds world marches.")
-	_b("alliance", "دار التحالف", "Alliance Hall", "social", {"stone": 100, "gold": 80}, "للمرحلة الجماعية لاحقاً.", "Reserved for a later multiplayer phase.")
+	_b("alliance", "دار التحالف", "Alliance Hall", "social", {"stone": 100, "gold": 80}, "اتفاقيات وتجارة مع إمارات يتحكم بها الذكاء الاصطناعي فقط.", "Pacts and trade with computer-controlled factions only.")
 	buildings["barracks"]["requires"] = {"farm": 1}
 	buildings["training_grounds"]["requires"] = {"barracks": 1}
 	buildings["hero_hall"]["requires"] = {"castle": 2}
