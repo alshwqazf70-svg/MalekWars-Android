@@ -63,6 +63,29 @@ func _run() -> void:
 		save_system.load_game()
 		check(state.building_level("castle") == 3 and state.player_name == "نسخة سليمة", "structural damage also recovers backup")
 		check(save_system._is_valid_save_file(BACKUP_PATH), "structural recovery preserves backup")
+	# Both copies damaged: never overwrite them with a fresh game.
+	var bad_primary := "{bad primary"
+	var bad_backup := "{bad backup"
+	var primary_file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	primary_file.store_string(bad_primary)
+	primary_file.close()
+	var backup_file := FileAccess.open(BACKUP_PATH, FileAccess.WRITE)
+	backup_file.store_string(bad_backup)
+	backup_file.close()
+	save_system.load_game()
+	check(str(save_system.load_error) != "", "unrecoverable damage blocks loading")
+	save_system.save_game()
+	check(FileAccess.get_file_as_string(SAVE_PATH) == bad_primary and FileAccess.get_file_as_string(BACKUP_PATH) == bad_backup, "automatic saves preserve both damaged files")
+	var newer: Dictionary = state.to_save().duplicate(true)
+	newer["version"] = int(newer.get("version", 4)) + 1
+	var newer_file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	newer_file.store_string(JSON.stringify(newer))
+	newer_file.close()
+	var original_newer := FileAccess.get_file_as_string(SAVE_PATH)
+	save_system.load_game()
+	check(str(save_system.load_error) != "", "newer save version blocks this older build")
+	save_system.save_game()
+	check(FileAccess.get_file_as_string(SAVE_PATH) == original_newer and FileAccess.get_file_as_string(BACKUP_PATH) == bad_backup, "newer save and backup remain untouched")
 	print("SAVE_RECOVERY_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("SAVE_RECOVERY_PASSED")

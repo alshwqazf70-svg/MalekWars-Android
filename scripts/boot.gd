@@ -44,6 +44,11 @@ func _ready() -> void:
 	App.setup()
 	print("BOOT_APP_READY")
 	SaveSystem.load_game()
+	if SaveSystem.load_error != "":
+		status.text = SaveSystem.load_error
+		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bar.visible = false
+		return
 	print("BOOT_SAVE_READY named=", GameState.kingdom_named)
 	_route()
 

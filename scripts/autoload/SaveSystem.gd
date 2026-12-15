@@ -4,9 +4,13 @@ const PATH := "user://malek_wars_save.json"
 const PATH_TMP := "user://malek_wars_save.tmp"
 const PATH_BAK := "user://malek_wars_save.bak"
 var _autosave_acc := 0.0
+# Non-empty only when loading would destroy unreadable or newer progress.
+var load_error := ""
 
 
 func _process(delta: float) -> void:
+	if load_error != "":
+		return
 	GameState.tick(delta)
 	_autosave_acc += delta
 	if _autosave_acc >= 30.0:
@@ -15,6 +19,7 @@ func _process(delta: float) -> void:
 
 
 func load_game() -> void:
+	load_error = ""
 	var data: Variant = _read_json(PATH)
 	var recovered_from_backup := false
 	if not _is_loadable_data(data):
@@ -23,9 +28,17 @@ func load_game() -> void:
 			recovered_from_backup = true
 			push_warning("ملف الحفظ الأساسي غير صالح؛ جارٍ الاستعادة من النسخة الاحتياطية.")
 		else:
+			if FileAccess.file_exists(PATH) or FileAccess.file_exists(PATH_BAK):
+				load_error = "تعذر قراءة الحفظ والنسخة الاحتياطية. حُفظت الملفات دون تغيير؛ استعد نسخة سليمة ثم أعد تشغيل اللعبة."
+				push_warning(load_error)
+				return
 			GameState.reset_new_game()
 			save_game()
 			return
+	if int(data.get("version", 1)) > GameState.SAVE_VERSION:
+		load_error = "هذا الحفظ من إصدار أحدث. لم تُغيّر ملفاته؛ حدّث اللعبة قبل المتابعة."
+		push_warning(load_error)
+		return
 	GameState.apply_save(data)
 	GameState.apply_offline_progress()
 	if recovered_from_backup and FileAccess.file_exists(PATH):
@@ -91,7 +104,7 @@ func _remove_if_exists(p: String) -> bool:
 func save_game() -> void:
 	# load_game saves once offline progress and its signals are fully applied.
 	# A quest/tutorial callback must not write a partially processed window.
-	if GameState._offline_processing:
+	if load_error != "" or GameState._offline_processing:
 		return
 	GameState.last_tick_unix = GameState.now()
 	GameState.settings["lang"] = "ar"
@@ -172,5 +185,6 @@ func wipe() -> void:
 	if not removed:
 		push_error("تعذر مسح جميع ملفات الحفظ؛ أُلغي إنشاء حفظ جديد لتجنب استعادة بيانات قديمة.")
 		return
+	load_error = ""
 	GameState.reset_new_game()
 	save_game()
