@@ -24,6 +24,7 @@ func _run() -> void:
 	state.settings["quality"] = "low"
 	state.buildings["castle"]["level"] = 2
 	state.buildings["walls"] = {"level": 4, "busy_until": 0, "pending_level": 0}
+	state.buildings["watchtower"] = {"level": 2, "busy_until": 0, "pending_level": 0}
 	state.campaign_stars["c1s1"] = 1
 	state.army["swordsman"] = 30
 	state.army["archer"] = 2
@@ -50,6 +51,14 @@ func _run() -> void:
 		if unit.has_meta("ai_ally"):
 			ally = unit
 	check(ally != null and ally.def_id == "archer" and ally.squad_size == 4, "AI pact contributes four actual allied combatants")
+	var tower = null
+	for unit in battle.player_units:
+		if unit.is_structure and unit.def_id == "watchtower_home":
+			tower = unit
+	check(tower != null and tower.team == 0 and absf(tower.max_hp - 460.0) < 0.01, "player watchtower is a real damageable defense scaled by its level")
+	if tower != null:
+		battle._tick_defense_towers(0.1)
+		check(float(battle.tower_cooldowns.get(str(tower.get_instance_id()), 0.0)) > 0.0, "player tower fires on nearby enemies")
 	var soldier = battle.player_units[0]
 	var base_def: float = float(root.get_node("Catalog").units["swordsman"]["def"]) * state.unit_stat_bonus("infantry", "def")
 	check(absf(float(soldier.defense) - base_def * 1.2) < 0.01, "level four walls contribute 20 percent defense to deployed troops")
@@ -63,6 +72,10 @@ func _run() -> void:
 		var losses_before: Dictionary = battle.actual_losses().duplicate(true)
 		ally.take_damage(1000000.0)
 		check(battle.actual_losses() == losses_before, "allied casualties never count as losses of same-type player troops")
+	if is_instance_valid(tower) and tower.alive:
+		var tower_losses: Dictionary = battle.actual_losses().duplicate(true)
+		tower.take_damage(1000000.0)
+		check(battle.actual_losses() == tower_losses and state.building_level("watchtower") == 2, "destroying the temporary tower neither kills troops nor erases the kingdom building")
 	battle.queue_free()
 	await process_frame
 	if failures == 0:

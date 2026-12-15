@@ -113,6 +113,7 @@ func _ready() -> void:
 	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
 	if raid_id != "":
 		_spawn_ai_raid_support()
+		_spawn_home_watchtower()
 	gate_breached = false
 	gate_debris_spawned = false
 	wall_north_breached = false
@@ -125,7 +126,7 @@ func _ready() -> void:
 		_spawn_siege_defenses()
 	initial_player = 0
 	for player in player_units:
-		if not player.has_meta("ai_ally"):
+		if not player.has_meta("ai_ally") and not player.is_structure:
 			initial_player += player.squad_size if not player.is_hero else 1
 	hud = BattleHUD.new()
 	add_child(hud)
@@ -160,6 +161,21 @@ func _spawn_ai_raid_support() -> void:
 	world_root.add_child(ally)
 	player_units.append(ally)
 	brains.append(UnitBrain.new(ally, player_units, enemy_units, self))
+
+
+func _spawn_home_watchtower() -> void:
+	var level := clampi(GameState.building_level("watchtower"), 0, 10)
+	if level <= 0:
+		return
+	var tower := UnitActor.new()
+	tower.position = Vector3(-5.4, 0, -5.0)
+	tower.setup_structure("watchtower_home", 300.0 + 80.0 * float(level), "watchtower")
+	tower.team = 0
+	tower.set_meta("tower_damage", 9.0 + 2.0 * float(level))
+	tower.battle = self
+	tower.died.connect(_on_died)
+	world_root.add_child(tower)
+	player_units.append(tower)
 
 
 func _spawn_siege_defenses() -> void:
@@ -362,7 +378,13 @@ func _process(delta: float) -> void:
 
 
 func _tick_defense_towers(delta: float) -> void:
-	for tower in enemy_units:
+	_tick_towers_for_team(enemy_units, player_units, 1, delta)
+	if raid_id != "":
+		_tick_towers_for_team(player_units, enemy_units, 0, delta)
+
+
+func _tick_towers_for_team(towers: Array, targets: Array, team: int, delta: float) -> void:
+	for tower in towers:
 		if not is_instance_valid(tower) or not tower.alive or not tower.is_structure:
 			continue
 		if not str(tower.def_id).begins_with("watchtower"):
@@ -374,7 +396,7 @@ func _tick_defense_towers(delta: float) -> void:
 			continue
 		var target_unit: UnitActor = null
 		var best_distance := 15.0
-		for candidate in player_units:
+		for candidate in targets:
 			if not is_instance_valid(candidate) or not candidate.alive:
 				continue
 			var distance: float = tower.global_position.distance_to(candidate.global_position)
@@ -384,7 +406,8 @@ func _tick_defense_towers(delta: float) -> void:
 		if target_unit == null:
 			tower_cooldowns[tower_key] = 0.0
 			continue
-		_launch_projectile("arrow", 1, 17.0, target_unit, tower.global_position + Vector3(0, 2.8, 0))
+		var damage := float(tower.get_meta("tower_damage", 17.0))
+		_launch_projectile("arrow", team, damage, target_unit, tower.global_position + Vector3(0, 2.8, 0))
 		tower_cooldowns[tower_key] = 2.35
 
 
@@ -741,7 +764,7 @@ func _on_died(u: UnitActor) -> void:
 				continue
 			if ally.global_position.distance_to(u.global_position) <= 7.0:
 				ally.morale = maxf(0.0, ally.morale - (14.0 if u.is_hero else 8.0))
-	if u.team == 0 and not u.is_hero and not u.has_meta("ai_ally"):
+	if u.team == 0 and not u.is_hero and not u.is_structure and not u.has_meta("ai_ally"):
 		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + u.squad_size
 
 
@@ -766,7 +789,7 @@ func _check_end() -> void:
 	var win := pa > 0
 	var survivors := 0
 	for player in player_units:
-		if is_instance_valid(player) and player.alive and not player.has_meta("ai_ally"):
+		if is_instance_valid(player) and player.alive and not player.is_structure and not player.has_meta("ai_ally"):
 			survivors += 1 if player.is_hero else player.living_squad_members()
 	var remaining := CombatMath.remaining_ratio(survivors, maxi(1, initial_player))
 	var st: Dictionary = Catalog.stage(stage_id)
