@@ -1304,7 +1304,7 @@ func _on_train(unit_id: String, count: int = 5) -> void:
 
 func _on_toggle_hero(hid: String) -> void:
 	AudioManager.play_click()
-	if not GameState.is_active_hero(hid):
+	if not GameState.is_active_hero(hid) or not bool(GameState.heroes_state.get(hid, {}).get("unlocked", false)):
 		return
 	if GameState.selected_heroes.has(hid):
 		GameState.selected_heroes.erase(hid)

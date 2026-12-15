@@ -467,9 +467,25 @@ func cast_skill(caster: UnitActor) -> void:
 		sk = Catalog.heroes.get(caster.def_id, {}).get("skill", {})
 	if sk.is_empty():
 		return
-	caster.skill_cd = float(sk.get("cooldown", 12))
 	var kind := str(sk.get("kind", "aoe"))
 	var radius := float(sk.get("radius", 4.0))
+	var impact := caster.global_position
+	if kind == "aoe" and caster.is_hero and caster.attack_range > 2.2:
+		# Ranged heroes fight outside their own blast radius; center their attack
+		# on a reachable enemy instead of wasting it around the caster.
+		var target: UnitActor = null
+		var closest := caster.attack_range
+		for candidate in _enemies(caster.team):
+			if not is_instance_valid(candidate) or not candidate.alive:
+				continue
+			var distance: float = candidate.global_position.distance_to(caster.global_position)
+			if distance <= closest:
+				closest = distance
+				target = candidate
+		if target == null:
+			return
+		impact = target.global_position
+	caster.skill_cd = float(sk.get("cooldown", 12))
 	var slv := 1
 	if GameState and caster.team == 0 and caster.is_hero:
 		slv = GameState.hero_skill_level(caster.def_id)
@@ -501,9 +517,9 @@ func cast_skill(caster: UnitActor) -> void:
 			_burst(caster, Color(0.95, 0.35, 0.18), "charge")
 		_:
 			for u in _enemies(caster.team):
-				if is_instance_valid(u) and u.alive and u.global_position.distance_to(caster.global_position) <= radius:
+				if is_instance_valid(u) and u.alive and u.global_position.distance_to(impact) <= radius:
 					u.take_damage(caster.atk * float(sk.get("power", 1.5)) * pmul)
-			_burst(caster, Color(1.0, 0.55, 0.15), "aoe")
+			_burst_at(caster, impact, Color(1.0, 0.55, 0.15), "aoe")
 	AudioManager.play_skill()
 	if hud:
 		hud.flash_skill(caster)
@@ -529,13 +545,18 @@ func boss_phase_changed(boss: UnitActor, phase: int) -> void:
 
 
 func _burst(caster: UnitActor, color: Color, kind := "aoe") -> void:
+	if caster != null:
+		_burst_at(caster, caster.global_position, color, kind)
+
+
+func _burst_at(caster: UnitActor, position: Vector3, color: Color, kind := "aoe") -> void:
 	if caster == null or world_root == null:
 		return
 	var facing := -caster.global_transform.basis.z
 	facing.y = 0.0
 	if facing.length() < 0.05:
 		facing = Vector3.RIGHT
-	MeshFactory.spawn_skill_burst(world_root, caster.global_position, color, kind, facing.normalized())
+	MeshFactory.spawn_skill_burst(world_root, position, color, kind, facing.normalized())
 
 
 func _launch_projectile(kind: String, team: int, damage: float, target: UnitActor, origin: Vector3) -> void:

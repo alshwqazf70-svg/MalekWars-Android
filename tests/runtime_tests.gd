@@ -1865,6 +1865,43 @@ func _run() -> void:
 	_release_test_node(paused_caster)
 	_release_test_node(paused_victim)
 
+	# Ranged hero area skills must hit the enemy group, not the empty ground
+	# around a backline caster, and must not spend cooldown without a target.
+	var skill_battle := BattleController.new()
+	skill_battle.running = true
+	skill_battle.world_root = Node3D.new()
+	add_child(skill_battle.world_root)
+	var ranged_hero := UnitActor.new()
+	ranged_hero.def_id = "layla"
+	ranged_hero.team = 0
+	ranged_hero.is_hero = true
+	ranged_hero.attack_range = 8.0
+	ranged_hero.atk = 10.0
+	ranged_hero.skill = {"kind": "aoe", "radius": 2.0, "power": 1.0, "cooldown": 12.0}
+	var skill_target := UnitActor.new()
+	skill_target.team = 1
+	skill_target.hp = 100.0
+	skill_target.max_hp = 100.0
+	var skill_neighbor := UnitActor.new()
+	skill_neighbor.team = 1
+	skill_neighbor.hp = 100.0
+	skill_neighbor.max_hp = 100.0
+	skill_battle.world_root.add_child(ranged_hero)
+	skill_battle.world_root.add_child(skill_target)
+	skill_battle.world_root.add_child(skill_neighbor)
+	skill_target.position = Vector3(12, 0, 0)
+	skill_neighbor.position = Vector3(13, 0, 0)
+	skill_battle.player_units = [ranged_hero]
+	skill_battle.enemy_units = [skill_target, skill_neighbor]
+	skill_battle.cast_skill(ranged_hero)
+	_check(is_equal_approx(ranged_hero.skill_cd, 0.0) and is_equal_approx(skill_target.hp, 100.0), "Ranged area skill keeps its cooldown when no enemy is in range")
+	skill_target.position = Vector3(7, 0, 0)
+	skill_neighbor.position = Vector3(8.5, 0, 0)
+	skill_battle.cast_skill(ranged_hero)
+	_check(skill_target.hp < 100.0 and skill_neighbor.hp < 100.0 and ranged_hero.skill_cd > 0.0, "Ranged area skill damages the target and nearby enemies")
+	skill_battle.world_root.queue_free()
+	skill_battle.free()
+
 	# --- Regression: high-frequency spray effects reuse a bounded particle pool ---
 	var vfx_host := Node3D.new()
 	add_child(vfx_host)
