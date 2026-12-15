@@ -59,9 +59,15 @@ func _run() -> void:
 	if tower != null:
 		battle._tick_defense_towers(0.1)
 		check(float(battle.tower_cooldowns.get(str(tower.get_instance_id()), 0.0)) > 0.0, "player tower fires on nearby enemies")
-	var soldier = battle.player_units[0]
+	var soldier = null
+	for unit in battle.player_units:
+		if unit.def_id == "swordsman" and not unit.has_meta("ai_ally"):
+			soldier = unit
+			break
 	var base_def: float = float(root.get_node("Catalog").units["swordsman"]["def"]) * state.unit_stat_bonus("infantry", "def")
-	check(absf(float(soldier.defense) - base_def * 1.2) < 0.01, "level four walls contribute 20 percent defense to deployed troops")
+	check(soldier != null, "the deployed swordsman squad exists")
+	if soldier != null:
+		check(absf(float(soldier.defense) - base_def * 1.2) < 0.01, "level four walls contribute 20 percent defense to deployed troops")
 	var deadline := Time.get_ticks_msec() + 90000
 	while outcome.is_empty() and Time.get_ticks_msec() < deadline:
 		await process_frame

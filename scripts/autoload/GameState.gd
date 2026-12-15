@@ -970,6 +970,8 @@ func _update_world_raid(t: float) -> void:
 		var enemies := {"bandit": 6 + level * 2, "archer": maxi(2, level)}
 		if level >= 4:
 			enemies["spearman"] = level
+		if level >= 5:
+			enemies["ram"] = maxi(1, floori(float(level) / 3.0))
 		world_raid = {"id": "raid-%d-%d" % [int(t * 1000.0), Time.get_ticks_usec()], "status": "warning", "arrive": t + 900.0, "enemy": enemies, "reward": {"gold": 40 + level * 10, "wood": 40 + level * 10}}
 		changed = true
 	elif str(world_raid.get("status", "")) == "warning" and t >= float(world_raid.get("arrive", INF)):

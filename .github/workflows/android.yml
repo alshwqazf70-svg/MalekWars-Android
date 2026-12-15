@@ -250,6 +250,19 @@ jobs:
           if [ -f world-raid-live.log ]; then
             tail -40 world-raid-live.log | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test live home gate siege
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-home-siege-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-home-siege-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 160s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_home_siege_live.gd 2>&1 | tee home-siege-live.log
+          grep -q "HOME_SIEGE_LIVE_PASSED" home-siege-live.log
+          if grep -E "SCRIPT ERROR|Parse Error|HOME_SIEGE_LIVE_FAILED" home-siege-live.log; then exit 1; fi
+      - name: Report home gate siege failures
+        if: failure()
+        run: |
+          if [ -f home-siege-live.log ]; then
+            tail -40 home-siege-live.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Run kingdom progression tests
         run: |
           set -euo pipefail

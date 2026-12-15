@@ -113,6 +113,7 @@ func _ready() -> void:
 	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
 	if raid_id != "":
 		_spawn_ai_raid_support()
+		_spawn_home_fortifications()
 		_spawn_home_watchtower()
 	gate_breached = false
 	gate_debris_spawned = false
@@ -161,6 +162,35 @@ func _spawn_ai_raid_support() -> void:
 	world_root.add_child(ally)
 	player_units.append(ally)
 	brains.append(UnitBrain.new(ally, player_units, enemy_units, self))
+
+
+func _spawn_home_fortifications() -> void:
+	var level := clampi(GameState.building_level("walls"), 0, 10)
+	if level <= 0:
+		return
+	var entries := [
+		{"id": "wall_north", "building": "walls", "pos": Vector3(-4.8, 0, -4.8), "hp": 180.0 + 100.0 * level},
+		{"id": "gate", "building": "gate", "pos": Vector3(-4.8, 0, 0), "hp": 250.0 + 140.0 * level},
+		{"id": "wall_south", "building": "walls", "pos": Vector3(-4.8, 0, 4.8), "hp": 180.0 + 100.0 * level},
+	]
+	for entry in entries:
+		var structure := UnitActor.new()
+		structure.position = entry["pos"]
+		structure.setup_structure(str(entry["id"]), float(entry["hp"]), str(entry["building"]))
+		structure.team = 0
+		structure.battle = self
+		structure.died.connect(_on_died)
+		world_root.add_child(structure)
+		player_units.append(structure)
+
+
+func _home_gate() -> UnitActor:
+	if raid_id == "" or gate_breached:
+		return null
+	for unit in player_units:
+		if is_instance_valid(unit) and unit.alive and unit.is_structure and unit.def_id == "gate":
+			return unit
+	return null
 
 
 func _spawn_home_watchtower() -> void:
@@ -371,8 +401,12 @@ func _process(delta: float) -> void:
 	var d := delta * speed
 	time_acc += d
 	_tick_defense_towers(d)
+	var home_gate := _home_gate()
 	for b in brains:
 		if b.unit != null and is_instance_valid(b.unit) and b.unit.alive:
+			# Raiders must breach the gate before rushing into the garrison.
+			if home_gate != null and b.unit.team == 1 and b.unit.global_position.x > -4.1:
+				b.unit.target = home_gate
 			b.tick(d)
 	_check_end()
 
@@ -412,9 +446,11 @@ func _tick_towers_for_team(towers: Array, targets: Array, team: int, delta: floa
 
 
 func navigate_unit(unit: UnitActor, destination: Vector3, delta: float) -> bool:
-	if not siege_enabled:
-		return false
 	if unit == null or not is_instance_valid(unit):
+		return false
+	if raid_id != "" and GameState.building_level("walls") > 0:
+		return _navigate_home_fortifications(unit, destination, delta)
+	if not siege_enabled:
 		return false
 	# Finish a climb even if target selection changes mid-animation.
 	if unit.is_climbing:
@@ -455,6 +491,25 @@ func navigate_unit(unit: UnitActor, destination: Vector3, delta: float) -> bool:
 		if not _wall_open(unit.global_position.z):
 			_move_actor_toward(unit, Vector3(unit.global_position.x, 0, 0), delta)
 			return true
+	return false
+
+
+func _navigate_home_fortifications(unit: UnitActor, destination: Vector3, delta: float) -> bool:
+	if unit.team != 1 or unit.global_position.x < -4.1:
+		return false
+	if not gate_breached:
+		if destination.x >= -3.5:
+			return false
+		# Stop on the outside face: the attack brain can still reach the gate.
+		_move_actor_toward(unit, Vector3(-3.85, 0, 0), delta)
+		return true
+	if destination.x >= -4.1:
+		return false
+	# After the breach, route through the central gate unless the corresponding
+	# flank wall was also destroyed. Troops cannot walk through intact walls.
+	if absf(unit.global_position.z) > 1.6 and not _wall_open(unit.global_position.z):
+		_move_actor_toward(unit, Vector3(-3.75, 0, 0), delta)
+		return true
 	return false
 
 
