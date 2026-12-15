@@ -850,7 +850,9 @@ func _open_army() -> void:
 		var def: Dictionary = Catalog.units[id]
 		var row := UIKit.hbox(8)
 		var role_ar := Loc.t(str(def["role"]))
-		var info := UIKit.label("%s  ×%d\n%s %s  %s %s  %s" % [Loc.unit_name(id), GameState.army_count(id), Loc.t("hp"), str(def["hp"]), Loc.t("atk"), str(def["atk"]), role_ar], 14)
+		var per_unit_cost := _cost_text(GameState.train_cost(id, 1))
+		var train_time := EconomyMath.train_seconds(float(def.get("train_time", 0.0)), 1, 0.05 * float(GameState.research_level("train_spd")))
+		var info := UIKit.label("%s  ×%d\n%s %s  %s %s  %s\nتكلفة الواحد: %s — %d ث" % [Loc.unit_name(id), GameState.army_count(id), Loc.t("hp"), str(def["hp"]), Loc.t("atk"), str(def["atk"]), role_ar, per_unit_cost, train_time], 14)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
 		var details := UIKit.gold_button("التفاصيل", 88)

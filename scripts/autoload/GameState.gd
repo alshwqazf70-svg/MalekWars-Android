@@ -219,9 +219,30 @@ func now() -> float:
 func apply_offline_progress() -> void:
 	var t := now()
 	var dt: float = clampf(t - last_tick_unix, 0.0, OFFLINE_CAP_SECONDS)
+	# Timers change production, research and upkeep at their completion time,
+	# not retroactively for the entire offline window.
+	var start := t - dt
+	var events: Array[float] = []
+	for id in buildings:
+		var completion := float((buildings[id] as Dictionary).get("busy_until", 0.0))
+		if completion > start and completion <= t:
+			events.append(completion)
+	for timer in [training, researching]:
+		var completion := float(timer.get("finish_at", 0.0))
+		if completion > start and completion <= t:
+			events.append(completion)
+	events.sort()
+	_resolve_timers(start)
+	var cursor := start
+	for completion in events:
+		var elapsed := maxf(0.0, completion - cursor)
+		_produce(elapsed)
+		_heal_wounded(elapsed)
+		_resolve_timers(completion)
+		cursor = completion
+	_produce(maxf(0.0, t - cursor))
+	_heal_wounded(maxf(0.0, t - cursor))
 	_resolve_timers(t)
-	_produce(dt)
-	_heal_wounded(dt)
 	last_tick_unix = t
 	resources_changed.emit()
 	buildings_changed.emit()

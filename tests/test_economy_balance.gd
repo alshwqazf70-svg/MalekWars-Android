@@ -140,7 +140,41 @@ func _run() -> void:
 	check(state.start_research("food_prod"), "research can start with unchanged cost")
 	check(int(state.resources["gold"]) == 410 and int(state.resources["food"]) == 432, "actual research deducts 1.5 growth cost")
 	check(not state.can_upgrade("alliance"), "alliance remains disabled")
+	_test_offline_timed_transitions()
 	print("ECONOMY_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("ECONOMY_TESTS_PASSED")
 	quit(0 if failures == 0 else 1)
+
+
+func _prepare_offline() -> float:
+	state.reset_new_game()
+	state.resources["food"] = 0
+	for quest in ProgressRules.QUESTS:
+		state.quest_claimed[str(quest.get("id", ""))] = true
+	state.daily_day = root.get_node("QuestManager").snapshot_day()
+	for quest in ProgressRules.DAILY:
+		state.daily_claimed[str(quest.get("id", ""))] = true
+	var now: float = state.now()
+	state.last_tick_unix = now - 8.0 * 3600.0
+	return now
+
+
+func _test_offline_timed_transitions() -> void:
+	var now := _prepare_offline()
+	state.buildings["farm"] = {"level": 1, "pending_level": 2, "busy_until": now - 4.0 * 3600.0}
+	state.apply_offline_progress()
+	var amount: float = float(state.resources["food"]) + float(state.prod_frac["food"])
+	check(absf(amount - (16.8 * 4.0 + 24.0 * 4.0)) < 0.02, "offline upgrade affects only time after completion")
+	now = _prepare_offline()
+	state.buildings["farm"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	state.researching = {"id": "food_prod", "finish_at": now - 4.0 * 3600.0}
+	state.apply_offline_progress()
+	amount = float(state.resources["food"]) + float(state.prod_frac["food"])
+	check(absf(amount - (16.8 * 4.0 + 16.8 * 1.06 * 4.0)) < 0.02, "offline research affects only time after completion")
+	now = _prepare_offline()
+	state.buildings["farm"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	state.training = {"unit": "swordsman", "count": 6, "finish_at": now - 4.0 * 3600.0}
+	state.apply_offline_progress()
+	amount = float(state.resources["food"]) + float(state.prod_frac["food"])
+	check(absf(amount - (16.8 * 8.0 - 6.0 * 0.12 * 4.0)) < 0.02 and state.army_count("swordsman") == 6, "offline training upkeep begins at completion")

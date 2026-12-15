@@ -21,6 +21,17 @@ func _run() -> void:
 	state = root.get_node("GameState")
 	tutorial = root.get_node("TutorialDirector")
 	state.reset_new_game()
+	check(ProgressRules.step_at(state.tutorial_step).get("id", "") == "tap_castle", "new player starts at castle tutorial")
+	tutorial.notify_opened("castle")
+	check(ProgressRules.step_at(state.tutorial_step).get("id", "") == "build_farm", "opening castle introduces farm")
+	check(state.start_upgrade("farm"), "new player can afford and start the farm")
+	state._resolve_timers(state.now() + 100.0)
+	check(ProgressRules.step_at(state.tutorial_step).get("id", "") == "open_farm", "completed farm opens production lesson")
+	tutorial.notify_opened("farm")
+	check(state.start_upgrade("barracks"), "new player can start barracks after farm")
+	state._resolve_timers(state.now() + 100.0)
+	check(ProgressRules.step_at(state.tutorial_step).get("id", "") == "train_first_army", "completed barracks leads to army training")
+	state.reset_new_game()
 	state.buildings["farm"] = {"level": 1, "busy_until": 0, "pending_level": 0}
 	state.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
 	state.tutorial_step = ProgressRules.step_index("train_first_army")
