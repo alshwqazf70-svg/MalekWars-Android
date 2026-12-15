@@ -851,7 +851,7 @@ func _check_end() -> void:
 	var stars := CombatMath.star_rating(win, remaining, time_acc, float(st.get("par_time", 60)))
 	var losses := actual_losses()
 	var gained := _apply_outcome(win, losses, stars)
-	if TutorialDirector and raid_id == "":
+	if TutorialDirector and raid_id == "" and stage_id != "":
 		TutorialDirector.notify_battle(win, stage_id)
 	if win:
 		for u in player_units:

@@ -162,7 +162,11 @@ func go_battle(cfg: Dictionary) -> void:
 		cfg = {"raid_id": str(raid["id"]), "stage_id": "c1s1", "player": GameState.army.duplicate(true), "heroes": GameState.available_selected_heroes(), "enemy": (raid.get("enemy", {}) as Dictionary).duplicate(true), "biome": "meadow", "siege": false}
 	elif cfg.has("march_id"):
 		var march := GameState.march_by_id(str(cfg.get("march_id", "")))
-		if march.is_empty() or str(march.get("status", "")) != "in_battle" or str(march.get("stage_id", "")) == "":
+		if march.is_empty() or str(march.get("status", "")) != "in_battle":
+			return
+		var destination := GameState.world_node(str(march.get("node_id", "")))
+		var encounter := bool(destination.get("encounter", false))
+		if str(march.get("stage_id", "")) == "" and not encounter:
 			return
 		# The reserved march, not client-provided composition, is authoritative.
 		cfg = {
@@ -171,6 +175,11 @@ func go_battle(cfg: Dictionary) -> void:
 			"player": (march.get("army", {}) as Dictionary).duplicate(true),
 			"heroes": (march.get("heroes", []) as Array).duplicate(true),
 		}
+		if encounter:
+			cfg["encounter_id"] = str(destination.get("id", ""))
+			cfg["enemy"] = (destination.get("enemy", {}) as Dictionary).duplicate(true)
+			cfg["biome"] = str(destination.get("biome", "meadow"))
+			cfg["siege"] = false
 	else:
 		var sid := str(cfg.get("stage_id", ""))
 		if not GameState.can_launch_campaign(sid):

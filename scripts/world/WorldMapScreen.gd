@@ -32,7 +32,7 @@ func _ready() -> void:
 			"fort":
 				vis = MeshFactory.make_building("walls", 4)
 			"monster", "boss":
-				vis = MeshFactory.make_unit("dragon" if kind == "boss" else "wolf", 1, false)
+				vis = MeshFactory.make_unit(str(node.get("visual", "dragon" if kind == "boss" else "wolf")), 1, false)
 			"resource":
 				vis = MeshFactory.make_building(str(node.get("visual", "iron_mine")), 2)
 			_:
@@ -48,7 +48,11 @@ func _ready() -> void:
 		if str(node["id"]) != "home" and not neutral_resource:
 			var stg := str(node.get("stage", ""))
 			var enemy_n := 12
-			if stg != "" and Catalog.stages.has(stg):
+			if bool(node.get("encounter", false)):
+				enemy_n = 0
+				for k in (node.get("enemy", {}) as Dictionary):
+					enemy_n += int(node["enemy"][k])
+			elif stg != "" and Catalog.stages.has(stg):
 				var en: Dictionary = Catalog.stages[stg].get("enemy", {})
 				enemy_n = 0
 				for k in en.keys():
@@ -365,12 +369,19 @@ func _open_node(id: String) -> void:
 			text += "%s %d  " % [Loc.t(str(resource)), int(bounty[resource])]
 		body.add_child(UIKit.label(text, 14, UIKit.GOLD, true))
 		var left := maxi(0, ceili(float(GameState.world_bounty_next_at.get(id, 0.0)) - GameState.now()))
-		body.add_child(UIKit.label("تجدد الغنيمة بعد %d ث؛ تعود مع الناجين وتخضع لسعة المخزن. الفوز الأول يمنح مكافأة الحملة فقط." % left, 13, UIKit.CREAM, true))
+		var detail := "تجدد الغنيمة بعد %d ث؛ تعود مع الناجين وتخضع لسعة المخزن." % left
+		if not bool(node.get("encounter", false)):
+			detail += " الفوز الأول يمنح مكافأة الحملة فقط."
+		body.add_child(UIKit.label(detail, 13, UIKit.CREAM, true))
 	if node.has("reward") and str(node.get("stage", "")) == "":
 		var stock := GameState.resource_node_stock(id)
 		for resource in stock:
 			body.add_child(UIKit.label("المخزون المتاح: %s %d" % [Loc.t(str(resource)), int(stock[resource])], 14, UIKit.GOLD))
 		body.add_child(UIKit.label("حمولة الجندي 20؛ عند العودة يضيع ما يتجاوز سعة المخزن.", 13, UIKit.GOLD, true))
+	if bool(node.get("encounter", false)):
+		body.add_child(UIKit.label("مواجهة عالم مستقلة عن تقدم الحملة.", 14, UIKit.CREAM, true))
+		for unit_id in (node.get("enemy", {}) as Dictionary):
+			body.add_child(UIKit.label("%s: %d" % [Loc.unit_name(str(unit_id)), int(node["enemy"][unit_id])], 14))
 	var m := GameState.active_march_for_node(id)
 	if not m.is_empty():
 		var st := str(m.get("status", ""))
@@ -403,8 +414,10 @@ func _open_node(id: String) -> void:
 		var stage_valid := stage_id != "" and Catalog.stages.has(stage_id)
 		var stage_unlocked := stage_valid and GameState.is_stage_unlocked(stage_id)
 		var can_gather := node.has("reward")
-		var can_send := can_gather or stage_unlocked
-		if stage_valid and not stage_unlocked:
+		var encounter := bool(node.get("encounter", false))
+		var encounter_unlocked := encounter and GameState.is_stage_unlocked(str(node.get("unlock_stage", "")))
+		var can_send := can_gather or stage_unlocked or encounter_unlocked
+		if (stage_valid and not stage_unlocked) or (encounter and not encounter_unlocked):
 			body.add_child(UIKit.label(Loc.t("locked"), 15))
 		if can_send:
 			var send := UIKit.gold_button(Loc.t("send"))

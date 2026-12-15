@@ -257,6 +257,9 @@ func _init_world() -> void:
 		{"id": "cedar_grove", "kind": "resource", "name_ar": "غابة الأرز", "name_en": "Cedar Grove", "pos": Vector2(-12, -11), "visual": "lumber", "reward": {"wood": 120}},
 		{"id": "stone_ridge", "kind": "resource", "name_ar": "حافة الحجر", "name_en": "Stone Ridge", "pos": Vector2(5, -15), "visual": "quarry", "reward": {"stone": 100}},
 		{"id": "iron_outcrop", "kind": "resource", "name_ar": "عرق الحديد", "name_en": "Iron Outcrop", "pos": Vector2(-27, 5), "visual": "iron_mine", "reward": {"iron": 80}},
+		{"id": "moonpack", "kind": "monster", "name_ar": "عرين الذئاب", "name_en": "Moonpack Den", "pos": Vector2(-20, -25), "encounter": true, "unlock_stage": "c2s1", "biome": "forest", "enemy": {"wolf": 8, "spider": 3}, "bounty": {"food": 90, "wood": 60}, "bounty_seconds": 14400.0},
+		{"id": "ember_camp", "kind": "enemy", "name_ar": "معسكر الرماد", "name_en": "Ash Camp", "pos": Vector2(30, 23), "encounter": true, "unlock_stage": "c3s1", "biome": "desert", "enemy": {"bandit": 12, "archer": 5, "rider": 2}, "bounty": {"gold": 65, "iron": 35}, "bounty_seconds": 21600.0},
+		{"id": "ancient_giant", "kind": "boss", "visual": "giant", "name_ar": "وادي العملاق", "name_en": "Giant Hollow", "pos": Vector2(-36, 17), "encounter": true, "unlock_stage": "c4s1", "biome": "forest", "enemy": {"giant": 1, "wolf": 10}, "bounty": {"stone": 150, "gold": 80}, "bounty_seconds": 43200.0},
 	]
 
 

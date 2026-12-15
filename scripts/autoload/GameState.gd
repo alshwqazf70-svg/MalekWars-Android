@@ -714,7 +714,42 @@ func apply_march_battle_outcome(win: bool, player_losses: Dictionary, stage_id: 
 	var march := march_by_id(march_id)
 	if march.is_empty() or str(march.get("status", "")) != "in_battle" or str(march.get("stage_id", "")) != stage_id:
 		return {}
+	var node := world_node(str(march.get("node_id", "")))
+	if stage_id == "" and bool(node.get("encounter", false)):
+		return _apply_world_encounter(win, player_losses, march_id, node)
+	if stage_id == "":
+		return {}
 	return _apply_battle_outcome(win, player_losses, stage_id, stars, march_id)
+
+
+func _apply_world_encounter(win: bool, player_losses: Dictionary, march_id: String, node: Dictionary) -> Dictionary:
+	var march := march_by_id(march_id)
+	var sent: Dictionary = march.get("army", {})
+	var applied_losses := {}
+	var was_processing := _offline_processing
+	_offline_processing = true
+	for id in player_losses:
+		var lost := clampi(int(player_losses[id]), 0, maxi(0, int(sent.get(id, 0))))
+		if lost <= 0:
+			continue
+		applied_losses[id] = lost
+		var hospital_rate := 0.55 if building_level("hospital") > 0 else 0.20
+		wounded[id] = int(wounded.get(id, 0)) + int(round(float(lost) * hospital_rate))
+	var node_id := str(node.get("id", ""))
+	var gained := {}
+	if win and now() >= float(world_bounty_next_at.get(node_id, 0.0)):
+		gained = (node.get("bounty", {}) as Dictionary).duplicate(true)
+		world_bounty_next_at[node_id] = now() + float(node.get("bounty_seconds", 21600.0))
+	if win and str(node.get("kind", "")) == "enemy":
+		occupied[node_id] = true
+	march["cargo"] = gained.duplicate(true)
+	_return_march_by_id(march_id, win, applied_losses)
+	army_changed.emit()
+	resources_changed.emit()
+	marches_changed.emit()
+	_offline_processing = was_processing
+	SaveSystem.save_game()
+	return gained
 
 
 func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int, march_id: String, campaign_heroes = null) -> Dictionary:
@@ -1082,6 +1117,9 @@ func start_march(node_id: String, composition: Dictionary, heroes: Array) -> Str
 	if target_stage != "":
 		if not Catalog.stages.has(target_stage) or not is_stage_unlocked(target_stage):
 			return ""
+	elif bool(destination.get("encounter", false)):
+		if not is_stage_unlocked(str(destination.get("unlock_stage", ""))):
+			return ""
 	elif not destination.has("reward"):
 		return ""
 	if has_active_march():
@@ -1241,7 +1279,11 @@ func begin_march_battle(mid: String) -> Dictionary:
 	for m in marches:
 		if str(m.get("id", "")) == mid and str(m.get("status", "")) == "arrived":
 			var stage := str(m.get("stage_id", ""))
-			if stage == "" or not Catalog.stages.has(stage) or not is_stage_unlocked(stage):
+			var node := world_node(str(m.get("node_id", "")))
+			if stage == "":
+				if not bool(node.get("encounter", false)) or not is_stage_unlocked(str(node.get("unlock_stage", ""))):
+					return {}
+			elif not Catalog.stages.has(stage) or not is_stage_unlocked(stage):
 				return {}
 			m["status"] = "in_battle"
 			SaveSystem.save_game()

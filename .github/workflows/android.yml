@@ -191,6 +191,20 @@ jobs:
           if [ -f world-bounties.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_BOUNTIES_FAILED' world-bounties.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test independent world encounters
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-encounter-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-encounter-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_encounters.gd 2>&1 | tee world-encounter.log
+          grep -q "WORLD_ENCOUNTER_PASSED" world-encounter.log
+          grep '^WORLD_ENCOUNTER_CHECKS=' world-encounter.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_ENCOUNTER_FAILED" world-encounter.log; then exit 1; fi
+      - name: Report world encounter failures
+        if: failure()
+        run: |
+          if [ -f world-encounter.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_ENCOUNTER_FAILED' world-encounter.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Test save backup recovery
         run: |
           set -euo pipefail
@@ -276,6 +290,19 @@ jobs:
         run: |
           if [ -f home-siege-live.log ]; then
             tail -40 home-siege-live.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Run live independent world encounter
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-encounter-live-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-encounter-live-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 160s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_world_encounter_live.gd 2>&1 | tee world-encounter-live.log
+          grep -q "WORLD_ENCOUNTER_LIVE_PASSED" world-encounter-live.log
+          if grep -E "SCRIPT ERROR|Parse Error|WORLD_ENCOUNTER_LIVE_FAILED" world-encounter-live.log; then exit 1; fi
+      - name: Report live independent world encounter failures
+        if: failure()
+        run: |
+          if [ -f world-encounter-live.log ]; then
+            tail -40 world-encounter-live.log | while IFS= read -r line; do echo "::error::$line"; done
           fi
       - name: Run kingdom progression tests
         run: |
