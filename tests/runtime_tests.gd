@@ -1488,6 +1488,14 @@ func _run() -> void:
 	orphan_drag.position = Vector2(500, 300)
 	pinch_cam._unhandled_input(orphan_drag)
 	_check(pinch_cam._touches.is_empty(), "A drag without a captured press cannot start a ghost gesture")
+	var accidental_taps := [0]
+	pinch_cam.world_tapped.connect(func(_point): accidental_taps[0] += 1)
+	var orphan_mouse_release := InputEventMouseButton.new()
+	orphan_mouse_release.button_index = MOUSE_BUTTON_LEFT
+	orphan_mouse_release.position = Vector2(500, 300)
+	orphan_mouse_release.pressed = false
+	pinch_cam._unhandled_input(orphan_mouse_release)
+	_check(accidental_taps[0] == 0, "Mouse release without a world press cannot tap the kingdom")
 	_release_test_node(pinch_cam)
 	home_cam.double_tap_recenter = true
 	home_cam.focus = Vector3(5, 0, 5)

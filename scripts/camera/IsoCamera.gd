@@ -213,6 +213,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_last = mb.position
 				_moved = 0.0
 			else:
+				if not _dragging:
+					return
 				if _moved < 18.0 and consume_taps:
 					_emit_tap(mb.position)
 				_dragging = false

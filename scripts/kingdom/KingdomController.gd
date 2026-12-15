@@ -485,14 +485,15 @@ func _make_worker_cargo(site: String) -> Node3D:
 	return cargo
 
 
-func _production_worker_active(site: String) -> bool:
+func _production_worker_active(site: String, caps: Dictionary = {}) -> bool:
 	if not WORKER_RESOURCE.has(site) or GameState.building_level(site) <= 0:
 		return false
 	var resource := str(WORKER_RESOURCE[site])
-	return int(GameState.resources.get(resource, 0)) < int(GameState.storage_caps().get(resource, 0))
+	var storage := caps if not caps.is_empty() else GameState.storage_caps()
+	return int(GameState.resources.get(resource, 0)) < int(storage.get(resource, 0))
 
 
-func _tick_resource_worker(actor: Dictionary, delta: float) -> void:
+func _tick_resource_worker(actor: Dictionary, delta: float, caps: Dictionary = {}) -> void:
 	var site := str(actor.get("site", ""))
 	var worker: Node3D = actor.get("n")
 	var cargo: Node3D = actor.get("cargo")
@@ -501,7 +502,7 @@ func _tick_resource_worker(actor: Dictionary, delta: float) -> void:
 	var phase := str(actor.get("phase", "work"))
 	var home: Vector3 = actor.get("home", worker.position)
 	# Finish an already visible delivery before resting; this never grants stock.
-	if not _production_worker_active(site) and phase not in ["to_store", "unload"]:
+	if not _production_worker_active(site, caps) and phase not in ["to_store", "unload"]:
 		actor["phase"] = "rest"
 		actor["t"] = home
 		cargo.visible = false
@@ -546,12 +547,15 @@ func _make_worker(index: int) -> Node3D:
 
 
 func _process(delta: float) -> void:
+	var worker_caps: Dictionary = {}
 	for w in wanderers:
 		var n: Node3D = w["n"]
 		if not is_instance_valid(n):
 			continue
 		if str(w.get("kind", "")) == "resource_worker":
-			_tick_resource_worker(w, delta)
+			if worker_caps.is_empty():
+				worker_caps = GameState.storage_caps()
+			_tick_resource_worker(w, delta, worker_caps)
 		elif w.has("patrol"):
 			_tick_patrol(w, delta)
 		var dest: Vector3 = w["t"]
