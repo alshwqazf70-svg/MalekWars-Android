@@ -227,41 +227,43 @@ func tick(delta: float) -> void:
 func _produce(seconds: float) -> void:
 	if seconds <= 0.0:
 		return
-	var per_hour := EconomyMath.empty_res()
-	for id in buildings.keys():
-		var lv := building_level(id)
-		var prod := EconomyMath.production_for(id, lv)
-		EconomyMath.add_res(per_hour, prod)
-	per_hour["food"] = int(per_hour["food"] * (1.0 + 0.06 * research_level("food_prod")))
-	per_hour["wood"] = int(per_hour["wood"] * (1.0 + 0.06 * research_level("wood_prod")))
-	per_hour["stone"] = int(per_hour["stone"] * (1.0 + 0.06 * research_level("stone_prod")))
-	per_hour["gold"] = int(per_hour["gold"] * (1.0 + 0.06 * research_level("gold_prod")))
+	var per_hour := production_per_hour()
 	var cap := storage_caps()
 	var hours := seconds / 3600.0
 	var changed := false
 	var upkeep := float(total_army() + wounded_total()) * 0.12 * hours
-	# Clamp upkeep debt: a starving army must not accumulate unbounded hidden debt.
-	prod_frac["food"] = maxf(-1.0, float(prod_frac.get("food", 0.0)) - upkeep)
 	for k in prod_frac.keys():
-		prod_frac[k] = float(prod_frac[k]) + float(per_hour.get(k, 0)) * hours
+		var net := float(per_hour.get(k, 0)) * hours
+		if k == "food":
+			net -= upkeep
+		prod_frac[k] = float(prod_frac[k]) + net
+		# int() truncates toward zero, so signed fractions accumulate until a
+		# whole unit is earned or consumed. Never create debt below zero food.
 		var whole := int(prod_frac[k])
-		if whole > 0:
-			resources[k] = int(resources.get(k, 0)) + whole
+		if whole != 0:
+			var old_amount := int(resources.get(k, 0))
+			resources[k] = clampi(old_amount + whole, 0, int(cap.get(k, 999999)))
 			prod_frac[k] = float(prod_frac[k]) - float(whole)
-			changed = true
+			changed = changed or int(resources[k]) != old_amount
+		if k == "food" and int(resources.get(k, 0)) == 0 and float(prod_frac[k]) < 0.0:
+			prod_frac[k] = 0.0
 	if changed:
-		EconomyMath.clamp_res(resources, cap)
 		resources_changed.emit()
+
+
+func building_production_per_hour(id: String) -> Dictionary:
+	var prod := EconomyMath.production_for(id, building_level(id))
+	for k in ["food", "wood", "stone", "gold"]:
+		prod[k] = float(prod[k]) * (1.0 + 0.06 * research_level(k + "_prod"))
+	return prod
 
 
 func production_per_hour() -> Dictionary:
 	var per_hour := EconomyMath.empty_res()
 	for id in buildings.keys():
-		EconomyMath.add_res(per_hour, EconomyMath.production_for(id, building_level(id)))
-	per_hour["food"] = int(per_hour["food"] * (1.0 + 0.06 * research_level("food_prod")))
-	per_hour["wood"] = int(per_hour["wood"] * (1.0 + 0.06 * research_level("wood_prod")))
-	per_hour["stone"] = int(per_hour["stone"] * (1.0 + 0.06 * research_level("stone_prod")))
-	per_hour["gold"] = int(per_hour["gold"] * (1.0 + 0.06 * research_level("gold_prod")))
+		var prod := building_production_per_hour(str(id))
+		for k in EconomyMath.RES_KEYS:
+			per_hour[k] = float(per_hour[k]) + float(prod.get(k, 0))
 	return per_hour
 
 

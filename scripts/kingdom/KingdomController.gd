@@ -729,8 +729,8 @@ func _open_building(id: String) -> void:
 		"workshop":
 			_fill_workshop(v)
 		"farm", "lumber", "quarry", "iron_mine", "gold_mine":
-			var prod := EconomyMath.production_for(id, lv)
-			v.add_child(UIKit.label("%s: %s" % [Loc.t("prod_hour"), _cost_text(prod)], 14))
+			var prod := GameState.building_production_per_hour(id)
+			v.add_child(UIKit.label("%s: %s" % [Loc.t("prod_hour"), _production_text(prod)], 14))
 
 
 func _open_unit_details(unit_id: String, count: int) -> void:
@@ -785,7 +785,7 @@ func _add_building_status(v: VBoxContainer, id: String, level: int) -> void:
 		"walls", "watchtower":
 			v.add_child(UIKit.label("مستوى التحصين: %d" % level, 14))
 		"farm", "lumber", "quarry", "iron_mine", "gold_mine":
-			v.add_child(UIKit.label("الإنتاج في الساعة: %s" % _cost_text(EconomyMath.production_for(id, level)), 14))
+			v.add_child(UIKit.label("الإنتاج في الساعة: %s" % _production_text(GameState.building_production_per_hour(id)), 14))
 			v.add_child(UIKit.label("الموارد المتاحة: %s" % _cost_text(GameState.resources), 13))
 		"barracks":
 			v.add_child(UIKit.label("إجمالي الجيش: %d" % GameState.total_army(), 14))
@@ -1108,6 +1108,15 @@ func _on_equip(hid: String, uid: String, slot: String) -> void:
 		_open_hero_gear(hid)
 	else:
 		_toast(Loc.t("busy"))
+
+
+func _production_text(production: Dictionary) -> String:
+	var parts: Array[String] = []
+	for k in EconomyMath.RES_KEYS:
+		var amount := float(production.get(k, 0.0))
+		if amount > 0.0:
+			parts.append("%s %s" % [Loc.t(str(k)), String.num(amount, 3)])
+	return "  ".join(parts)
 
 
 func _cost_text(cost: Dictionary) -> String:

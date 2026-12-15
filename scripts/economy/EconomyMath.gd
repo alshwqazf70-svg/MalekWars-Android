@@ -32,7 +32,7 @@ static func can_afford(have: Dictionary, cost: Dictionary) -> bool:
 	return true
 
 
-static func scale_cost(base: Dictionary, level: int, growth: float = 1.45) -> Dictionary:
+static func scale_cost(base: Dictionary, level: int, growth: float = 1.10) -> Dictionary:
 	var mul := pow(growth, max(0, level - 1))
 	var out := empty_res()
 	for k in RES_KEYS:
@@ -57,6 +57,9 @@ static func production_for(building_id: String, level: int) -> Dictionary:
 			out["gold"] = 4 + level * 3
 		_:
 			pass
+	# Apply the resource-building bonus once, retaining fractional rates.
+	for k in RES_KEYS:
+		out[k] = float(out[k]) * 1.2
 	return out
 
 

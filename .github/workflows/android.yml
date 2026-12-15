@@ -88,6 +88,19 @@ jobs:
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd 2>&1 | tee unit-tests.log
           grep -q "ALL_TESTS_PASSED" unit-tests.log
           if grep -E "SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log; then exit 1; fi
+      - name: Run economy balance integration tests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-economy-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-economy-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_economy_balance.gd 2>&1 | tee economy-tests.log
+          grep -q "ECONOMY_TESTS_PASSED" economy-tests.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|ECONOMY_TEST_FAILED" economy-tests.log; then exit 1; fi
+      - name: Report economy test failures
+        if: failure()
+        run: |
+          if [ -f economy-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|ECONOMY_TEST_FAILED' economy-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Install virtual display and software OpenGL
         run: |
           set -euo pipefail
