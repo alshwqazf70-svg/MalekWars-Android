@@ -1,7 +1,7 @@
 extends Node3D
 
-const CHARACTER_IDS := ["worker", "swordsman", "knight", "hero_faris"]
-const VIEWS := ["front", "quarter"]
+const CHARACTER_IDS := ["worker", "swordsman", "knight", "hero_faris", "malik"]
+const VIEWS := ["front", "quarter", "profile", "rear"]
 
 
 func _ready() -> void:
@@ -53,9 +53,17 @@ func _capture() -> void:
 		var center := bounds.get_center()
 		var height := maxf(bounds.size.y, 1.0)
 		for view in VIEWS:
-			var offset := Vector3(0.0, height * 0.07, height * 2.45)
+			# ModelLibrary characters face local -Z. The previous +Z camera
+			# photographed the backs while labelling the files "front".
+			# Capture four real angles so facial anatomy, silhouette and gear
+			# can be reviewed independently.
+			var offset := Vector3(0.0, height * 0.06, -height * 2.45)
 			if view == "quarter":
-				offset = Vector3(height * 1.05, height * 0.06, height * 2.05)
+				offset = Vector3(height * 1.05, height * 0.06, -height * 2.05)
+			elif view == "profile":
+				offset = Vector3(height * 2.45, height * 0.06, 0.0)
+			elif view == "rear":
+				offset = Vector3(0.0, height * 0.06, height * 2.45)
 			camera.position = center + offset
 			camera.look_at(center, Vector3.UP)
 			await get_tree().process_frame
