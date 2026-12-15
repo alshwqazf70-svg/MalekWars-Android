@@ -386,8 +386,8 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_character_preview.tscn 2>&1 | tee character-preview.log
           grep -q "CHARACTER_VISUAL_PREVIEWS_CAPTURED" character-preview.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error" character-preview.log; then exit 1; fi
-          for name in worker swordsman knight hero_faris; do
-            for view in front quarter; do
+          for name in worker swordsman knight hero_faris malik; do
+            for view in front quarter profile rear; do
               test -s "build/character-${name}-${view}.png"
             done
             for phase in 0 1; do
