@@ -3,6 +3,8 @@ extends SceneTree
 # A real BattleController, actors and AI under GL compatibility. The clock is
 # accelerated, but no damage, outcome or enemy deaths are injected by the test.
 var battle: BattleController
+var state
+var app
 var result: Dictionary = {}
 var failures := 0
 
@@ -18,16 +20,18 @@ func check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
-	App.pending_battle = {}
-	GameState.reset_new_game()
-	GameState.settings["quality"] = "low"
-	GameState.buildings["farm"] = {"level": 1, "pending_level": 0, "busy_until": 0}
-	GameState.buildings["barracks"] = {"level": 1, "pending_level": 0, "busy_until": 0}
-	GameState.tutorial_step = ProgressRules.step_index("train_first_army")
-	check(GameState.start_training("swordsman", 6), "six soldiers can start training")
-	GameState._resolve_timers(GameState.now() + 120.0)
-	check(GameState.can_launch_campaign("c1s1"), "completed training permits the first stage")
-	GameState.tutorial_step = ProgressRules.step_index("win_first")
+	state = root.get_node("GameState")
+	app = root.get_node("App")
+	app.pending_battle = {}
+	state.reset_new_game()
+	state.settings["quality"] = "low"
+	state.buildings["farm"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	state.buildings["barracks"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	state.tutorial_step = ProgressRules.step_index("train_first_army")
+	check(state.start_training("swordsman", 6), "six soldiers can start training")
+	state._resolve_timers(state.now() + 120.0)
+	check(state.can_launch_campaign("c1s1"), "completed training permits the first stage")
+	state.tutorial_step = ProgressRules.step_index("win_first")
 	battle = load("res://scenes/battle.tscn").instantiate() as BattleController
 	battle.configure({"stage_id": "c1s1"})
 	root.add_child(battle)
@@ -42,8 +46,8 @@ func _run() -> void:
 	check(not result.is_empty(), "real-time AI battle finishes within 90 seconds")
 	if not result.is_empty():
 		check(bool(result.get("win", false)), "starting force can win the first encounter")
-		check(int(GameState.campaign_stars.get("c1s1", 0)) > 0, "real victory records first stage")
-		check(GameState.tutorial_step == ProgressRules.step_index("open_heroes"), "real victory advances tutorial")
+		check(int(state.campaign_stars.get("c1s1", 0)) > 0, "real victory records first stage")
+		check(state.tutorial_step == ProgressRules.step_index("open_heroes"), "real victory advances tutorial")
 		print("FIRST_BATTLE_RESULT=", JSON.stringify(result))
 	battle.queue_free()
 	await process_frame
