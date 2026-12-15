@@ -143,6 +143,24 @@ func _capture() -> void:
 		push_error("Could not capture developed kingdom")
 		get_tree().quit(1)
 		return
+	# Capture the actual animated farm worker and its visual delivery loop.
+	var worker := developed.find_child("KingdomResourceWorker_farm", true, false) as Node3D
+	if worker == null:
+		push_error("Developed kingdom has no farm worker")
+		get_tree().quit(1)
+		return
+	await get_tree().create_timer(1.5).timeout
+	developed_camera.focus = worker.global_position + Vector3(0, 0, 0.4)
+	developed_camera.distance = 8.5
+	developed_camera.height_ratio = 0.65
+	developed_camera._apply()
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var worker_image := get_viewport().get_texture().get_image()
+	if not _has_rendered_3d_content(worker_image) or worker_image.save_png(output_dir.path_join("kingdom-worker-preview.png")) != OK:
+		push_error("Could not capture kingdom worker")
+		get_tree().quit(1)
+		return
 	developed.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame

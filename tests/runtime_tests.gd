@@ -914,6 +914,40 @@ func _run() -> void:
 	_check(bool(developed_art.get("distant_shrub_multimesh", false)), "Distant kingdom shrubs are batched into a mobile-friendly MultiMesh")
 	_check(int(developed_art.get("kingdom_path_cobbles", 0)) >= 8, "Castle approach has individually laid cobbles")
 	_check(int(developed_art.get("village_timber_posts", 0)) >= 8, "Village houses have exposed timber framing")
+	# Resource workers represent production visually; their delivery loop must
+	# never create stock, and a full store stops a new production trip.
+	var resource_worker: Dictionary = {}
+	for actor in developed_kingdom.get("wanderers"):
+		if str(actor.get("kind", "")) == "resource_worker" and str(actor.get("site", "")) == "farm":
+			resource_worker = actor
+			break
+	_check(not resource_worker.is_empty(), "Completed farm receives a resource worker")
+	if not resource_worker.is_empty():
+		var worker_node: Node3D = resource_worker["n"]
+		var cargo: Node3D = resource_worker["cargo"]
+		var before_worker_resources := GameState.resources.duplicate(true)
+		_check(resource_worker.has("anim") and cargo != null and not cargo.visible, "Worker has cached animation and hidden cargo at site")
+		resource_worker["phase"] = "work"
+		resource_worker["phase_time"] = 0.0
+		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
+		_check(str(resource_worker["phase"]) == "to_store" and cargo.visible, "Working worker carries cargo toward storage")
+		worker_node.position = resource_worker["t"]
+		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
+		_check(str(resource_worker["phase"]) == "unload" and not cargo.visible, "Arrival unloads the visual cargo")
+		resource_worker["phase_time"] = 0.0
+		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
+		_check(str(resource_worker["phase"]) == "to_site" and GameState.resources == before_worker_resources, "Delivery returns to work without granting resources")
+		GameState.resources["food"] = int(GameState.storage_caps()["food"])
+		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
+		_check(str(resource_worker["phase"]) == "rest" and not cargo.visible, "Worker rests when food storage is full")
+		GameState.resources["food"] = int(GameState.storage_caps()["food"]) - 1
+		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
+		_check(str(resource_worker["phase"]) == "to_site", "Worker resumes once storage has room")
+		GameState.resources = before_worker_resources
+	var city_frame_before: Node = developed_kingdom.get("city_frame_root")
+	var farm_plot_before := developed_kingdom.find_child("KingdomPlot_gold_mine", true, false)
+	GameState.buildings_changed.emit()
+	_check(developed_kingdom.get("city_frame_root") == city_frame_before and developed_kingdom.find_child("KingdomPlot_gold_mine", true, false) == farm_plot_before, "Unchanged state reuses city frame and plots")
 	_check(int(developed_art.get("gate_watchtowers", 0)) == 0, "Gate watchtowers are absent before construction")
 	GameState.buildings["watchtower"] = {"level": 1, "busy_until": 0, "pending_level": 0}
 	GameState.buildings_changed.emit()

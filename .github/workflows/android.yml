@@ -333,6 +333,7 @@ jobs:
           grep -q "KINGDOM_SCENE_ART" runtime-tests.log || true
           test -s build/kingdom-scene-preview.png
           test -s build/kingdom-developed-preview.png
+          test -s build/kingdom-worker-preview.png
           test -s build/startup-name-screen.png
           test -s build/startup-title-screen.png
       - name: Upload in-game kingdom screenshot
@@ -342,6 +343,7 @@ jobs:
           path: |
             build/kingdom-scene-preview.png
             build/kingdom-developed-preview.png
+            build/kingdom-worker-preview.png
             build/kingdom-terrain-overview.png
             build/startup-name-screen.png
             build/startup-title-screen.png

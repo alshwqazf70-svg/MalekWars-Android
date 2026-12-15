@@ -33,6 +33,11 @@ var nav: NavBar
 var wanderers: Array = []
 var _building_sigs: Dictionary = {}
 var _army_sig := ""
+var _city_frame_sig := ""
+var _plot_sig := ""
+
+# Visual workers do not own resources. GameState remains the sole producer.
+const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
 
 
 func _ready() -> void:
@@ -134,6 +139,10 @@ func _on_tutorial_step_changed() -> void:
 
 
 func _build_city_frame() -> void:
+	var signature := "%s|%s|%d|%s|%d|%d|%d|%d|%d|%d|%d" % [starter_visuals_active, GameState.quality(), GameState.districts_unlocked, GameState.tutorial_step >= 1, GameState.building_level("walls"), GameState.building_level("watchtower"), GameState.building_level("farm"), GameState.building_level("lumber"), GameState.building_level("quarry"), GameState.building_level("gold_mine"), GameState.building_level("warehouse")]
+	if signature == _city_frame_sig and is_instance_valid(city_frame_root):
+		return
+	_city_frame_sig = signature
 	if is_instance_valid(city_frame_root):
 		city_frame_root.queue_free()
 	city_frame_root = Node3D.new()
@@ -239,6 +248,13 @@ func _place_buildings() -> void:
 
 
 func _spawn_locked_plots() -> void:
+	var parts: PackedStringArray = [str(_is_starter_mode()), str(GameState.tutorial_step >= 1), str(GameState.tutorial_step >= 3), str(GameState.districts_unlocked)]
+	for id in SLOTS:
+		parts.append("%s:%s" % [id, _building_visible(str(id))])
+	var signature := ",".join(parts)
+	if signature == _plot_sig:
+		return
+	_plot_sig = signature
 	for id in SLOTS.keys():
 		var marker_name := "KingdomLocked_%s" % id
 		for old_name in [marker_name, "KingdomPlot_%s" % id]:
@@ -386,9 +402,13 @@ func _spawn_wanderers() -> void:
 		for si in sites.size():
 			var site_id := str(sites[si])
 			var site_worker := _make_worker(worker_spots.size() + si)
+			site_worker.name = "KingdomResourceWorker_%s" % site_id
 			site_worker.position = SLOTS[site_id] + Vector3(1.15, 0, 0.85)
+			var cargo := _make_worker_cargo(site_id)
+			site_worker.add_child(cargo)
+			cargo.visible = false
 			world.add_child(site_worker)
-			wanderers.append({"n": site_worker, "t": site_worker.position, "home": site_worker.position, "worker": true, "site": site_id, "index": worker_spots.size() + si, "bob": rng.randf() * TAU, "still": false})
+			wanderers.append({"n": site_worker, "t": site_worker.position, "home": site_worker.position, "worker": true, "kind": "resource_worker", "phase": "work", "phase_time": 1.0 + float(si) * 0.3, "cargo": cargo, "site": site_id, "index": worker_spots.size() + si, "bob": rng.randf() * TAU, "still": false})
 
 	if not starter_visuals_active and GameState.building_level("barracks") > 0:
 		var yard := SLOTS["barracks"]
@@ -414,6 +434,82 @@ func _spawn_wanderers() -> void:
 			world.add_child(guard_root)
 			wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": true})
 
+	# Resolve skeleton/animation nodes once, not by recursive tree search every frame.
+	for actor in wanderers:
+		var actor_node: Node = actor["n"]
+		var animation := ModelLibrary.find_anim(actor_node)
+		actor["anim"] = animation
+		actor["idle_clip"] = ModelLibrary.idle_animation_name(animation)
+		actor["walk_clip"] = ModelLibrary.walk_animation_name(animation)
+		actor["work_clip"] = ""
+		if animation != null and str(actor.get("kind", "")) == "resource_worker":
+			for animation_name in animation.get_animation_list():
+				if ModelLibrary._clip_basename(str(animation_name)) == "attack":
+					actor["work_clip"] = str(animation_name)
+					break
+		if animation == null:
+			actor["leg_l"] = actor_node.find_child("leg_l", true, false)
+			actor["leg_r"] = actor_node.find_child("leg_r", true, false)
+
+
+func _make_worker_cargo(site: String) -> Node3D:
+	var cargo := Node3D.new()
+	cargo.name = "WorkerCargo"
+	cargo.position = Vector3(0.0, 1.05, 0.28)
+	var colors := {"farm": Color(0.73, 0.61, 0.37), "lumber": Color(0.39, 0.24, 0.12), "quarry": Color(0.53, 0.51, 0.46), "iron_mine": Color(0.39, 0.43, 0.47), "gold_mine": Color(0.74, 0.54, 0.20)}
+	var bundle := MeshFactory.add_box(cargo, Vector3.ZERO, Vector3(0.48, 0.40, 0.30), colors.get(site, Color(0.6, 0.5, 0.3)))
+	bundle.name = "WorkerCargoBundle"
+	MeshFactory.add_box(cargo, Vector3(0, 0, 0.16), Vector3(0.10, 0.42, 0.035), Color(0.30, 0.20, 0.12)).name = "WorkerCargoStrap"
+	return cargo
+
+
+func _production_worker_active(site: String) -> bool:
+	if not WORKER_RESOURCE.has(site) or GameState.building_level(site) <= 0:
+		return false
+	var resource := str(WORKER_RESOURCE[site])
+	return int(GameState.resources.get(resource, 0)) < int(GameState.storage_caps().get(resource, 0))
+
+
+func _tick_resource_worker(actor: Dictionary, delta: float) -> void:
+	var site := str(actor.get("site", ""))
+	var worker: Node3D = actor.get("n")
+	var cargo: Node3D = actor.get("cargo")
+	if not is_instance_valid(worker) or not is_instance_valid(cargo):
+		return
+	var phase := str(actor.get("phase", "work"))
+	var home: Vector3 = actor.get("home", worker.position)
+	# Finish an already visible delivery before resting; this never grants stock.
+	if not _production_worker_active(site) and phase not in ["to_store", "unload"]:
+		actor["phase"] = "rest"
+		actor["t"] = home
+		cargo.visible = false
+		return
+	if phase == "rest":
+		actor["phase"] = "to_site"
+		actor["t"] = home
+		return
+	if phase == "to_site" and worker.position.distance_to(home) < 0.2:
+		actor["phase"] = "work"
+		actor["phase_time"] = 2.0
+		actor["t"] = home
+	elif phase == "work":
+		actor["phase_time"] = maxf(0.0, float(actor.get("phase_time", 0.0)) - delta)
+		if float(actor["phase_time"]) <= 0.0:
+			var destination: Vector3 = SLOTS["warehouse"] if GameState.building_level("warehouse") > 0 else SLOTS["castle"]
+			actor["t"] = destination + Vector3(2.1, 0, -1.2)
+			actor["phase"] = "to_store"
+			cargo.visible = true
+	elif phase == "to_store" and worker.position.distance_to(actor["t"]) < 0.2:
+		actor["phase"] = "unload"
+		actor["phase_time"] = 1.2
+		cargo.visible = false
+	elif phase == "unload":
+		actor["phase_time"] = maxf(0.0, float(actor.get("phase_time", 0.0)) - delta)
+		if float(actor["phase_time"]) <= 0.0:
+			actor["phase"] = "to_site"
+			actor["t"] = home
+
+
 func _make_worker(index: int) -> Node3D:
 	var root := Node3D.new()
 	root.name = "KingdomWorker_%d" % index
@@ -432,17 +528,34 @@ func _process(delta: float) -> void:
 		var n: Node3D = w["n"]
 		if not is_instance_valid(n):
 			continue
+		if str(w.get("kind", "")) == "resource_worker":
+			_tick_resource_worker(w, delta)
 		var dest: Vector3 = w["t"]
 		n.position = n.position.move_toward(dest, 1.55 * delta)
 		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
 		var moving := (not bool(w.get("still", false))) and n.position.distance_to(dest) > 0.18
-		if not ModelLibrary.play_locomotion(n, moving):
-			var leg_l: Node = n.find_child("leg_l", true, false)
-			var leg_r: Node = n.find_child("leg_r", true, false)
-			if leg_l is Node3D:
+		var animation: AnimationPlayer = w.get("anim")
+		if is_instance_valid(animation):
+			var clip := str(w.get("walk_clip", "")) if moving else str(w.get("idle_clip", ""))
+			if not moving and str(w.get("kind", "")) == "resource_worker" and str(w.get("phase", "")) == "work" and str(w.get("work_clip", "")) != "":
+				clip = str(w["work_clip"])
+			if clip == "":
+				clip = str(w.get("idle_clip", ""))
+			if clip != "" and (animation.current_animation != clip or not animation.is_playing()):
+				animation.play(clip)
+		else:
+			var leg_l: Node = w.get("leg_l")
+			var leg_r: Node = w.get("leg_r")
+			if is_instance_valid(leg_l) and leg_l is Node3D:
 				(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * (28.0 if moving else 6.0)
-			if leg_r is Node3D:
+			if is_instance_valid(leg_r) and leg_r is Node3D:
 				(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * (28.0 if moving else 6.0)
+		if str(w.get("kind", "")) == "resource_worker":
+			if moving:
+				var face := dest - n.position
+				if face.length_squared() > 0.01:
+					n.look_at(Vector3(dest.x, n.position.y, dest.z), Vector3.UP)
+			continue
 		if bool(w.get("still", false)):
 			continue
 		if n.position.distance_to(dest) < 0.2:
