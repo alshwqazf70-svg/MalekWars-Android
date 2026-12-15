@@ -1177,6 +1177,11 @@ func _tick_marches(t: float) -> void:
 		remaining.append(m)
 	if not changed:
 		return
+	# Delivery signals can synchronously save. Defer snapshots until both
+	# cargo and its world/daily quest rewards have been applied, including
+	# when this method is called directly from recall rather than tick().
+	var was_processing := _offline_processing
+	_offline_processing = true
 	marches = remaining
 	# Publish only after both the march and its cargo/garrison are committed.
 	if home_changed:
@@ -1194,6 +1199,7 @@ func _tick_marches(t: float) -> void:
 		if not gathering_delivered.is_empty() and QuestManager:
 			QuestManager.notify_gather(gathering_delivered)
 	marches_changed.emit()
+	_offline_processing = was_processing
 	SaveSystem.save_game()
 
 

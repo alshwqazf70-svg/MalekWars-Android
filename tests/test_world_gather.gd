@@ -5,6 +5,8 @@ extends SceneTree
 var state
 var checks := 0
 var failures := 0
+var delivery_signal_seen := false
+var delivery_save_blocked := true
 
 
 func _init() -> void:
@@ -105,7 +107,11 @@ func _run() -> void:
 	state.march_by_id(quest_mid)["status"] = "arrived"
 	state.gather_arrived(quest_mid)
 	check(not bool(state.quest_claimed.get("q_world_gather", false)), "gather quest is not completed at reservation")
+	state.last_tick_unix = 12345.0
+	state.resources_changed.connect(_on_delivery_signal)
 	state._tick_marches(float(state.march_by_id(quest_mid)["return_arrive"]))
+	state.resources_changed.disconnect(_on_delivery_signal)
+	check(delivery_signal_seen and delivery_save_blocked and not state._offline_processing, "direct delivery cannot save before quest rewards are applied")
 	check(bool(state.quest_claimed.get("q_world_gather", false)) and bool(state.daily_claimed.get("d_world_gather", false)), "actual delivery completes the one-time and daily world quests")
 	check(int(state.resources["gold"]) == mission_gold + 30, "world quest grants its disclosed reward")
 	state._tick_marches(state.now() + 10000.0)
@@ -146,3 +152,10 @@ func _run() -> void:
 	if failures == 0:
 		print("WORLD_GATHER_TESTS_PASSED")
 	quit(0 if failures == 0 else 1)
+
+
+func _on_delivery_signal() -> void:
+	delivery_signal_seen = true
+	var timestamp: float = state.last_tick_unix
+	root.get_node("SaveSystem").save_game()
+	delivery_save_blocked = delivery_save_blocked and state._offline_processing and state.last_tick_unix == timestamp
