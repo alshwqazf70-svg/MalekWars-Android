@@ -24,6 +24,11 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Verify reproducible economy simulation
+        run: |
+          set -euo pipefail
+          python3 tools/economy_simulation.py "$RUNNER_TEMP/economy_simulation.md"
+          cmp docs/economy_simulation.md "$RUNNER_TEMP/economy_simulation.md"
       - name: Test skinned mesh UV seams
         run: python3 tests/test_mesh_uv_seams.py
       - name: Test character anatomy geometry
@@ -94,6 +99,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/malek-economy-data"
           XDG_DATA_HOME="$RUNNER_TEMP/malek-economy-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_economy_balance.gd 2>&1 | tee economy-tests.log
           grep -q "ECONOMY_TESTS_PASSED" economy-tests.log
+          grep '^ECONOMY_CHECKS=' economy-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|ECONOMY_TEST_FAILED" economy-tests.log; then exit 1; fi
       - name: Report economy test failures
         if: failure()

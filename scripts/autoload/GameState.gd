@@ -248,6 +248,7 @@ func _produce(seconds: float) -> void:
 		if k == "food" and int(resources.get(k, 0)) == 0 and float(prod_frac[k]) < 0.0:
 			prod_frac[k] = 0.0
 	if changed:
+		EconomyMath.clamp_res(resources, cap)
 		resources_changed.emit()
 
 
