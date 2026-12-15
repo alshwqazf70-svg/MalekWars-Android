@@ -68,6 +68,23 @@ func _init_units() -> void:
 	_u("dragon", "تنين الجمر", "Ember Drake", "monster", 520, 40, 16, 3.0, 6.0, 0.0, {}, "dragon")
 	_u("bandit", "قاطع طريق", "Bandit", "infantry", 100, 15, 8, 3.4, 1.2, 0.0, {}, "bandit")
 	_u("ghost", "شبح أبيض", "White Ghost", "monster", 70, 12, 4, 3.6, 1.1, 0.0, {}, "ghost")
+	# Recruitment grades are explicit progression, not just cosmetic labels.
+	# Keep the first campaign's swordsmen/archers/spearmen at grade one.
+	var grade_two := ["shieldguard", "crossbow", "rider", "ballista", "ram"]
+	var grade_three := ["knight", "mage", "trebuchet"]
+	for unit_id in units:
+		var definition: Dictionary = units[unit_id]
+		if float(definition.get("train_time", 0.0)) <= 0.0:
+			continue
+		var tier := 3 if unit_id in grade_three else (2 if unit_id in grade_two else 1)
+		var requirements := {"barracks": tier}
+		if str(definition.get("role", "")) == "siege":
+			requirements["workshop"] = maxi(1, tier - 1)
+		if unit_id == "mage":
+			requirements["academy"] = 1
+		definition["tier"] = tier
+		definition["training_requires"] = requirements
+		units[unit_id] = definition
 	# Boss abilities are data-driven so large monsters use distinct combat patterns.
 	units["giant"]["skill"] = {"id": "stone_slam", "name_ar": "ضربة العملاق", "kind": "aoe", "power": 1.55, "cooldown": 10.0, "radius": 4.2}
 	units["dragon"]["skill"] = {"id": "ember_breath", "name_ar": "نَفَس الجمر", "kind": "aoe", "power": 1.85, "cooldown": 11.0, "radius": 5.0}

@@ -1159,18 +1159,23 @@ func _open_army() -> void:
 		var role_ar := Loc.t(str(def["role"]))
 		var per_unit_cost := _cost_text(GameState.train_cost(id, 1))
 		var train_time := EconomyMath.train_seconds(float(def.get("train_time", 0.0)), 1, 0.05 * float(GameState.research_level("train_spd")))
-		var info := UIKit.label("%s  ×%d\n%s %s  %s %s  %s\nتكلفة الواحد: %s — %d ث" % [Loc.unit_name(id), GameState.army_count(id), Loc.t("hp"), str(def["hp"]), Loc.t("atk"), str(def["atk"]), role_ar, per_unit_cost, train_time], 14)
+		var needs := GameState.training_missing_requirements(id)
+		var requirement_text: Array[String] = []
+		for building_id in needs:
+			requirement_text.append("%s %d" % [Loc.building_name(str(building_id)), int(needs[building_id])])
+		var locked_text := "\nيتطلب: " + "، ".join(requirement_text) if not requirement_text.is_empty() else ""
+		var info := UIKit.label("%s  ×%d — الدرجة %d\n%s %s  %s %s  %s\nتكلفة الواحد: %s — %d ث%s" % [Loc.unit_name(id), GameState.army_count(id), int(def.get("tier", 1)), Loc.t("hp"), str(def["hp"]), Loc.t("atk"), str(def["atk"]), role_ar, per_unit_cost, train_time, locked_text], 14)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(info)
 		var details := UIKit.gold_button("التفاصيل", 88)
 		details.pressed.connect(_open_unit_details.bind(id, GameState.army_count(id)))
 		row.add_child(details)
 		var b1 := UIKit.gold_button("+1", 70)
-		b1.disabled = GameState.building_level("barracks") <= 0 or (str(def.get("role", "")) == "siege" and GameState.building_level("workshop") <= 0)
+		b1.disabled = not needs.is_empty()
 		b1.pressed.connect(_on_train.bind(id, 1))
 		row.add_child(b1)
 		var b5 := UIKit.gold_button("+5", 70)
-		b5.disabled = GameState.building_level("barracks") <= 0 or (str(def.get("role", "")) == "siege" and GameState.building_level("workshop") <= 0)
+		b5.disabled = not needs.is_empty()
 		b5.pressed.connect(_on_train.bind(id))
 		row.add_child(b5)
 		list.add_child(row)
@@ -1291,8 +1296,12 @@ func _on_upgrade_building(id: String) -> void:
 
 func _on_train(unit_id: String, count: int = 5) -> void:
 	AudioManager.play_click()
-	if str(Catalog.units.get(unit_id, {}).get("role", "")) == "siege" and GameState.building_level("workshop") <= 0:
-		_toast(Loc.t("locked"))
+	var missing := GameState.training_missing_requirements(unit_id)
+	if not missing.is_empty():
+		var names: Array[String] = []
+		for building_id in missing:
+			names.append("%s %d" % [Loc.building_name(str(building_id)), int(missing[building_id])])
+		_toast("يتطلب: " + "، ".join(names))
 		return
 	if GameState.start_training(unit_id, count):
 		if TutorialDirector:

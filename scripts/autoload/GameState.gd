@@ -537,6 +537,17 @@ func train_cost(unit_id: String, count: int) -> Dictionary:
 	return out
 
 
+func training_missing_requirements(unit_id: String) -> Dictionary:
+	var missing := {}
+	var definition: Dictionary = Catalog.units.get(unit_id, {})
+	var requirements: Dictionary = definition.get("training_requires", {})
+	for building_id in requirements:
+		var required := int(requirements[building_id])
+		if building_level(str(building_id)) < required:
+			missing[building_id] = required
+	return missing
+
+
 func start_training(unit_id: String, count: int) -> bool:
 	# Never overwrite a completed job that has not yet been processed by tick.
 	_resolve_timers(now())
@@ -553,7 +564,7 @@ func start_training(unit_id: String, count: int) -> bool:
 		return false
 	if float(udef.get("train_time", 0.0)) <= 0.0 or (udef.get("cost", {}) as Dictionary).is_empty():
 		return false
-	if str(Catalog.units[unit_id].get("role", "")) == "siege" and building_level("workshop") <= 0:
+	if not training_missing_requirements(unit_id).is_empty():
 		return false
 	var cost := train_cost(unit_id, count)
 	if not EconomyMath.can_afford(resources, cost):

@@ -1736,6 +1736,33 @@ func _run() -> void:
 	_check(not GameState.start_training("dragon", 1), "monsters cannot be trained via API")
 	_check(not GameState.start_training("bandit", 1), "bandits cannot be trained via API")
 
+	# Grades are actual training requirements, not visual labels; existing
+	# troops are never removed when their recruitment building is unavailable.
+	GameState.army["crossbow"] = 2
+	var grade_resources := GameState.resources.duplicate(true)
+	_check(not GameState.start_training("crossbow", 1) and GameState.resources == grade_resources and GameState.army_count("crossbow") == 2, "Grade-two training is locked without charging or removing existing troops")
+	_check(int(GameState.training_missing_requirements("crossbow").get("barracks", 0)) == 2, "Grade-two recruitment reports the barracks requirement")
+	GameState.buildings["barracks"]["level"] = 3
+	_check(GameState.training_missing_requirements("mage").has("academy") and GameState.training_missing_requirements("trebuchet").has("workshop"), "Elite magic and siege grades require their specialist buildings")
+	GameState.buildings["academy"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	GameState.buildings["workshop"] = {"level": 2, "busy_until": 0, "pending_level": 0}
+	var all_recruitable := true
+	for unit_id in Catalog.units:
+		var unit: Dictionary = Catalog.units[unit_id]
+		if float(unit.get("train_time", 0.0)) <= 0.0:
+			continue
+		var before_count := GameState.army_count(str(unit_id))
+		if not GameState.start_training(str(unit_id), 1):
+			all_recruitable = false
+			break
+		GameState._resolve_timers(GameState.now() + 100000.0)
+		if GameState.army_count(str(unit_id)) != before_count + 1:
+			all_recruitable = false
+			break
+	_check(all_recruitable, "Every trainable grade completes a real training timer with its buildings")
+	GameState.reset_new_game()
+	GameState.resources = {"food": 99999, "wood": 99999, "stone": 99999, "iron": 99999, "gold": 99999, "gems": 99}
+
 	# --- Audit regression: heal cost actually scales ---
 	GameState.wounded = {"swordsman": 10}
 	var hc_a := GameState.heal_cost_now()
