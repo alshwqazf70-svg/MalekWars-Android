@@ -1456,6 +1456,21 @@ func _run() -> void:
 	pinch_drag.position = Vector2(450, 300)
 	pinch_cam._unhandled_input(pinch_drag)
 	_check(pinch_cam.distance < pinch_start, "Native two-finger pinch zooms the camera in")
+	pinch_cam._finish_touch(0)
+	_check(pinch_cam._touches.size() == 1 and pinch_cam._dragging and is_equal_approx(pinch_cam._pinch, 0.0), "Releasing one finger keeps the remaining drag without a tap")
+	var gui_consumed_release := InputEventScreenTouch.new()
+	gui_consumed_release.index = 1
+	gui_consumed_release.position = Vector2(450, 300)
+	gui_consumed_release.pressed = false
+	pinch_cam._input(gui_consumed_release)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(pinch_cam._touches.is_empty() and not pinch_cam._dragging, "GUI-consumed release clears a stuck touch gesture")
+	var orphan_drag := InputEventScreenDrag.new()
+	orphan_drag.index = 9
+	orphan_drag.position = Vector2(500, 300)
+	pinch_cam._unhandled_input(orphan_drag)
+	_check(pinch_cam._touches.is_empty(), "A drag without a captured press cannot start a ghost gesture")
 	_release_test_node(pinch_cam)
 	home_cam.double_tap_recenter = true
 	home_cam.focus = Vector3(5, 0, 5)

@@ -114,6 +114,40 @@ func _gui_blocks(_screen: Vector2) -> bool:
 	return false
 
 
+func _input(event: InputEvent) -> void:
+	# GUI controls may consume a release after a gesture began in the world.
+	# Defer cleanup so normal unhandled releases can still generate a tap;
+	# if the GUI consumed the event, only the stale gesture is cancelled.
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if not touch.pressed and _touches.has(touch.index):
+			call_deferred("_finish_touch", touch.index)
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
+		var mouse := event as InputEventMouseButton
+		if mouse.button_index == MOUSE_BUTTON_LEFT and not mouse.pressed:
+			call_deferred("_finish_mouse_drag")
+
+
+func _finish_touch(index: int) -> void:
+	if not _touches.has(index):
+		return
+	_touches.erase(index)
+	if _touches.size() == 1:
+		var remaining: Array = _touches.values()
+		_last = remaining[0]
+		_moved = 18.0
+		_dragging = true
+		_pinch = 0.0
+	elif _touches.is_empty():
+		_dragging = false
+		_pinch = 0.0
+
+
+func _finish_mouse_drag() -> void:
+	if _touches.is_empty():
+		_dragging = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var emu := bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", true))
 	# Keep native touch events for pinch/drag. GUI controls consume their own touches;
@@ -121,11 +155,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if emu and event.device == InputEvent.DEVICE_ID_EMULATION and (event is InputEventMouseButton or event is InputEventMouseMotion):
 		return
 	if event is InputEventScreenTouch:
-		var st0 := event as InputEventScreenTouch
-		if _gui_blocks(st0.position):
-			return
 		var st := event as InputEventScreenTouch
 		if st.pressed:
+			if _gui_blocks(st.position):
+				return
 			_touches[st.index] = st.position
 			if _touches.size() == 1:
 				_dragging = true
@@ -134,22 +167,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif _touches.size() == 2:
 				_pinch = _touch_dist()
 		else:
-			if _touches.size() == 1 and _moved < 18.0 and consume_taps:
+			if not _touches.has(st.index):
+				return
+			if _touches.size() == 1 and _moved < 18.0 and consume_taps and not _gui_blocks(st.position):
 				_emit_tap(st.position)
-			_touches.erase(st.index)
-			if _touches.size() == 1:
-				var remaining: Array = _touches.values()
-				_last = remaining[0]
-				_moved = 18.0
-				_dragging = true
-				_pinch = 0.0
-			elif _touches.is_empty():
-				_dragging = false
-				_pinch = 0.0
+			_finish_touch(st.index)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
-		if _gui_blocks(sd.position):
+		if not _touches.has(sd.index):
 			return
 		_touches[sd.index] = sd.position
 		if _touches.size() >= 2:
@@ -170,6 +196,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if _gui_blocks(mb.position):
+			if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+				_finish_mouse_drag()
 			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_recenter_t = 0.0
