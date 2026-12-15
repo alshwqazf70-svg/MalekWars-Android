@@ -35,6 +35,7 @@ var occupied: Dictionary = {}
 var marches: Array = []
 var army_away: Dictionary = {}
 var world_resource_stock: Dictionary = {}
+var world_bounty_next_at: Dictionary = {}
 var ai_diplomacy: Dictionary = {}
 var world_raid: Dictionary = {}
 var world_raid_next_at := 0.0
@@ -92,6 +93,7 @@ func reset_new_game() -> void:
 	marches = []
 	army_away = {}
 	world_resource_stock = {}
+	world_bounty_next_at = {}
 	ai_diplomacy = {"partner": "", "next_trade": 0.0, "trust": {}}
 	world_raid = {}
 	world_raid_next_at = 0.0
@@ -129,6 +131,7 @@ func to_save() -> Dictionary:
 		"marches": marches,
 		"army_away": army_away,
 		"world_resource_stock": world_resource_stock,
+		"world_bounty_next_at": world_bounty_next_at,
 		"ai_diplomacy": ai_diplomacy,
 		"world_raid": world_raid,
 		"world_raid_next_at": world_raid_next_at,
@@ -169,6 +172,7 @@ func apply_save(data: Dictionary) -> void:
 	marches = data.get("marches", [])
 	army_away = _to_int_dict(data.get("army_away", {}))
 	world_resource_stock = data.get("world_resource_stock", {})
+	world_bounty_next_at = data.get("world_bounty_next_at", {})
 	ai_diplomacy = _merge_dict(ai_diplomacy, data.get("ai_diplomacy", {}))
 	world_raid = data.get("world_raid", {})
 	world_raid_next_at = float(data.get("world_raid_next_at", 0.0))
@@ -766,6 +770,18 @@ func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: Strin
 					selected_heroes.append(uh)
 			_maybe_drop_item(stars)
 			_occupy_stage(stage_id)
+		# Cleared camps and monster lairs provide a small repeatable bounty on
+		# a per-node cooldown. The first campaign clear keeps its original
+		# reward only; bounties are carried home by the actual survivors.
+		if march_fight:
+			var node_id := str(march.get("node_id", ""))
+			var node := world_node(node_id)
+			if node.has("bounty"):
+				if first_clear:
+					world_bounty_next_at[node_id] = now() + float(node.get("bounty_seconds", 21600.0))
+				elif now() >= float(world_bounty_next_at.get(node_id, 0.0)):
+					gained = (node.get("bounty", {}) as Dictionary).duplicate(true)
+					world_bounty_next_at[node_id] = now() + float(node.get("bounty_seconds", 21600.0))
 	if march_fight:
 		if win:
 			occupied[str(march.get("node_id", ""))] = true

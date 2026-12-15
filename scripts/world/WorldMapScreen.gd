@@ -358,6 +358,14 @@ func _open_node(id: String) -> void:
 	body.add_child(UIKit.title(str(node.get("name_ar", id))))
 	var occ := bool(GameState.occupied.get(id, false))
 	body.add_child(UIKit.label(Loc.t("occupied") if occ else Loc.t("neutral"), 14))
+	if node.has("bounty"):
+		var bounty: Dictionary = node.get("bounty", {})
+		var text := "غنيمة متجددة بعد الفوز: "
+		for resource in bounty:
+			text += "%s %d  " % [Loc.t(str(resource)), int(bounty[resource])]
+		body.add_child(UIKit.label(text, 14, UIKit.GOLD, true))
+		var left := maxi(0, ceili(float(GameState.world_bounty_next_at.get(id, 0.0)) - GameState.now()))
+		body.add_child(UIKit.label("تجدد الغنيمة بعد %d ث؛ تعود مع الناجين وتخضع لسعة المخزن. الفوز الأول يمنح مكافأة الحملة فقط." % left, 13, UIKit.CREAM, true))
 	if node.has("reward") and str(node.get("stage", "")) == "":
 		var stock := GameState.resource_node_stock(id)
 		for resource in stock:

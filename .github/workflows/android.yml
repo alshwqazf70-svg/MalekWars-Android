@@ -177,6 +177,20 @@ jobs:
           if [ -f world-battle-return.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_BATTLE_RETURN_FAILED' world-battle-return.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test repeatable world bounties
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-bounties-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-bounties-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_bounties.gd 2>&1 | tee world-bounties.log
+          grep -q "WORLD_BOUNTIES_PASSED" world-bounties.log
+          grep '^WORLD_BOUNTIES_CHECKS=' world-bounties.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_BOUNTIES_FAILED" world-bounties.log; then exit 1; fi
+      - name: Report world bounty failures
+        if: failure()
+        run: |
+          if [ -f world-bounties.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_BOUNTIES_FAILED' world-bounties.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Test save backup recovery
         run: |
           set -euo pipefail
