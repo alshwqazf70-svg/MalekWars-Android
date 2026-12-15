@@ -26,6 +26,9 @@ func _run() -> void:
 	state.buildings["walls"] = {"level": 4, "busy_until": 0, "pending_level": 0}
 	state.campaign_stars["c1s1"] = 1
 	state.army["swordsman"] = 30
+	state.army["archer"] = 2
+	state.buildings["alliance"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	state.ai_diplomacy["partner"] = "cedar"
 	state._update_world_raid(state.now())
 	state.world_raid["arrive"] = state.now() - 1.0
 	state._update_world_raid(state.now())
@@ -36,12 +39,17 @@ func _run() -> void:
 	var raid_id := str(raid.get("id", ""))
 	var gold_before: int = int(state.resources["gold"])
 	battle = load("res://scenes/battle.tscn").instantiate()
-	battle.configure({"raid_id": raid_id, "stage_id": "c1s1", "player": {"swordsman": 30}, "heroes": [], "enemy": {"bandit": 1}, "siege": false})
+	battle.configure({"raid_id": raid_id, "stage_id": "c1s1", "player": {"swordsman": 30, "archer": 2}, "heroes": [], "enemy": {"bandit": 1}, "siege": false})
 	root.add_child(battle)
 	battle.rng.seed = 2026
 	battle.battle_over.connect(_on_battle_over)
 	battle.speed = 3.0
 	check(not battle.siege_enabled and battle.enemy_units.size() == 1, "raid uses its actual enemy without enemy fortress structures")
+	var ally = null
+	for unit in battle.player_units:
+		if unit.has_meta("ai_ally"):
+			ally = unit
+	check(ally != null and ally.def_id == "archer" and ally.squad_size == 4, "AI pact contributes four actual allied combatants")
 	var soldier = battle.player_units[0]
 	var base_def: float = float(root.get_node("Catalog").units["swordsman"]["def"]) * state.unit_stat_bonus("infantry", "def")
 	check(absf(float(soldier.defense) - base_def * 1.2) < 0.01, "level four walls contribute 20 percent defense to deployed troops")
@@ -51,6 +59,10 @@ func _run() -> void:
 	check(not outcome.is_empty() and bool(outcome.get("win", false)), "real actors defeat the small test raid")
 	check(state.world_raid.is_empty() and int(state.resources["gold"]) > gold_before, "live victory settles the raid and its reward")
 	check(int(state.campaign_stars.get("c1s1", 0)) == 1, "raid does not alter campaign stars")
+	if ally != null and ally.alive:
+		var losses_before: Dictionary = battle.actual_losses().duplicate(true)
+		ally.take_damage(1000000.0)
+		check(battle.actual_losses() == losses_before, "allied casualties never count as losses of same-type player troops")
 	battle.queue_free()
 	await process_frame
 	if failures == 0:

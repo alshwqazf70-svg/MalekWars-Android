@@ -1091,6 +1091,7 @@ func _add_ai_diplomacy(v: VBoxContainer) -> void:
 		return
 	var partner: Dictionary = GameState.AI_PARTNERS[partner_id]
 	v.add_child(UIKit.label("الحليف: %s" % str(partner["name_ar"]), 15, UIKit.GOLD))
+	v.add_child(UIKit.label("يرسل هذا الحليف أربعة جنود مؤقتين للدفاع عن المملكة أثناء الغارات؛ لا ينضمون إلى جيشك.", 14, UIKit.CREAM, true))
 	v.add_child(UIKit.label("تبادل 100 %s مقابل 120 %s كل 6 ساعات. يلزم توفر مساحة للمكافأة كاملة." % [Loc.t(str(partner["give"])), Loc.t(str(partner["receive"]))], 14, UIKit.CREAM, true))
 	var remaining := maxi(0, ceili(float(GameState.ai_diplomacy.get("next_trade", 0.0)) - GameState.now()))
 	if remaining > 0:

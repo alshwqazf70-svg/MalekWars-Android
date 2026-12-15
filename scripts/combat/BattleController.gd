@@ -111,6 +111,8 @@ func _ready() -> void:
 	var st: Dictionary = Catalog.stage(stage_id)
 	var eh: Array = st.get("enemy_heroes", [])
 	_spawn_side(spawn_plan_enemy, 1, Vector3(8, 0, 0), eh)
+	if raid_id != "":
+		_spawn_ai_raid_support()
 	gate_breached = false
 	gate_debris_spawned = false
 	wall_north_breached = false
@@ -123,7 +125,8 @@ func _ready() -> void:
 		_spawn_siege_defenses()
 	initial_player = 0
 	for player in player_units:
-		initial_player += player.squad_size if not player.is_hero else 1
+		if not player.has_meta("ai_ally"):
+			initial_player += player.squad_size if not player.is_hero else 1
 	hud = BattleHUD.new()
 	add_child(hud)
 	hud.setup(self)
@@ -132,6 +135,31 @@ func _ready() -> void:
 	world_root.add_child(rally_flag)
 	running = true
 	AudioManager.ensure()
+
+
+func _spawn_ai_raid_support() -> void:
+	# A real, separately-accounted AI unit fights on our side. It is never
+	# added to the player's army and cannot produce player casualties.
+	var partner := str(GameState.ai_diplomacy.get("partner", ""))
+	if GameState.building_level("alliance") <= 0 or not GameState.AI_PARTNERS.has(partner):
+		return
+	var unit_id := "archer" if partner == "cedar" else ("shieldguard" if partner == "quarry" else "spearman")
+	var stats: Dictionary = Catalog.units.get(unit_id, {}).duplicate(true)
+	if stats.is_empty():
+		return
+	var ally := UnitActor.new()
+	ally.set_meta("ai_ally", partner)
+	ally.position = Vector3(-8.0, 0, 5.0)
+	ally.formation_slot = ally.position
+	ally.has_formation_slot = true
+	ally.setup(unit_id, 0, stats, rng)
+	ally.set_squad_size(4)
+	ally.battle = self
+	ally.rally = ally.position
+	ally.died.connect(_on_died)
+	world_root.add_child(ally)
+	player_units.append(ally)
+	brains.append(UnitBrain.new(ally, player_units, enemy_units, self))
 
 
 func _spawn_siege_defenses() -> void:
@@ -713,7 +741,7 @@ func _on_died(u: UnitActor) -> void:
 				continue
 			if ally.global_position.distance_to(u.global_position) <= 7.0:
 				ally.morale = maxf(0.0, ally.morale - (14.0 if u.is_hero else 8.0))
-	if u.team == 0 and not u.is_hero:
+	if u.team == 0 and not u.is_hero and not u.has_meta("ai_ally"):
 		player_dead[u.def_id] = int(player_dead.get(u.def_id, 0)) + u.squad_size
 
 
@@ -738,7 +766,7 @@ func _check_end() -> void:
 	var win := pa > 0
 	var survivors := 0
 	for player in player_units:
-		if is_instance_valid(player) and player.alive:
+		if is_instance_valid(player) and player.alive and not player.has_meta("ai_ally"):
 			survivors += 1 if player.is_hero else player.living_squad_members()
 	var remaining := CombatMath.remaining_ratio(survivors, maxi(1, initial_player))
 	var st: Dictionary = Catalog.stage(stage_id)
@@ -779,7 +807,7 @@ func actual_losses() -> Dictionary:
 		var sent := int(spawn_plan_player[k])
 		var lost := int(player_dead.get(k, 0))
 		for player in player_units:
-			if is_instance_valid(player) and player.alive and not player.is_hero and player.def_id == str(k):
+			if is_instance_valid(player) and player.alive and not player.is_hero and not player.has_meta("ai_ally") and player.def_id == str(k):
 				lost += player.squad_size - player.living_squad_members()
 		lost = clampi(lost, 0, sent)
 		if lost > 0:

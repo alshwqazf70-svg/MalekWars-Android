@@ -303,6 +303,8 @@ func _open_raid() -> void:
 		for id in enemies:
 			body.add_child(UIKit.label("%s: %d" % [Loc.unit_name(str(id)), int(enemies[id])], 14))
 		body.add_child(UIKit.label("الأسوار تمنح قوات الدفاع +5٪ دفاع لكل مستوى، حتى 50٪.", 14, UIKit.GOLD, true))
+		if GameState.building_level("alliance") > 0 and GameState.AI_PARTNERS.has(str(GameState.ai_diplomacy.get("partner", ""))):
+			body.add_child(UIKit.label("يرسل حليف الحاسوب أربعة جنود مؤقتين للمعركة، ولا تُخصم خسائرهم من جيشك.", 14, UIKit.GOLD, true))
 		var reward: Dictionary = raid.get("reward", {})
 		body.add_child(UIKit.label("مكافأة النصر: %d ذهب و%d خشب؛ يخضعان لسعة المخزن. الخسائر تُعالج كخسائر المعارك، ثم استراحة ساعة." % [int(reward.get("gold", 0)), int(reward.get("wood", 0))], 14, UIKit.CREAM, true))
 		if str(raid.get("status", "")) == "warning":
