@@ -1,6 +1,15 @@
 class_name WorldRaidRules
 extends RefCounted
 
+const WARNING_SECONDS := 900.0
+
+
+static func travel_fraction(status: String, arrive: float, current_time: float) -> float:
+	if status == "warning":
+		return clampf((current_time - (arrive - WARNING_SECONDS)) / WARNING_SECONDS, 0.0, 1.0)
+	return 1.0 if status == "ready" else 0.0
+
+
 # Fixed castle-tier budgets: training more troops never increases incoming raid
 # strength, so a player is not punished for recruiting or leaving soldiers home.
 # These authored budgets are bounds for testing, not proof of play balance.

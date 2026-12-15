@@ -1062,7 +1062,7 @@ func _update_world_raid(t: float) -> void:
 	var changed := false
 	if world_raid.is_empty() and t >= world_raid_next_at:
 		var plan := _WorldRaidRules.plan(building_level("castle"), world_raid_sequence)
-		world_raid = {"id": "raid-%d-%d" % [int(t * 1000.0), Time.get_ticks_usec()], "status": "warning", "arrive": t + 900.0, "kind": plan["kind"], "name_ar": plan["name_ar"], "enemy": plan["enemy"], "reward": plan["reward"]}
+		world_raid = {"id": "raid-%d-%d" % [int(t * 1000.0), Time.get_ticks_usec()], "status": "warning", "arrive": t + _WorldRaidRules.WARNING_SECONDS, "kind": plan["kind"], "name_ar": plan["name_ar"], "enemy": plan["enemy"], "reward": plan["reward"]}
 		world_raid_sequence += 1
 		changed = true
 	elif str(world_raid.get("status", "")) == "warning" and t >= float(world_raid.get("arrive", INF)):

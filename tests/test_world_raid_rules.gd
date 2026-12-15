@@ -38,6 +38,8 @@ func _run() -> void:
 	check(seen.size() == 3, "rotation has three distinct factions")
 	check(Rules.plan(1, 0) == Rules.plan(2, 0) and Rules.plan(100, 0) == Rules.plan(10, 0), "out-of-range castle tiers are clamped")
 	check(Rules.plan(5, 3) == Rules.plan(5, 0), "rotation repeats only after all factions")
+	check(is_equal_approx(Rules.travel_fraction("warning", 1900.0, 1000.0), 0.0) and is_equal_approx(Rules.travel_fraction("warning", 1900.0, 1450.0), 0.5), "visible raid progress follows its real warning timer")
+	check(is_equal_approx(Rules.travel_fraction("warning", 1900.0, 2200.0), 1.0) and is_equal_approx(Rules.travel_fraction("ready", 1900.0, 2200.0), 1.0), "raid marker stops at the kingdom when ready")
 	print("WORLD_RAID_RULES_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("WORLD_RAID_RULES_PASSED")

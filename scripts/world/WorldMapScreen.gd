@@ -1,5 +1,7 @@
 extends Node3D
 
+const _RaidRules := preload("res://scripts/world/WorldRaidRules.gd")
+
 var camera: IsoCamera
 var hud: CanvasLayer
 var modal: Control
@@ -9,6 +11,7 @@ var raid_btn: Button
 var _map_controls: Array[Control] = []
 var world_root: Node3D
 var march_vis: Node3D
+var raid_vis: Node3D
 var pick_comp: Dictionary = {}
 var pick_node: String = ""
 var resource_bar: ResourceBar
@@ -210,6 +213,7 @@ func _refresh_status() -> void:
 
 func _process(_d: float) -> void:
 	_refresh_status()
+	_sync_raid_visual()
 	var march: Dictionary = {}
 	for candidate in GameState.marches:
 		if str(candidate.get("status", "")) in ["marching", "arrived", "gathering", "returning"]:
@@ -237,6 +241,36 @@ func _process(_d: float) -> void:
 		var arrive := float(march.get("return_arrive", depart + 1.0))
 		progress = float(march.get("return_from", 1.0)) * (1.0 - clampf((GameState.now() - depart) / maxf(0.01, arrive - depart), 0.0, 1.0))
 	march_vis.position = Vector3(dest.x * progress, 0, dest.y * progress)
+
+
+func _sync_raid_visual() -> void:
+	var raid: Dictionary = GameState.world_raid
+	var status := str(raid.get("status", ""))
+	if status not in ["warning", "ready"] or world_root == null:
+		if is_instance_valid(raid_vis):
+			raid_vis.queue_free()
+			raid_vis = null
+		return
+	var raid_id := str(raid.get("id", ""))
+	if is_instance_valid(raid_vis) and str(raid_vis.get_meta("raid_id", "")) != raid_id:
+		raid_vis.queue_free()
+		raid_vis = null
+	if not is_instance_valid(raid_vis):
+		var count := 0
+		for id in (raid.get("enemy", {}) as Dictionary):
+			count += maxi(0, int(raid["enemy"][id]))
+		var visual := "wolf" if str(raid.get("kind", "")) == "beasts" else "bandit"
+		raid_vis = MeshFactory.make_troop_blob(maxi(1, count), 1, visual)
+		raid_vis.name = "WorldRaidMarker"
+		raid_vis.set_meta("raid_id", raid_id)
+		var flag := MeshFactory.make_flag(MeshFactory.ENEMY)
+		flag.position = Vector3(1.8, 0, -1.5)
+		raid_vis.add_child(flag)
+		world_root.add_child(raid_vis)
+	var origin := Vector3(-32.0, 0, -27.0) if str(raid.get("kind", "")) == "beasts" else Vector3(34.0, 0, 26.0)
+	var destination := Vector3(5.0, 0, -3.5)
+	var progress := _RaidRules.travel_fraction(status, float(raid.get("arrive", 0.0)), GameState.now())
+	raid_vis.position = origin.lerp(destination, progress)
 
 
 func _on_tap(point: Vector3) -> void:
