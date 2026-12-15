@@ -1,0 +1,62 @@
+extends SceneTree
+
+var battle
+var state
+var outcome: Dictionary = {}
+var failures := 0
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		failures += 1
+		push_error("WORLD_RAID_LIVE_FAILED: " + message)
+
+
+func _run() -> void:
+	state = root.get_node("GameState")
+	root.get_node("App").pending_battle = {}
+	state.reset_new_game()
+	state.tutorial_done = true
+	state.settings["quality"] = "low"
+	state.buildings["castle"]["level"] = 2
+	state.buildings["walls"] = {"level": 4, "busy_until": 0, "pending_level": 0}
+	state.campaign_stars["c1s1"] = 1
+	state.army["swordsman"] = 30
+	state._update_world_raid(state.now())
+	state.world_raid["arrive"] = state.now() - 1.0
+	state._update_world_raid(state.now())
+	# A deliberately small opponent keeps this a deterministic mechanics test,
+	# not evidence that naturally generated raids are balanced.
+	state.world_raid["enemy"] = {"bandit": 1}
+	var raid: Dictionary = state.begin_world_raid()
+	var raid_id := str(raid.get("id", ""))
+	var gold_before: int = int(state.resources["gold"])
+	battle = load("res://scenes/battle.tscn").instantiate()
+	battle.configure({"raid_id": raid_id, "stage_id": "c1s1", "player": {"swordsman": 30}, "heroes": [], "enemy": {"bandit": 1}, "siege": false})
+	root.add_child(battle)
+	battle.rng.seed = 2026
+	battle.battle_over.connect(_on_battle_over)
+	battle.speed = 3.0
+	check(not battle.siege_enabled and battle.enemy_units.size() == 1, "raid uses its actual enemy without enemy fortress structures")
+	var soldier = battle.player_units[0]
+	var base_def: float = float(root.get_node("Catalog").units["swordsman"]["def"]) * state.unit_stat_bonus("infantry", "def")
+	check(absf(float(soldier.defense) - base_def * 1.2) < 0.01, "level four walls contribute 20 percent defense to deployed troops")
+	var deadline := Time.get_ticks_msec() + 90000
+	while outcome.is_empty() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	check(not outcome.is_empty() and bool(outcome.get("win", false)), "real actors defeat the small test raid")
+	check(state.world_raid.is_empty() and int(state.resources["gold"]) > gold_before, "live victory settles the raid and its reward")
+	check(int(state.campaign_stars.get("c1s1", 0)) == 1, "raid does not alter campaign stars")
+	battle.queue_free()
+	await process_frame
+	if failures == 0:
+		print("WORLD_RAID_LIVE_PASSED")
+	quit(0 if failures == 0 else 1)
+
+
+func _on_battle_over(value: Dictionary) -> void:
+	outcome = value

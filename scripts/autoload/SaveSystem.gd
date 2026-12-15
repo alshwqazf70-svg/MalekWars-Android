@@ -67,7 +67,7 @@ func _is_loadable_data(data: Variant) -> bool:
 	# Older saves can omit fields, but present collections must have the types
 	# expected by apply_save. A syntactically valid JSON object can still be
 	# damaged; reject it before replacing a known-good backup.
-	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed", "world_resource_stock", "ai_diplomacy"]:
+	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed", "world_resource_stock", "ai_diplomacy", "world_raid"]:
 		if data.has(key) and typeof(data[key]) != TYPE_DICTIONARY:
 			return false
 	for key in ["selected_heroes", "inventory", "marches"]:
@@ -80,6 +80,15 @@ func _is_loadable_data(data: Variant) -> bool:
 	for id in data.get("heroes_state", {}):
 		var hero: Dictionary = data["heroes_state"][id]
 		if hero.has("gear") and typeof(hero["gear"]) != TYPE_DICTIONARY:
+			return false
+	if data.has("world_raid_next_at") and typeof(data["world_raid_next_at"]) not in [TYPE_INT, TYPE_FLOAT]:
+		return false
+	var raid: Dictionary = data.get("world_raid", {})
+	for key in ["enemy", "reward"]:
+		if raid.has(key) and typeof(raid[key]) != TYPE_DICTIONARY:
+			return false
+	for key in ["arrive"]:
+		if raid.has(key) and typeof(raid[key]) not in [TYPE_INT, TYPE_FLOAT]:
 			return false
 	var diplomacy: Dictionary = data.get("ai_diplomacy", {})
 	if diplomacy.has("partner") and typeof(diplomacy["partner"]) != TYPE_STRING:

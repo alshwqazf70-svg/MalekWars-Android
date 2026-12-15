@@ -149,6 +149,20 @@ jobs:
           if [ -f ai-diplomacy.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|AI_DIPLOMACY_FAILED' ai-diplomacy.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test world raid lifecycle
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-raid-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-raid-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_raid.gd 2>&1 | tee world-raid.log
+          grep -q "WORLD_RAID_PASSED" world-raid.log
+          grep '^WORLD_RAID_CHECKS=' world-raid.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_RAID_FAILED" world-raid.log; then exit 1; fi
+      - name: Report world raid failures
+        if: failure()
+        run: |
+          if [ -f world-raid.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_RAID_FAILED' world-raid.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Test world battle return and carried rewards
         run: |
           set -euo pipefail
@@ -222,6 +236,19 @@ jobs:
         run: |
           if [ -f siege-live.log ]; then
             tail -40 siege-live.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Run live world raid defense test
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-raid-live-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-raid-live-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 160s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_world_raid_live.gd 2>&1 | tee world-raid-live.log
+          grep -q "WORLD_RAID_LIVE_PASSED" world-raid-live.log
+          if grep -E "SCRIPT ERROR|Parse Error|WORLD_RAID_LIVE_FAILED" world-raid-live.log; then exit 1; fi
+      - name: Report live world raid failures
+        if: failure()
+        run: |
+          if [ -f world-raid-live.log ]; then
+            tail -40 world-raid-live.log | while IFS= read -r line; do echo "::error::$line"; done
           fi
       - name: Run kingdom progression tests
         run: |

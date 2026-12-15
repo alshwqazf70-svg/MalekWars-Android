@@ -36,6 +36,8 @@ var marches: Array = []
 var army_away: Dictionary = {}
 var world_resource_stock: Dictionary = {}
 var ai_diplomacy: Dictionary = {}
+var world_raid: Dictionary = {}
+var world_raid_next_at := 0.0
 var item_seq: int = 1
 var settings: Dictionary = {}
 signal marches_changed
@@ -91,6 +93,8 @@ func reset_new_game() -> void:
 	army_away = {}
 	world_resource_stock = {}
 	ai_diplomacy = {"partner": "", "next_trade": 0.0}
+	world_raid = {}
+	world_raid_next_at = 0.0
 	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false}
 	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 	heal_frac = 0.0
@@ -126,6 +130,8 @@ func to_save() -> Dictionary:
 		"army_away": army_away,
 		"world_resource_stock": world_resource_stock,
 		"ai_diplomacy": ai_diplomacy,
+		"world_raid": world_raid,
+		"world_raid_next_at": world_raid_next_at,
 		"item_seq": item_seq,
 		"settings": settings,
 		"last_tick_unix": last_tick_unix,
@@ -164,6 +170,11 @@ func apply_save(data: Dictionary) -> void:
 	army_away = _to_int_dict(data.get("army_away", {}))
 	world_resource_stock = data.get("world_resource_stock", {})
 	ai_diplomacy = _merge_dict(ai_diplomacy, data.get("ai_diplomacy", {}))
+	world_raid = data.get("world_raid", {})
+	world_raid_next_at = float(data.get("world_raid_next_at", 0.0))
+	# An interrupted defense can be started again, as with world marches.
+	if str(world_raid.get("status", "")) == "in_battle":
+		world_raid["status"] = "ready"
 	item_seq = int(data.get("item_seq", 1))
 	settings = _merge_dict(settings, data.get("settings", {}))
 	settings["lang"] = "ar"
@@ -242,6 +253,7 @@ func apply_offline_progress() -> void:
 	var t := now()
 	var dt: float = clampf(t - last_tick_unix, 0.0, OFFLINE_CAP_SECONDS)
 	_advance_economy_window(t - dt, t)
+	_update_world_raid(t)
 	last_tick_unix = t
 	resources_changed.emit()
 	buildings_changed.emit()
@@ -320,12 +332,14 @@ func tick(delta: float) -> void:
 		_produce(delta)
 		_heal_wounded(delta)
 		last_tick_unix = t
+		_update_world_raid(t)
 		return
 	# Tutorial, quest and march callbacks can save synchronously. Defer those
 	# saves until the entire frame is applied, exactly as for offline progress.
 	var was_processing := _offline_processing
 	_offline_processing = true
 	_advance_economy_window(t - maxf(0.0, delta), t)
+	_update_world_raid(t)
 	last_tick_unix = t
 	_offline_processing = was_processing
 	if due and not _offline_processing:
@@ -943,6 +957,59 @@ func trade_with_ai_pact() -> bool:
 	resources_gained.emit({receive: AI_TRADE_YIELD}, "ai_trade")
 	SaveSystem.save_game()
 	return true
+
+
+func _update_world_raid(t: float) -> void:
+	# Raid warning starts only once the player has cleared the first campaign
+	# battle and upgraded the castle. No automatic losses during absence.
+	if building_level("castle") < 2 or int(campaign_stars.get("c1s1", 0)) <= 0:
+		return
+	var changed := false
+	if world_raid.is_empty() and t >= world_raid_next_at:
+		var level := clampi(building_level("castle"), 2, 10)
+		var enemies := {"bandit": 6 + level * 2, "archer": maxi(2, level)}
+		if level >= 4:
+			enemies["spearman"] = level
+		world_raid = {"id": "raid-%d-%d" % [int(t * 1000.0), Time.get_ticks_usec()], "status": "warning", "arrive": t + 900.0, "enemy": enemies, "reward": {"gold": 40 + level * 10, "wood": 40 + level * 10}}
+		changed = true
+	elif str(world_raid.get("status", "")) == "warning" and t >= float(world_raid.get("arrive", INF)):
+		world_raid["status"] = "ready"
+		changed = true
+	if changed:
+		marches_changed.emit()
+		SaveSystem.save_game()
+
+
+func begin_world_raid() -> Dictionary:
+	_update_world_raid(now())
+	if str(world_raid.get("status", "")) != "ready" or total_army() <= 0:
+		return {}
+	world_raid["status"] = "in_battle"
+	marches_changed.emit()
+	SaveSystem.save_game()
+	return world_raid.duplicate(true)
+
+
+func resolve_world_raid(raid_id: String, win: bool, losses: Dictionary) -> Dictionary:
+	if raid_id == "" or str(world_raid.get("id", "")) != raid_id or str(world_raid.get("status", "")) != "in_battle":
+		return {}
+	for id in losses:
+		var lost := clampi(int(losses[id]), 0, maxi(0, army_count(str(id))))
+		if lost <= 0:
+			continue
+		army[id] = army_count(str(id)) - lost
+		var hospital_rate := 0.55 if building_level("hospital") > 0 else 0.20
+		wounded[id] = int(wounded.get(id, 0)) + int(round(float(lost) * hospital_rate))
+	var reward: Dictionary = (world_raid.get("reward", {}) as Dictionary).duplicate(true) if win else {}
+	world_raid = {}
+	world_raid_next_at = now() + 3600.0
+	if not reward.is_empty():
+		grant_resources(reward)
+	army_changed.emit()
+	resources_changed.emit()
+	marches_changed.emit()
+	SaveSystem.save_game()
+	return reward
 
 
 func has_active_march() -> bool:

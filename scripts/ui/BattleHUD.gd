@@ -245,7 +245,9 @@ func show_result(result: Dictionary) -> void:
 		var retry := UIKit.gold_button(Loc.t("retry"))
 		retry.pressed.connect(func():
 			AudioManager.play_click()
-			if App.pending_battle.has("march_id"):
+			if App.pending_battle.has("raid_id"):
+				App.go_world()
+			elif App.pending_battle.has("march_id"):
 				# The completed march has returned; the player must dispatch again.
 				App.go_world()
 			elif _retry_needs_army_selection(App.pending_battle):

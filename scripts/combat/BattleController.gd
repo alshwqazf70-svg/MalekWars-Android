@@ -3,6 +3,7 @@ extends Node3D
 
 var stage_id: String = ""
 var march_id: String = ""
+var raid_id: String = ""
 var biome: String = "meadow"
 # Standalone probes default to siege; configured battles derive it from the stage.
 var siege_enabled := true
@@ -43,6 +44,7 @@ signal battle_over(result: Dictionary)
 func configure(cfg: Dictionary) -> void:
 	stage_id = str(cfg.get("stage_id", "c1s1"))
 	march_id = str(cfg.get("march_id", ""))
+	raid_id = str(cfg.get("raid_id", ""))
 	formation_style = str(cfg.get("formation", "balanced"))
 	if formation_style not in ["balanced", "guard", "assault"]:
 		formation_style = "balanced"
@@ -178,6 +180,8 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 				stats["hp"] = float(stats["hp"]) * GameState.unit_stat_bonus(role, "hp")
 				stats["atk"] = float(stats["atk"]) * GameState.unit_stat_bonus(role, "atk")
 				stats["def"] = float(stats["def"]) * GameState.unit_stat_bonus(role, "def")
+				if raid_id != "":
+					stats["def"] *= 1.0 + 0.05 * float(mini(10, GameState.building_level("walls")))
 			if str(k) in ["dragon", "giant"]:
 				stats["is_boss"] = true
 			var u := UnitActor.new()
@@ -741,7 +745,7 @@ func _check_end() -> void:
 	var stars := CombatMath.star_rating(win, remaining, time_acc, float(st.get("par_time", 60)))
 	var losses := actual_losses()
 	var gained := _apply_outcome(win, losses, stars)
-	if TutorialDirector:
+	if TutorialDirector and raid_id == "":
 		TutorialDirector.notify_battle(win, stage_id)
 	if win:
 		for u in player_units:
@@ -760,6 +764,8 @@ func _check_end() -> void:
 
 
 func _apply_outcome(win: bool, losses: Dictionary, stars: int) -> Dictionary:
+	if raid_id != "":
+		return GameState.resolve_world_raid(raid_id, win, losses)
 	if march_id != "":
 		return GameState.apply_march_battle_outcome(win, losses, stage_id, stars, march_id)
 	return GameState.apply_campaign_battle_outcome_with_heroes(win, losses, stage_id, stars, deploy_heroes)

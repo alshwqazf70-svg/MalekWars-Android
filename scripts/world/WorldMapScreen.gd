@@ -5,6 +5,7 @@ var hud: CanvasLayer
 var modal: Control
 var rng := RandomNumberGenerator.new()
 var status_lbl: Label
+var raid_btn: Button
 var _map_controls: Array[Control] = []
 var world_root: Node3D
 var march_vis: Node3D
@@ -158,6 +159,10 @@ func _hud() -> void:
 	status_lbl = UIKit.label("", 16, UIKit.GOLD)
 	status_lbl.position = Vector2(20, 130)
 	root.add_child(status_lbl)
+	raid_btn = UIKit.gold_button("دفاع المملكة", 140)
+	raid_btn.position = Vector2(20, 165)
+	raid_btn.pressed.connect(_open_raid)
+	root.add_child(raid_btn)
 	modal = Control.new()
 	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal.visible = false
@@ -173,6 +178,10 @@ func _go_kingdom() -> void:
 func _refresh_status() -> void:
 	if status_lbl == null:
 		return
+	if is_instance_valid(raid_btn):
+		var raid_status := str(GameState.world_raid.get("status", ""))
+		raid_btn.visible = not GameState.world_raid.is_empty()
+		raid_btn.text = "هجوم جاهز للدفاع" if raid_status == "ready" else "تحذير هجوم على المملكة"
 	if GameState.has_active_march():
 		for m in GameState.marches:
 			var st := str(m.get("status", ""))
@@ -272,8 +281,57 @@ func _modal_scroll_layout(panel: PanelContainer) -> Dictionary:
 	return {"body": body, "footer": footer}
 
 
+func _open_raid() -> void:
+	for c in modal.get_children():
+		c.queue_free()
+	_begin_modal()
+	var dim := UIKit.dimmer()
+	dim.gui_input.connect(_on_dim)
+	modal.add_child(dim)
+	var panel := _responsive_modal_panel(560.0, 520.0)
+	modal.add_child(panel)
+	var layout := _modal_scroll_layout(panel)
+	var body: VBoxContainer = layout["body"]
+	var footer: VBoxContainer = layout["footer"]
+	body.add_child(UIKit.title("الدفاع عن المملكة"))
+	var raid: Dictionary = GameState.world_raid
+	if raid.is_empty():
+		body.add_child(UIKit.label("لا يوجد هجوم حالي. يظهر التحذير بعد ترقية القلعة والانتصار في المعركة الأولى.", 15, UIKit.CREAM, true))
+	else:
+		body.add_child(UIKit.label("جيش معادٍ تديره اللعبة. لن تُسلب مواردك أو تخسر قوات أثناء غيابك؛ الهجوم ينتظر قرارك.", 15, UIKit.CREAM, true))
+		var enemies: Dictionary = raid.get("enemy", {})
+		for id in enemies:
+			body.add_child(UIKit.label("%s: %d" % [Loc.unit_name(str(id)), int(enemies[id])], 14))
+		body.add_child(UIKit.label("الأسوار تمنح قوات الدفاع +5٪ دفاع لكل مستوى، حتى 50٪.", 14, UIKit.GOLD, true))
+		var reward: Dictionary = raid.get("reward", {})
+		body.add_child(UIKit.label("مكافأة النصر: %d ذهب و%d خشب؛ يخضعان لسعة المخزن. الخسائر تُعالج كخسائر المعارك، ثم استراحة ساعة." % [int(reward.get("gold", 0)), int(reward.get("wood", 0))], 14, UIKit.CREAM, true))
+		if str(raid.get("status", "")) == "warning":
+			body.add_child(UIKit.label("وصول الهجوم بعد %d ث" % maxi(0, ceili(float(raid.get("arrive", 0.0)) - GameState.now())), 15, UIKit.GOLD))
+		elif str(raid.get("status", "")) == "in_battle":
+			var resume := UIKit.gold_button("استئناف الدفاع")
+			resume.pressed.connect(func() -> void: App.go_battle({"raid_id": str(GameState.world_raid.get("id", ""))}))
+			footer.add_child(resume)
+		elif str(raid.get("status", "")) == "ready":
+			var defend := UIKit.gold_button("ابدأ الدفاع")
+			defend.disabled = GameState.total_army() <= 0
+			defend.pressed.connect(_begin_raid)
+			footer.add_child(defend)
+			if GameState.total_army() <= 0:
+				body.add_child(UIKit.label("يلزم جندي واحد على الأقل داخل المملكة للدفاع.", 14, UIKit.GOLD, true))
+	var close := UIKit.gold_button(Loc.t("close"))
+	close.pressed.connect(_close_modal)
+	footer.add_child(close)
+
+
+func _begin_raid() -> void:
+	var raid := GameState.begin_world_raid()
+	if not raid.is_empty():
+		App.go_battle({"raid_id": str(raid.get("id", ""))})
+
+
 func _open_node(id: String) -> void:
 	if id == "home":
+		_open_raid()
 		return
 	var node := {}
 	for n in Catalog.world_nodes:
