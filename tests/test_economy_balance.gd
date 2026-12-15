@@ -142,6 +142,7 @@ func _run() -> void:
 	check(not state.can_upgrade("alliance"), "alliance remains disabled")
 	_test_building_effects()
 	_test_offline_timed_transitions()
+	_test_live_timed_transitions()
 	state.last_tick_unix = 12345.0
 	state._offline_processing = true
 	root.get_node("SaveSystem").save_game()
@@ -240,3 +241,22 @@ func _test_building_effects() -> void:
 		if tower_id != "":
 			var fast: Dictionary = state.march_by_id(tower_id)
 			check(float(fast["arrive"]) - float(fast["depart"]) < plain_duration, "watchtower reduces actual march time")
+
+
+func _test_live_timed_transitions() -> void:
+	# A foreground frame can span a completion after suspension or a stall.
+	# Use the same exact game-time boundaries as the offline regression tests.
+	var now := _prepare_offline()
+	state.buildings["farm"] = {"level": 1, "pending_level": 2, "busy_until": now - 4.0 * 3600.0}
+	state.tick(8.0 * 3600.0)
+	var amount: float = float(state.resources["food"]) + float(state.prod_frac["food"])
+	check(absf(amount - (16.8 * 4.0 + 24.0 * 4.0)) < 0.02, "foreground stall applies upgraded production only after completion")
+	check(not state._offline_processing, "foreground transaction restores save state")
+	now = _prepare_offline()
+	state.buildings["farm"] = {"level": 1, "pending_level": 0, "busy_until": 0}
+	state.researching = {"id": "food_prod", "finish_at": now - 4.0 * 3600.0}
+	state.training = {"unit": "swordsman", "count": 6, "finish_at": now - 4.0 * 3600.0}
+	state.tick(8.0 * 3600.0)
+	amount = float(state.resources["food"]) + float(state.prod_frac["food"])
+	var expected := 16.8 * 4.0 + 16.8 * 1.06 * 4.0 - 6.0 * 0.12 * 4.0
+	check(absf(amount - expected) < 0.02 and state.army_count("swordsman") == 6 and state.research_level("food_prod") == 1, "foreground training and research take effect at their completion")

@@ -223,17 +223,25 @@ func apply_offline_progress() -> void:
 	_offline_processing = true
 	var t := now()
 	var dt: float = clampf(t - last_tick_unix, 0.0, OFFLINE_CAP_SECONDS)
-	# Timers change production, research and upkeep at their completion time,
-	# not retroactively for the entire offline window.
-	var start := t - dt
+	_advance_economy_window(t - dt, t)
+	last_tick_unix = t
+	resources_changed.emit()
+	buildings_changed.emit()
+	army_changed.emit()
+	_offline_processing = false
+
+
+func _advance_economy_window(start: float, end: float) -> void:
+	# Production, healing and upkeep use the state active in each interval.
+	# This applies equally to offline progress and a long foreground frame.
 	var events: Array[float] = []
 	for id in buildings:
 		var completion := float((buildings[id] as Dictionary).get("busy_until", 0.0))
-		if completion > start and completion <= t:
+		if completion > start and completion <= end:
 			events.append(completion)
 	for timer in [training, researching]:
 		var completion := float(timer.get("finish_at", 0.0))
-		if completion > start and completion <= t:
+		if completion > start and completion <= end:
 			events.append(completion)
 	events.sort()
 	_resolve_timers(start)
@@ -244,23 +252,43 @@ func apply_offline_progress() -> void:
 		_heal_wounded(elapsed)
 		_resolve_timers(completion)
 		cursor = completion
-	_produce(maxf(0.0, t - cursor))
-	_heal_wounded(maxf(0.0, t - cursor))
-	_resolve_timers(t)
-	last_tick_unix = t
-	resources_changed.emit()
-	buildings_changed.emit()
-	army_changed.emit()
-	_offline_processing = false
+	_produce(maxf(0.0, end - cursor))
+	_heal_wounded(maxf(0.0, end - cursor))
+	_resolve_timers(end)
+
+
+func _has_due_timed_event(t: float) -> bool:
+	for id in buildings:
+		var completion := float((buildings[id] as Dictionary).get("busy_until", 0.0))
+		if completion > 0.0 and completion <= t:
+			return true
+	for timer in [training, researching]:
+		if timer.has("finish_at") and float(timer["finish_at"]) <= t:
+			return true
+	for march in marches:
+		if str(march.get("status", "")) == "marching" and float(march.get("arrive", 0.0)) <= t:
+			return true
+	return false
 
 
 func tick(delta: float) -> void:
 	var t := now()
-	_resolve_timers(t)
+	var due := _has_due_timed_event(t)
+	if not due:
+		_produce(delta)
+		_heal_wounded(delta)
+		last_tick_unix = t
+		return
+	# Tutorial, quest and march callbacks can save synchronously. Defer those
+	# saves until the entire frame is applied, exactly as for offline progress.
+	var was_processing := _offline_processing
+	_offline_processing = true
+	_advance_economy_window(t - maxf(0.0, delta), t)
 	_tick_marches(t)
-	_produce(delta)
-	_heal_wounded(delta)
 	last_tick_unix = t
+	_offline_processing = was_processing
+	if due and not _offline_processing:
+		SaveSystem.save_game()
 
 
 func _produce(seconds: float) -> void:
