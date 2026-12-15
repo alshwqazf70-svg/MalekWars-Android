@@ -6,10 +6,12 @@ extends SceneTree
 const CombatMathScr = preload("res://scripts/combat/CombatMath.gd")
 const EconomyMathScr = preload("res://scripts/economy/EconomyMath.gd")
 const ProgressRulesScr = preload("res://scripts/progress/ProgressRules.gd")
+const KingdomPathPlannerScr = preload("res://scripts/kingdom/KingdomPathPlanner.gd")
 
 
 func _init() -> void:
 	var failed := 0
+	failed += _test_worker_paths()
 	failed += _test_type_chart()
 	failed += _test_damage_positive()
 	failed += _test_stars()
@@ -244,4 +246,43 @@ func _test_scale_losses() -> int:
 	f += _ok(CombatMathScr.scale_losses(8, 8, 0) == 0, "no deaths")
 	f += _ok(CombatMathScr.scale_losses(5, 0, 0) == 0, "none spawned")
 	f += _ok(CombatMathScr.scale_losses(3, 3, 10) == 3, "cannot exceed sent")
+	return f
+
+
+func _test_worker_paths() -> int:
+	var planner = KingdomPathPlannerScr.new()
+	planner.configure([{"position": Vector3.ZERO, "radius": 2.0}])
+	var path: Array[Vector3] = planner.route(Vector3(-5, 0, 0), Vector3(5, 0, 0))
+	var f := 0
+	f += _ok(not path.is_empty() and path.front() == Vector3(-5, 0, 0) and path.back() == Vector3(5, 0, 0), "worker path joins actual endpoints")
+	var safe := true
+	var joined := true
+	for i in range(path.size()):
+		if Vector2(path[i].x, path[i].z).length() <= 2.0:
+			safe = false
+		if i > 0 and path[i].distance_to(path[i - 1]) > 1.42:
+			joined = false
+	f += _ok(safe and joined, "worker path avoids building footprint without jumping grid cells")
+	planner.configure([])
+	var clear_path: Array[Vector3] = planner.route(Vector3(-5, 0, 0), Vector3(5, 0, 0))
+	f += _ok(clear_path.has(Vector3.ZERO), "rebuilding navigation removes obsolete blockers")
+	planner.configure([{"position": Vector3.ZERO, "radius": 100.0}])
+	f += _ok(planner.route(Vector3.ZERO, Vector3(5, 0, 0)).is_empty(), "blocked route stays empty instead of crossing structures")
+	# The whole developed kingdom, not just a single isolated obstacle.
+	var sites := {
+		"castle": Vector3(0, 0, 0), "walls": Vector3(0, 0, 11), "barracks": Vector3(-9, 0, 5),
+		"training_grounds": Vector3(-9, 0, 1), "hero_hall": Vector3(9, 0, 5), "academy": Vector3(9, 0, 1),
+		"farm": Vector3(-13, 0, -5), "lumber": Vector3(-8, 0, -8), "quarry": Vector3(8, 0, -8),
+		"iron_mine": Vector3(13, 0, -5), "gold_mine": Vector3(0, 0, -10), "warehouse": Vector3(-11, 0, 6),
+		"hospital": Vector3(11, 0, 6), "workshop": Vector3(13, 0, 4), "watchtower": Vector3(-13, 0, 4), "alliance": Vector3(0, 0, 14),
+	}
+	var obstacles: Array = []
+	for id in sites:
+		obstacles.append({"position": sites[id], "radius": 3.0 if id == "castle" else 1.6})
+	planner.configure(obstacles)
+	for id in ["farm", "lumber", "quarry", "iron_mine", "gold_mine"]:
+		var site: Vector3 = sites[id]
+		var destination: Vector3 = sites["warehouse"]
+		var delivery: Array[Vector3] = planner.route(site + Vector3(2, 0, 1.1), destination + Vector3(-2.3, 0, 1.6))
+		f += _ok(not delivery.is_empty(), "fully developed kingdom has a worker route for " + id)
 	return f

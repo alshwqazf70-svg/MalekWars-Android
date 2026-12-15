@@ -1,5 +1,7 @@
 extends Node3D
 
+const KingdomPathPlannerScript = preload("res://scripts/kingdom/KingdomPathPlanner.gd")
+
 const SLOTS := {
 	"castle": Vector3(0, 0, 0),
 	"walls": Vector3(0, 0, 11),
@@ -35,6 +37,9 @@ var _building_sigs: Dictionary = {}
 var _army_sig := ""
 var _city_frame_sig := ""
 var _plot_sig := ""
+var _worker_paths = KingdomPathPlannerScript.new()
+var _worker_path_sig := ""
+var _worker_path_version := 0
 
 # Visual workers do not own resources. GameState remains the sole producer.
 const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
@@ -300,6 +305,7 @@ func _spawn_building(id: String) -> void:
 
 func _rebuild_buildings() -> void:
 	_build_city_frame()
+	_refresh_worker_navigation()
 	if GameState.districts_unlocked >= 4 and world.find_child("kingdom_hamlet_paths", true, false) == null:
 		EnvironmentBuilder.add_kingdom_settlement_dressing(world, GameState.quality(), rng)
 	for id in SLOTS.keys():
@@ -332,6 +338,7 @@ func _spawn_wanderers() -> void:
 	if sig == _army_sig and wanderers.size() > 0:
 		return
 	_army_sig = sig
+	_refresh_worker_navigation()
 	for w in wanderers:
 		if w.has("n") and is_instance_valid(w["n"]):
 			w["n"].queue_free()
@@ -409,7 +416,7 @@ func _spawn_wanderers() -> void:
 			var site_id := str(sites[si])
 			var site_worker := _make_worker(worker_spots.size() + si)
 			site_worker.name = "KingdomResourceWorker_%s" % site_id
-			site_worker.position = SLOTS[site_id] + Vector3(1.15, 0, 0.85)
+			site_worker.position = _worker_paths.nearest_open(SLOTS[site_id] + Vector3(2.0, 0, 1.1))
 			var cargo := _make_worker_cargo(site_id)
 			site_worker.add_child(cargo)
 			cargo.visible = false
@@ -458,6 +465,63 @@ func _spawn_wanderers() -> void:
 			actor["leg_r"] = actor_node.find_child("leg_r", true, false)
 
 
+func _refresh_worker_navigation() -> void:
+	var signature_parts: PackedStringArray = []
+	var obstacles: Array = []
+	for id in SLOTS:
+		if GameState.building_level(str(id)) <= 0 and not GameState.building_busy(str(id)):
+			continue
+		signature_parts.append(str(id))
+		var radius := 3.0 if id == "castle" else 1.6
+		obstacles.append({"position": SLOTS[id], "radius": radius})
+	var signature := ",".join(signature_parts)
+	if signature == _worker_path_sig:
+		return
+	_worker_path_sig = signature
+	_worker_paths.configure(obstacles)
+	_worker_path_version += 1
+
+
+func _send_worker(actor: Dictionary, destination: Vector3) -> void:
+	var worker: Node3D = actor.get("n")
+	if not is_instance_valid(worker):
+		return
+	_refresh_worker_navigation()
+	var route: Array[Vector3] = _worker_paths.route(worker.position, destination)
+	actor["route"] = route
+	actor["route_index"] = 0
+	actor["route_version"] = _worker_path_version
+	actor["route_destination"] = destination
+	actor["route_retry"] = 3.0
+	actor["trip_target"] = route.back() if not route.is_empty() else destination
+	# If no path exists, wait rather than walking through a building.
+	actor["t"] = route[0] if not route.is_empty() else worker.position
+
+
+func _advance_worker_route(actor: Dictionary, delta: float) -> void:
+	var worker: Node3D = actor.get("n")
+	if not is_instance_valid(worker) or not actor.has("route_destination"):
+		return
+	if int(actor.get("route_version", -1)) != _worker_path_version:
+		_send_worker(actor, actor["route_destination"])
+	var route: Array = actor.get("route", [])
+	if route.is_empty():
+		actor["route_retry"] = float(actor.get("route_retry", 3.0)) - delta
+		if float(actor["route_retry"]) <= 0.0:
+			_send_worker(actor, actor["route_destination"])
+		return
+	var target: Vector3 = actor.get("trip_target", worker.position)
+	if worker.position.distance_to(target) < 0.2:
+		actor["route_index"] = route.size()
+		actor["t"] = target
+		return
+	var index := int(actor.get("route_index", 0))
+	while index < route.size() and worker.position.distance_to(route[index]) < 0.2:
+		index += 1
+	actor["route_index"] = index
+	actor["t"] = route[index] if index < route.size() else target
+
+
 func _tick_patrol(actor: Dictionary, delta: float) -> void:
 	var actor_node: Node3D = actor.get("n")
 	var route: Array = actor.get("patrol", [])
@@ -499,38 +563,45 @@ func _tick_resource_worker(actor: Dictionary, delta: float, caps: Dictionary = {
 	var cargo: Node3D = actor.get("cargo")
 	if not is_instance_valid(worker) or not is_instance_valid(cargo):
 		return
+	_advance_worker_route(actor, delta)
 	var phase := str(actor.get("phase", "work"))
 	var home: Vector3 = actor.get("home", worker.position)
 	# Finish an already visible delivery before resting; this never grants stock.
 	if not _production_worker_active(site, caps) and phase not in ["to_store", "unload"]:
+		if phase != "rest":
+			_send_worker(actor, home)
 		actor["phase"] = "rest"
-		actor["t"] = home
 		cargo.visible = false
 		return
 	if phase == "rest":
 		actor["phase"] = "to_site"
-		actor["t"] = home
+		_send_worker(actor, home)
 		return
-	if phase == "to_site" and worker.position.distance_to(home) < 0.2:
-		actor["phase"] = "work"
-		actor["phase_time"] = 2.0
-		actor["t"] = home
+	if phase == "to_site":
+		var target: Vector3 = actor.get("trip_target", home)
+		if not (actor.get("route", []) as Array).is_empty() and worker.position.distance_to(target) < 0.2:
+			actor["home"] = target
+			actor["phase"] = "work"
+			actor["phase_time"] = 2.0
+			actor["t"] = target
 	elif phase == "work":
 		actor["phase_time"] = maxf(0.0, float(actor.get("phase_time", 0.0)) - delta)
 		if float(actor["phase_time"]) <= 0.0:
-			var destination: Vector3 = SLOTS["warehouse"] if GameState.building_level("warehouse") > 0 else SLOTS["castle"]
-			actor["t"] = destination + Vector3(2.1, 0, -1.2)
+			var destination: Vector3 = SLOTS["warehouse"] + Vector3(-2.3, 0, 1.6) if GameState.building_level("warehouse") > 0 else SLOTS["castle"] + Vector3(3.7, 0, -1.5)
+			_send_worker(actor, destination)
 			actor["phase"] = "to_store"
 			cargo.visible = true
-	elif phase == "to_store" and worker.position.distance_to(actor["t"]) < 0.2:
-		actor["phase"] = "unload"
-		actor["phase_time"] = 1.2
-		cargo.visible = false
+	elif phase == "to_store":
+		var target: Vector3 = actor.get("trip_target", worker.position)
+		if not (actor.get("route", []) as Array).is_empty() and worker.position.distance_to(target) < 0.2:
+			actor["phase"] = "unload"
+			actor["phase_time"] = 1.2
+			cargo.visible = false
 	elif phase == "unload":
 		actor["phase_time"] = maxf(0.0, float(actor.get("phase_time", 0.0)) - delta)
 		if float(actor["phase_time"]) <= 0.0:
 			actor["phase"] = "to_site"
-			actor["t"] = home
+			_send_worker(actor, home)
 
 
 func _make_worker(index: int) -> Node3D:

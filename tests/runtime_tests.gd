@@ -931,7 +931,8 @@ func _run() -> void:
 		resource_worker["phase_time"] = 0.0
 		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
 		_check(str(resource_worker["phase"]) == "to_store" and cargo.visible, "Working worker carries cargo toward storage")
-		worker_node.position = resource_worker["t"]
+		_check(not (resource_worker.get("route", []) as Array).is_empty(), "Worker plans a bounded path to its drop-off")
+		worker_node.position = resource_worker["trip_target"]
 		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
 		_check(str(resource_worker["phase"]) == "unload" and not cargo.visible, "Arrival unloads the visual cargo")
 		resource_worker["phase_time"] = 0.0
