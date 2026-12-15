@@ -421,6 +421,11 @@ func _spawn_wanderers() -> void:
 	# they walk from the keep's camp to the farm scaffold instead of roaming the map.
 	var worker_spots := [Vector3(-4.8, 0, 4.2), Vector3(-6.2, 0, 5.4)] if starter_visuals_active else [Vector3(-11.0, 0, -3.0), Vector3(-7.0, 0, -6.5), Vector3(-12.5, 0, -8.0)]
 	for worker_index in worker_spots.size():
+		var identity := "builder:%d" % worker_index
+		if not starter_visuals_active and continuing_workers.has(identity):
+			wanderers.append(continuing_workers[identity])
+			continuing_workers.erase(identity)
+			continue
 		var worker := _make_worker(worker_index)
 		worker.position = worker_spots[worker_index]
 		world.add_child(worker)
@@ -439,6 +444,11 @@ func _spawn_wanderers() -> void:
 				sites.append(str(sid))
 		for si in sites.size():
 			var site_id := str(sites[si])
+			var identity := "resource:" + site_id
+			if continuing_workers.has(identity):
+				wanderers.append(continuing_workers[identity])
+				continuing_workers.erase(identity)
+				continue
 			var site_worker := _make_worker(worker_spots.size() + si)
 			site_worker.name = "KingdomResourceWorker_%s" % site_id
 			site_worker.position = _worker_paths.nearest_open(SLOTS[site_id] + Vector3(2.0, 0, 1.1))
@@ -472,17 +482,8 @@ func _spawn_wanderers() -> void:
 			world.add_child(guard_root)
 			wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": false, "kind": "gate_guard", "patrol": [guard_root.position, Vector3(side * 4.0, 0, 17.1)], "patrol_index": 0, "patrol_wait": 2.0 + absf(side)})
 
-	# Reuse still-relevant workers after the new roster is known. Removed sites
-	# are freed; route versioning sends survivors around any new obstacles.
-	for actor_index in wanderers.size():
-		var new_actor: Dictionary = wanderers[actor_index]
-		var identity := _worker_identity(new_actor)
-		if identity != "" and continuing_workers.has(identity):
-			var replacement: Node = new_actor["n"]
-			world.remove_child(replacement)
-			replacement.queue_free()
-			wanderers[actor_index] = continuing_workers[identity]
-			continuing_workers.erase(identity)
+	# Removed sites are freed; route versioning sends survivors around new
+	# obstacles. Continuing actors avoided allocating replacement models.
 	for retired in continuing_workers.values():
 		var retired_node: Node = retired.get("n")
 		if is_instance_valid(retired_node):
