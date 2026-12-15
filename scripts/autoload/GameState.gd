@@ -714,6 +714,11 @@ func apply_march_battle_outcome(win: bool, player_losses: Dictionary, stage_id: 
 
 
 func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int, march_id: String, campaign_heroes = null) -> Dictionary:
+	# Rewards, unlocks, casualties and the return march are one transaction.
+	# Signal handlers can synchronously request a save, so prevent a snapshot
+	# containing only some of those changes (including when already offline).
+	var was_processing := _offline_processing
+	_offline_processing = true
 	var march_fight := march_id != ""
 	var march := march_by_id(march_id) if march_fight else {}
 	var sent: Dictionary = march.get("army", {})
@@ -773,6 +778,7 @@ func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: Strin
 	army_changed.emit()
 	resources_changed.emit()
 	campaign_changed.emit()
+	_offline_processing = was_processing
 	SaveSystem.save_game()
 	return gained
 

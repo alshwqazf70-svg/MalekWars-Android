@@ -5,6 +5,8 @@ extends SceneTree
 var state
 var checks := 0
 var failures := 0
+var observed_atomic_signal := false
+var blocked_signal_save := false
 
 
 func _init() -> void:
@@ -36,7 +38,11 @@ func _run() -> void:
 	check(mid != "", "battle march starts")
 	state.march_by_id(mid)["status"] = "arrived"
 	check(not state.begin_march_battle(mid).is_empty(), "arrived combat march enters battle")
+	state.last_tick_unix = 12345.0
+	state.marches_changed.connect(_on_outcome_signal)
 	var reward: Dictionary = state.apply_march_battle_outcome(true, {"swordsman": 1}, "c2s1", 2, mid)
+	state.marches_changed.disconnect(_on_outcome_signal)
+	check(observed_atomic_signal and blocked_signal_save and not state._offline_processing, "return callbacks cannot save a half-settled world battle")
 	check(not reward.is_empty() and state.resources == before_resources, "battle rewards are carried instead of granted at the front")
 	check(state.army_count("swordsman") == 6 and int(state.army_away.get("swordsman", 0)) == 3, "only losses leave the away army at battle end")
 	var returning: Dictionary = state.march_by_id(mid)
@@ -65,7 +71,29 @@ func _run() -> void:
 	state.begin_march_battle(defeat)
 	state.apply_march_battle_outcome(false, {"swordsman": 1}, "c2s1", 0, defeat)
 	check(state.march_by_id(defeat).is_empty() and bool(state.occupied.get("village_a", false)), "destroyed force is cleared without erasing prior ownership")
+	state.reset_new_game()
+	state.tutorial_done = true
+	state.army["swordsman"] = 6
+	state.last_tick_unix = 12345.0
+	observed_atomic_signal = false
+	blocked_signal_save = false
+	state.resources_changed.connect(_on_outcome_signal)
+	state.apply_campaign_battle_outcome(true, {}, "c1s1", 1)
+	state.resources_changed.disconnect(_on_outcome_signal)
+	check(observed_atomic_signal and blocked_signal_save and str(state.unlocked_stage) == "c1s2", "campaign reward callbacks cannot save before the next stage unlocks")
+	state._offline_processing = true
+	state.last_tick_unix = 12345.0
+	state.apply_campaign_battle_outcome(false, {}, "c1s1", 0)
+	check(state._offline_processing and state.last_tick_unix == 12345.0, "nested outcome preserves the existing offline save barrier")
+	state._offline_processing = false
 	print("WORLD_BATTLE_RETURN_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("WORLD_BATTLE_RETURN_PASSED")
 	quit(0 if failures == 0 else 1)
+
+
+func _on_outcome_signal() -> void:
+	observed_atomic_signal = bool(state._offline_processing)
+	var timestamp: float = state.last_tick_unix
+	root.get_node("SaveSystem").save_game()
+	blocked_signal_save = state.last_tick_unix == timestamp
