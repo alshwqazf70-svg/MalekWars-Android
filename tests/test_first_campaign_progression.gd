@@ -56,6 +56,11 @@ func _run() -> void:
 	check(state.army_count("swordsman") == 6, "six swordsmen completed")
 	check(state.tutorial_step == ProgressRules.step_index("open_campaign"), "tutorial opens campaign after six completed soldiers")
 	check(state.can_launch_campaign("c1s1"), "first campaign can launch with actual required army")
+	var retry_hud = load("res://scripts/ui/BattleHUD.gd").new()
+	check(not retry_hud._retry_needs_army_selection({"stage_id": "c1s1", "player": {"swordsman": 6}}), "valid army can retry directly")
+	check(retry_hud._retry_needs_army_selection({"stage_id": "c1s1", "player": {"swordsman": 8}}), "losses in an extra detachment require reselection instead of a silent retry")
+	check(retry_hud._retry_needs_army_selection({"stage_id": "c1s1", "player": {"swordsman": 5}}), "understrength army cannot retry")
+	retry_hud.free()
 	state.army["swordsman"] = 10
 	state.army["archer"] = 3
 	var picker = load("res://scripts/campaign/CampaignScreen.gd").new()

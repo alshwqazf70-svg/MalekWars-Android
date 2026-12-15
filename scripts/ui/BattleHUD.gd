@@ -246,10 +246,29 @@ func show_result(result: Dictionary) -> void:
 			if App.pending_battle.has("march_id"):
 				# The completed march has returned; the player must dispatch again.
 				App.go_world()
-			elif App.pending_battle.is_empty():
+			elif _retry_needs_army_selection(App.pending_battle):
+				# Casualties may make the old deployment invalid. Return to the
+				# campaign instead of silently rejecting the retry.
 				App.go_campaign()
 			else:
 				App.go_battle(App.pending_battle)
 		)
 		footer.add_child(retry)
 
+
+func _retry_needs_army_selection(cfg: Dictionary) -> bool:
+	var stage_id := str(cfg.get("stage_id", ""))
+	if not GameState.can_launch_campaign(stage_id):
+		return true
+	if not cfg.has("player"):
+		return false
+	var selected: Dictionary = cfg["player"]
+	var minimum: Dictionary = (Catalog.stages.get(stage_id, {}) as Dictionary).get("player", {})
+	for unit_id in minimum:
+		if int(selected.get(unit_id, 0)) < int(minimum[unit_id]):
+			return true
+	for unit_id in selected:
+		var count := int(selected[unit_id])
+		if count < 0 or count > GameState.available_army(str(unit_id)):
+			return true
+	return false
