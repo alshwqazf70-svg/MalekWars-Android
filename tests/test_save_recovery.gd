@@ -1,0 +1,69 @@
+extends SceneTree
+
+# Destructive test: CI MUST provide a fresh, dedicated XDG_DATA_HOME.
+const SAVE_PATH := "user://malek_wars_save.json"
+const BACKUP_PATH := "user://malek_wars_save.bak"
+
+var state
+var save_system
+var failures := 0
+var checks := 0
+
+
+func _init() -> void:
+	call_deferred("_run")
+
+
+func check(condition: bool, message: String) -> void:
+	checks += 1
+	if not condition:
+		failures += 1
+		push_error("SAVE_RECOVERY_FAILED: " + message)
+
+
+func _run() -> void:
+	if OS.get_environment("MALEK_TEST_ISOLATED_SAVE") != "1":
+		push_error("SAVE_RECOVERY_FAILED: isolated test environment is required")
+		quit(1)
+		return
+	state = root.get_node("GameState")
+	save_system = root.get_node("SaveSystem")
+	state.reset_new_game()
+	state.tutorial_done = true
+	state.player_name = "نسخة سليمة"
+	state.buildings["castle"]["level"] = 3
+	state.buildings["farm"] = {"level": 1, "pending_level": 2, "busy_until": state.now() + 3600.0}
+	state.training = {"unit": "swordsman", "count": 6, "finish_at": state.now() + 3600.0}
+	save_system.save_game()
+	check(save_system._is_valid_save_file(SAVE_PATH), "primary saved")
+	state.player_name = "النسخة التالية"
+	state.buildings["castle"]["level"] = 5
+	save_system.save_game()
+	check(save_system._is_valid_save_file(BACKUP_PATH), "previous save retained as backup")
+	var corrupt := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	check(corrupt != null, "can simulate a damaged primary in isolated data")
+	if corrupt == null:
+		quit(1)
+		return
+	corrupt.store_string("{broken json")
+	corrupt.close()
+	save_system.load_game()
+	check(state.player_name == "نسخة سليمة" and state.building_level("castle") == 3, "load recovers original backup rather than resetting")
+	check(state.building_level("farm") == 1 and int(state.buildings["farm"].get("pending_level", 0)) == 2, "pending construction survives recovery")
+	check(str(state.training.get("unit", "")) == "swordsman" and int(state.training.get("count", 0)) == 6, "pending training survives recovery")
+	check(save_system._is_valid_save_file(SAVE_PATH) and save_system._is_valid_save_file(BACKUP_PATH), "recovery leaves valid primary and backup")
+	var restored: Variant = save_system._read_json(SAVE_PATH)
+	check(typeof(restored) == TYPE_DICTIONARY and str(restored.get("player_name", "")) == "نسخة سليمة", "recovered state persisted")
+	var structurally_bad := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	check(structurally_bad != null, "can simulate structurally damaged JSON")
+	if structurally_bad != null:
+		structurally_bad.store_string(JSON.stringify({"version": 4, "buildings": "not a dictionary"}))
+		structurally_bad.close()
+		check(not save_system._is_valid_save_file(SAVE_PATH), "valid JSON with invalid state types is rejected")
+		save_system.load_game()
+		check(state.building_level("castle") == 3 and state.player_name == "نسخة سليمة", "structural damage also recovers backup")
+		check(save_system._is_valid_save_file(BACKUP_PATH), "structural recovery preserves backup")
+	print("SAVE_RECOVERY_CHECKS=", checks, " FAILURES=", failures)
+	if failures == 0:
+		print("SAVE_RECOVERY_PASSED")
+	quit(0 if failures == 0 else 1)

@@ -107,6 +107,20 @@ jobs:
           if [ -f economy-tests.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|ECONOMY_TEST_FAILED' economy-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test save backup recovery
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-save-recovery-data"
+          MALEK_TEST_ISOLATED_SAVE=1 XDG_DATA_HOME="$RUNNER_TEMP/malek-save-recovery-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_save_recovery.gd 2>&1 | tee save-recovery-tests.log
+          grep -q "SAVE_RECOVERY_PASSED" save-recovery-tests.log
+          grep '^SAVE_RECOVERY_CHECKS=' save-recovery-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|SAVE_RECOVERY_FAILED" save-recovery-tests.log; then exit 1; fi
+      - name: Report save recovery failures
+        if: failure()
+        run: |
+          if [ -f save-recovery-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|SAVE_RECOVERY_FAILED' save-recovery-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Install virtual display and software OpenGL
         run: |
           set -euo pipefail

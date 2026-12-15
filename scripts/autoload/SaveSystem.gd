@@ -17,9 +17,9 @@ func _process(delta: float) -> void:
 func load_game() -> void:
 	var data: Variant = _read_json(PATH)
 	var recovered_from_backup := false
-	if typeof(data) != TYPE_DICTIONARY:
+	if not _is_loadable_data(data):
 		data = _read_json(PATH_BAK)
-		if typeof(data) == TYPE_DICTIONARY:
+		if _is_loadable_data(data):
 			recovered_from_backup = true
 			push_warning("ملف الحفظ الأساسي غير صالح؛ جارٍ الاستعادة من النسخة الاحتياطية.")
 		else:
@@ -48,8 +48,34 @@ func _read_json(p: String) -> Variant:
 	return parser.data
 
 
+func _is_loadable_data(data: Variant) -> bool:
+	if typeof(data) != TYPE_DICTIONARY:
+		return false
+	# Older saves can omit fields, but present collections must have the types
+	# expected by apply_save. A syntactically valid JSON object can still be
+	# damaged; reject it before replacing a known-good backup.
+	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed"]:
+		if data.has(key) and typeof(data[key]) != TYPE_DICTIONARY:
+			return false
+	for key in ["selected_heroes", "inventory", "marches"]:
+		if data.has(key) and typeof(data[key]) != TYPE_ARRAY:
+			return false
+	for key in ["buildings", "heroes_state"]:
+		for id in data.get(key, {}):
+			if typeof(data[key][id]) != TYPE_DICTIONARY:
+				return false
+	for id in data.get("heroes_state", {}):
+		var hero: Dictionary = data["heroes_state"][id]
+		if hero.has("gear") and typeof(hero["gear"]) != TYPE_DICTIONARY:
+			return false
+	for march in data.get("marches", []):
+		if typeof(march) != TYPE_DICTIONARY:
+			return false
+	return true
+
+
 func _is_valid_save_file(p: String) -> bool:
-	return typeof(_read_json(p)) == TYPE_DICTIONARY
+	return _is_loadable_data(_read_json(p))
 
 
 func _remove_if_exists(p: String) -> bool:
