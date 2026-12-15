@@ -102,6 +102,13 @@ func _run() -> void:
 	state.apply_save(old_save)
 	check(is_equal_approx(float(state.prod_frac["food"]), 0.0), "old save missing fractions loads")
 	state.resources["food"] = 0
+	# Offline progress emits building signals; exclude unrelated one-time quest
+	# rewards so this check measures production, not reward claims.
+	for quest in ProgressRules.QUESTS:
+		state.quest_claimed[str(quest.get("id", ""))] = true
+	state.daily_day = root.get_node("QuestManager").snapshot_day()
+	for quest in ProgressRules.DAILY:
+		state.daily_claimed[str(quest.get("id", ""))] = true
 	state.last_tick_unix = state.now() - 24.0 * 3600.0
 	state.apply_offline_progress()
 	check(int(state.resources["food"]) == 134 and absf(float(state.prod_frac["food"]) - 0.4) < 0.001, "offline production capped at eight hours")
