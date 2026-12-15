@@ -1085,14 +1085,15 @@ func _add_ai_diplomacy(v: VBoxContainer) -> void:
 		v.add_child(UIKit.label("اختر حليفاً واحداً. تكلفة الاتفاق 50 ذهباً.", 14, UIKit.CREAM, true))
 		for id in GameState.AI_PARTNERS:
 			var partner: Dictionary = GameState.AI_PARTNERS[id]
-			var button := UIKit.gold_button("اتفاق مع %s" % str(partner["name_ar"]))
+			var button := UIKit.gold_button("اتفاق مع %s — الثقة %d/6" % [str(partner["name_ar"]), GameState.ai_partner_trust(str(id))])
 			button.pressed.connect(_on_ai_pact.bind(str(id)))
 			v.add_child(button)
 		return
 	var partner: Dictionary = GameState.AI_PARTNERS[partner_id]
 	v.add_child(UIKit.label("الحليف: %s" % str(partner["name_ar"]), 15, UIKit.GOLD))
-	v.add_child(UIKit.label("يرسل هذا الحليف أربعة جنود مؤقتين للدفاع عن المملكة أثناء الغارات؛ لا ينضمون إلى جيشك.", 14, UIKit.CREAM, true))
-	v.add_child(UIKit.label("تبادل 100 %s مقابل 120 %s كل 6 ساعات. يلزم توفر مساحة للمكافأة كاملة." % [Loc.t(str(partner["give"])), Loc.t(str(partner["receive"]))], 14, UIKit.CREAM, true))
+	v.add_child(UIKit.label("الثقة %d/6: ترتفع بالتجارة والدفاع الناجح، وتنخفض عند الهزيمة أو إنهاء الاتفاق." % GameState.ai_partner_trust(partner_id), 14, UIKit.GOLD, true))
+	v.add_child(UIKit.label("يرسل الحليف %d جنود مؤقتين للدفاع؛ لا ينضمون إلى جيشك. تزيد المساندة مع الثقة." % GameState.ai_support_size(partner_id), 14, UIKit.CREAM, true))
+	v.add_child(UIKit.label("تبادل 100 %s مقابل %d %s كل 6 ساعات. يزيد العائد مع الثقة، ويلزم توفر مساحة كاملة." % [Loc.t(str(partner["give"])), GameState.ai_trade_yield(partner_id), Loc.t(str(partner["receive"]))], 14, UIKit.CREAM, true))
 	var remaining := maxi(0, ceili(float(GameState.ai_diplomacy.get("next_trade", 0.0)) - GameState.now()))
 	if remaining > 0:
 		v.add_child(UIKit.label("التبادل التالي بعد %d ث" % remaining, 14))

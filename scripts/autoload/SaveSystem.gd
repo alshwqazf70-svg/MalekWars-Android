@@ -95,6 +95,12 @@ func _is_loadable_data(data: Variant) -> bool:
 		return false
 	if diplomacy.has("next_trade") and typeof(diplomacy["next_trade"]) not in [TYPE_INT, TYPE_FLOAT]:
 		return false
+	if diplomacy.has("trust"):
+		if typeof(diplomacy["trust"]) != TYPE_DICTIONARY:
+			return false
+		for value in diplomacy["trust"].values():
+			if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or float(value) < 0.0 or float(value) > 6.0:
+				return false
 	for stock in data.get("world_resource_stock", {}).values():
 		if typeof(stock) != TYPE_DICTIONARY or (stock.has("remaining") and typeof(stock["remaining"]) != TYPE_DICTIONARY):
 			return false

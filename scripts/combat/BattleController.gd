@@ -155,7 +155,7 @@ func _spawn_ai_raid_support() -> void:
 	ally.formation_slot = ally.position
 	ally.has_formation_slot = true
 	ally.setup(unit_id, 0, stats, rng)
-	ally.set_squad_size(4)
+	ally.set_squad_size(GameState.ai_support_size(partner))
 	ally.battle = self
 	ally.rally = ally.position
 	ally.died.connect(_on_died)

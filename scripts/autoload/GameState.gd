@@ -92,7 +92,7 @@ func reset_new_game() -> void:
 	marches = []
 	army_away = {}
 	world_resource_stock = {}
-	ai_diplomacy = {"partner": "", "next_trade": 0.0}
+	ai_diplomacy = {"partner": "", "next_trade": 0.0, "trust": {}}
 	world_raid = {}
 	world_raid_next_at = 0.0
 	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false}
@@ -917,6 +917,29 @@ func available_army(id: String) -> int:
 	return army_count(id)
 
 
+func ai_partner_trust(partner_id: String) -> int:
+	if not AI_PARTNERS.has(partner_id):
+		return 0
+	var trust: Dictionary = ai_diplomacy.get("trust", {})
+	return clampi(int(trust.get(partner_id, 0)), 0, 6)
+
+
+func ai_trade_yield(partner_id: String) -> int:
+	return AI_TRADE_YIELD + 5 * floori(float(ai_partner_trust(partner_id)) / 2.0)
+
+
+func ai_support_size(partner_id: String) -> int:
+	return 4 + floori(float(ai_partner_trust(partner_id)) / 3.0)
+
+
+func _change_ai_trust(partner_id: String, amount: int) -> void:
+	if not AI_PARTNERS.has(partner_id):
+		return
+	var trust: Dictionary = ai_diplomacy.get("trust", {})
+	trust[partner_id] = clampi(ai_partner_trust(partner_id) + amount, 0, 6)
+	ai_diplomacy["trust"] = trust
+
+
 func establish_ai_pact(partner_id: String) -> bool:
 	if building_level("alliance") <= 0 or not AI_PARTNERS.has(partner_id):
 		return false
@@ -933,6 +956,7 @@ func end_ai_pact() -> bool:
 	if str(ai_diplomacy.get("partner", "")) == "":
 		return false
 	# The trade cooldown survives leaving and switching partners.
+	_change_ai_trust(str(ai_diplomacy.get("partner", "")), -1)
 	ai_diplomacy["partner"] = ""
 	SaveSystem.save_game()
 	return true
@@ -945,16 +969,18 @@ func trade_with_ai_pact() -> bool:
 	var partner: Dictionary = AI_PARTNERS[partner_id]
 	var give := str(partner["give"])
 	var receive := str(partner["receive"])
+	var yield_amount := ai_trade_yield(partner_id)
 	if int(resources.get(give, 0)) < AI_TRADE_COST:
 		return false
 	# Never charge a player for goods that do not fit in storage.
-	if int(resources.get(receive, 0)) + AI_TRADE_YIELD > int(storage_caps().get(receive, 0)):
+	if int(resources.get(receive, 0)) + yield_amount > int(storage_caps().get(receive, 0)):
 		return false
 	resources[give] = int(resources[give]) - AI_TRADE_COST
-	resources[receive] = int(resources[receive]) + AI_TRADE_YIELD
+	resources[receive] = int(resources[receive]) + yield_amount
+	_change_ai_trust(partner_id, 1)
 	ai_diplomacy["next_trade"] = now() + AI_TRADE_COOLDOWN
 	resources_changed.emit()
-	resources_gained.emit({receive: AI_TRADE_YIELD}, "ai_trade")
+	resources_gained.emit({receive: yield_amount}, "ai_trade")
 	SaveSystem.save_game()
 	return true
 
@@ -1002,6 +1028,10 @@ func resolve_world_raid(raid_id: String, win: bool, losses: Dictionary) -> Dicti
 		army[id] = army_count(str(id)) - lost
 		var hospital_rate := 0.55 if building_level("hospital") > 0 else 0.20
 		wounded[id] = int(wounded.get(id, 0)) + int(round(float(lost) * hospital_rate))
+	# The active AI partner learns from a jointly fought defense. An interrupted
+	# raid does not settle and therefore cannot change relations.
+	if building_level("alliance") > 0:
+		_change_ai_trust(str(ai_diplomacy.get("partner", "")), 1 if win else -1)
 	var reward: Dictionary = (world_raid.get("reward", {}) as Dictionary).duplicate(true) if win else {}
 	world_raid = {}
 	world_raid_next_at = now() + 3600.0
