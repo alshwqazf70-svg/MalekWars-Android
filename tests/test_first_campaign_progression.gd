@@ -116,6 +116,7 @@ func _run() -> void:
 	_test_playable_tutorial_path()
 	_test_first_defeat_recovery()
 	_test_due_jobs_not_overwritten()
+	_test_old_inventory_ids()
 	print("FIRST_CAMPAIGN_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("FIRST_CAMPAIGN_TESTS_PASSED")
@@ -212,3 +213,27 @@ func _test_first_defeat_recovery() -> void:
 	check(state.start_training("swordsman", 1), "sixth replacement starts")
 	_finish_jobs()
 	check(state.can_launch_campaign("c1s1"), "retrained army can retry first battle")
+
+
+func _test_old_inventory_ids() -> void:
+	state.reset_new_game()
+	var old: Dictionary = state.to_save().duplicate(true)
+	old.erase("item_seq")
+	old["inventory"] = [
+		{"uid": "it87", "def_id": "iron_sword", "equipped_hero": "malik"},
+		{"id": "scale_mail", "count": 2},
+	]
+	old["heroes_state"]["malik"]["gear"] = {"weapon": "it87"}
+	state.apply_save(old)
+	check(state.inventory.size() == 3, "legacy item stacks are expanded")
+	check(str(state.heroes_state["malik"]["gear"].get("weapon", "")) == "it87" and str(state.find_item("it87").get("def_id", "")) == "iron_sword", "old equipped item keeps its identity")
+	var ids := {}
+	for item in state.inventory:
+		ids[str(item.get("uid", ""))] = true
+	check(ids.size() == 3 and ids.has("it88") and ids.has("it89"), "legacy expansion never collides with existing identifiers")
+	state._add_item("oak_bow", 1)
+	check(str(state.inventory.back().get("uid", "")) == "it90", "new item uses an unused identifier after migration")
+	var saved: Dictionary = state.to_save().duplicate(true)
+	state.apply_save(saved)
+	state._add_item("iron_sword", 1)
+	check(str(state.inventory.back().get("uid", "")) == "it91", "identifier sequence survives save and reload")

@@ -705,6 +705,15 @@ func _next_uid() -> String:
 
 
 func _normalize_inventory() -> void:
+	# Older saves can lack item_seq or contain a stale value. Reserve all
+	# existing numeric identifiers before creating IDs for legacy stacks, so
+	# equipped gear still points at the same item and new items cannot collide.
+	for entry in inventory:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var uid := str(entry.get("uid", ""))
+		if uid.begins_with("it") and uid.substr(2).is_valid_int():
+			item_seq = maxi(item_seq, int(uid.substr(2)))
 	var out: Array = []
 	for it in inventory:
 		if typeof(it) != TYPE_DICTIONARY:
