@@ -60,7 +60,7 @@ func setup(c: BattleController) -> void:
 	skill_row.offset_bottom = -70
 	skill_row.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(skill_row)
-	var hero_list: Array = ctrl.deploy_heroes if ctrl.deploy_heroes.size() > 0 else GameState.active_selected_heroes()
+	var hero_list: Array = ctrl.deploy_heroes
 	for hid_v in hero_list:
 		var hid := str(hid_v)
 		if not GameState.is_active_hero(hid):
@@ -243,7 +243,10 @@ func show_result(result: Dictionary) -> void:
 		var retry := UIKit.gold_button(Loc.t("retry"))
 		retry.pressed.connect(func():
 			AudioManager.play_click()
-			if App.pending_battle.is_empty():
+			if App.pending_battle.has("march_id"):
+				# The completed march has returned; the player must dispatch again.
+				App.go_world()
+			elif App.pending_battle.is_empty():
 				App.go_campaign()
 			else:
 				App.go_battle(App.pending_battle)

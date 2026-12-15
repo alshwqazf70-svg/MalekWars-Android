@@ -1308,6 +1308,17 @@ func _run() -> void:
 	GameState.heroes_state["layla"] = {"unlocked": true, "level": 1, "xp": 0, "gear": {}}
 	_check(not GameState.equip_item("layla", sword_uid, "weapon"), "Equipped item cannot be duplicated across heroes")
 	_check(not GameState.equip_item("malik", armor_uid, "weapon"), "Equipment cannot be placed in the wrong slot")
+	var enemy_probe_controller := BattleController.new()
+	enemy_probe_controller.stage_id = "c1s1"
+	enemy_probe_controller.world_root = Node3D.new()
+	add_child(enemy_probe_controller.world_root)
+	enemy_probe_controller._spawn_side({}, 1, Vector3.ZERO, ["malik"])
+	var baseline_enemy := Hero.new()
+	baseline_enemy.from_state("malik", {"level": 3, "gear": {}})
+	var expected_enemy_stats := baseline_enemy.battle_stats()
+	_check(enemy_probe_controller.enemy_units.size() == 1 and is_equal_approx(enemy_probe_controller.enemy_units[0].atk, float(expected_enemy_stats["atk"])) and is_equal_approx(enemy_probe_controller.enemy_units[0].defense, float(expected_enemy_stats["def"])), "Enemy hero never inherits the player's equipped items")
+	enemy_probe_controller.world_root.queue_free()
+	enemy_probe_controller.free()
 	GameState.unequip_slot("malik", "weapon")
 	_check(str(GameState.find_item(sword_uid).get("equipped_hero", "")) == "", "Unequipping returns the item to inventory")
 
@@ -1339,6 +1350,31 @@ func _run() -> void:
 		_check(GameState.army_count("swordsman") == defeat_home - 4, "Defeated march does not return lost troops")
 		_check(int(GameState.army_away.get("swordsman", 0)) == 0 and GameState.marches.is_empty(), "Defeat clears the march and away count")
 		_check(not bool(GameState.occupied.get("village_a", false)), "Defeat does not occupy the target")
+
+	# A home campaign and an away army are different transactions, including
+	# after restoring an interrupted in-battle march from a save.
+	GameState.reset_new_game()
+	GameState.army["swordsman"] = 10
+	GameState.unlocked_stage = "c2s1"
+	var isolated_march := GameState.start_march("village_a", {"swordsman": 4}, [])
+	_check(isolated_march != "", "Context isolation probe can dispatch an army")
+	if isolated_march != "":
+		GameState.marches[0]["status"] = "arrived"
+		GameState.begin_march_battle(isolated_march)
+		GameState.apply_campaign_battle_outcome(false, {"swordsman": 2}, "c1s1", 0)
+		_check(GameState.army_count("swordsman") == 4 and int(GameState.army_away.get("swordsman", 0)) == 4 and not GameState.march_by_id(isolated_march).is_empty(), "Home campaign losses cannot consume or return an unrelated march")
+		var wounded_before := int(GameState.wounded.get("swordsman", 0))
+		GameState.apply_march_battle_outcome(false, {"swordsman": 99}, "c1s1", 0, isolated_march)
+		_check(not GameState.march_by_id(isolated_march).is_empty() and int(GameState.wounded.get("swordsman", 0)) == wounded_before, "Wrong stage cannot settle a march")
+		GameState.apply_march_battle_outcome(false, {"swordsman": 99}, "c2s1", 0, isolated_march)
+		_check(GameState.army_count("swordsman") == 4 and GameState.march_by_id(isolated_march).is_empty() and int(GameState.wounded.get("swordsman", 0)) - wounded_before <= 4, "March casualties are capped to troops actually sent")
+		var wounded_after := GameState.wounded.duplicate(true)
+		GameState.apply_march_battle_outcome(false, {"swordsman": 4}, "c2s1", 0, isolated_march)
+		_check(GameState.wounded == wounded_after and GameState.army_count("swordsman") == 4, "A completed march outcome cannot be applied twice")
+		App.pending_battle = {"sentinel": true}
+		App.go_battle({"march_id": isolated_march, "stage_id": "c2s1", "player": {"swordsman": 99}})
+		_check(App.pending_battle.has("sentinel"), "A finished march cannot be retried with stale troops")
+		App.pending_battle = {}
 
 	GameState.reset_new_game()
 	GameState.army["swordsman"] = 4

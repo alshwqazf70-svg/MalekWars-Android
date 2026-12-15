@@ -628,17 +628,41 @@ func unit_stat_bonus(role: String, stat: String) -> float:
 
 
 func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int) -> Dictionary:
-	var march_fight := false
+	# Compatibility for existing callers. New battle scenes identify their own
+	# context explicitly, so an unrelated in-flight march cannot be consumed.
 	for m in marches:
 		if str(m.get("status", "")) == "in_battle":
-			march_fight = true
-			break
+			return _apply_battle_outcome(win, player_losses, stage_id, stars, str(m.get("id", "")))
+	return _apply_battle_outcome(win, player_losses, stage_id, stars, "")
+
+
+func apply_campaign_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int) -> Dictionary:
+	return _apply_battle_outcome(win, player_losses, stage_id, stars, "")
+
+
+func apply_march_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int, march_id: String) -> Dictionary:
+	var march := march_by_id(march_id)
+	if march.is_empty() or str(march.get("status", "")) != "in_battle" or str(march.get("stage_id", "")) != stage_id:
+		return {}
+	return _apply_battle_outcome(win, player_losses, stage_id, stars, march_id)
+
+
+func _apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String, stars: int, march_id: String) -> Dictionary:
+	var march_fight := march_id != ""
+	var march := march_by_id(march_id) if march_fight else {}
+	var sent: Dictionary = march.get("army", {})
+	var applied_losses := {}
 	for id in player_losses.keys():
-		var lost := int(player_losses[id])
-		if not march_fight:
-			var have := army_count(id)
+		var lost := maxi(0, int(player_losses[id]))
+		if march_fight:
+			lost = mini(lost, maxi(0, int(sent.get(id, 0))))
+		else:
+			var have := maxi(0, army_count(id))
 			lost = mini(lost, have)
 			army[id] = have - lost
+		if lost <= 0:
+			continue
+		applied_losses[id] = lost
 		var to_hospital := int(round(float(lost) * 0.55))
 		if building_level("hospital") <= 0:
 			to_hospital = int(round(float(lost) * 0.2))
@@ -669,7 +693,8 @@ func apply_battle_outcome(win: bool, player_losses: Dictionary, stage_id: String
 					selected_heroes.append(uh)
 			_maybe_drop_item(stars)
 			_occupy_stage(stage_id)
-	_return_march_if_any(win, player_losses)
+	if march_fight:
+		_return_march_by_id(march_id, win, applied_losses)
 	army_changed.emit()
 	resources_changed.emit()
 	campaign_changed.emit()
@@ -896,9 +921,17 @@ func _occupy_stage(stage_id: String) -> void:
 
 
 func _return_march_if_any(win: bool, losses: Dictionary) -> void:
+	# Legacy gathering path. Explicit battle outcomes call the ID-specific path.
+	for m in marches:
+		if str(m.get("status", "")) == "in_battle":
+			_return_march_by_id(str(m.get("id", "")), win, losses)
+			return
+
+
+func _return_march_by_id(march_id: String, win: bool, losses: Dictionary) -> void:
 	var out: Array = []
 	for m in marches:
-		if str(m.get("status", "")) != "in_battle":
+		if str(m.get("status", "")) != "in_battle" or str(m.get("id", "")) != march_id:
 			out.append(m)
 			continue
 		var sent: Dictionary = m.get("army", {})

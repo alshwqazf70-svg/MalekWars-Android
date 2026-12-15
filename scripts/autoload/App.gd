@@ -155,7 +155,18 @@ func go_campaign() -> void:
 func go_battle(cfg: Dictionary) -> void:
 	# Marches have already reserved their own troops; campaign battles must
 	# validate the actual home garrison even if called outside the campaign UI.
-	if not cfg.has("march_id"):
+	if cfg.has("march_id"):
+		var march := GameState.march_by_id(str(cfg.get("march_id", "")))
+		if march.is_empty() or str(march.get("status", "")) != "in_battle" or str(march.get("stage_id", "")) == "":
+			return
+		# The reserved march, not client-provided composition, is authoritative.
+		cfg = {
+			"march_id": str(march.get("id", "")),
+			"stage_id": str(march.get("stage_id", "")),
+			"player": (march.get("army", {}) as Dictionary).duplicate(true),
+			"heroes": (march.get("heroes", []) as Array).duplicate(true),
+		}
+	else:
 		var sid := str(cfg.get("stage_id", ""))
 		if not GameState.can_launch_campaign(sid):
 			return

@@ -2,6 +2,7 @@ class_name BattleController
 extends Node3D
 
 var stage_id: String = ""
+var march_id: String = ""
 var biome: String = "meadow"
 # Standalone probes default to siege; configured battles derive it from the stage.
 var siege_enabled := true
@@ -40,6 +41,7 @@ signal battle_over(result: Dictionary)
 
 func configure(cfg: Dictionary) -> void:
 	stage_id = str(cfg.get("stage_id", "c1s1"))
+	march_id = str(cfg.get("march_id", ""))
 	var st: Dictionary = Catalog.stage(stage_id)
 	biome = str(cfg.get("biome", st.get("biome", "meadow")))
 	siege_enabled = bool(cfg.get("siege", biome == "fortress"))
@@ -66,7 +68,7 @@ func configure(cfg: Dictionary) -> void:
 	for hid_v in requested_heroes:
 		if GameState.is_active_hero(str(hid_v)):
 			deploy_heroes.append(str(hid_v))
-	if deploy_heroes.is_empty():
+	if deploy_heroes.is_empty() and not cfg.has("march_id"):
 		deploy_heroes = GameState.active_selected_heroes()
 
 
@@ -211,7 +213,9 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 		if team == 0 and not GameState.is_active_hero(str(hid)):
 			continue
 		var hero := Hero.new()
-		hero.from_state(str(hid), GameState.heroes_state.get(hid, {"level": 3, "xp": 0, "gear": {}}))
+		# Enemy leaders do not borrow the player's equipment or progression.
+		var hero_state: Dictionary = GameState.heroes_state.get(hid, {}) if team == 0 else {"level": 3, "xp": 0, "gear": {}}
+		hero.from_state(str(hid), hero_state)
 		if team != 0:
 			var chapter := 1
 			var st: Dictionary = Catalog.stage(stage_id)
@@ -693,7 +697,7 @@ func _check_end() -> void:
 	var st: Dictionary = Catalog.stage(stage_id)
 	var stars := CombatMath.star_rating(win, remaining, time_acc, float(st.get("par_time", 60)))
 	var losses := actual_losses()
-	var gained := GameState.apply_battle_outcome(win, losses, stage_id, stars)
+	var gained := _apply_outcome(win, losses, stars)
 	if TutorialDirector:
 		TutorialDirector.notify_battle(win, stage_id)
 	if win:
@@ -710,6 +714,12 @@ func _check_end() -> void:
 		AudioManager.play_lose()
 	hud.show_result(result)
 	battle_over.emit(result)
+
+
+func _apply_outcome(win: bool, losses: Dictionary, stars: int) -> Dictionary:
+	if march_id != "":
+		return GameState.apply_march_battle_outcome(win, losses, stage_id, stars, march_id)
+	return GameState.apply_campaign_battle_outcome(win, losses, stage_id, stars)
 
 
 func actual_losses() -> Dictionary:
@@ -758,5 +768,5 @@ func retreat() -> void:
 	running = false
 	speed = 1.0
 	# Flee: no stars/rewards. Dead troops stay lost; the rest of the march returns.
-	GameState.apply_battle_outcome(false, actual_losses(), stage_id, 0)
+	_apply_outcome(false, actual_losses(), 0)
 	App.go_kingdom()
