@@ -51,6 +51,16 @@ const GATHER_COOLDOWN := 1.0
 const GATHER_RANGE := 2.8
 const GATHER_BASE := {"farm": 14, "lumber": 12, "quarry": 11, "iron_mine": 9, "gold_mine": 7}
 
+# Active farm cycle and mine swings. The farm is a three-state plot (empty,
+# growing, ready) and every mine fills a 0..1 meter in 0.2 steps, so a single
+# finished cycle pays a production-derived amount instead of a free stream.
+const FARM_GROW_SECONDS := 20.0
+const FARM_SEED_COST := 5
+const FARM_HARVEST_BASE := 20.0
+const MINE_STEP := 0.2
+const MINE_PAYOUT_SHARE := 0.35
+const PROGRESS_BAR_WIDTH := 1.4
+
 # Visual workers do not own resources. GameState remains the sole producer.
 const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
 
@@ -67,6 +77,12 @@ var resource_bar: ResourceBar
 var nav: NavBar
 var wanderers: Array = []
 var hero_energy: float = ENERGY_MAX
+var farm_state: Dictionary = {
+	"phase": "empty",
+	"planted_at": 0.0,
+	"grow_seconds": FARM_GROW_SECONDS,
+}
+var mine_progress: Dictionary = {"quarry": 0.0, "iron_mine": 0.0, "gold_mine": 0.0}
 var _building_sigs: Dictionary = {}
 var _army_sig := ""
 var _city_frame_sig := ""
@@ -81,6 +97,10 @@ var _near_site := ""
 var _action_row: Control
 var _gather_btn: Button
 var _energy_lbl: Label
+var _crop_patch: Node3D
+var _crop_overlay: StandardMaterial3D
+var _site_bars: Dictionary = {}
+var _meter_tick := 0.0
 
 
 func _ready() -> void:
@@ -931,7 +951,7 @@ func _spawn_manual_cargo(actor: Dictionary, site: String) -> void:
 	)
 
 
-func _hero_gather_feedback(actor: Dictionary, site: String, resource: String, gained: int) -> void:
+func _hero_gather_feedback(actor: Dictionary, site: String, resource: String, gained: int, message_key := "manual_gather_done") -> void:
 	var hero: Node3D = actor.get("n")
 	if not is_instance_valid(hero):
 		return
@@ -943,7 +963,7 @@ func _hero_gather_feedback(actor: Dictionary, site: String, resource: String, ga
 		CombatVfx.melee_hit(world, from, slot_pos(site), _resource_color(resource))
 	AudioManager.play_hit()
 	if gained > 0:
-		_toast(Loc.t("manual_gather_done") % gained)
+		_toast(Loc.t(message_key) % gained)
 
 
 func _on_manual_gather() -> void:
@@ -975,6 +995,294 @@ func _on_manual_gather() -> void:
 	_hero_gather_feedback(actor, site, resource, gained)
 
 
+func _farm_phase() -> String:
+	var phase := str(farm_state.get("phase", "empty"))
+	if phase != "growing":
+		return phase
+	var elapsed := GameState.now() - float(farm_state.get("planted_at", 0.0))
+	if elapsed >= float(farm_state.get("grow_seconds", FARM_GROW_SECONDS)):
+		return "ready"
+	return "growing"
+
+
+func _farm_remaining() -> float:
+	if _farm_phase() != "growing":
+		return 0.0
+	var elapsed := GameState.now() - float(farm_state.get("planted_at", 0.0))
+	return maxf(0.0, float(farm_state.get("grow_seconds", FARM_GROW_SECONDS)) - elapsed)
+
+
+func _spend(amount: int, resource: String) -> bool:
+	# Same bookkeeping as every other purchase: clamp, then announce the change.
+	var cost := EconomyMath.empty_res()
+	cost[resource] = amount
+	if not EconomyMath.can_afford(GameState.resources, cost):
+		return false
+	EconomyMath.sub_res(GameState.resources, cost)
+	GameState.resources_changed.emit()
+	return true
+
+
+func _action_state() -> Dictionary:
+	# One button, four verbs; the text comes from the site the king stands on.
+	var blocked := hero_energy < GATHER_COST or _gather_cooldown > 0.0
+	var info := {"text": Loc.t("act_gather"), "disabled": blocked}
+	if _near_site == "":
+		info["text"] = ""
+		info["disabled"] = true
+		return info
+	if _near_site == "farm":
+		var phase := _farm_phase()
+		if phase == "growing":
+			info["text"] = "%s %d%s" % [Loc.t("act_growing"), ceili(_farm_remaining()), Loc.t("seconds")]
+			info["disabled"] = true
+			return info
+		if phase == "ready":
+			info["text"] = "%s %s" % [Loc.t("act_harvest"), Loc.t("food")]
+			return info
+		info["text"] = "%s %s" % [Loc.t("act_plant"), Loc.t("food")]
+		var seedless := int(GameState.resources.get("food", 0)) < FARM_SEED_COST
+		info["disabled"] = bool(info["disabled"]) or seedless
+		return info
+	if mine_progress.has(_near_site):
+		var share := int(round(float(mine_progress[_near_site]) * 100.0))
+		info["text"] = "%s %d%%" % [Loc.t("act_extract"), share]
+		return info
+	info["text"] = "%s %s" % [Loc.t("act_gather"), Loc.t(str(WORKER_RESOURCE.get(_near_site, "food")))]
+	return info
+
+
+func _on_action() -> void:
+	if _near_site == "":
+		return
+	if _near_site == "farm":
+		var phase := _farm_phase()
+		if phase == "ready":
+			_on_harvest()
+		elif phase == "empty":
+			_on_plant()
+		return
+	if mine_progress.has(_near_site):
+		_on_mine_swing(_near_site)
+		return
+	_on_manual_gather()
+
+
+func _on_plant() -> void:
+	if _gather_cooldown > 0.0:
+		return
+	if _farm_phase() != "empty":
+		return
+	if hero_energy < GATHER_COST:
+		_toast(Loc.t("manual_gather_tired"))
+		return
+	if int(GameState.resources.get("food", 0)) < FARM_SEED_COST:
+		_toast(Loc.t("plant_no_seed"))
+		return
+	_spend(FARM_SEED_COST, "food")
+	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
+	_gather_cooldown = GATHER_COOLDOWN
+	farm_state["phase"] = "growing"
+	farm_state["planted_at"] = GameState.now()
+	farm_state["grow_seconds"] = FARM_GROW_SECONDS
+	var actor := _hero_actor("malik")
+	if not actor.is_empty():
+		actor["phase"] = "gather"
+		actor["phase_time"] = 0.9
+	AudioManager.play_click()
+	if is_instance_valid(world):
+		var hero: Node3D = actor.get("n")
+		var from := slot_pos("farm")
+		if is_instance_valid(hero):
+			from = hero.position + Vector3(0, 0.35, 0)
+		CombatVfx.melee_hit(world, from, slot_pos("farm"), Color(0.55, 0.78, 0.35))
+	_toast(Loc.t("plant_done"))
+
+
+func _on_harvest() -> void:
+	if _gather_cooldown > 0.0:
+		return
+	if _farm_phase() != "ready":
+		return
+	if hero_energy < GATHER_COST:
+		_toast(Loc.t("manual_gather_tired"))
+		return
+	var level := maxi(1, GameState.building_level("farm"))
+	var amount := int(round(FARM_HARVEST_BASE * (1.0 + 0.12 * float(level))))
+	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
+	_gather_cooldown = GATHER_COOLDOWN
+	var before := int(GameState.resources.get("food", 0))
+	# The harvest is a manual gain like any other: caps and signals apply.
+	GameState.add_resources({"food": amount}, "manual_gather")
+	var gained := int(GameState.resources.get("food", 0)) - before
+	farm_state["phase"] = "empty"
+	farm_state["planted_at"] = 0.0
+	var actor := _hero_actor("malik")
+	if not actor.is_empty():
+		_hero_gather_feedback(actor, "farm", "food", gained, "harvest_done")
+	else:
+		AudioManager.play_hit()
+		_toast(Loc.t("harvest_done") % gained)
+
+
+func _on_mine_swing(site: String) -> void:
+	if _gather_cooldown > 0.0:
+		return
+	var actor := _hero_actor("malik")
+	if actor.is_empty():
+		return
+	var resource := str(WORKER_RESOURCE.get(site, "stone"))
+	if hero_energy < GATHER_COST:
+		_toast(Loc.t("manual_gather_tired"))
+		return
+	if int(GameState.resources.get(resource, 0)) >= int(GameState.storage_caps().get(resource, 0)):
+		_toast(Loc.t("storage_full"))
+		return
+	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
+	_gather_cooldown = GATHER_COOLDOWN
+	var progress := float(mine_progress.get(site, 0.0)) + MINE_STEP
+	_hero_gather_feedback(actor, site, resource, 0)
+	if progress < 0.999:
+		mine_progress[site] = progress
+		_update_progress_bar(site)
+		return
+	# Meter full: pay an amount derived from the building's own hourly rate, so a
+	# manual cycle can never outrun a high-level passive economy.
+	mine_progress[site] = 0.0
+	var level := maxi(1, GameState.building_level(site))
+	var passive := float(EconomyMath.production_for(site, level).get(resource, 0.0))
+	var base := float(GATHER_BASE.get(site, 8)) * (1.0 + 0.12 * float(level))
+	var amount := int(round(base + passive * MINE_PAYOUT_SHARE))
+	var before := int(GameState.resources.get(resource, 0))
+	GameState.add_resources({resource: amount}, "manual_gather")
+	var gained := int(GameState.resources.get(resource, 0)) - before
+	_update_progress_bar(site)
+	if gained > 0:
+		_toast("%s %d %s" % [Loc.t("mine_payout_done"), gained, Loc.t(resource)])
+
+
+func _update_action_row() -> void:
+	if _action_row == null or _gather_btn == null or _energy_lbl == null:
+		return
+	_near_site = _nearest_resource_site()
+	var show := _near_site != "" and modal != null and not modal.visible
+	if _action_row.visible != show:
+		_action_row.visible = show
+	if not show:
+		return
+	var state := _action_state()
+	var energy_text := "%s %d%%" % [Loc.t("hero_energy"), int(round(hero_energy))]
+	if _energy_lbl.text != energy_text:
+		_energy_lbl.text = energy_text
+	if _gather_btn.text != str(state["text"]):
+		_gather_btn.text = str(state["text"])
+	if _gather_btn.disabled != bool(state["disabled"]):
+		_gather_btn.disabled = bool(state["disabled"])
+
+
+func _make_progress_bar(meter: String) -> Node3D:
+	# Two boxes: a dark track and a gold fill that grows from the left edge.
+	# No textures, no lights, no particles - safe on the GL compatibility path.
+	var root := Node3D.new()
+	root.name = "Meter_%s" % meter
+	var size := Vector3(PROGRESS_BAR_WIDTH, 0.14, 0.05)
+	var track := MeshFactory.add_box(root, Vector3(0, 0, 0.02), size, Color(0.10, 0.10, 0.12))
+	track.name = "track"
+	var fill_size := Vector3(PROGRESS_BAR_WIDTH, 0.10, 0.05)
+	var fill := MeshFactory.add_box(root, Vector3(0, 0, -0.02), fill_size, Color(0.95, 0.78, 0.26))
+	fill.name = "fill"
+	return root
+
+
+func _update_progress_bar(meter: String) -> void:
+	var bar: Node3D = _site_bars.get(meter)
+	if not is_instance_valid(bar):
+		return
+	var share := 0.0
+	if meter == "farm":
+		var phase := _farm_phase()
+		if phase == "growing":
+			var total := maxf(0.1, float(farm_state.get("grow_seconds", FARM_GROW_SECONDS)))
+			share = clampf(1.0 - _farm_remaining() / total, 0.0, 1.0)
+		elif phase == "ready":
+			share = 1.0
+	else:
+		share = clampf(float(mine_progress.get(meter, 0.0)), 0.0, 1.0)
+	var fill := bar.get_node_or_null("fill") as Node3D
+	if is_instance_valid(fill):
+		fill.scale.x = maxf(0.02, share)
+		fill.position.x = -PROGRESS_BAR_WIDTH * (1.0 - fill.scale.x) * 0.5
+
+
+func _refresh_site_meters() -> void:
+	# Meters exist only for built sites; the farm shows the growth clock and each
+	# mine shows its swing meter.
+	for meter in ["farm", "quarry", "iron_mine", "gold_mine"]:
+		var built := GameState.building_level(str(meter)) > 0 and GameState.is_district_open(str(meter))
+		var bar: Node3D = _site_bars.get(meter)
+		if not built:
+			if is_instance_valid(bar):
+				bar.queue_free()
+			_site_bars.erase(meter)
+			continue
+		if not is_instance_valid(bar):
+			bar = _make_progress_bar(str(meter))
+			world.add_child(bar)
+			_site_bars[meter] = bar
+		bar.position = slot_pos(str(meter)) + Vector3(0, 2.35, 0)
+		if camera != null:
+			# Billboard: the meter always faces the camera so the fill is readable.
+			bar.rotation.y = atan2(camera.position.x - bar.position.x, camera.position.z - bar.position.z)
+		_update_progress_bar(str(meter))
+
+
+func _refresh_crop_patch() -> void:
+	# The plot grows with the crop: a scale ramp while growing, a golden overlay
+	# when ready, nothing when the field is empty.
+	var built := GameState.building_level("farm") > 0 and GameState.is_district_open("farm")
+	if not built:
+		if is_instance_valid(_crop_patch):
+			_crop_patch.queue_free()
+		_crop_patch = null
+		return
+	if not is_instance_valid(_crop_patch):
+		var patch_rng := RandomNumberGenerator.new()
+		patch_rng.seed = 20240501
+		_crop_patch = Node3D.new()
+		_crop_patch.name = "FarmCropPatch"
+		_crop_patch.add_child(MeshFactory.make_crop_patch(patch_rng))
+		world.add_child(_crop_patch)
+		_crop_overlay = StandardMaterial3D.new()
+		_crop_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_crop_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_crop_overlay.albedo_color = Color(1.0, 0.93, 0.52, 0.0)
+		_crop_overlay.cull_mode = BaseMaterial3D.CULL_DISABLED
+		for child in _crop_patch.get_children():
+			_apply_crop_overlay(child)
+	_crop_patch.position = slot_pos("farm") + Vector3(0, 0.03, 0)
+	var phase := _farm_phase()
+	var share := 0.0
+	if phase == "growing":
+		var total := maxf(0.1, float(farm_state.get("grow_seconds", FARM_GROW_SECONDS)))
+		share = clampf(1.0 - _farm_remaining() / total, 0.0, 1.0)
+	elif phase == "ready":
+		share = 1.0
+	var target := Vector3(0.28, 0.06, 0.28)
+	if phase != "empty":
+		target = Vector3(0.35 + 0.65 * share, 0.25 + 0.75 * share, 0.35 + 0.65 * share)
+	var grown := _crop_patch.scale.lerp(target, 0.12)
+	_crop_patch.scale = grown
+	if _crop_overlay != null:
+		_crop_overlay.albedo_color.a = 0.42 if phase == "ready" else 0.0
+
+
+func _apply_crop_overlay(node: Node) -> void:
+	if node is MeshInstance3D and _crop_overlay != null:
+		(node as MeshInstance3D).material_overlay = _crop_overlay
+	for child in node.get_children():
+		_apply_crop_overlay(child)
+
+
 func _tick_hero_action(actor: Dictionary, delta: float) -> void:
 	if str(actor.get("phase", "")) != "gather":
 		return
@@ -997,38 +1305,17 @@ func _park_auto_worker(actor: Dictionary) -> void:
 	actor["route"] = []
 
 
-func _action_label() -> String:
-	if _near_site == "":
-		return ""
-	return "%s %s" % [Loc.t("act_gather"), Loc.t(str(WORKER_RESOURCE.get(_near_site, "food")))]
-
-
-func _update_action_row() -> void:
-	if _action_row == null or _gather_btn == null or _energy_lbl == null:
-		return
-	_near_site = _nearest_resource_site()
-	var show := _near_site != "" and modal != null and not modal.visible
-	if _action_row.visible != show:
-		_action_row.visible = show
-	if not show:
-		return
-	var energy_text := "%s %d%%" % [Loc.t("hero_energy"), int(round(hero_energy))]
-	if _energy_lbl.text != energy_text:
-		_energy_lbl.text = energy_text
-	var label := _action_label()
-	if _gather_btn.text != label:
-		_gather_btn.text = label
-	var blocked := hero_energy < GATHER_COST or _gather_cooldown > 0.0
-	if _gather_btn.disabled != blocked:
-		_gather_btn.disabled = blocked
-
-
 func _process(delta: float) -> void:
 	# Single wind ticker for the whole settlement (see scripts/mesh/WindSway.gd).
 	WindSway.advance(delta)
 	hero_energy = minf(ENERGY_MAX, hero_energy + ENERGY_REGEN * delta)
 	_gather_cooldown = maxf(0.0, _gather_cooldown - delta)
 	_update_action_row()
+	_meter_tick = maxf(0.0, _meter_tick - delta)
+	if _meter_tick <= 0.0:
+		_meter_tick = 0.12
+		_refresh_site_meters()
+		_refresh_crop_patch()
 	var worker_caps: Dictionary = {}
 	for w in wanderers:
 		var n: Node3D = w["n"]
@@ -1115,7 +1402,7 @@ func _build_hud() -> void:
 	_action_row.add_child(_energy_lbl)
 	_gather_btn = UIKit.gold_button(Loc.t("act_gather"), 150)
 	_gather_btn.custom_minimum_size = Vector2(150, 56)
-	_gather_btn.pressed.connect(_on_manual_gather)
+	_gather_btn.pressed.connect(_on_action)
 	_action_row.add_child(_gather_btn)
 	_action_row.visible = false
 	# Keep the four stacked kingdom controls at a true 56px touch target.

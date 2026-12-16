@@ -214,6 +214,14 @@ var _t: Dictionary = {
 	"manual_gather_tired": "طاقة الملك لا تكفي، انتظر لحظات.",
 	"storage_full": "المخزن ممتلئ لهذا المورد.",
 	"auto_workers": "العمال التلقائيون",
+	"act_plant": "ازرع",
+	"act_harvest": "احصد",
+	"act_growing": "ينمو",
+	"act_extract": "استخرج",
+	"plant_done": "زرعت البذور، انتظر نضوج المحصول.",
+	"plant_no_seed": "لا يكفي الطعام للبذور.",
+	"harvest_done": "حصدت %d طعامًا!",
+	"mine_payout_done": "استخرجت",
 }
 
 
