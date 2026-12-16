@@ -226,6 +226,22 @@ static func starter_keep() -> Node3D:
 	return root
 
 
+static func building_scale(id: String, level: int) -> float:
+	# One authoritative horizontal growth curve, shared by the model, the props
+	# that orbit it (torch, scaffold, builders) and the worker-navigation
+	# obstacle radius. Keeping these in lockstep is what stops level 10
+	# buildings from swallowing their own nameplate or the workers' path.
+	var lv := float(mini(level, 10))
+	var lv_scale := minf(1.0 + 0.05 * lv, 1.25)
+	if id == "castle":
+		lv_scale = minf(1.0 + 0.04 * lv, 1.28)
+	elif id in ["farm", "lumber", "warehouse", "workshop"]:
+		lv_scale = minf(lv_scale * 1.06, 1.30)
+	elif id == "barracks":
+		lv_scale = minf(1.06 + 0.025 * lv, 1.28)
+	return lv_scale
+
+
 static func building(id: String, level: int, quality := "med") -> Node3D:
 	var root := Node3D.new()
 	root.name = "b_%s" % id
@@ -336,7 +352,9 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		_:
 			_stack(root, ["tower-square-base", "tower-square-mid", "tower-square-roof"], 1)
 	if id not in ["walls", "training_grounds", "castle"]:
-		var pad := MeshFactory.add_box(root, Vector3(0, 0.015, 0), Vector3(3.6, 0.05, 3.6), Color(0.40, 0.36, 0.30))
+		# 3.0 m instead of 3.6 m: at the level-10 cap (1.30x) the plate is
+		# 3.9 m wide, which still fits a 4.4 m minimum slot spacing.
+		var pad := MeshFactory.add_box(root, Vector3(0, 0.015, 0), Vector3(3.0, 0.05, 3.0), Color(0.40, 0.36, 0.30))
 		pad.material_override = ArtMaterials.stone(Color(0.82, 0.76, 0.64), quality)
 		var pole := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
 		pole.position = Vector3(1.55, 0, -1.35)
@@ -351,13 +369,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	_add_advanced_architectural_details(root, id, tier, level, quality)
 	_texturize_building(root, quality)
 	_add_facade_joinery_and_roof_finish(root, id, tier, level, quality)
-	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
-	if id == "castle":
-		lv_scale = minf(1.0 + 0.04 * float(mini(level, 10)), 1.28)
-	elif id in ["farm", "lumber", "warehouse", "workshop"]:
-		lv_scale *= 1.10
-	elif id == "barracks":
-		lv_scale = 1.06 + 0.025 * float(mini(level, 10))
+	var lv_scale := building_scale(id, level)
 	root.scale = Vector3(lv_scale, (1.0 + 0.06 * float(tier - 1)) * (1.18 if id == "castle" else 1.0), lv_scale)
 	return root
 

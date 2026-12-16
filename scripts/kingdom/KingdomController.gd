@@ -2,24 +2,37 @@ extends Node3D
 
 const KingdomPathPlannerScript = preload("res://scripts/kingdom/KingdomPathPlanner.gd")
 
+# Slot grid. The castle occupies a 10.5 m keep-out square at the level-10 cap
+# (4.1 m half-wall x 1.28 scale), so every other slot keeps |x| >= 8.4 or
+# |z| >= 9.4 to stay clear of it. Columns are 4.4 m apart and rows 5.0 m apart:
+# two level-10 ground plates (3.0 m x 1.30 = 3.9 m) can never overlap, and the
+# old 2.24 m pile-ups (warehouse/barracks, hospital/hero hall, workshop/hospital)
+# are gone. Military sits in front of the keep, production behind it.
 const SLOTS := {
 	"castle": Vector3(0, 0, 0),
 	"walls": Vector3(0, 0, 11),
-	"barracks": Vector3(-9, 0, 5),
-	"training_grounds": Vector3(-9, 0, 1),
-	"hero_hall": Vector3(9, 0, 5),
-	"academy": Vector3(9, 0, 1),
-	"farm": Vector3(-13, 0, -5),
-	"lumber": Vector3(-8, 0, -8),
-	"quarry": Vector3(8, 0, -8),
-	"iron_mine": Vector3(13, 0, -5),
+	"barracks": Vector3(-8.4, 0, 1.6),
+	"training_grounds": Vector3(-12.8, 0, 1.6),
+	"hero_hall": Vector3(8.4, 0, 1.6),
+	"academy": Vector3(12.8, 0, 1.6),
+	"farm": Vector3(-8.4, 0, -3.4),
+	"lumber": Vector3(-12.8, 0, -3.4),
+	"quarry": Vector3(8.4, 0, -3.4),
+	"iron_mine": Vector3(12.8, 0, -3.4),
 	"gold_mine": Vector3(0, 0, -10),
-	"warehouse": Vector3(-11, 0, 6),
-	"hospital": Vector3(11, 0, 6),
-	"workshop": Vector3(13, 0, 4),
-	"watchtower": Vector3(-13, 0, 4),
+	"warehouse": Vector3(-8.4, 0, 6.6),
+	"hospital": Vector3(8.4, 0, 6.6),
+	"workshop": Vector3(12.8, 0, 6.6),
+	"watchtower": Vector3(-12.8, 0, 6.6),
 	"alliance": Vector3(0, 0, 14),
 }
+
+# Heroes stand on the hero hall's doorstep, derived from SLOTS so a future slot
+# move cannot strand them inside a wall.
+const HERO_SPOT_OFFSETS := [
+	Vector3(-1.3, 0, 2.0), Vector3(0.0, 0, 2.0), Vector3(1.3, 0, 2.0),
+	Vector3(-1.3, 0, 2.65), Vector3(0.0, 0, 2.65), Vector3(1.3, 0, 2.65),
+]
 
 var camera: IsoCamera
 var world: Node3D
@@ -192,7 +205,9 @@ func _build_city_frame() -> void:
 	city_frame_root.add_child(castle_pen)
 
 	if GameState.building_level("farm") > 0:
-		var farm_pen := MeshFactory.make_palisade_ring(3.1, 3.1, 14, 1.05)
+		# 2.4 m keeps the fence inside the farm's 3.0 m plate instead of
+		# reaching into the neighbouring lumber yard.
+		var farm_pen := MeshFactory.make_palisade_ring(2.4, 2.4, 14, 1.05)
 		farm_pen.name = "farm_pen"
 		farm_pen.position = SLOTS["farm"]
 		city_frame_root.add_child(farm_pen)
@@ -382,7 +397,9 @@ func _spawn_wanderers() -> void:
 		i += 1
 	# Malik is the first and only hero on the opening screen. He stands beside
 	# the keep as the player's ruler; later heroes appear only after the Hero Hall exists.
-	var hero_spots := [Vector3(8.0, 0, 8.4), Vector3(10.2, 0, 8.4), Vector3(12.4, 0, 8.4), Vector3(8.0, 0, 10.8), Vector3(10.2, 0, 10.8), Vector3(12.4, 0, 10.8)]
+	var hero_spots: Array = []
+	for offset in HERO_SPOT_OFFSETS:
+		hero_spots.append(SLOTS["hero_hall"] + offset)
 	var hero_index := 0
 	for hero_id in GameState.unlocked_hero_ids():
 		if not GameState.is_active_hero(str(hero_id)):
@@ -424,7 +441,11 @@ func _spawn_wanderers() -> void:
 
 	# Two builders form the tiny starting crew. When the farm enters construction,
 	# they walk from the keep's camp to the farm scaffold instead of roaming the map.
-	var worker_spots := [Vector3(-4.8, 0, 4.2), Vector3(-6.2, 0, 5.4)] if starter_visuals_active else [Vector3(-11.0, 0, -3.0), Vector3(-7.0, 0, -6.5), Vector3(-12.5, 0, -8.0)]
+	var worker_spots := [Vector3(-4.8, 0, 4.2), Vector3(-6.2, 0, 5.4)] if starter_visuals_active else [
+		SLOTS["warehouse"] + Vector3(2.1, 0, -1.9),
+		SLOTS["lumber"] + Vector3(2.2, 0, 1.9),
+		SLOTS["quarry"] + Vector3(-2.2, 0, 1.9),
+	]
 	for worker_index in worker_spots.size():
 		var identity := "builder:%d" % worker_index
 		if not starter_visuals_active and continuing_workers.has(identity):
@@ -523,7 +544,11 @@ func _refresh_worker_navigation() -> void:
 		if GameState.building_level(str(id)) <= 0 and not busy:
 			continue
 		signature_parts.append(str(id))
-		var radius := 3.0 if id == "castle" else 1.6
+		# Obstacles grow with the model: a level-10 keep is 1.28x its level-1
+		# footprint, so a fixed 1.6 m radius let workers walk through halls.
+		var base := 3.0 if id == "castle" else 1.6
+		var radius := base * ModelLibrary.building_scale(str(id), GameState.building_level(str(id)))
+		signature_parts.append("%d" % int(round(radius * 100.0)))
 		obstacles.append({"position": SLOTS[id], "radius": radius})
 	_construction_sites = busy_sites
 	var signature := ",".join(signature_parts)
