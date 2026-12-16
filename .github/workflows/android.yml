@@ -307,6 +307,20 @@ jobs:
           if [ -f kingdom-nav-tests.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|KINGDOM_NAV_FAILED' kingdom-nav-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test the procedural harvest animations
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-harvest-anim-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-harvest-anim-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_harvest_animation.gd 2>&1 | tee harvest-anim-tests.log
+          grep -q "HARVEST_ANIM_PASSED" harvest-anim-tests.log
+          grep '^HARVEST_ANIM_CHECKS=' harvest-anim-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|HARVEST_ANIM_FAILED" harvest-anim-tests.log; then exit 1; fi
+      - name: Report harvest animation failures
+        if: failure()
+        run: |
+          if [ -f harvest-anim-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|HARVEST_ANIM_FAILED' harvest-anim-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Install virtual display and software OpenGL
         run: |
           set -euo pipefail

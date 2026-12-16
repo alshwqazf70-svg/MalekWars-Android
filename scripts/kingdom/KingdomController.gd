@@ -1683,9 +1683,7 @@ func _cancel_node_action(reason := NodeHarvestJob.REASON_RETARGET) -> void:
 		actor["target_node"] = ""
 		# The swing pose ends with the job; otherwise the king keeps chopping
 		# at thin air after the order was cancelled.
-		if str(actor.get("phase", "")) == "gather":
-			actor["phase"] = "idle"
-			actor["phase_time"] = 0.0
+		_stop_harvest_pose(actor)
 
 
 func _node_cancel_toast(reason: String) -> void:
@@ -1711,6 +1709,43 @@ func _unreachable_message(reason: String) -> String:
 		KingdomPathPlanner.STATE_OUTSIDE:
 			return Loc.t("node_outside_kingdom")
 	return Loc.t("node_unreachable")
+
+
+func _harvest_animator(actor: Dictionary) -> HarvestAnimator:
+	# One procedural rig per hero, created the first time he works and reused
+	# afterwards. A hero built from the box fallback has no skeleton and simply
+	# keeps the shared clip.
+	var existing: HarvestAnimator = actor.get("harvest_anim", null)
+	if is_instance_valid(existing):
+		return existing
+	var hero: Node3D = actor.get("n")
+	if not is_instance_valid(hero):
+		return null
+	var animator := HarvestAnimator.new()
+	animator.name = "HarvestAnimator"
+	hero.add_child(animator)
+	if not animator.setup(hero):
+		animator.queue_free()
+		actor["harvest_anim"] = null
+		return null
+	actor["harvest_anim"] = animator
+	return animator
+
+
+func _start_harvest_pose(actor: Dictionary) -> void:
+	var animator := _harvest_animator(actor)
+	if animator != null:
+		animator.start(HarvestAnimator.kind_for_node(str(actor.get("harvest_kind", "tree"))))
+
+
+func _stop_harvest_pose(actor: Dictionary) -> void:
+	var animator: HarvestAnimator = actor.get("harvest_anim", null)
+	if is_instance_valid(animator):
+		animator.stop()
+	if str(actor.get("phase", "")) == "harvest" or str(actor.get("phase", "")) == "gather":
+		actor["phase"] = "idle"
+		actor["phase_time"] = 0.0
+		actor["harvest_kind"] = ""
 
 
 func _king_at_node(id: String) -> bool:
@@ -1760,8 +1795,12 @@ func _begin_node_harvest() -> void:
 	_gather_cooldown = GATHER_COOLDOWN
 	var actor := _hero_actor("malik")
 	if not actor.is_empty():
-		actor["phase"] = "gather"
+		# The job owns a procedural pose: chop, pick or mine, repeating for as
+		# long as the work takes, and cleared the moment the job ends.
+		actor["phase"] = "harvest"
 		actor["phase_time"] = work
+		actor["harvest_kind"] = str(node["kind"])
+		_start_harvest_pose(actor)
 		var hero: Node3D = actor.get("n")
 		if is_instance_valid(hero) and is_instance_valid(world):
 			var from := hero.position + Vector3(0, 0.45, 0)
@@ -1927,11 +1966,14 @@ func _save_nodes() -> void:
 
 
 func _tick_hero_action(actor: Dictionary, delta: float) -> void:
-	if str(actor.get("phase", "")) != "gather":
+	var phase := str(actor.get("phase", ""))
+	if phase != "gather" and phase != "harvest":
 		return
 	actor["phase_time"] = maxf(0.0, float(actor.get("phase_time", 0.0)) - delta)
 	if float(actor["phase_time"]) <= 0.0:
-		actor["phase"] = "idle"
+		# Both the one-shot site gather and the repeating node swing end here; the
+		# procedural rig must hand its bones back to the idle clip either way.
+		_stop_harvest_pose(actor)
 
 
 func _park_auto_worker(actor: Dictionary) -> void:
