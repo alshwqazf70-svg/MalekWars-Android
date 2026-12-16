@@ -268,7 +268,7 @@ func _test_grid_reuses_bucket_arrays() -> void:
 	check(first_allocations > 0, "the grid records its initial cell bucket allocations")
 	# Repeatedly move every unit across fresh rows. This catches a regression
 	# where the pool works for one rebuild but allocates buckets again later.
-	for pass in 12:
+	for iteration in 12:
 		for unit in units:
 			unit.position.z += 2.5
 		grid.rebuild(units)
