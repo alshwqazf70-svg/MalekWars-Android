@@ -140,13 +140,15 @@ func _capture() -> void:
 		return
 	# Castle ground integration must stay rounded; square floating aprons regress the
 	# silhouette and are especially obvious from the strategic overview camera.
-	var castle_aprons := developed.find_children("castle_earth_apron", "MeshInstance3D", true, false)
+	# Search by node name first, then validate concrete mesh types. This avoids
+	# silently filtering a correctly named apron if an engine class query changes.
+	var castle_aprons := developed.find_children("castle_earth_apron", "", true, false)
 	if castle_aprons.size() != 3:
-		push_error("Castle must have three terrain-integration apron courses")
+		push_error("Castle must have three terrain-integration apron courses; found %d" % castle_aprons.size())
 		get_tree().quit(1)
 		return
 	for apron in castle_aprons:
-		if not (apron as MeshInstance3D).mesh is CylinderMesh:
+		if not apron is MeshInstance3D or not (apron as MeshInstance3D).mesh is CylinderMesh:
 			push_error("Castle terrain apron must use a circular cylinder mesh")
 			get_tree().quit(1)
 			return
