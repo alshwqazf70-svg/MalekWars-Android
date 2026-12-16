@@ -333,6 +333,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	_add_architectural_finish(root, id, tier, quality)
 	_tier_dress(root, id, tier, dense)
 	_add_resource_upgrade_silhouette(root, id, tier, quality)
+	_add_advanced_architectural_details(root, id, tier, level, quality)
 	_texturize_building(root, quality)
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
 	if id == "castle":
@@ -502,6 +503,110 @@ static func _add_resource_upgrade_silhouette(root: Node3D, id: String, tier: int
 				sail.name = "farm_tier3_windmill_sail"
 				sail.material_override = ArtMaterials.wood(Color(0.78, 0.72, 0.60), quality)
 
+
+
+static func _add_advanced_architectural_details(root: Node3D, id: String, tier: int, level: int, quality: String) -> void:
+	# A focused finishing pass adds construction logic and material transitions
+	# to the signature structures without changing gameplay or collision.
+	if quality == "low":
+		return
+	var stone := ArtMaterials.stone(Color(0.66, 0.61, 0.52), quality)
+	var timber := ArtMaterials.wood(Color(0.34, 0.22, 0.13), quality)
+	var iron := ArtMaterials.metal(Color(0.48, 0.52, 0.56), quality)
+	match id:
+		"farm":
+			if tier >= 2:
+				# Forged hoops and a stone footing make the grain silo read as a built structure.
+				for y in [0.42, 1.18]:
+					var hoop := MeshFactory.add_cyl(root, Vector3(-1.35, y, -1.30), 0.49, 0.055, Color(0.52, 0.48, 0.39))
+					hoop.name = "farm_silo_iron_hoop"
+					hoop.material_override = iron
+				var footing := MeshFactory.add_cyl(root, Vector3(-1.35, 0.12, -1.30), 0.52, 0.18, Color(0.62, 0.58, 0.50))
+				footing.name = "farm_silo_stone_footing"
+				footing.material_override = stone
+			if tier >= 3:
+				for side in [-1.0, 1.0]:
+					var mill_brace := MeshFactory.add_box(root, Vector3(1.32 + side * 0.18, 1.12, -1.22), Vector3(0.08, 1.55, 0.08), Color(0.38, 0.24, 0.13), Vector3(0, 0, side * 12.0))
+					mill_brace.name = "farm_windmill_tower_brace"
+					mill_brace.material_override = timber
+		"quarry":
+			if tier >= 2:
+				var retaining := MeshFactory.add_box(root, Vector3(0, 0.36, -1.88), Vector3(3.10, 0.72, 0.22), Color(0.58, 0.54, 0.47))
+				retaining.name = "quarry_tier2_retaining_wall"
+				retaining.material_override = stone
+				for i in range(5):
+					var capstone := MeshFactory.add_box(root, Vector3(-1.22 + float(i) * 0.61, 0.77, -1.88), Vector3(0.54, 0.12, 0.30), Color(0.74, 0.69, 0.59))
+					capstone.name = "quarry_retaining_wall_capstone"
+					capstone.material_override = stone
+			if tier >= 3:
+				var cutter_base := MeshFactory.add_box(root, Vector3(1.30, 0.30, -0.35), Vector3(0.78, 0.60, 0.62), Color(0.40, 0.31, 0.21))
+				cutter_base.name = "quarry_stone_cutter_base"
+				cutter_base.material_override = timber
+				var cutter_wheel := MeshFactory.add_cyl(root, Vector3(1.30, 0.82, -0.35), 0.42, 0.10, Color(0.54, 0.58, 0.62), Vector3(90, 0, 0))
+				cutter_wheel.name = "quarry_stone_cutter_wheel"
+				cutter_wheel.material_override = iron
+		"iron_mine", "gold_mine":
+			if tier >= 2:
+				for side in [-1.0, 1.0]:
+					var portal_pier := MeshFactory.add_box(root, Vector3(side * 1.48, 0.88, -1.34), Vector3(0.30, 1.76, 0.30), Color(0.55, 0.51, 0.45))
+					portal_pier.name = "mine_tier2_stone_portal_pier"
+					portal_pier.material_override = stone
+				var portal_lintel := MeshFactory.add_box(root, Vector3(0, 1.78, -1.34), Vector3(3.20, 0.26, 0.34), Color(0.62, 0.57, 0.49))
+				portal_lintel.name = "mine_tier2_stone_portal_lintel"
+				portal_lintel.material_override = stone
+			if tier >= 3:
+				var furnace_door := MeshFactory.add_box(root, Vector3(-1.48, 0.62, -0.54), Vector3(0.42, 0.62, 0.08), Color(0.16, 0.12, 0.10))
+				furnace_door.name = "mine_tier3_furnace_mouth"
+				furnace_door.material_override = MeshFactory.mat(Color(0.16, 0.12, 0.10), 0.08, 0.9, Color(0.52, 0.12, 0.025))
+				for side in [-1.0, 1.0]:
+					var chimney_band := MeshFactory.add_cyl(root, Vector3(-1.48, 1.48, -0.92), 0.22, 0.07, Color(0.48, 0.45, 0.41))
+					chimney_band.name = "mine_tier3_chimney_iron_band"
+					chimney_band.material_override = iron
+		"lumber":
+			if tier >= 2:
+				var saw_table := MeshFactory.add_box(root, Vector3(1.22, 0.58, -1.30), Vector3(1.12, 0.16, 0.62), Color(0.40, 0.27, 0.16))
+				saw_table.name = "lumber_tier2_sawmill_table"
+				saw_table.material_override = timber
+				for side in [-1.0, 1.0]:
+					var table_leg := MeshFactory.add_box(root, Vector3(1.22 + side * 0.42, 0.28, -1.30), Vector3(0.10, 0.58, 0.10), Color(0.34, 0.21, 0.12))
+					table_leg.name = "lumber_sawmill_table_leg"
+					table_leg.material_override = timber
+			if tier >= 3:
+				var saw_blade := MeshFactory.add_cyl(root, Vector3(1.22, 0.88, -1.30), 0.34, 0.045, Color(0.62, 0.66, 0.70), Vector3(90, 0, 0))
+				saw_blade.name = "lumber_tier3_circular_saw_blade"
+				saw_blade.material_override = iron
+		"barracks":
+			if level >= 5:
+				for side in [-1.0, 1.0]:
+					var buttress := MeshFactory.add_box(root, Vector3(-0.45 + side * 1.38, 0.88, 0.52), Vector3(0.24, 1.76, 0.28), Color(0.62, 0.57, 0.49))
+					buttress.name = "barracks_tier5_stone_buttress"
+					buttress.material_override = stone
+			if level >= 8:
+				for i in range(5):
+					var merlon := MeshFactory.add_box(root, Vector3(-1.55 + float(i) * 0.72, 2.02, -1.30), Vector3(0.36, 0.42, 0.30), Color(0.68, 0.63, 0.54))
+					merlon.name = "barracks_tier8_roof_merlon"
+					merlon.material_override = stone
+		"warehouse":
+			if tier >= 2:
+				for i in range(4):
+					var dock_paver := MeshFactory.add_box(root, Vector3(-1.12 + float(i) * 0.74, 0.08, 2.05), Vector3(0.66, 0.14, 0.48), Color(0.62, 0.58, 0.50))
+					dock_paver.name = "warehouse_loading_dock_paver"
+					dock_paver.material_override = stone
+			if tier >= 3:
+				for side in [-1.0, 1.0]:
+					var iron_bracket := MeshFactory.add_box(root, Vector3(side * 1.36, 2.40, -1.05), Vector3(0.28, 0.10, 0.12), Color(0.50, 0.54, 0.58), Vector3(0, 0, side * 18.0), 0.55)
+					iron_bracket.name = "warehouse_hoist_iron_bracket"
+					iron_bracket.material_override = iron
+		"academy":
+			if tier >= 2:
+				for i in range(4):
+					var buttress := MeshFactory.add_box(root, Vector3(-1.30 + float(i) * 0.86, 0.82, -1.18), Vector3(0.18, 1.64, 0.18), Color(0.70, 0.65, 0.56))
+					buttress.name = "academy_tower_buttress"
+					buttress.material_override = stone
+			if tier >= 3:
+				var observatory_dial := MeshFactory.add_cyl(root, Vector3(0, 3.30, 0.0), 0.38, 0.06, Color(0.76, 0.65, 0.40))
+				observatory_dial.name = "academy_observatory_dial"
+				observatory_dial.material_override = iron
 
 static func _stack(root: Node3D, parts: Array, tier: int) -> void:
 	if parts.is_empty():
