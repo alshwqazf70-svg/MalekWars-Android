@@ -317,9 +317,13 @@ func _spawn_building(id: String) -> void:
 		return
 	var lv := GameState.building_level(id)
 	var busy := GameState.building_busy(id)
+	# A site that was building a moment ago and is not any more has just finished:
+	# the rebuild that lands here is the completion, so it gets the upgrade burst.
+	var previous: String = str(_building_sigs.get(id, ""))
+	var just_finished := previous.ends_with("_true") and not busy and lv > 0
 	var vis := BuildingNode.new()
 	vis.name = "KingdomBuilding_%s" % id
-	vis.configure(id, lv, busy, starter_visuals_active and id == "castle")
+	vis.configure(id, lv, busy, starter_visuals_active and id == "castle", just_finished)
 	vis.position = SLOTS[id]
 	world.add_child(vis)
 	visuals[id] = vis

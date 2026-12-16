@@ -24,6 +24,11 @@ const KEYS := [
 ]
 
 static var weather := CLEAR
+# How dark the sky currently is: 0 at noon, 1 at deep night. Read by buildings so
+# their windows light up at dusk without a second DirectionalLight (GLES3 keeps
+# exactly one) and without any building polling the scene tree.
+static var night_factor := 0.0
+
 
 
 static func ranged_mul() -> float:
@@ -100,8 +105,15 @@ func _find_node(root: Node, type_name: String) -> Node:
 	return null
 
 
+static func night_level() -> float:
+	return night_factor
+
+
 func _apply_phase() -> void:
 	var phase := fposmod(day_phase, 1.0)
+	# Phase 0.75 is midnight: a cosine centred there, sharpened so dusk (0.5) only
+	# starts to glow instead of jumping straight to full brightness.
+	night_factor = pow(clampf((cos(TAU * (phase - 0.75)) + 1.0) * 0.5, 0.0, 1.0), 2.5)
 	var scaled := phase * float(KEYS.size())
 	var index := int(floor(scaled)) % KEYS.size()
 	var next := (index + 1) % KEYS.size()
