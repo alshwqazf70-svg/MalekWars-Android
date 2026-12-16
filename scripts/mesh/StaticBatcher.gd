@@ -14,7 +14,98 @@ extends RefCounted
 ## with scripts, visibility ranges or metadata hints.
 
 
-static func batch_static(root: Node3D) -> int:
+## Node names that tests/test_kingdom_progression.gd and tests/runtime_tests.gd
+## assert on live building instances. They must survive merging by name, so they
+## are tagged no_batch before a building is batched.
+const PROTECTED_BUILDING_NODES := [
+	"starter_keep_foundation", "starter_keep_timber_post", "starter_keep_warm_window",
+	"starter_keep_roof_ridge", "starter_keep_roof_eave", "starter_keep_timber_brace",
+	"starter_keep_corner_stone", "starter_keep_chimney", "starter_keep_corner_tower",
+	"starter_keep_body", "starter_keep_roof", "starter_keep_banner", "castle_tower_roof",
+	"castle_outer_tower", "castle_keep_upper_storey", "castle_royal_banner",
+	"castle_golden_dome", "castle_marble_column",
+	# tests/runtime_tests.gd._scan_kingdom_art counts these three prefixes on the
+	# live developed castle (castle_corner_roofs, castle_arrow_slits and
+	# castle_tower_bands), so they stay as individual nodes too.
+	"castle_tower_roof", "castle_arrow_slit", "castle_tower_stone_band",
+	"barracks_stone_extension", "barracks_regiment_banner_large",
+]
+
+
+static func protect_building_nodes(root: Node3D) -> int:
+	# Contract geometry is asserted by name on the live building, so it can never
+	# be merged away. Returns how many nodes were protected.
+	var tagged := 0
+	if root == null:
+		return 0
+	for entry in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := entry as MeshInstance3D
+		if mi == null:
+			continue
+		for protected in PROTECTED_BUILDING_NODES:
+			if String(mi.name).begins_with(str(protected)):
+				mi.set_meta("no_batch", true)
+				tagged += 1
+				break
+	return tagged
+
+
+static func batch_building(root: Node3D) -> int:
+	# Buildings are subtrees of a scripted BuildingNode, which batch_static()
+	# deliberately skips, so each building is batched from its model root instead.
+	if root == null:
+		return 0
+	protect_building_nodes(root)
+	return batch_static(root, true)
+
+
+static func relative_transform(node: Node3D, ancestor: Node3D) -> Transform3D:
+	return _rel(node, ancestor)
+
+
+static func extract_meshes(root: Node3D) -> Array:
+	# Flattens a batched model into reusable mesh entries: geometry plus the
+	# transform relative to the model root (the root's own scale included, so a
+	# fresh instance only has to copy it). Used by BuildingNode's template cache.
+	var entries: Array = []
+	if root == null:
+		return entries
+	for entry in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := entry as MeshInstance3D
+		if mi == null or mi is MultiMeshInstance3D or mi.mesh == null:
+			continue
+		if mi.is_queued_for_deletion() or mi.mesh.get_surface_count() == 0:
+			continue
+		var mat: Material = mi.material_override
+		entries.append({
+			"name": String(mi.name),
+			"mesh": mi.mesh,
+			"material": mat,
+			"transform": root.transform * _rel(mi, root),
+			"shadow": mi.cast_shadow,
+			"detail": String(mi.name).begins_with("micro_detail"),
+		})
+	# Torches carry an OmniLight3D. The merged geometry is shared between every
+	# instance, but a light cannot be, so it is extracted as its own entry and
+	# re-created per building (hidden until the camera is close, see BuildingNode).
+	for entry in root.find_children("*", "OmniLight3D", true, false):
+		var lamp := entry as OmniLight3D
+		if lamp == null:
+			continue
+		entries.append({
+			"kind": "light",
+			"name": String(lamp.name),
+			"transform": root.transform * _rel(lamp, root),
+			"color": lamp.light_color,
+			"energy": lamp.light_energy,
+			"range": lamp.omni_range,
+		})
+	return entries
+
+
+static func batch_static(root: Node3D, free_now := false) -> int:
+	# free_now is for models that are not inside the SceneTree yet (a building
+	# template): queue_free() there depends on a main loop, free() does not.
 	if root == null:
 		return 0
 	var groups := {}
@@ -95,7 +186,11 @@ static func batch_static(root: Node3D) -> int:
 		batched.cast_shadow = g["shadow"]
 		root.add_child(batched)
 		for n in nodes:
-			if is_instance_valid(n):
+			if not is_instance_valid(n):
+				continue
+			if free_now:
+				n.free()
+			else:
 				n.queue_free()
 		saved += nodes.size() - 1
 	return saved
