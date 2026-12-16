@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: malekwars-${{ github.ref }}
-  cancel-in-progress: false
+  # New pushes supersede stale builds on this branch; validate the newest tree first.
+  cancel-in-progress: true
 
 env:
   GODOT_VERSION: 4.3
