@@ -36,6 +36,7 @@ func _run() -> void:
 	_test_grid_matches_brute_force()
 	_test_grid_reuses_bucket_arrays()
 	_test_castle_wall_contract_is_protected()
+	_test_far_lod_ground_timer_advances()
 	_test_brain_steers_the_same_with_a_grid()
 	_test_field_deformation_invalidates_the_surface()
 	_test_kingdom_build_cost()
@@ -252,6 +253,15 @@ func _test_grid_reuses_bucket_arrays() -> void:
 
 func _test_castle_wall_contract_is_protected() -> void:
 	check(StaticBatcher._is_protected_name("castle_wall_arrow_slit"), "castle wall arrow-slit nodes survive static batching")
+
+
+func _test_far_lod_ground_timer_advances() -> void:
+	var actor := UnitActor.new()
+	actor._lod_far = true
+	actor._ground_timer = 1.0
+	actor._process(0.25)
+	check(is_equal_approx(actor._ground_timer, 0.75), "far LOD actors continue advancing their ground refresh timer")
+	actor.free()
 
 
 func _test_brain_steers_the_same_with_a_grid() -> void:
