@@ -871,7 +871,12 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 	var step := minf(remaining, speed * dt)
 	node.position.x += offset.x / remaining * step
 	node.position.z += offset.y / remaining * step
-	var ground := TerrainFactory.height_at(node.position.x, node.position.z, "kingdom")
+	# The keep bowl is level, so the height sample is only paid for actors that are
+	# actually out on the slopes. This keeps the settlement's per-frame cost flat
+	# on a phone while the king still hugs every ridge he crosses.
+	var ground := 0.0
+	if absf(node.position.x) > 15.0 or absf(node.position.z) > 15.0:
+		ground = TerrainFactory.height_at(node.position.x, node.position.z, "kingdom")
 	node.position.y = lerpf(node.position.y, ground, clampf(dt * 9.0, 0.0, 1.0))
 	return Vector2(destination.x - node.position.x, destination.z - node.position.z).length() > 0.18
 
@@ -1442,14 +1447,16 @@ func _make_node_visual(node: Dictionary) -> Node3D:
 
 func _build_bush(parent: Node3D, berries: bool) -> void:
 	var leaf := ArtMaterials.grass(Color(0.24, 0.42, 0.22), GameState.quality())
-	for i in range(3):
+	var blobs := 2 if GameState.quality() == "low" else 3
+	for i in range(blobs):
 		var angle := TAU * float(i) / 3.0
 		var blob := MeshFactory.add_sphere(parent, Vector3(cos(angle) * 0.42, 0.55, sin(angle) * 0.42), 0.62, Color(0.24, 0.42, 0.22))
 		blob.material_override = leaf
 	if not berries:
 		return
 	var berry := ArtMaterials.metal(Color(0.62, 0.12, 0.16), GameState.quality())
-	for i in range(7):
+	var dots := 5 if GameState.quality() == "low" else 7
+	for i in range(dots):
 		var angle := TAU * float(i) / 7.0
 		var tint := Color(0.72, 0.14, 0.18)
 		var dot := MeshFactory.add_sphere(parent, Vector3(cos(angle) * 0.58, 0.78 + float(i % 3) * 0.12, sin(angle) * 0.58), 0.085, tint)
@@ -1459,7 +1466,8 @@ func _build_bush(parent: Node3D, berries: bool) -> void:
 func _ore_crust(parent: Node3D, kind: String) -> void:
 	var tint := Color(0.58, 0.64, 0.70) if kind == "iron_rock" else Color(0.94, 0.78, 0.26)
 	var ore := ArtMaterials.metal(tint, GameState.quality())
-	for i in range(4):
+	var chunks := 2 if GameState.quality() == "low" else 4
+	for i in range(chunks):
 		var angle := TAU * float(i) / 4.0 + 0.4
 		var chunk := MeshFactory.add_sphere(parent, Vector3(cos(angle) * 0.62, 0.5 + float(i % 2) * 0.3, sin(angle) * 0.62), 0.24, tint, 0.5)
 		chunk.material_override = ore
@@ -1480,7 +1488,7 @@ func _make_bare_visual(kind: String) -> Node3D:
 			_build_bush(root, false)
 		_:
 			# Broken rubble: the outcrop is worked out until it regrows.
-			for i in range(3):
+			for i in range(2 if GameState.quality() == "low" else 3):
 				var angle := TAU * float(i) / 3.0
 				var bit := MeshFactory.make_rock(_node_rng)
 				bit.position = Vector3(cos(angle) * 0.45, 0.0, sin(angle) * 0.45)

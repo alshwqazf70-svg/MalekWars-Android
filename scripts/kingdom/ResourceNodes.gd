@@ -83,7 +83,9 @@ func _candidate(kind: String, index: int, rng: RandomNumberGenerator) -> Vector2
 		return anchor + Vector2(cos(angle), sin(angle)) * radius
 	match kind:
 		"berry":
-			return _spread(index, rng, 13.0, 19.0)
+			# Berry bushes live on the meadow shelf just outside the walls; a band
+			# that reached inside KEEP_CLEAR would starve the count.
+			return _spread(index, rng, 19.0, 25.0)
 		"rock":
 			return _spread(index, rng, 19.5, 29.0)
 		"iron_rock":
