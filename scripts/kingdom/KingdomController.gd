@@ -146,7 +146,8 @@ var _node_bars: Dictionary = {}
 var _node_rng := RandomNumberGenerator.new()
 var _target_node := ""
 var _near_node := ""
-var _harvest: Dictionary = {}
+var _node_job := NodeHarvestJob.new()
+var _node_order_version := 0
 var _regrow_tick := 0.0
 var _node_lod_tick := 0.0
 var _node_save_dirty := false
@@ -977,6 +978,9 @@ func _tick_commanded_hero(actor: Dictionary, _delta: float) -> void:
 	actor["route"] = []
 	actor["t"] = hero.position
 	actor["speed"] = 0.0
+	# The walk is done, so the node job may now accept the harvest press.
+	if _target_node != "" and str(actor.get("target_node", "")) == str(_target_node):
+		_node_job.arrive(_target_node)
 
 
 func _nearest_resource_site() -> String:
@@ -1148,6 +1152,9 @@ func _action_state() -> Dictionary:
 
 
 func _on_action() -> void:
+	# One job at a time: a running node harvest owns the king's energy.
+	if _node_job.is_running():
+		return
 	if _near_site == "":
 		if _near_node != "":
 			_begin_node_harvest()
@@ -1572,7 +1579,7 @@ func _node_action_state(id: String, blocked: bool) -> Dictionary:
 		info["text"] = "%s %d %s" % [Loc.t("node_regrowing"), ceili(resource_nodes.seconds_left(id, GameState.now())), Loc.t("seconds")]
 		return info
 	info["text"] = Loc.t(_node_verb(kind))
-	info["disabled"] = blocked or not _harvest.is_empty()
+	info["disabled"] = blocked or _node_job.is_running()
 	return info
 
 
@@ -1604,6 +1611,9 @@ func _approach_point(at: Vector3, from: Vector3) -> Vector3:
 
 
 func _command_hero_to_node(id: String) -> void:
+	# A new order cancels the job in flight first, so the old swing can never
+	# finish on the new order's clock.
+	_cancel_node_action(NodeHarvestJob.REASON_RETARGET)
 	var node := resource_nodes.node_by_id(id)
 	if node.is_empty():
 		return
@@ -1611,18 +1621,24 @@ func _command_hero_to_node(id: String) -> void:
 		var left := ceili(resource_nodes.seconds_left(id, GameState.now()))
 		_toast("%s %d %s" % [Loc.t("node_regrowing"), left, Loc.t("seconds")])
 		return
-	_cancel_node_action()
-	var hero: Node3D = _hero_actor("malik").get("n")
+	var actor := _hero_actor("malik")
+	var hero: Node3D = actor.get("n")
 	if not is_instance_valid(hero):
 		return
-	var actor := _hero_actor("malik")
 	var at: Vector3 = node["pos"]
+	# Register the trip before the route is built: the state machine knows which
+	# node the walk is for, and a newer order bumps the version that payout
+	# re-checks at the very end.
+	_node_order_version += 1
+	_node_job.order_to(id, _node_order_version)
+	_target_node = id
 	_command_hero(_approach_point(at, hero.position))
 	var route: Array = actor.get("route", [])
 	if route.is_empty():
 		actor["commanded"] = false
 		actor["still"] = true
 		_toast(Loc.t("node_unreachable"))
+		_cancel_node_action(NodeHarvestJob.REASON_LEFT_SITE)
 		return
 	var last: Vector3 = route.back()
 	if Vector2(last.x - at.x, last.z - at.z).length() > NODE_REACH:
@@ -1632,13 +1648,16 @@ func _command_hero_to_node(id: String) -> void:
 		actor["still"] = true
 		actor["route"] = []
 		_toast(Loc.t("node_unreachable"))
+		_cancel_node_action(NodeHarvestJob.REASON_LEFT_SITE)
 		return
-	_target_node = id
 	actor["target_node"] = id
 
 
-func _cancel_node_action() -> void:
-	_harvest = {}
+func _cancel_node_action(reason := NodeHarvestJob.REASON_RETARGET) -> void:
+	# Bumping the order version is what makes a late timer harmless: the job's
+	# captured version no longer matches, so it can never pay out afterwards.
+	_node_order_version += 1
+	_node_job.cancel(reason)
 	_target_node = ""
 	_near_node = ""
 	for id in _node_bars.keys():
@@ -1646,19 +1665,55 @@ func _cancel_node_action() -> void:
 	var actor := _hero_actor("malik")
 	if not actor.is_empty():
 		actor["target_node"] = ""
+		# The swing pose ends with the job; otherwise the king keeps chopping
+		# at thin air after the order was cancelled.
+		if str(actor.get("phase", "")) == "gather":
+			actor["phase"] = "idle"
+			actor["phase_time"] = 0.0
+
+
+func _node_cancel_toast(reason: String) -> void:
+	match reason:
+		NodeHarvestJob.REASON_TIRED:
+			_toast(Loc.t("manual_gather_tired"))
+		NodeHarvestJob.REASON_STORAGE:
+			_toast(Loc.t("storage_full"))
+		NodeHarvestJob.REASON_DEPLETED:
+			_toast(Loc.t("node_regrowing"))
+		NodeHarvestJob.REASON_MISSING, NodeHarvestJob.REASON_NEWER_ORDER, NodeHarvestJob.REASON_LEFT_SITE:
+			_toast(Loc.t("node_unreachable"))
+
+
+func _king_at_node(id: String) -> bool:
+	# Single definition of "the king is still at the node": the verb, the swing
+	# and the payout all use it, so they can never disagree.
+	var node := resource_nodes.node_by_id(id)
+	if node.is_empty():
+		return false
+	var hero: Node3D = _hero_actor("malik").get("n")
+	if not is_instance_valid(hero):
+		return false
+	var at: Vector3 = node["pos"]
+	return Vector2(at.x - hero.position.x, at.z - hero.position.z).length() <= NODE_ACTION_RANGE
 
 
 func _begin_node_harvest() -> void:
-	if _near_node == "" or not _harvest.is_empty() or _gather_cooldown > 0.0:
+	# Exactly one job, started from the READY state of the node the king was
+	# actually sent to. Repeated presses cannot stack timers or extra energy.
+	if _near_node == "" or _node_job.is_running() or _gather_cooldown > 0.0:
 		return
-	var node := resource_nodes.node_by_id(_near_node)
+	var id := _near_node
+	var node := resource_nodes.node_by_id(id)
 	if node.is_empty() or str(node.get("state", "")) != "full":
 		_toast(Loc.t("node_regrowing"))
+		return
+	if not _king_at_node(id):
+		_toast(Loc.t("node_unreachable"))
 		return
 	if hero_energy < GATHER_COST:
 		_toast(Loc.t("manual_gather_tired"))
 		return
-	var info := resource_nodes.spec(_near_node)
+	var info := resource_nodes.spec(id)
 	if info.is_empty():
 		return
 	var resource := str(info.get("res", "wood"))
@@ -1669,13 +1724,10 @@ func _begin_node_harvest() -> void:
 	var at: Vector3 = node["pos"]
 	# The swing is a job, not a click: the node stays full until the work time
 	# elapses, so an interrupted order can never mint resources.
-	_harvest = {
-		"node_id": _near_node,
-		"kind": str(node["kind"]),
-		"res": resource,
-		"finish_at": GameState.now() + work,
-		"charged": false,
-	}
+	if not _node_job.make_ready(id, _node_order_version):
+		return
+	if not _node_job.begin(id, str(node["kind"]), resource, GameState.now(), work, _node_order_version):
+		return
 	_gather_cooldown = GATHER_COOLDOWN
 	var actor := _hero_actor("malik")
 	if not actor.is_empty():
@@ -1689,36 +1741,45 @@ func _begin_node_harvest() -> void:
 		AudioManager.play_chop()
 	else:
 		AudioManager.play_mine()
-	_make_node_bar(_near_node)
+	_make_node_bar(id)
 
 
 func _finish_node_harvest() -> void:
-	var job := _harvest
-	if job.is_empty():
+	if not _node_job.is_running():
 		return
-	var id := str(job.get("node_id", ""))
+	var id := _node_job.node_id
+	var now := GameState.now()
+	var resource := _node_job.resource
 	var node := resource_nodes.node_by_id(id)
-	if node.is_empty() or str(node.get("state", "")) != "full":
-		_cancel_node_action()
+	var actor := _hero_actor("malik")
+	var route: Array = actor.get("route", []) if not actor.is_empty() else []
+	# Every condition the press relied on is re-checked here, at payout time.
+	var ctx := {
+		"order_version": _node_order_version,
+		"node_exists": not node.is_empty(),
+		"node_full": str(node.get("state", "")) == "full",
+		"adjacent": _king_at_node(id),
+		"newer_order": (not actor.is_empty()) and (bool(actor.get("commanded", false)) or not route.is_empty()),
+		"energy_ok": hero_energy >= GATHER_COST,
+		"storage_ok": int(GameState.resources.get(resource, 0)) < int(GameState.storage_caps().get(resource, 0)),
+	}
+	# The job validates every condition and leaves HARVESTING before any
+	# resource is touched, so the same tick can never pay twice.
+	var settlement := _node_job.settle(now, ctx)
+	if not bool(settlement.get("ok", false)):
+		var reason := str(settlement.get("reason", NodeHarvestJob.REASON_STALE))
+		_cancel_node_action(reason)
+		_node_cancel_toast(reason)
 		return
-	if bool(job.get("charged", false)) or hero_energy < GATHER_COST:
-		_cancel_node_action()
-		_toast(Loc.t("manual_gather_tired"))
-		return
-	if int(GameState.resources.get(str(job.get("res", "wood")), 0)) >= int(GameState.storage_caps().get(str(job.get("res", "wood")), 0)):
-		_cancel_node_action()
-		_toast(Loc.t("storage_full"))
-		return
-	# Consume the job before the payout: the double-credit guard is structural.
-	_harvest = {}
-	job["charged"] = true
-	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
-	_gather_cooldown = GATHER_COOLDOWN
-	var paid := resource_nodes.complete_harvest(id, GameState.now())
+	var paid := resource_nodes.complete_harvest(id, now)
 	_free_node_bar(id)
 	if paid.is_empty():
+		# Nothing was produced, so nothing is spent: energy is only charged for a
+		# harvest that actually pays out.
 		return
-	var resource := str(paid.get("res", "wood"))
+	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
+	_gather_cooldown = GATHER_COOLDOWN
+	resource = str(paid.get("res", resource))
 	var amount := int(round(float(paid.get("amount", 10)) * (1.0 + NODE_LEVEL_BONUS * float(GameState.building_level("castle")))))
 	var before := int(GameState.resources.get(resource, 0))
 	GameState.add_resources({resource: amount}, "manual_gather")
@@ -1761,14 +1822,10 @@ func _place_node_bar(id: String) -> void:
 	bar.position = at + Vector3(0, 2.1, 0)
 	if camera != null:
 		bar.rotation.y = atan2(camera.position.x - bar.position.x, camera.position.z - bar.position.z)
-	var job := _harvest
-	if str(job.get("node_id", "")) != id:
+	if not _node_job.is_running() or str(_node_job.node_id) != id:
 		_apply_bar_share(bar, 0.0)
 		return
-	var info := resource_nodes.spec(id)
-	var work := maxf(0.2, float(info.get("work", 1.6)))
-	var left := maxf(0.0, float(job.get("finish_at", 0.0)) - GameState.now())
-	_apply_bar_share(bar, clampf(1.0 - left / work, 0.0, 1.0))
+	_apply_bar_share(bar, _node_job.progress(GameState.now()))
 
 
 func _free_node_bar(id: String) -> void:
@@ -1781,11 +1838,16 @@ func _free_node_bar(id: String) -> void:
 func _tick_node_world(delta: float) -> void:
 	if _node_root == null or not is_instance_valid(_node_root):
 		return
-	if not _harvest.is_empty():
-		var id := str(_harvest.get("node_id", ""))
-		_place_node_bar(id)
-		if GameState.now() >= float(_harvest.get("finish_at", 0.0)):
-			_finish_node_harvest()
+	if _node_job.is_running():
+		var id := _node_job.node_id
+		if not _king_at_node(id):
+			# The king is no longer at the swing: the job dies unpaid instead of
+			# minting resources for a harvest he already walked away from.
+			_cancel_node_action(NodeHarvestJob.REASON_LEFT_SITE)
+		else:
+			_place_node_bar(id)
+			if _node_job.is_due(GameState.now()):
+				_finish_node_harvest()
 	_regrow_tick = maxf(0.0, _regrow_tick - delta)
 	if _regrow_tick <= 0.0:
 		# Throttled: regrowth is not frame-critical and this keeps the cost flat.
