@@ -362,7 +362,7 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 		var rock_count := 4 if quality == "low" else (6 if quality == "med" else 8)
 		for rock_index in rock_count:
 			var mass := _make_kingdom_rock(rng, quality)
-			mass.name = "kingdom_ridge_rock_mass"
+			mass.name = "kingdom_ridge_spur_%02d_%02d" % [i, rock_index]
 			var along := -0.5 + float(rock_index) / float(maxi(rock_count - 1, 1))
 			mass.position = Vector3(along * w * 0.78 + rng.randf_range(-0.8, 0.8), rng.randf_range(0.05, 0.55), rng.randf_range(-d * 0.28, d * 0.28))
 			var sx := rng.randf_range(1.7, 3.2)
