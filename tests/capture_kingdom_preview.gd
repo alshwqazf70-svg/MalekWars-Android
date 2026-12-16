@@ -134,8 +134,18 @@ func _capture() -> void:
 	await get_tree().create_timer(0.6).timeout
 	await RenderingServer.frame_post_draw
 	var developed_camera := get_viewport().get_camera_3d()
-	if developed_camera == null or developed.find_child("kingdom_grove_tree_*", true, false) == null or developed.find_child("castle_wall_arrow_slit", true, false) == null:
-		push_error("Developed kingdom capture is missing camera, woodland or castle wall")
+	if developed_camera == null or not developed_camera.is_current():
+		push_error("Developed kingdom capture is missing its active camera")
+		get_tree().quit(1)
+		return
+	var developed_grove_tree := developed.find_child("kingdom_grove_tree_*", true, false)
+	if developed_grove_tree == null:
+		push_error("Developed kingdom capture is missing the expected woodland tree nodes")
+		get_tree().quit(1)
+		return
+	var developed_arrow_slit := developed.find_child("castle_wall_arrow_slit", true, false)
+	if developed_arrow_slit == null:
+		push_error("Developed kingdom capture is missing castle_wall_arrow_slit; check StaticBatcher protected building names")
 		get_tree().quit(1)
 		return
 	# Castle ground integration must stay rounded; square floating aprons regress the
