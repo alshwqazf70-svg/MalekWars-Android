@@ -447,7 +447,8 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.fog_density = _fog_density(biome)
 	if biome == "kingdom":
 		e.fog_height = -0.4
-		e.fog_height_density = 0.06
+		# Keep atmospheric depth at the far ridges without veiling the playable basin.
+		e.fog_height_density = 0.025
 	e.glow_enabled = false
 	env.environment = e
 	parent.add_child(env)
@@ -456,7 +457,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 static func _fog_density(biome: String) -> float:
 	match biome:
 		"kingdom":
-			return 0.004
+			return 0.0026
 		"forest":
 			return 0.012
 		"desert":
