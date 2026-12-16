@@ -231,7 +231,7 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     skin.loft_rings(rings, 32, HD, NECK, True, True)
     # Cheeks sit in front of the skull loft so the face reads in three-quarter view.
     for side in (-1, 1):
-        skin.ellipsoid((cx + side * rx * 0.62, cy - ry * 0.06, cz + rz * 0.42), 0.028, 0.034, 0.022, 5, 8, HD, NECK, 1.0)
+        skin.ellipsoid((cx + side * rx * 0.62, cy - ry * 0.06, cz + rz * 0.84), 0.028, 0.034, 0.022, 5, 8, HD, NECK, 1.0)
     nz = cz + rz * 0.84
     skin.loft_rings(
         [
@@ -254,15 +254,15 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     for side in (-1, 1):
         nostrils.ellipsoid((cx + side * 0.014, cy - 0.002, nz + 0.037), 0.0045, 0.0035, 0.0028, 4, 6, HD, NECK, 1.0)
     # A subtle philtrum and a shaped chin keep the lower face from reading as a sphere.
-    skin.capsule((cx, cy - ry * 0.18, cz + rz * 0.61), (cx, cy - ry * 0.31, cz + rz * 0.60), 0.0035, 0.003, 5, 3, HD, NECK, 1.0, 1.0)
-    skin.ellipsoid((cx, cy - ry * 0.73, cz + rz * 0.25), rx * 0.43, ry * 0.19, rz * 0.55, 6, 9, HD, NECK, 0.98)
+    skin.capsule((cx, cy - ry * 0.18, cz + rz * 0.94), (cx, cy - ry * 0.31, cz + rz * 0.92), 0.0035, 0.003, 5, 3, HD, NECK, 1.0, 1.0)
+    skin.ellipsoid((cx, cy - ry * 0.73, cz + rz * 0.68), rx * 0.43, ry * 0.19, rz * 0.55, 6, 9, HD, NECK, 0.98)
     # Ears with a shallow inner bowl.
     for side in (-1, 1):
         skin.ellipsoid((cx + side * (rx + 0.012), cy + 0.018, cz - 0.004), 0.016, 0.034, 0.012, 6, 8, HD, NECK, 1.0)
         skin.ellipsoid((cx + side * (rx + 0.004), cy + 0.016, cz + 0.004), 0.008, 0.018, 0.006, 4, 6, HD, NECK, 1.0)
     # Lips: fuller lower lip, thinner upper lip.
-    skin.capsule((cx - 0.016, cy - ry * 0.26, cz + rz * 0.58), (cx + 0.016, cy - ry * 0.26, cz + rz * 0.58), 0.005, 0.005, 6, 3, HD, NECK, 1, 1)
-    skin.capsule((cx - 0.018, cy - ry * 0.32, cz + rz * 0.56), (cx + 0.018, cy - ry * 0.32, cz + rz * 0.56), 0.007, 0.007, 6, 3, HD, NECK, 1, 1)
+    skin.capsule((cx - 0.016, cy - ry * 0.26, cz + rz * 0.94), (cx + 0.016, cy - ry * 0.26, cz + rz * 0.92), 0.005, 0.005, 6, 3, HD, NECK, 1, 1)
+    skin.capsule((cx - 0.018, cy - ry * 0.32, cz + rz * 0.56), (cx + 0.018, cy - ry * 0.32, cz + rz * 0.90), 0.007, 0.007, 6, 3, HD, NECK, 1, 1)
 
     eye = Mesh("eyes", (0.93, 0.93, 0.95), 0.0, 0.35, "white")
     iris = Mesh("iris", kit.get("eye", (0.22, 0.18, 0.12)), 0.05, 0.4, "gem")
@@ -272,7 +272,7 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     brow_c = kit.get("hair_c", (0.12, 0.09, 0.07))
     brow = Mesh("brow", brow_c, 0.0, 0.82, "fur")
     for side in (-1, 1):
-        ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 0.74
+        ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 1.00
         # Human-scale eyes: avoid the oversized glossy spheres that made faces read as cartoon figures.
         eye.ellipsoid((ex, ey, ez), 0.014, 0.012, 0.010, 8, 12, HD, NECK, 1.0)
         iris.ellipsoid((ex, ey, ez + 0.008), 0.0075, 0.0075, 0.0045, 6, 9, HD, NECK, 1.0)
@@ -280,7 +280,7 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         catch.beam_rect((ex - 0.0025, ey + 0.004, ez + 0.014), (ex + 0.0025, ey + 0.004, ez + 0.014), 0.003, 0.002, HD, NECK, 1.0)
         lids.beam_rect((ex - 0.016, ey + 0.009, ez + 0.003), (ex + 0.016, ey + 0.010, ez + 0.005), 0.0055, 0.0035, HD, NECK, 1.0)
         lids.beam_rect((ex - 0.015, ey - 0.008, ez + 0.002), (ex + 0.015, ey - 0.007, ez + 0.004), 0.0045, 0.003, HD, NECK, 1.0)
-        inner = (cx + side * rx * 0.16, cy + ry * 0.38, cz + rz * 0.80)
+        inner = (cx + side * rx * 0.16, cy + ry * 0.38, cz + rz * 0.98)
         outer = (cx + side * rx * 0.64, cy + ry * 0.42, cz + rz * 0.58)
         brow.beam_rect(inner, outer, 0.009, 0.006, HD, NECK, 1.0)
     # Curved upper/lower eyelid rims and a restrained lower orbital crease.
@@ -304,9 +304,9 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         beard = Mesh("beard", brow_c, 0.0, 0.85, "fur")
         beard.loft_rings(
             [
-                (cx, cy - ry * 0.38, cz + 0.03, rx * 0.72, rz * 0.52, 1, 0.15),
-                (cx, cy - ry * 0.70, cz + 0.05, rx * 0.52, rz * 0.38, 1, 0.55),
-                (cx, cy - ry * 1.02, cz + 0.02, rx * 0.20, rz * 0.16, 1, 1.0),
+                (cx, cy - ry * 0.38, cz + 0.055, rx * 0.72, rz * 0.52, 1, 0.15),
+                (cx, cy - ry * 0.70, cz + 0.070, rx * 0.52, rz * 0.38, 1, 0.55),
+                (cx, cy - ry * 1.02, cz + 0.035, rx * 0.20, rz * 0.16, 1, 1.0),
             ],
             12,
             HD,
@@ -314,11 +314,11 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
             True,
             True,
         )
-        beard.capsule((cx - 0.022, cy - ry * 0.22, cz + rz * 0.52), (cx + 0.022, cy - ry * 0.22, cz + rz * 0.52), 0.008, 0.008, 6, 3, HD, NECK, 1, 1)
+        beard.capsule((cx - 0.022, cy - ry * 0.22, cz + rz * 0.88), (cx + 0.022, cy - ry * 0.22, cz + rz * 0.52), 0.008, 0.008, 6, 3, HD, NECK, 1, 1)
         # Split moustache wings frame the mouth instead of hiding the lips.
         for side in (-1, 1):
-            beard.capsule((cx + side * 0.004, cy - ry * 0.27, cz + rz * 0.61),
-                          (cx + side * 0.030, cy - ry * 0.23, cz + rz * 0.58),
+            beard.capsule((cx + side * 0.004, cy - ry * 0.27, cz + rz * 0.92),
+                          (cx + side * 0.030, cy - ry * 0.23, cz + rz * 0.90),
                           0.009, 0.005, 7, 3, HD, NECK, 1.0, 1.0)
         extra.append(beard)
     return extra
