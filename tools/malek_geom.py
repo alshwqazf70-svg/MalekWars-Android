@@ -822,14 +822,14 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
     # highlights toward featureless white. More conservative values preserve
     # readable material color without dimming the scene or changing its lights.
     surface_profiles = {
-        "organic": (0.00, 0.84, {"skin", "horse", "fur"}),
+        # Six shared material families cap mobile draw calls while preserving
+        # distinct physical response for organic, cloth, leather, forged metal,
+        # gold and gems. Steel/mail/iron/bronze/scale retain their own atlas
+        # colors and normal detail inside the shared forged-metal profile.
+        "organic": (0.00, 0.86, {"skin", "horse", "fur"}),
         "fabric": (0.00, 0.88, {"cloth", "cloth2", "cloth3", "white", "wood"}),
         "leather": (0.02, 0.78, {"leather"}),
-        "forged_steel": (0.48, 0.52, {"steel"}),
-        "forged_iron": (0.42, 0.58, {"iron"}),
-        "forged_bronze": (0.52, 0.50, {"bronze"}),
-        "forged_mail": (0.38, 0.62, {"mail"}),
-        "forged_scale": (0.40, 0.58, {"scale"}),
+        "forged": (0.62, 0.45, {"steel", "iron", "bronze", "mail", "scale"}),
         "gold": (0.66, 0.42, {"gold"}),
         "gem": (0.12, 0.30, {"gem"}),
     }
