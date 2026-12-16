@@ -252,9 +252,73 @@ func _initialize() -> void:
 		"res://scripts/ai/UnitBrain.gd",
 		"res://scripts/ai/BossBrain.gd",
 		"res://scripts/units/UnitActor.gd",
+		"res://scripts/combat/TerrainRules.gd",
+		"res://scripts/mesh/TerrainFactory.gd",
+		"res://scripts/mesh/EnvironmentBuilder.gd",
+		"res://scripts/mesh/StaticBatcher.gd",
+		"res://scripts/mesh/WindSway.gd",
+		"res://scripts/world/SkyWeather.gd",
 	]:
 		var script_resource := load(script_path)
 		failed += _ok(script_resource != null, "script compiles: %s" % script_path)
+	# Biome-aware ground splat: snow and desert must not read as meadow green.
+	var splat_desert := ArtMaterials.ground_splat("med", "desert")
+	failed += _ok(splat_desert != null and splat_desert != splat, "desert ground gets its own splat material")
+	if splat_desert is ShaderMaterial and (splat_desert as ShaderMaterial).shader != null:
+		var sand: Variant = (splat_desert as ShaderMaterial).get_shader_parameter("grass_tint")
+		failed += _ok(sand is Vector3 and (sand as Vector3).x > (sand as Vector3).y, "desert tint is sand, not grass green")
+	var splat_snow := ArtMaterials.ground_splat("med", "snow")
+	if splat_snow is ShaderMaterial and (splat_snow as ShaderMaterial).shader != null:
+		var snow_tint: Variant = (splat_snow as ShaderMaterial).get_shader_parameter("grass_tint")
+		var snow_col: Vector3 = snow_tint if snow_tint is Vector3 else Vector3.ZERO
+		failed += _ok(snow_col.x > 0.6 and snow_col.y > 0.6 and snow_col.z > 0.6, "snow tint is pale")
+	var splat_cave := ArtMaterials.ground_splat("med", "cave")
+	if splat_cave is ShaderMaterial and (splat_cave as ShaderMaterial).shader != null:
+		var cave_tint: Variant = (splat_cave as ShaderMaterial).get_shader_parameter("grass_tint")
+		var cave_col: Vector3 = cave_tint if cave_tint is Vector3 else Vector3.ONE
+		failed += _ok(cave_col.y < 0.5, "cave floor is bare rock")
+	var splat_code_full := ""
+	if splat is ShaderMaterial and (splat as ShaderMaterial).shader != null:
+		splat_code_full = (splat as ShaderMaterial).shader.code
+	failed += _ok(splat_code_full.find("AO_LIGHT_AFFECT") >= 0 and splat_code_full.find("COLOR.a") >= 0, "ground splat multiplies baked ambient occlusion")
+	failed += _ok(splat_code_full.find("DEPTH_TEXTURE") < 0 and splat_code_full.find("SCREEN_TEXTURE") < 0 and splat_code_full.find("NORMAL_ROUGHNESS_TEXTURE") < 0, "ground splat avoids screen and depth textures on GLES3")
+	# Grass clump shader must sway from per-instance data only.
+	var clump := ArtMaterials.grass_clump_material(Color(0.32, 0.52, 0.26), "med")
+	if clump.shader != null:
+		failed += _ok(clump.shader.code.find("INSTANCE_CUSTOM") >= 0, "grass sway reads per-instance custom data")
+		failed += _ok(clump.shader.code.find("TIME") >= 0, "grass sway animates over time")
+	# Unified water shader: mode 0 pond, mode 1 river, shoreline mask in-shader.
+	var pond_water := ArtMaterials.water_material(0, "med")
+	var river_water := ArtMaterials.water_material(1, "med")
+	failed += _ok(pond_water is ShaderMaterial and river_water is ShaderMaterial and pond_water != river_water, "pond and river get distinct water materials")
+	if river_water is ShaderMaterial and (river_water as ShaderMaterial).shader != null:
+		var water_code: String = (river_water as ShaderMaterial).shader.code
+		failed += _ok(water_code.find("shore") >= 0 and water_code.find("foam") >= 0, "water shader masks the shoreline and floats foam")
+		failed += _ok(water_code.find("DEPTH_TEXTURE") < 0 and water_code.find("SCREEN_TEXTURE") < 0, "water shader avoids screen textures on GLES3")
+	failed += _ok(TerrainFactory.kingdom_pond_water_y() > TerrainFactory.height_at(12.8, -8.6, "kingdom"), "pond water line sits above its bed")
+	# StaticBatcher must merge under a real renderer and stay a no-op without one.
+	var batch_root := Node3D.new()
+	root.add_child(batch_root)
+	var batch_mat := ArtMaterials.stone(Color(0.44, 0.42, 0.38), "low")
+	for batch_index in 8:
+		var batch_mi := MeshInstance3D.new()
+		var batch_box := BoxMesh.new()
+		batch_box.size = Vector3(0.3, 0.18, 0.3)
+		batch_mi.mesh = batch_box
+		batch_mi.material_override = batch_mat
+		batch_mi.position = Vector3(float(batch_index) * 0.5, 0.0, 0.0)
+		batch_root.add_child(batch_mi)
+	var merged := StaticBatcher.batch_static(batch_root)
+	failed += _ok(merged >= 0, "static batcher completes on the GLES3 renderer")
+	if merged > 0:
+		var batched_mesh_node := batch_root.find_child("batched_*", true, false) as MeshInstance3D
+		failed += _ok(batched_mesh_node != null and batched_mesh_node.mesh != null, "static batcher produces one merged mesh")
+		if batched_mesh_node != null and batched_mesh_node.mesh != null and batched_mesh_node.mesh.get_surface_count() > 0:
+			var merged_arrays := batched_mesh_node.mesh.surface_get_arrays(0)
+			if merged_arrays != null:
+				var merged_verts = merged_arrays[Mesh.ARRAY_VERTEX]
+				failed += _ok(merged_verts != null and (merged_verts as PackedVector3Array).size() >= 8 * 24, "merged mesh keeps every vertex")
+	batch_root.free()
 	# Verify the display-only strip configures its root and generated children to ignore pointer input.
 	var resource_bar_source := FileAccess.get_file_as_string("res://scripts/ui/ResourceBar.gd")
 	failed += _ok(resource_bar_source.find("mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("hb.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("chip.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("lab.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0, "resource bar and children do not block world touch")

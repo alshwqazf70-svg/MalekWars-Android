@@ -798,7 +798,7 @@ static func _merged_canopy_mesh(blobs: Array) -> ArrayMesh:
 	return st.commit()
 
 
-static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String, instance_name := "scattered_trees") -> void:
+static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String, instance_name := "scattered_trees", shadowless := false) -> void:
 	# Repeated distant trees share one canopy ArrayMesh (grass MultiMesh pattern).
 	var leaf := Color(0.16, 0.40, 0.16)
 	if biome == "snow":
@@ -820,7 +820,9 @@ static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String,
 	inst.name = instance_name
 	inst.multimesh = mm
 	inst.material_override = mat(leaf, 0.0, 0.92)
-	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# Distant trees never pay for a shadow-map pass on mobile: they get a baked
+	# blob disc instead, which is one extra draw call for the whole forest.
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if (_quality == "low" or shadowless) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	inst.visibility_range_end = 68.0
 	inst.visibility_range_end_margin = 8.0
 	parent.add_child(inst)
@@ -843,6 +845,39 @@ static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String,
 	trunks.material_override = mat(WOOD, 0.0, 0.92)
 	trunks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(trunks)
+	if shadowless and not xforms.is_empty():
+		_add_blob_shadow_multimesh(parent, xforms, instance_name + "_blobs")
+
+
+static func _add_blob_shadow_multimesh(parent: Node3D, xforms: Array, blobs_name: String) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.58
+	disc.bottom_radius = 0.62
+	disc.height = 0.012
+	disc.radial_segments = 8
+	disc.rings = 0
+	var shadow_mat := StandardMaterial3D.new()
+	shadow_mat.albedo_color = Color(0.04, 0.05, 0.04, 0.34)
+	shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disc.material = shadow_mat
+	mm.mesh = disc
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		var xf: Transform3D = xforms[i]
+		var s := xf.basis.get_scale()
+		var flat := Basis.from_euler(Vector3.ZERO).scaled(Vector3(absf(s.x), 1.0, absf(s.z)))
+		mm.set_instance_transform(i, Transform3D(flat, xf.origin + Vector3(0.0, 0.025, 0.0)))
+	var inst := MultiMeshInstance3D.new()
+	inst.name = blobs_name
+	inst.multimesh = mm
+	inst.material_override = shadow_mat
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	inst.visibility_range_end = 80.0
+	inst.visibility_range_end_margin = 8.0
+	parent.add_child(inst)
 
 
 static func make_grass_tuft(color: Color = Color(0.20, 0.42, 0.14)) -> Node3D:

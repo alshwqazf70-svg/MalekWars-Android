@@ -60,6 +60,7 @@ var _base_fog := 0.004
 var _particles: CPUParticles3D
 var _particles_kind := ""
 var _applied_weather := ""
+var _bind_tries := 0
 
 
 func _ready() -> void:
@@ -195,9 +196,13 @@ func _process(delta: float) -> void:
 	# The kingdom rebuilds its environment when the settlement expands; re-bind
 	# instead of writing into a released Environment resource.
 	if _light == null or not is_instance_valid(_light) or _environment == null or not is_instance_valid(_environment):
-		_bind_scene()
-		_apply_phase()
-		_apply_weather()
+		# Scenes that build their environment a frame later need a re-bind; a
+		# scene with no environment at all must not spin on it forever.
+		if _bind_tries < 120:
+			_bind_tries += 1
+			_bind_scene()
+			_apply_phase()
+			_apply_weather()
 	if weather != _applied_weather:
 		_apply_weather()
 	if cycle_enabled and cycle_seconds > 0.0:

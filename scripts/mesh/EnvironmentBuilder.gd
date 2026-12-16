@@ -118,7 +118,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			mm_xforms.append(xf)
 		placed += 1
 	if mm_xforms.size() > 0:
-		MeshFactory.scatter_tree_multimesh(parent, mm_xforms, biome if biome != "kingdom" else "meadow")
+		MeshFactory.scatter_tree_multimesh(parent, mm_xforms, biome if biome != "kingdom" else "meadow", "scattered_trees", true)
 	var rocks := 10 if quality != "low" else 4
 	var rock_placed := 0
 	var rock_tries := rocks * 4
@@ -181,7 +181,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		shrub_xf.basis = Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(shrub_scale)
 		shrub_xforms.append(shrub_xf)
 	if not shrub_xforms.is_empty():
-		MeshFactory.scatter_tree_multimesh(parent, shrub_xforms, "meadow", "distant_shrub_multimesh")
+		MeshFactory.scatter_tree_multimesh(parent, shrub_xforms, "meadow", "distant_shrub_multimesh", true)
 	if biome in ["kingdom", "meadow", "forest"] and not (biome == "kingdom" and starter_mode):
 		for side in [-1.0, 1.0]:
 			for i in range(12):

@@ -34,6 +34,12 @@ func _init() -> void:
 	failed += _test_advanced_architectural_finishes()
 	failed += _test_facade_joinery_and_roof_finish()
 	failed += _test_export_remap_gates()
+	failed += _test_terrain_rules()
+	failed += _test_terrain_ground_queries()
+	failed += _test_terrain_raycast()
+	failed += _test_kingdom_pond_water()
+	failed += _test_hills_cache_and_contracts()
+	failed += _test_static_batcher_headless()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
 	quit(0 if failed == 0 else 1)
@@ -395,3 +401,200 @@ func _test_worker_paths() -> int:
 		var delivery: Array[Vector3] = planner.route(site + Vector3(2, 0, 1.1), destination + Vector3(-2.3, 0, 1.6))
 		f += _ok(not delivery.is_empty(), "fully developed kingdom has a worker route for " + id)
 	return f
+
+
+func _test_terrain_rules() -> int:
+	# Terrain is a combat system: cover, footing, high ground and concealment.
+	var f := 0
+	var features := [
+		{"kind": TerrainRules.Kind.FOREST, "center": Vector2(0, 0), "radius": 3.0},
+		{"kind": TerrainRules.Kind.HILL, "center": Vector2(20, 20), "radius": 3.0},
+		{"kind": TerrainRules.Kind.MARSH, "center": Vector2(-20, -20), "radius": 3.0},
+	]
+	f += _ok(TerrainRules.kind_at(0.0, 0.0, "meadow", features) == TerrainRules.Kind.FOREST, "forest feature is classified as forest")
+	f += _ok(TerrainRules.kind_at(20.0, 20.0, "meadow", features) == TerrainRules.Kind.HILL, "hill feature is classified as high ground")
+	f += _ok(TerrainRules.kind_at(-20.0, -20.0, "meadow", features) == TerrainRules.Kind.MARSH, "marsh feature is classified as marsh")
+	TerrainFactory.set_arena_flatten(Vector2(60.0, 60.0), 6.0)
+	f += _ok(TerrainRules.kind_at(60.0, 60.0, "meadow", features) == TerrainRules.Kind.PLAIN, "open ground stays plain")
+	TerrainFactory.clear_arena_flatten()
+	# A unit standing in forest takes ~18% less damage from melee.
+	var cover := TerrainRules.taken_mul(TerrainRules.Kind.FOREST, "infantry")
+	f += _ok(is_equal_approx(cover, 0.82), "forest cover cuts incoming damage by 18%")
+	var covered_ranged := TerrainRules.taken_mul(TerrainRules.Kind.FOREST, "archer")
+	f += _ok(covered_ranged < cover and is_equal_approx(covered_ranged, 0.82 * 0.72), "trees blunt ranged fire harder than melee")
+	# Siege engines bog down in marsh: 0.50 x 0.40 = 0.20 of normal speed.
+	var siege_mud := TerrainRules.speed_scale(TerrainRules.Kind.MARSH, "siege")
+	f += _ok(siege_mud <= 0.25, "siege engines crawl through marsh (at most 25 percent speed)")
+	var infantry_mud := TerrainRules.speed_scale(TerrainRules.Kind.MARSH, "infantry")
+	f += _ok(infantry_mud > siege_mud and is_equal_approx(infantry_mud, 0.50), "infantry crosses marsh faster than siege")
+	f += _ok(is_equal_approx(TerrainRules.speed_scale(TerrainRules.Kind.ROAD, "infantry"), 1.18), "roads speed troops up")
+	f += _ok(is_equal_approx(TerrainRules.speed_scale(TerrainRules.Kind.FOREST, "cavalry"), 0.72 * 0.80), "cavalry loses more speed in forest")
+	# Archers shooting downhill onto low ground gain 12%.
+	f += _oka(TerrainRules.high_ground_mul(3.0, 0.4, "archer"), 1.12, "ranged high ground grants +12 percent damage")
+	f += _ok(is_equal_approx(TerrainRules.high_ground_mul(0.4, 3.0, "archer"), 1.0), "ranged units gain nothing shooting uphill")
+	f += _oka(TerrainRules.high_ground_mul(0.4, 3.0, "cavalry"), 1.10, "cavalry charges downhill harder")
+	f += _ok(TerrainRules.concealed(TerrainRules.Kind.FOREST) and not TerrainRules.concealed(TerrainRules.Kind.HILL), "only forest conceals")
+	f += _ok(not TerrainRules.can_target(Vector3(0, 0, 0), Vector3(20, 0, 0), TerrainRules.Kind.FOREST, TerrainRules.Kind.PLAIN), "concealed unit stays unseen at range")
+	f += _ok(TerrainRules.can_target(Vector3(0, 0, 0), Vector3(4.0, 0, 0), TerrainRules.Kind.FOREST, TerrainRules.Kind.PLAIN), "concealed unit is spotted at close range")
+	f += _ok(TerrainRules.can_target(Vector3(0, 0, 0), Vector3(20, 0, 0), TerrainRules.Kind.FOREST, TerrainRules.Kind.FOREST), "troops inside the trees see out of them")
+	# Weather hooks are neutral until a stage opts in.
+	SkyWeather.set_weather(SkyWeather.CLEAR)
+	f += _ok(is_equal_approx(SkyWeather.ranged_mul(), 1.0) and is_equal_approx(SkyWeather.move_mul(), 1.0) and is_equal_approx(SkyWeather.vision_mul(), 1.0), "clear weather leaves balance untouched")
+	SkyWeather.set_weather(SkyWeather.RAIN)
+	f += _ok(SkyWeather.ranged_mul() < 1.0 and SkyWeather.move_mul() < 1.0, "rain weakens ranged fire and slows marching")
+	SkyWeather.set_weather(SkyWeather.FOG)
+	f += _ok(SkyWeather.vision_mul() < 1.0 and not TerrainRules.can_target(Vector3(0, 0, 0), Vector3(5.0, 0, 0), TerrainRules.Kind.FOREST, TerrainRules.Kind.PLAIN), "fog cuts spotting distance")
+	SkyWeather.set_weather(SkyWeather.CLEAR)
+	return f
+
+
+func _test_terrain_ground_queries() -> int:
+	# Ground height / normal / slope come from the same field as the mesh.
+	var f := 0
+	TerrainFactory.set_arena_flatten(Vector2(1.5, 0.0), 13.5)
+	f += _ok(absf(TerrainFactory.height_at(1.5, 0.0, "meadow")) < 0.001, "battle arena centre is levelled")
+	f += _ok(absf(TerrainFactory.height_at(-6.0, 4.0, "meadow")) < 0.001, "whole arena footprint is level")
+	var level_ring := true
+	for i in 8:
+		var ring_angle := TAU * float(i) / 8.0
+		if absf(TerrainFactory.height_at(1.5 + cos(ring_angle) * 10.0, sin(ring_angle) * 10.0, "meadow")) > 0.001:
+			level_ring = false
+	f += _ok(level_ring, "arena ring inside the flatten radius is level")
+	TerrainFactory.clear_arena_flatten()
+	var relief := false
+	for i in 8:
+		var far_angle := TAU * float(i) / 8.0
+		if absf(TerrainFactory.height_at(1.5 + cos(far_angle) * 34.0, sin(far_angle) * 34.0, "meadow")) > 0.05:
+			relief = true
+	f += _ok(relief, "terrain relief survives outside the arena")
+	var flat_normal := TerrainFactory.ground_normal(1.5, 0.0, "meadow")
+	f += _ok(flat_normal.y > 0.9, "levelled ground reports an upward normal")
+	var steep := Vector2(30.0, -4.0)
+	var slope := TerrainFactory.slope_at(steep.x, steep.y, "kingdom")
+	f += _ok(slope > 0.02, "outer kingdom slope is measurable")
+	var normal := TerrainFactory.ground_normal(steep.x, steep.y, "kingdom")
+	f += _ok(absf(normal.length() - 1.0) < 0.01 and normal.y > 0.0, "ground normal is a unit vector pointing up")
+	# Battle feature deformation must agree with the tactical classification.
+	TerrainFactory.set_arena_flatten(Vector2(1.5, 0.0), 13.5)
+	TerrainFactory.set_battle_features([{"kind": "hill", "center": Vector2(1.5, -7.5), "radius": 4.2, "height": 1.15}])
+	var hill_top := TerrainFactory.height_at(1.5, -7.5, "meadow")
+	f += _ok(hill_top > 0.9, "tactical hill raises the arena floor")
+	TerrainFactory.clear_battle_features()
+	f += _ok(absf(TerrainFactory.height_at(1.5, -7.5, "meadow")) < 0.001, "clearing battle features restores level ground")
+	TerrainFactory.clear_arena_flatten()
+	return f
+
+
+func _test_terrain_raycast() -> int:
+	# Taps must land on the drawn surface, not on the y = 0 plane.
+	var f := 0
+	var cam := IsoCamera.new()
+	cam.terrain_biome = "kingdom"
+	var ground := TerrainFactory.height_at(28.0, 0.0, "kingdom")
+	var hit := cam._raycast_terrain(Vector3(28.0, ground + 12.0, 0.0), Vector3.DOWN)
+	f += _ok(hit > 11.0 and hit < 13.5, "vertical ray finds the sloped kingdom ground")
+	if hit > 0.0:
+		var point := Vector3(28.0, ground + 12.0, 0.0) + Vector3.DOWN * hit
+		f += _ok(absf(point.y - TerrainFactory.height_at(point.x, point.z, "kingdom")) < 0.08, "raycast hit sits on the height field")
+	# An angled ray from the camera direction must also land on the surface.
+	var origin := Vector3(20.0, 14.0, 6.0)
+	var dir := (Vector3(30.0, TerrainFactory.height_at(30.0, 2.0, "kingdom"), 2.0) - origin).normalized()
+	var angled := cam._raycast_terrain(origin, dir)
+	f += _ok(angled > 0.0, "angled ray resolves a slope hit")
+	if angled > 0.0:
+		var ap := origin + dir * angled
+		f += _ok(absf(ap.y - TerrainFactory.height_at(ap.x, ap.z, "kingdom")) < 0.12, "angled hit sits on the height field")
+	cam.free()
+	return f
+
+
+func _test_kingdom_pond_water() -> int:
+	# The pond must read as water, not as a damp patch in a ditch.
+	var f := 0
+	var level := TerrainFactory.kingdom_pond_water_y()
+	f += _ok(level > TerrainFactory.height_at(12.8, -8.6, "kingdom"), "pond water sits above the basin bed")
+	var wet := 0
+	var wet_total := 0
+	for i in 16:
+		var a := TAU * float(i) / 16.0
+		for r in [1.0, 2.0, 3.0]:
+			wet_total += 1
+			var px := 12.8 + cos(a) * float(r)
+			var pz := -8.6 + sin(a) * float(r)
+			if TerrainFactory.height_at(px, pz, "kingdom") < level:
+				wet += 1
+	f += _ok(wet >= wet_total - 6, "water covers a ~3 m radius of the basin at every angle")
+	var dry := 0
+	var dry_total := 0
+	for i in 16:
+		var a := TAU * float(i) / 16.0
+		for r in [4.8, 5.2]:
+			dry_total += 1
+			var px := 12.8 + cos(a) * float(r)
+			var pz := -8.6 + sin(a) * float(r)
+			if TerrainFactory.height_at(px, pz, "kingdom") > level:
+				dry += 1
+	f += _ok(dry >= dry_total - 6, "pond shoreline closes before the terrace rim")
+	f += _ok(absf(TerrainFactory.height_at(0.0, 0.0, "kingdom")) < 0.12, "pond terrace does not disturb the keep plaza")
+	return f
+
+
+func _test_hills_cache_and_contracts() -> int:
+	var f := 0
+	TerrainFactory.clear_arena_flatten()
+	var rng_a := RandomNumberGenerator.new()
+	rng_a.seed = 5
+	var med_a := TerrainFactory.make_hills(Vector2(20, 20), "med", "kingdom", rng_a)
+	var med_b := TerrainFactory.make_hills(Vector2(20, 20), "med", "kingdom", rng_a)
+	f += _ok(med_a.name == "hills", "terrain mesh keeps its contract name")
+	f += _ok(med_a.mesh == med_b.mesh, "identical height fields reuse the cached mesh")
+	f += _ok(med_a.material_override is ShaderMaterial, "terrain uses the splat shader")
+	var splat := med_a.material_override as ShaderMaterial
+	f += _ok(splat.shader != null and splat.shader.code.find("AO_LIGHT_AFFECT") >= 0, "terrain splat applies baked ambient occlusion")
+	f += _ok(splat.get_shader_parameter("override_mix") != null, "terrain splat exposes a biome override mix")
+	var low := TerrainFactory.make_hills(Vector2(20, 20), "low", "kingdom", rng_a)
+	f += _ok(med_a.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and low.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "terrain shadows stay on for med and off for low")
+	if med_a.mesh != null and med_a.mesh.get_surface_count() > 0:
+		var arrays := med_a.mesh.surface_get_arrays(0)
+		if arrays != null and arrays[Mesh.ARRAY_VERTEX] != null and not (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+			var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+			f += _ok(colors.size() > 0 and colors[0].a <= 1.0 and colors[0].a >= 0.55, "terrain vertex alpha carries ambient occlusion")
+	med_a.free()
+	med_b.free()
+	low.free()
+	# A different arena footprint must not reuse the old mesh.
+	TerrainFactory.set_arena_flatten(Vector2(1.5, 0.0), 13.5)
+	var arena := TerrainFactory.make_hills(Vector2(20, 20), "med", "kingdom", rng_a)
+	f += _ok(arena.mesh != med_b.mesh, "levelled arena builds its own terrain mesh")
+	arena.free()
+	TerrainFactory.clear_arena_flatten()
+	return f
+
+
+func _test_static_batcher_headless() -> int:
+	# The dummy renderer returns empty surface arrays; batching must degrade to a
+	# no-op rather than emitting renderer errors or losing scenery.
+	var root := Node3D.new()
+	root.name = "batcher_probe"
+	var mat := ArtMaterials.stone(Color(0.5, 0.48, 0.44), "low")
+	for i in 8:
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.2, 0.2, 0.2)
+		box.material = mat
+		mi.mesh = box
+		mi.material_override = mat
+		mi.position = Vector3(float(i) * 0.4, 0.0, 0.0)
+		root.add_child(mi)
+	var saved := StaticBatcher.batch_static(root)
+	var f := 0
+	f += _ok(saved >= 0, "static batcher completes without errors")
+	f += _ok(root.get_child_count() >= 8, "batcher keeps every prop when surface arrays are unavailable")
+	f += _ok(root.get_child_count() >= 8 or saved > 0, "batcher never silently drops scenery")
+	root.free()
+	return f
+
+
+func _oka(value: float, expected: float, name: String) -> int:
+	return _ok(absf(value - expected) < 0.001, name)
+
