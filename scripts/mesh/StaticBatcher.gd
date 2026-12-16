@@ -82,7 +82,7 @@ static func extract_meshes(root: Node3D) -> Array:
 	# PrimitiveMesh resources do not have a surface RID on the headless dummy
 	# renderer until they enter a live rendering backend. Keep their mesh
 	# references in the template, but do not query surface metadata here.
-	var dummy_renderer := RenderingServer.get_video_adapter_name().to_lower().contains("dummy")
+	var dummy_renderer := DisplayServer.get_name() == "headless" or RenderingServer.get_video_adapter_name().to_lower().contains("dummy")
 	for entry in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := entry as MeshInstance3D
 		if mi == null or mi.mesh == null or mi.is_queued_for_deletion():
@@ -141,7 +141,7 @@ static func batch_static(root: Node3D, free_now := false) -> int:
 	# The dummy renderer cannot answer PrimitiveMesh surface queries before a
 	# scene is rendered. Batching is visual-only, so preserve source nodes in
 	# headless tests and let extract_meshes retain their mesh references.
-	if RenderingServer.get_video_adapter_name().to_lower().contains("dummy"):
+	if DisplayServer.get_name() == "headless" or RenderingServer.get_video_adapter_name().to_lower().contains("dummy"):
 		return 0
 	var groups := {}
 	_collect(root, root, groups)
