@@ -54,7 +54,7 @@ void fragment() {
 	// Broad, irregular albedo drift avoids the repeated sine bands of the old ground.
 	float macro_noise = noise21(UV * 0.14);
 	float micro_noise = noise21(UV * 2.35 + vec2(17.0, 9.0));
-	land *= 1.0 + (macro_noise - 0.5) * 0.11 + (micro_noise - 0.5) * 0.045;
+	land *= 1.0 + (macro_noise - 0.5) * 0.14 + (micro_noise - 0.5) * 0.055;
 	// Steep faces get real triplanar rock instead of stretched top-down grass.
 	float steep = 1.0 - clamp(w_norm.y, 0.0, 1.0);
 	vec3 tri = texture(rock_tex, w_pos.zy * 0.35).rgb * abs(w_norm.x)
@@ -127,8 +127,8 @@ float vnoise(vec2 p) {
 }
 void vertex() {
 	float t = TIME;
-	float a1 = 0.035;
-	float a2 = 0.022;
+	float a1 = 0.042;
+	float a2 = 0.028;
 	float h = sin(t * 1.3 + VERTEX.x * 2.1) * a1 + sin(t * 0.9 + VERTEX.z * 1.7 + VERTEX.x * 0.6) * a2;
 	float dx = cos(t * 1.3 + VERTEX.x * 2.1) * a1 * 2.1 + cos(t * 0.9 + VERTEX.z * 1.7 + VERTEX.x * 0.6) * a2 * 0.6;
 	float dz = cos(t * 0.9 + VERTEX.z * 1.7 + VERTEX.x * 0.6) * a2 * 1.7;
@@ -143,9 +143,9 @@ void fragment() {
 		discard;
 	}
 	vec2 flow = vec2(0.0, TIME * flow_speed);
-	float n1 = vnoise(w_pos.xz * 2.6 + flow);
-	float n2 = vnoise(w_pos.xz * 5.3 - flow * 1.7);
-	vec3 n = normalize(w_norm + vec3((n1 - 0.5) * 0.35, 0.0, (n2 - 0.5) * 0.35));
+	float n1 = vnoise(w_pos.xz * 2.2 + flow);
+	float n2 = vnoise(w_pos.xz * 4.8 - flow * 1.55);
+	vec3 n = normalize(w_norm + vec3((n1 - 0.5) * 0.42, 0.0, (n2 - 0.5) * 0.42));
 	vec3 view_w = normalize(CAMERA_POSITION_WORLD - w_pos);
 	float fres = pow(1.0 - clamp(dot(n, view_w), 0.0, 1.0), 3.0);
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, shore);
