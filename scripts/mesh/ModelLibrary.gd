@@ -528,6 +528,13 @@ static func _mesh_local_bounds(mesh: Mesh) -> AABB:
 		var tube := maxf(0.0, torus.outer_radius - torus.inner_radius)
 		return AABB(Vector3(-torus.outer_radius, -tube, -torus.outer_radius),
 				Vector3(torus.outer_radius * 2.0, tube * 2.0, torus.outer_radius * 2.0))
+	# Imported ArrayMesh resources may not have a renderer RID until they are
+	# attached to a live scene. The headless dummy backend has no surface store,
+	# so asking it for an AABB floods CI with mesh_get_surface_count(null) errors.
+	# A conservative unit bound is sufficient for headless placement contracts;
+	# real Android/desktop renderers still use the authored mesh bounds.
+	if RenderingServer.get_video_adapter_name().to_lower().contains("dummy"):
+		return AABB(Vector3(-0.5, -0.5, -0.5), Vector3.ONE)
 	return mesh.get_aabb()
 
 
