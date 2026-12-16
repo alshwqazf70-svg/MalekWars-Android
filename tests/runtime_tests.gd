@@ -1293,7 +1293,7 @@ func _run() -> void:
 	GameState.apply_save(snapshot)
 	_check(absf(GameState.heal_frac - 0.42) < 0.001, "Healing fraction survives save and restore")
 	_check(absf(float(GameState.prod_frac.get("food", 0.0)) - 0.37) < 0.001, "Production fraction survives save and restore")
-	_check(int(snapshot.get("version", 0)) == 5, "Save version is 5")
+	_check(int(snapshot.get("version", 0)) == 6, "Save version is 6")
 
 	GameState.reset_new_game()
 	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
@@ -1887,8 +1887,8 @@ func _run() -> void:
 	_release_test_node(host3)
 	_check(Catalog.units.has("ghost"), "catalog includes original ghost unit")
 	var ksrc := FileAccess.get_file_as_string("res://scripts/kingdom/KingdomController.gd")
-	_check(ksrc.find("\"warehouse\": Vector3(-11, 0, 6)") >= 0, "warehouse slot sits outside the castle pad")
-	_check(ksrc.find("\"hospital\": Vector3(11, 0, 6)") >= 0, "hospital slot sits outside the castle pad")
+	_check(ksrc.find("\"warehouse\": Vector3(-9.8, 0, 6.6)") >= 0, "warehouse slot sits outside the castle pad")
+	_check(ksrc.find("\"hospital\": Vector3(9.8, 0, 6.6)") >= 0, "hospital slot sits outside the castle pad")
 	_check(ksrc.find("\"walls\": Vector3(0, 0, 11)") >= 0, "walls slot sits outside the castle pad")
 
 	# --- Regression: overlapping hit flashes restore the true instance material ---

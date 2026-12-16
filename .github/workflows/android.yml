@@ -251,6 +251,20 @@ jobs:
           if [ -f save-recovery-tests.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|SAVE_RECOVERY_FAILED' save-recovery-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test active kingdom contracts
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-active-kingdom-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-active-kingdom-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_active_kingdom.gd 2>&1 | tee active-kingdom-tests.log
+          grep -q "ACTIVE_KINGDOM_PASSED" active-kingdom-tests.log
+          grep '^ACTIVE_KINGDOM_CHECKS=' active-kingdom-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|ACTIVE_KINGDOM_FAILED" active-kingdom-tests.log; then exit 1; fi
+      - name: Report active kingdom failures
+        if: failure()
+        run: |
+          if [ -f active-kingdom-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|ACTIVE_KINGDOM_FAILED' active-kingdom-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Install virtual display and software OpenGL
         run: |
           set -euo pipefail

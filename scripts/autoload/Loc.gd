@@ -222,6 +222,8 @@ var _t: Dictionary = {
 	"plant_no_seed": "لا يكفي الطعام للبذور.",
 	"harvest_done": "حصدت %d طعامًا!",
 	"mine_payout_done": "استخرجت",
+	"arrange_done": "تم ترتيب المبنى في مكانه الجديد.",
+	"arrange_blocked": "لا يمكن وضع المبنى هنا: المسافة أو الحدود غير مناسبة.",
 }
 
 

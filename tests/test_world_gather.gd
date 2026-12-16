@@ -44,7 +44,7 @@ func _run() -> void:
 	check(state.gather_arrived(mid).is_empty() and state.start_march("oasis", {"swordsman": 1}, []).is_empty(), "active collection cannot be duplicated or bypassed")
 	march = state.march_by_id(mid)
 	var saved: Dictionary = state.to_save().duplicate(true)
-	check(int(saved.get("version", 0)) == 5, "new resource mission uses a versioned save")
+	check(int(saved.get("version", 0)) == 6, "new resource mission uses a versioned save")
 	var malformed := saved.duplicate(true)
 	malformed["marches"][0]["cargo"] = "broken"
 	check(not root.get_node("SaveSystem")._is_loadable_data(malformed), "invalid cargo is rejected before overwriting a sound backup")

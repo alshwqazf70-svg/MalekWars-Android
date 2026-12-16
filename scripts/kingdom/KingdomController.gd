@@ -61,6 +61,13 @@ const MINE_STEP := 0.2
 const MINE_PAYOUT_SHARE := 0.35
 const PROGRESS_BAR_WIDTH := 1.4
 
+# Drag-and-drop layout: hold a building, drag it on the ground grid, drop it.
+const DRAG_HOLD := 0.4
+const DRAG_SNAP := 1.0
+const DRAG_SPACING := 4.5
+const DRAG_CANCEL_PX := 22.0
+const DRAG_HIT_RADIUS := 2.4
+
 # Visual workers do not own resources. GameState remains the sole producer.
 const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
 
@@ -101,6 +108,16 @@ var _crop_patch: Node3D
 var _crop_overlay: StandardMaterial3D
 var _site_bars: Dictionary = {}
 var _meter_tick := 0.0
+var _press_active := false
+var _press_timer := 0.0
+var _press_screen := Vector2.ZERO
+var _press_id := ""
+var _dragging := false
+var _drag_id := ""
+var _drag_pos := Vector3.ZERO
+var _drag_ghost: Node3D
+var _drag_taps_backup := true
+var _drag_overlay: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -154,9 +171,11 @@ func _ready() -> void:
 
 
 func slot_pos(id: String) -> Vector3:
+	# SLOTS stays the single source of default positions; a building the player
+	# dragged simply overrides its own entry from the save file.
 	if SLOTS.has(id):
-		return SLOTS[id]
-	return Vector3.ZERO
+		return GameState.layout_pos(id, SLOTS[id])
+	return GameState.layout_pos(id, Vector3.ZERO)
 
 
 func _on_resources_gained(deltas: Dictionary, source: String) -> void:
@@ -255,7 +274,7 @@ func _build_city_frame() -> void:
 		# reaching into the neighbouring lumber yard.
 		var farm_pen := MeshFactory.make_palisade_ring(2.4, 2.4, 14, 1.05)
 		farm_pen.name = "farm_pen"
-		farm_pen.position = SLOTS["farm"]
+		farm_pen.position = slot_pos("farm")
 		city_frame_root.add_child(farm_pen)
 
 	# Build only roads that lead to structures the player has actually built.
@@ -263,7 +282,7 @@ func _build_city_frame() -> void:
 	for id in SLOTS.keys():
 		if id == "castle" or not GameState.is_district_open(id):
 			continue
-		var dest: Vector3 = SLOTS[id]
+		var dest: Vector3 = slot_pos(str(id))
 		var mid := dest * 0.5
 		var road := MeshFactory.make_road(dest.length() + 0.5, 1.15)
 		road.name = "KingdomRoad_%s" % id
@@ -305,7 +324,7 @@ func _build_city_frame() -> void:
 		elif id == "warehouse":
 			pile_kind = "cash"
 		var pile := MeshFactory.make_resource_pile(pile_kind, 4)
-		pile.position = SLOTS[id] + Vector3(1.6, 0, 1.35)
+		pile.position = slot_pos(str(id)) + Vector3(1.6, 0, 1.35)
 		city_frame_root.add_child(pile)
 
 
@@ -344,7 +363,7 @@ func _spawn_locked_plots() -> void:
 		pad.name = "KingdomPlot_%s" % id if GameState.is_district_open(id) else marker_name
 		pad.set_meta("building_id", id)
 		pad.set_meta("district_locked", not GameState.is_district_open(id))
-		pad.position = SLOTS[id]
+		pad.position = slot_pos(str(id))
 		pad.scale = Vector3(0.85, 0.7, 0.85)
 		if GameState.is_district_open(id):
 			var label := MeshFactory.make_nameplate(Loc.building_name(id))
@@ -368,7 +387,7 @@ func _spawn_building(id: String) -> void:
 	var vis := BuildingNode.new()
 	vis.name = "KingdomBuilding_%s" % id
 	vis.configure(id, lv, busy, starter_visuals_active and id == "castle", just_finished)
-	vis.position = SLOTS[id]
+	vis.position = slot_pos(id)
 	world.add_child(vis)
 	visuals[id] = vis
 	_building_sigs[id] = "%d_%s" % [lv, busy]
@@ -449,7 +468,7 @@ func _spawn_wanderers() -> void:
 	# the keep as the player's ruler; later heroes appear only after the Hero Hall exists.
 	var hero_spots: Array = []
 	for offset in HERO_SPOT_OFFSETS:
-		hero_spots.append(SLOTS["hero_hall"] + offset)
+		hero_spots.append(slot_pos("hero_hall") + offset)
 	var hero_index := 0
 	for hero_id in GameState.unlocked_hero_ids():
 		if not GameState.is_active_hero(str(hero_id)):
@@ -492,9 +511,9 @@ func _spawn_wanderers() -> void:
 	# Two builders form the tiny starting crew. When the farm enters construction,
 	# they walk from the keep's camp to the farm scaffold instead of roaming the map.
 	var worker_spots := [Vector3(-4.8, 0, 4.2), Vector3(-6.2, 0, 5.4)] if starter_visuals_active else [
-		SLOTS["warehouse"] + Vector3(2.1, 0, -1.9),
-		SLOTS["lumber"] + Vector3(2.2, 0, 1.9),
-		SLOTS["quarry"] + Vector3(-2.2, 0, 1.9),
+		slot_pos("warehouse") + Vector3(2.1, 0, -1.9),
+		slot_pos("lumber") + Vector3(2.2, 0, 1.9),
+		slot_pos("quarry") + Vector3(-2.2, 0, 1.9),
 	]
 	for worker_index in worker_spots.size():
 		var identity := "builder:%d" % worker_index
@@ -506,7 +525,7 @@ func _spawn_wanderers() -> void:
 		worker.position = worker_spots[worker_index]
 		world.add_child(worker)
 		var home := worker.position
-		var target := SLOTS["farm"] + Vector3(-1.0 if worker_index == 0 else 1.0, 0, 0.8)
+		var target := slot_pos("farm") + Vector3(-1.0 if worker_index == 0 else 1.0, 0, 0.8)
 		var builder_actor := {"n": worker, "t": home + Vector3(0.7, 0, 0.3), "home": home, "target": target, "worker": true, "site": "farm", "index": worker_index, "bob": rng.randf() * TAU, "still": false}
 		if not starter_visuals_active:
 			builder_actor["kind"] = "builder"
@@ -527,7 +546,7 @@ func _spawn_wanderers() -> void:
 				continue
 			var site_worker := _make_worker(worker_spots.size() + si)
 			site_worker.name = "KingdomResourceWorker_%s" % site_id
-			site_worker.position = _worker_paths.nearest_open(SLOTS[site_id] + Vector3(2.0, 0, 1.1))
+			site_worker.position = _worker_paths.nearest_open(slot_pos(site_id) + Vector3(2.0, 0, 1.1))
 			var cargo := _make_worker_cargo(site_id)
 			site_worker.add_child(cargo)
 			cargo.visible = false
@@ -535,7 +554,7 @@ func _spawn_wanderers() -> void:
 			wanderers.append({"n": site_worker, "t": site_worker.position, "home": site_worker.position, "worker": true, "kind": "resource_worker", "phase": "work", "phase_time": 1.0 + float(si) * 0.3, "cargo": cargo, "site": site_id, "index": worker_spots.size() + si, "bob": rng.randf() * TAU, "still": false})
 
 	if not starter_visuals_active and GameState.building_level("barracks") > 0:
-		var yard := SLOTS["barracks"]
+		var yard := slot_pos("barracks")
 		for gi in 3:
 			var guard := Node3D.new()
 			guard.name = "KingdomYardGuard_%d" % gi
@@ -599,7 +618,11 @@ func _refresh_worker_navigation() -> void:
 		var base := 3.0 if id == "castle" else 1.6
 		var radius := base * ModelLibrary.building_scale(str(id), GameState.building_level(str(id)))
 		signature_parts.append("%d" % int(round(radius * 100.0)))
-		obstacles.append({"position": SLOTS[id], "radius": radius})
+		var at := slot_pos(str(id))
+		# Dragging a building must rebuild the grid, so its position is part of
+		# the signature just like its radius.
+		signature_parts.append("%d:%d" % [int(round(at.x * 10.0)), int(round(at.z * 10.0))])
+		obstacles.append({"position": at, "radius": radius})
 	_construction_sites = busy_sites
 	var signature := ",".join(signature_parts)
 	if signature == _worker_path_sig:
@@ -662,7 +685,7 @@ func _tick_builder(actor: Dictionary, delta: float, sites: Array) -> void:
 			actor["phase"] = "return"
 			_send_worker(actor, home)
 		elif SLOTS.has(job):
-			var site: Vector3 = SLOTS[job]
+			var site: Vector3 = slot_pos(job)
 			var offset := Vector3(-2.0 + float(int(actor.get("index", 0)) % 3) * 1.4, 0, 2.5)
 			actor["phase"] = "to_build"
 			_send_worker(actor, site + offset)
@@ -744,7 +767,9 @@ func _tick_resource_worker(actor: Dictionary, delta: float, caps: Dictionary = {
 	elif phase == "work":
 		actor["phase_time"] = maxf(0.0, float(actor.get("phase_time", 0.0)) - delta)
 		if float(actor["phase_time"]) <= 0.0:
-			var destination: Vector3 = SLOTS["warehouse"] + Vector3(-2.3, 0, 1.6) if GameState.building_level("warehouse") > 0 else SLOTS["castle"] + Vector3(3.7, 0, -1.5)
+			var destination := slot_pos("castle") + Vector3(3.7, 0, -1.5)
+			if GameState.building_level("warehouse") > 0:
+				destination = slot_pos("warehouse") + Vector3(-2.3, 0, 1.6)
 			_send_worker(actor, destination)
 			actor["phase"] = "to_store"
 			cargo.visible = true
@@ -1307,6 +1332,259 @@ func _park_auto_worker(actor: Dictionary) -> void:
 	actor["route"] = []
 
 
+func _screen_to_ground(screen: Vector2) -> Vector3:
+	# Flat kingdom floor: every building sits on y = 0, so the drop plane matches
+	# the slot grid exactly and a dragged model lands where it is drawn.
+	if camera == null:
+		return Vector3.ZERO
+	var origin := camera.project_ray_origin(screen)
+	var direction := camera.project_ray_normal(screen)
+	if absf(direction.y) < 0.0001:
+		return Vector3(origin.x, 0.0, origin.z)
+	var distance := -origin.y / direction.y
+	if distance <= 0.0:
+		return Vector3(origin.x, 0.0, origin.z)
+	var hit := origin + direction * distance
+	return Vector3(hit.x, 0.0, hit.z)
+
+
+func _draggable_at_screen(screen: Vector2) -> String:
+	if modal == null or modal.visible:
+		return ""
+	var view := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	# Keep clear of the resource bar, the navigation bar and the control column.
+	if screen.y > view.size.y - 96.0 or screen.y < 64.0 or screen.x > view.size.x - 80.0:
+		return ""
+	var hovered := get_viewport().gui_get_hovered_control()
+	if hovered != null and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		return ""
+	var ground := _screen_to_ground(screen)
+	var best := ""
+	var best_distance := DRAG_HIT_RADIUS
+	for key in SLOTS.keys():
+		var id := str(key)
+		if id == "castle" or not GameState.is_district_open(id):
+			continue
+		if GameState.building_level(id) <= 0 or not _building_visible(id) or GameState.building_busy(id):
+			continue
+		var at := slot_pos(id)
+		var distance := Vector2(at.x - ground.x, at.z - ground.z).length()
+		if distance < best_distance:
+			best_distance = distance
+			best = id
+	return best
+
+
+func _drag_material() -> StandardMaterial3D:
+	if _drag_overlay != null:
+		return _drag_overlay
+	_drag_overlay = StandardMaterial3D.new()
+	_drag_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_drag_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_drag_overlay.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_drag_overlay.albedo_color = Color(0.98, 0.82, 0.30, 0.32)
+	return _drag_overlay
+
+
+func _apply_drag_overlay(node: Node) -> void:
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_overlay = _drag_material()
+	for child in node.get_children():
+		_apply_drag_overlay(child)
+
+
+func _make_drag_ghost(id: String) -> Node3D:
+	if is_instance_valid(_drag_ghost):
+		_drag_ghost.queue_free()
+	_drag_ghost = null
+	var ghost := Node3D.new()
+	ghost.name = "BuildingDragGhost"
+	var pad := MeshFactory.make_plot()
+	pad.scale = Vector3(1.05, 0.55, 1.05)
+	ghost.add_child(pad)
+	var label := MeshFactory.make_nameplate(Loc.building_name(id))
+	label.position = Vector3(0, 1.1, 0)
+	ghost.add_child(label)
+	_apply_drag_overlay(ghost)
+	ghost.position = slot_pos(id)
+	world.add_child(ghost)
+	return ghost
+
+
+func _begin_drag() -> void:
+	_press_active = false
+	if _press_id == "" or not SLOTS.has(_press_id) or _press_id == "castle":
+		return
+	_dragging = true
+	_drag_id = _press_id
+	_drag_pos = slot_pos(_drag_id)
+	_drag_taps_backup = camera.consume_taps if camera != null else true
+	# The camera must not turn the release into a world tap or pan the view.
+	if camera != null:
+		camera.consume_taps = false
+	_drag_ghost = _make_drag_ghost(_drag_id)
+	AudioManager.play_click()
+
+
+func _cancel_press_if_moved(screen: Vector2) -> void:
+	if not _press_active:
+		return
+	if screen.distance_to(_press_screen) > DRAG_CANCEL_PX:
+		_press_active = false
+		_press_id = ""
+
+
+func _update_drag(screen: Vector2) -> void:
+	if not _dragging or not is_instance_valid(_drag_ghost):
+		return
+	var ground := _screen_to_ground(screen)
+	_drag_pos = Vector3(snappedf(ground.x, DRAG_SNAP), 0.0, snappedf(ground.z, DRAG_SNAP))
+	_drag_ghost.position = _drag_pos
+	var allowed := _layout_allowed(_drag_id, _drag_pos)
+	var tint := Color(0.98, 0.82, 0.30, 0.32) if allowed else Color(0.92, 0.26, 0.20, 0.32)
+	if _drag_overlay != null and _drag_overlay.albedo_color != tint:
+		_drag_overlay.albedo_color = tint
+
+
+func _layout_allowed(id: String, target: Vector3) -> bool:
+	# Bounded by the navigation region, clear of every other plot (a wider ring
+	# around the keep, which is 15.2 m across at level 10) and never on a locked
+	# district pad.
+	var nav_region: Rect2i = KingdomPathPlannerScript.REGION
+	var region := Rect2(Vector2(nav_region.position), Vector2(nav_region.size))
+	if not region.grow(-2.0).has_point(Vector2(target.x, target.z)):
+		return false
+	for key in SLOTS.keys():
+		var other := str(key)
+		if other == id:
+			continue
+		var need := 3.0
+		if _building_visible(other) and GameState.building_level(other) > 0:
+			need = DRAG_SPACING
+		if other == "castle":
+			var keep_level := maxi(1, GameState.building_level("castle"))
+			var keep_scale := ModelLibrary.building_scale("castle", keep_level)
+			need = DRAG_SPACING + 3.0 * keep_scale
+		var at := slot_pos(other)
+		if Vector2(at.x - target.x, at.z - target.z).length() < need:
+			return false
+	return true
+
+
+func _drop_building() -> void:
+	var id := _drag_id
+	if id == "" or not SLOTS.has(id):
+		return
+	if not _layout_allowed(id, _drag_pos):
+		_toast(Loc.t("arrange_blocked"))
+		AudioManager.play_click()
+		return
+	GameState.set_building_layout(id, _drag_pos)
+	_rebuild_after_layout(id)
+	AudioManager.play_click()
+	_toast(Loc.t("arrange_done"))
+
+
+func _rebuild_after_layout(_moved_id: String) -> void:
+	# Every derived position (roads, fences, resource piles, obstacle grid,
+	# worker homes, builder sites, hero spots) hangs off slot_pos(), so forcing
+	# each cache to miss is the whole update.
+	_city_frame_sig = ""
+	_plot_sig = ""
+	_worker_path_sig = ""
+	_building_sigs.clear()
+	_army_sig = ""
+	_rebuild_buildings()
+	_spawn_wanderers()
+	_refresh_worker_navigation()
+	for actor in wanderers:
+		var node: Node3D = actor.get("n")
+		if not is_instance_valid(node):
+			continue
+		if str(actor.get("kind", "")) == "resource_worker":
+			var site := str(actor.get("site", ""))
+			if site == "" or not SLOTS.has(site):
+				continue
+			var home := _worker_paths.nearest_open(slot_pos(site) + Vector3(2.0, 0, 1.1))
+			actor["home"] = home
+			actor["phase"] = "to_site"
+			_send_worker(actor, home)
+		elif str(actor.get("kind", "")) == "builder":
+			# Clearing the cached job makes the builder re-derive its build point.
+			actor["job"] = ""
+			actor["phase"] = "idle"
+
+
+func _finish_drag() -> void:
+	if is_instance_valid(_drag_ghost):
+		_drag_ghost.queue_free()
+	_drag_ghost = null
+	_dragging = false
+	_drag_id = ""
+	_press_id = ""
+	_press_active = false
+	_press_timer = 0.0
+	if camera != null:
+		camera.consume_taps = _drag_taps_backup
+
+
+func _input(event: InputEvent) -> void:
+	# Long-press a built, unlocked building to drag it on the ground grid. Presses
+	# are only observed here; the drag itself consumes input once it starts so
+	# the camera neither pans nor emits a world tap on release.
+	var screen := Vector2.INF
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		screen = touch.position
+		if not touch.pressed:
+			_release_drag()
+			return
+		_begin_press(screen)
+		return
+	if event is InputEventScreenDrag:
+		if _dragging:
+			_update_drag((event as InputEventScreenDrag).position)
+			get_viewport().set_input_as_handled()
+		else:
+			_cancel_press_if_moved((event as InputEventScreenDrag).position)
+		return
+	if event is InputEventMouseButton:
+		var mouse := event as InputEventMouseButton
+		# The emulated mouse copy of a touch must not start a second drag.
+		if mouse.device == InputEvent.DEVICE_ID_EMULATION or mouse.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if not mouse.pressed:
+			_release_drag()
+			return
+		_begin_press(mouse.position)
+		return
+	if event is InputEventMouseMotion:
+		if _dragging:
+			_update_drag((event as InputEventMouseMotion).position)
+			get_viewport().set_input_as_handled()
+		elif _press_active:
+			_cancel_press_if_moved((event as InputEventMouseMotion).position)
+
+
+func _begin_press(screen: Vector2) -> void:
+	if _dragging:
+		return
+	_press_screen = screen
+	_press_timer = 0.0
+	_press_id = _draggable_at_screen(screen)
+	_press_active = _press_id != ""
+
+
+func _release_drag() -> void:
+	_press_active = false
+	_press_timer = 0.0
+	if not _dragging:
+		return
+	_drop_building()
+	_finish_drag()
+	get_viewport().set_input_as_handled()
+
+
 func _process(delta: float) -> void:
 	# Single wind ticker for the whole settlement (see scripts/mesh/WindSway.gd).
 	WindSway.advance(delta)
@@ -1318,6 +1596,10 @@ func _process(delta: float) -> void:
 		_meter_tick = 0.12
 		_refresh_site_meters()
 		_refresh_crop_patch()
+	if _press_active and not _dragging:
+		_press_timer += delta
+		if _press_timer >= DRAG_HOLD:
+			_begin_drag()
 	var worker_caps: Dictionary = {}
 	for w in wanderers:
 		var n: Node3D = w["n"]
@@ -1367,7 +1649,7 @@ func _process(delta: float) -> void:
 			if bool(w.get("worker", false)):
 				var site := str(w.get("site", "farm"))
 				if SLOTS.has(site) and (GameState.building_busy(site) or GameState.building_level(site) > 0):
-					w["t"] = SLOTS[site] + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.1, 1.1))
+					w["t"] = slot_pos(site) + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.1, 1.1))
 				else:
 					var home: Vector3 = w.get("home", n.position)
 					w["t"] = home + Vector3(rng.randf_range(-1.1, 1.1), 0, rng.randf_range(-0.8, 0.8))
@@ -1504,7 +1786,7 @@ func _on_tap(point: Vector3) -> void:
 	var best_id := ""
 	var best := 2.6
 	for id in SLOTS.keys():
-		var p: Vector3 = SLOTS[id]
+		var p: Vector3 = slot_pos(str(id))
 		var d := Vector2(p.x, p.z).distance_to(Vector2(point.x, point.z))
 		if d < best:
 			best = d

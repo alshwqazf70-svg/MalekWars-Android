@@ -1,6 +1,6 @@
 extends Node
 
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const _WorldRaidRules := preload("res://scripts/world/WorldRaidRules.gd")
 # Computer-controlled partners only; no network or simulated player presence.
 const AI_PARTNERS := {
@@ -22,6 +22,10 @@ const DISTRICT_OF := {
 
 var resources: Dictionary = {}
 var buildings: Dictionary = {}
+# Drag-and-drop layout: building id -> {"x": float, "z": float}. Missing ids
+# fall back to the KingdomController.SLOTS default, so save v5 and older keep
+# their exact settlement and only moved buildings are stored.
+var building_layout: Dictionary = {}
 var army: Dictionary = {}
 var wounded: Dictionary = {}
 var training: Dictionary = {}
@@ -76,6 +80,7 @@ func reset_new_game() -> void:
 	buildings = {
 		"castle": {"level": 1, "busy_until": 0, "pending_level": 0},
 	}
+	building_layout = {}
 	army = {}
 	wounded = {}
 	training = {}
@@ -120,6 +125,7 @@ func to_save() -> Dictionary:
 		"version": SAVE_VERSION,
 		"resources": resources,
 		"buildings": buildings,
+		"building_layout": building_layout,
 		"army": army,
 		"wounded": wounded,
 		"training": training,
@@ -162,6 +168,9 @@ func apply_save(data: Dictionary) -> void:
 		push_warning("Save is newer than this build; loading compatible fields only.")
 	resources = _merge_dict(resources, data.get("resources", {}))
 	buildings = data.get("buildings", buildings)
+	# Version six stores only moved buildings; a version-five record has no key
+	# at all and therefore keeps every default slot untouched.
+	building_layout = _clean_layout(data.get("building_layout", {}))
 	army = _to_int_dict(data.get("army", army))
 	wounded = _to_int_dict(data.get("wounded", {}))
 	training = data.get("training", {})
@@ -403,6 +412,55 @@ func storage_caps() -> Dictionary:
 	var cap := EconomyMath.storage_cap(building_level("castle"), building_level("warehouse"))
 	cap["food"] = int(cap["food"] * (1.0 + 0.08 * research_level("storage")))
 	return cap
+
+
+func layout_pos(id: String, fallback: Vector3) -> Vector3:
+	# KingdomController.slot_pos() is the only reader: unmoved buildings keep the
+	# canonical slot grid, moved ones use their saved x/z on the ground plane.
+	var entry: Dictionary = building_layout.get(id, {})
+	if entry.is_empty():
+		return fallback
+	return Vector3(float(entry.get("x", fallback.x)), 0.0, float(entry.get("z", fallback.z)))
+
+
+func set_building_layout(id: String, pos: Vector3) -> void:
+	if id == "" or id == "castle":
+		return
+	building_layout[id] = {"x": snappedf(pos.x, 0.01), "z": snappedf(pos.z, 0.01)}
+	# Layout edits are committed immediately: a crash mid-drag must not lose the
+	# settlement the player just arranged.
+	var saver := get_node_or_null("/root/SaveSystem")
+	if saver != null:
+		saver.save_game()
+
+
+func clear_building_layout(id: String) -> void:
+	if building_layout.erase(id):
+		var saver := get_node_or_null("/root/SaveSystem")
+		if saver != null:
+			saver.save_game()
+
+
+func _clean_layout(raw: Variant) -> Dictionary:
+	# Untrusted save data: keep only finite, in-bounds x/z pairs.
+	var out := {}
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	for key in (raw as Dictionary).keys():
+		var entry: Variant = (raw as Dictionary)[key]
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var pos: Dictionary = entry
+		if typeof(pos.get("x")) not in [TYPE_INT, TYPE_FLOAT] or typeof(pos.get("z")) not in [TYPE_INT, TYPE_FLOAT]:
+			continue
+		var x := float(pos["x"])
+		var z := float(pos["z"])
+		if not is_finite(x) or not is_finite(z):
+			continue
+		if absf(x) > 20.0 or absf(z) > 20.0:
+			continue
+		out[str(key)] = {"x": x, "z": z}
+	return out
 
 
 func add_resources(deltas: Dictionary, source: String) -> void:
