@@ -18,6 +18,7 @@
 | 5 | `9e76b10` | D — السحب والإفلات + حفظ v6 | `KingdomController.gd`, `GameState.gd`, `SaveSystem.gd`, `runtime_tests.gd`, `test_world_gather.gd`, `test_active_kingdom.gd`, `android.yml` |
 | 6 | `a14f3e7` | E — المهام اليومية النشطة وتقدّمها | `QuestManager.gd`, `ProgressRules.gd`, `Loc.gd`, `KingdomController.gd`, `test_active_kingdom.gd` |
 | 7 | `2e61530` | ضبط تسمية `_press_pos`/`_snap_grid` + حماية الحصاد | `KingdomController.gd` |
+| 8 | `8096b06` | D — استعادة سحب فُقد حدث إفلاته (فأرة) | `KingdomController.gd` |
 
 لا يوجد `git reset` ولا `git clean`، ولا حذف لأي ملف، ولم يُعاد تنفيذ عمل الشخصيات أو
 المباني السابق.
@@ -186,6 +187,9 @@
    التنقّل أسفل 96 بكسل، عمود الأزرار يمين 80 بكسل) ومن `modal.visible`. على شاشات
    اللمس التي لا تُحدّث التحويم فقد يمر ضغط نادر فوق زر إلى العالم؛ الأثر الأقصى سحب
    مبنى من تحته، ولا يمكن أن يفسد حفظًا (الإفلات يجب أن يمر بفحص المسافات).
+   إذا فُقد حدث الإفلات (نافذة فقدت التركيز) فإن `_process` يتحقق من
+   `Input.is_mouse_button_pressed` ويُتمّ الإفلات بنفسه، والحالة تتشافى أيضًا عند
+   الضغط/الإفلات التالي.
 2. **إعادة بناء الروستر تُفقد أمر الملك.** أي تغيير جيش/مبنى يستدعي `_spawn_wanderers`
    فيُعاد إنشاء الأبطال؛ العمال يستمرون عبر `continuing_workers` لكن «مشياً إلى هنا»
    يُلغى. مقصود ومقبول (لا حفظ لحالة الأمر).
@@ -2409,5 +2413,59 @@ index 8e7be78..acb4350 100644
  	_press_timer = 0.0
  	_press_id = _draggable_at_screen(screen)
  	_press_active = _press_id != ""
+```
+
+### 8096b06 — استعادة سحب فُقد إفلاته
+
+```diff
+diff --git a/scripts/kingdom/KingdomController.gd b/scripts/kingdom/KingdomController.gd
+index acb4350..d703338 100644
+--- a/scripts/kingdom/KingdomController.gd
++++ b/scripts/kingdom/KingdomController.gd
+@@ -117,6 +117,7 @@ var _drag_id := ""
+ var _drag_pos := Vector3.ZERO
+ var _drag_ghost: Node3D
+ var _drag_taps_backup := true
++var _drag_from_mouse := false
+ var _drag_overlay: StandardMaterial3D
+ 
+ 
+@@ -1581,7 +1582,7 @@ func _input(event: InputEvent) -> void:
+ 		if not mouse.pressed:
+ 			_release_drag()
+ 			return
+-		_begin_press(mouse.position)
++		_begin_press(mouse.position, true)
+ 		return
+ 	if event is InputEventMouseMotion:
+ 		if _dragging:
+@@ -1591,13 +1592,14 @@ func _input(event: InputEvent) -> void:
+ 			_cancel_press_if_moved((event as InputEventMouseMotion).position)
+ 
+ 
+-func _begin_press(screen: Vector2) -> void:
++func _begin_press(screen: Vector2, from_mouse := false) -> void:
+ 	if _dragging:
+ 		return
+ 	_press_pos = screen
+ 	_press_timer = 0.0
+ 	_press_id = _draggable_at_screen(screen)
+ 	_press_active = _press_id != ""
++	_drag_from_mouse = from_mouse
+ 
+ 
+ func _release_drag() -> void:
+@@ -1625,6 +1627,11 @@ func _process(delta: float) -> void:
+ 		_press_timer += delta
+ 		if _press_timer >= DRAG_HOLD:
+ 			_begin_drag()
++	# Safety net for a missed mouse release (window unfocused mid-drag): never
++	# leave the building lifted or the camera taps disabled.
++	if _dragging and _drag_from_mouse and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
++		_drop_building()
++		_finish_drag()
+ 	var worker_caps: Dictionary = {}
+ 	for w in wanderers:
+ 		var n: Node3D = w["n"]
 ```
 
