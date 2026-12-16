@@ -30,6 +30,18 @@ static var _pond_terrace_level := NAN
 static var _pond_raw_sample := false
 static var _grass_clump_cache: ArrayMesh
 
+# Pond basin profile. The terrace is levelled so the shoreline is a real circle
+# instead of the hillside contour: a flat basin floor, a short rim, and a water
+# line a fixed drop below the terrace. Deriving the water line from the slope
+# (an average of rim samples) let it follow the hillside, so the pond leaked
+# downhill past the terrace rim while the uphill shore stayed dry.
+const POND_BASIN_DEPTH := 0.36
+const POND_BASIN_FLOOR := 2.6
+const POND_BASIN_RIM := 3.9
+const POND_TERRACE_FULL := 5.0
+const POND_TERRACE_FADE := 11.0
+const POND_WATER_DROP := 0.20
+
 # Visual ground sampling cache.
 #
 # Every living actor asks for the ground height under its feet each frame to
@@ -386,17 +398,18 @@ static func _kingdom_pond(h: float, px: float, pz: float) -> float:
 	if _pond_raw_sample:
 		return h
 	var pond := Vector2(px - 12.8, pz + 8.6).length()
-	if pond >= 10.0:
+	if pond >= POND_TERRACE_FADE:
 		return h
 	# Blend the surrounding slope into a level terrace, then scoop a shallow dish
 	# out of it. Because the terrace is level, the water line meets the shore at
 	# every angle instead of only on the downhill side.
 	var level := _pond_terrace()
-	var terrace := smoothstep(10.0, 6.0, pond)
-	h = lerpf(h, level, terrace * 0.9)
-	if pond < 5.6:
-		var t := clampf(1.0 - pond / 5.6, 0.0, 1.0)
-		h -= t * t * 0.55
+	var terrace := smoothstep(POND_TERRACE_FADE, POND_TERRACE_FULL, pond)
+	h = lerpf(h, level, terrace * 0.98)
+	# A flat basin floor with a short rim: the shore closes on the rim at every
+	# angle, so no water can run down the hillside outside the terrace.
+	var basin := 1.0 - smoothstep(POND_BASIN_FLOOR, POND_BASIN_RIM, pond)
+	h -= basin * POND_BASIN_DEPTH
 	return h
 
 
@@ -410,12 +423,11 @@ static func _pond_terrace() -> float:
 
 
 static func kingdom_pond_water_y() -> float:
-	# The water line is the average terrace rim just below the shore.
-	var level := 0.0
-	for i in 8:
-		var a := TAU * float(i) / 8.0
-		level += height_at(12.8 + cos(a) * 5.3, -8.6 + sin(a) * 5.3, "kingdom")
-	return level / 8.0 - 0.06
+	# The water line is a fixed drop under the levelled terrace, so the shoreline
+	# sits on the basin rim at every angle. Averaging rim samples followed the
+	# hillside instead: the water reached past the rim downhill and fell short of
+	# it uphill.
+	return _pond_terrace() - POND_WATER_DROP
 
 
 static func splat_weights_at(px: float, pz: float, biome: String, h: float, slope: float, detail := 0.0) -> Vector3:
