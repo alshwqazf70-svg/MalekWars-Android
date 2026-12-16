@@ -116,8 +116,11 @@ func _test_paths_never_cross_water() -> void:
 			var steps := 4
 			for step in range(1, steps):
 				var mid := previous.lerp(path[i], float(step) / float(steps))
-				if planner.cell_state(mid) == KingdomPathPlanner.STATE_WATER:
+				var mid_state := planner.cell_state(mid)
+				if mid_state == KingdomPathPlanner.STATE_WATER:
 					wet_steps += 1
+				elif mid_state == KingdomPathPlanner.STATE_STEEP:
+					steep_steps += 1
 	check(routed == samples.size(), "every meadow destination inside the basin is routable")
 	check(wet_steps == 0, "no waypoint and no step between waypoints stands in water")
 	check(steep_steps == 0, "no waypoint stands on a cliff steeper than the king can climb")
