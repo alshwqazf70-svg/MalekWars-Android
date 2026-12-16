@@ -679,7 +679,7 @@ static func make_mounted_cavalry(visual: String, team_color: Color, is_hero := f
 	return root
 
 
-static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
+static func make_unit(visual: String, team: int, is_hero := false, rank := 0) -> Node3D:
 	if visual.begins_with("hero"):
 		is_hero = true
 	var col := hero_color(visual, team)
@@ -718,11 +718,19 @@ static func make_unit(visual: String, team: int, is_hero := false) -> Node3D:
 		elif visual in ["swordsman", "spearman", "shield", "archer", "crossbow", "mage", "bandit"]:
 			glb.scale = Vector3(1.12, 1.12, 1.12)
 		if glb.find_child("blob_shadow", true, false) == null:
-			glb.add_child(make_blob_shadow(0.50 if is_hero else 0.38))
+			var shadow := make_blob_shadow(0.58 if is_hero else 0.46)
+			if visual in ["knight", "rider", "hero_faris"]:
+				# A horse footprint is long and narrow; a round soldier disc
+				# under a mount reads as a floating puddle.
+				shadow.scale = Vector3(0.82, 1.0, 1.62)
+				shadow.position.z = 0.06
+			glb.add_child(shadow)
 		if not str(visual).begins_with("hero") or team != 0:
 			ModelLibrary.apply_team_tint(glb, team)
 		else:
 			ModelLibrary.apply_neutral_vertex_alpha(glb)
+		if rank > 0:
+			make_rank_trim(glb, rank, col)
 		return glb
 	if visual in ["knight", "rider", "hero_faris"]:
 		var mounted := make_mounted_cavalry(visual, col, is_hero)
@@ -1678,6 +1686,67 @@ static func make_nameplate(text: String) -> Label3D:
 		if regular_font != null:
 			lab.font = regular_font
 	return lab
+
+
+static func _bone_anchor(skel: Skeleton3D, bone: String) -> BoneAttachment3D:
+	if skel == null or skel.find_bone(bone) < 0:
+		return null
+	var anchor := BoneAttachment3D.new()
+	anchor.name = "rank_anchor_" + bone
+	anchor.bone_name = bone
+	skel.add_child(anchor)
+	return anchor
+
+
+static func _rank_band(radius: float, thickness: float, material: Material, band_name: String, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = band_name
+	var torus := TorusMesh.new()
+	torus.inner_radius = maxf(0.01, radius - thickness)
+	torus.outer_radius = radius + thickness
+	torus.rings = 16
+	torus.ring_segments = 6
+	mi.mesh = torus
+	mi.material_override = material
+	mi.position = pos
+	return mi
+
+
+static func make_rank_trim(root: Node3D, rank: int, tint: Color) -> void:
+	# Veteran marks: brass gorget at tier 1, plus a laurel band and brow jewel at
+	# tier 2. They hang off real bones (neck/spine and head), so they follow the
+	# animated head instead of floating beside a turning model.
+	if root == null or rank <= 0:
+		return
+	var skel := ModelLibrary.find_skel(root)
+	if skel == null:
+		return
+	var brass := mat(Color(0.94, 0.78, 0.32), 0.66, 0.42)
+	var neck_bone := "neck"
+	if skel.find_bone("neck") < 0:
+		# Mounted riders only expose hips/spine/head/arms/weapon.
+		neck_bone = "spine"
+	var neck := _bone_anchor(skel, neck_bone)
+	if neck != null:
+		var y_off := -0.01 if neck_bone == "neck" else 0.15
+		neck.add_child(_rank_band(0.135, 0.012, brass, "rank_gorget", Vector3(0, y_off, 0)))
+	if rank < 2:
+		return
+	var head := _bone_anchor(skel, "head")
+	if head == null:
+		return
+	head.add_child(_rank_band(0.150, 0.010, brass, "rank_laurel", Vector3(0, 0.135, 0.0)))
+	var jewel := MeshInstance3D.new()
+	jewel.name = "rank_jewel"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.016
+	sphere.height = 0.032
+	sphere.radial_segments = 8
+	sphere.rings = 5
+	jewel.mesh = sphere
+	jewel.material_override = mat(tint, 0.25, 0.38)
+	jewel.position = Vector3(0, 0.128, 0.150)
+	head.add_child(jewel)
 
 
 static func make_blob_shadow(radius: float) -> MeshInstance3D:

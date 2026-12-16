@@ -397,6 +397,14 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 		u.rally = hero_slot
 		u.died.connect(_on_died)
 		world_root.add_child(u)
+		# Hero prestige entrance: one pooled, unshaded flourish (no new lights,
+		# no GPUParticles3D). CombatVfx degrades on low quality by itself.
+		CombatVfx.skill_burst(
+			world_root,
+			u.global_position,
+			MeshFactory.PLAYER if team == 0 else MeshFactory.ENEMY,
+			"buff"
+		)
 		brains.append(UnitBrain.new(u, _allies(team), _enemies(team), self))
 		if team == 0:
 			player_units.append(u)

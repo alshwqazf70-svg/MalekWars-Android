@@ -925,7 +925,7 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
         if not m.idx:
             continue
         part_names.append(m.name)
-        if m.name in ("cape", "hood", "hair", "wing"):
+        if m.name in ("cape", "hood", "hair", "wing", "banner"):
             need_double = True
         profile_name, metallic, roughness = profile_for(m)
         group = groups.setdefault(profile_name, {

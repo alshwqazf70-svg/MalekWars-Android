@@ -36,6 +36,17 @@ static var _cache: Dictionary = {}
 # glTF material, and the faction-dyed meshes reused by later spawns.
 static var _surface_mat_cache: Dictionary = {}
 static var _dyed_cache: Dictionary = {}
+static var _grime_cache: Dictionary = {}
+static var _prestige_cache: Dictionary = {}
+
+# Battle-damage ramp. Four shared steps are enough to read "fresh / bloodied /
+# battered" at battle distance and keep the material count flat.
+const GRIME_TINTS := [
+	Color(1.0, 1.0, 1.0, 1.0),
+	Color(0.88, 0.85, 0.80, 1.0),
+	Color(0.74, 0.68, 0.60, 1.0),
+	Color(0.60, 0.52, 0.44, 1.0),
+]
 
 
 static func has_kenney(id: String) -> bool:
@@ -1373,6 +1384,87 @@ static func apply_neutral_vertex_alpha(n: Node) -> void:
 				rebuilt.surface_set_material(surface_index, active)
 		rebuilt.resource_name = source.resource_name + "_opaque"
 		mi.mesh = rebuilt
+
+static func _pristine_surface_materials(mi: MeshInstance3D) -> Array:
+	# Remember the tuned per-surface overrides once so progressive grime always
+	# derives from the clean material instead of stacking darkening on darkening.
+	var count := mi.mesh.get_surface_count()
+	var pristine: Array = mi.get_meta("pristine_mats", [])
+	if pristine.size() == count:
+		return pristine
+	pristine = []
+	for surface_index in range(count):
+		var base := mi.get_surface_override_material(surface_index)
+		if base == null:
+			base = mi.mesh.surface_get_material(surface_index)
+		pristine.append(base)
+	mi.set_meta("pristine_mats", pristine)
+	return pristine
+
+
+static func apply_battle_grime(n: Node, ratio: float) -> void:
+	# Progressive damage read: a squad at full strength is clean, a squad at a
+	# third is bloodied, a squad about to break is battered. The step is cached
+	# on the node, so this costs one integer compare in the common case and a
+	# whole army shares at most four darkened variants per surface family.
+	if n == null:
+		return
+	var step := clampi(3 - int(round(clampf(ratio, 0.0, 1.0) * 3.0)), 0, 3)
+	if int(n.get_meta("grime_step", -1)) == step:
+		return
+	n.set_meta("grime_step", step)
+	var tint: Color = GRIME_TINTS[step]
+	for item in _character_mesh_instances(n):
+		var mi := item as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var pristine := _pristine_surface_materials(mi)
+		for surface_index in range(mi.mesh.get_surface_count()):
+			var base := pristine[surface_index] as StandardMaterial3D
+			if base == null:
+				continue
+			# Never grime the unshaded/alpha props (blob shadow, team ring).
+			if base.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED \
+					or base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			if step == 0:
+				mi.set_surface_override_material(surface_index, base)
+				continue
+			var key := "%d|%d" % [base.get_rid().get_id(), step]
+			var cached: StandardMaterial3D = _grime_cache.get(key, null)
+			if cached == null:
+				cached = base.duplicate() as StandardMaterial3D
+				cached.albedo_color = Color(tint.r, tint.g, tint.b, base.albedo_color.a)
+				cached.roughness = clampf(base.roughness + 0.05 * float(step), 0.0, 0.99)
+				_grime_cache[key] = cached
+			mi.set_surface_override_material(surface_index, cached)
+
+
+static func apply_hero_prestige(n: Node, team: int) -> void:
+	# Limited gem emission only: glow stays off, no second directional light and
+	# no dynamic lights are created, so this survives GLES3 forward rendering.
+	if n == null:
+		return
+	var glow := Color(1.0, 0.80, 0.34) if team == 0 else Color(1.0, 0.34, 0.28)
+	for item in _character_mesh_instances(n):
+		var mi := item as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var pristine := _pristine_surface_materials(mi)
+		for surface_index in range(mi.mesh.get_surface_count()):
+			var base := pristine[surface_index] as StandardMaterial3D
+			if base == null or not ("gem" in base.resource_name.to_lower()):
+				continue
+			var key := "%d|%d" % [base.get_rid().get_id(), team]
+			var cached: StandardMaterial3D = _prestige_cache.get(key, null)
+			if cached == null:
+				cached = base.duplicate() as StandardMaterial3D
+				cached.emission_enabled = true
+				cached.emission = glow
+				cached.emission_energy_multiplier = 0.55
+				_prestige_cache[key] = cached
+			mi.set_surface_override_material(surface_index, cached)
+
 
 static func apply_team_tint(n: Node, team: int) -> void:
 	# Faction dye weights live in TEXCOORD_1.x. COLOR_0.a is reserved for

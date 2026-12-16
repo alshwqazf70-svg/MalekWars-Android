@@ -623,8 +623,70 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
         cloth.ellipsoid((cx, cy + 0.16, cz), 0.10, 0.06, 0.10, 8, 12, HD, NECK, 1)
         out.append(cloth)
         return out
+    crest = str(kit.get("crest", ""))
+    if crest:
+        out.extend(add_helm_crest(cx, cy, cz, kit, crest, cloth_c))
     if metal.idx:
         out.append(metal)
+    return out
+
+
+def add_helm_crest(cx, cy, cz, kit, kind, cloth_c):
+    """Class silhouette above the shoulders: readable at battle distance."""
+    crest_c = kit.get("crest_c", cloth_c)
+    out = []
+    if kind == "ridge":
+        # Brass comb running front-to-back over the skull: a knightly profile
+        # that separates swordsmen from the un-crested rabble in a melee blob.
+        m = Mesh("helm_crest", crest_c, 0.7, 0.3, "gold")
+        m.beam_rect((cx, cy + 0.16, cz + 0.12), (cx, cy + 0.30, cz + 0.00), 0.018, 0.048, HD, NECK, 1)
+        m.beam_rect((cx, cy + 0.30, cz + 0.00), (cx, cy + 0.20, cz - 0.13), 0.018, 0.042, HD, NECK, 1)
+        out.append(m)
+    elif kind == "plume":
+        # Horsehair plume that arcs up off the crown and falls down the back.
+        m = Mesh("helm_crest", crest_c, 0.0, 0.84, "cloth")
+        m.loft_rings(
+            [
+                (cx, cy + 0.20, cz - 0.01, 0.028, 0.028, 1, 0.00),
+                (cx, cy + 0.30, cz - 0.07, 0.042, 0.038, 1, 0.28),
+                (cx, cy + 0.27, cz - 0.16, 0.038, 0.034, 1, 0.56),
+                (cx, cy + 0.15, cz - 0.21, 0.026, 0.024, 1, 0.82),
+                (cx, cy + 0.03, cz - 0.22, 0.014, 0.014, 1, 1.00),
+            ],
+            8, HD, NECK, True, True,
+        )
+        out.append(m)
+    elif kind == "spike":
+        # Spearman's tall narrow spike: the leanest silhouette in the army.
+        m = Mesh("helm_crest", crest_c, 0.65, 0.32, "gold")
+        m.ellipsoid((cx, cy + 0.17, cz), 0.030, 0.020, 0.030, 6, 8, HD, NECK, 1)
+        m.capsule((cx, cy + 0.18, cz), (cx, cy + 0.35, cz - 0.02), 0.020, 0.005, 8, 4, HD, NECK, 1, 1)
+        out.append(m)
+    return out
+
+
+def add_hero_banner(sx, sy, sz, kit, cloth_c):
+    """Hero/prestige back banner: a pole on the spine and a clamp swinging off it."""
+    out = []
+    pole = Mesh("banner_pole", (0.34, 0.26, 0.16), 0.55, 0.36, "wood")
+    pole.capsule((sx + 0.02, sy + 0.06, sz - 0.24), (sx + 0.02, sy + 0.74, sz - 0.30), 0.012, 0.010, 6, 3, S, H, 0.85, 1.0)
+    out.append(pole)
+    finial = Mesh("banner_finial", (0.94, 0.78, 0.30), 0.8, 0.26, "gold")
+    finial.ellipsoid((sx + 0.02, sy + 0.76, sz - 0.305), 0.022, 0.028, 0.022, 6, 8, S, H, 0.9)
+    out.append(finial)
+    flag = Mesh("banner", kit.get("banner_c", cloth_c), 0.0, 0.86, "cloth")
+    rings = [
+        (sx + 0.10, sy + 0.70, sz - 0.30, 0.085, 0.010, 0.92, 0.00),
+        (sx + 0.10, sy + 0.54, sz - 0.30, 0.098, 0.012, 0.92, 0.24),
+        (sx + 0.10, sy + 0.36, sz - 0.30, 0.094, 0.012, 0.80, 0.52),
+        (sx + 0.10, sy + 0.19, sz - 0.29, 0.078, 0.010, 0.62, 0.78),
+        (sx + 0.10, sy + 0.08, sz - 0.28, 0.060, 0.008, 0.50, 1.00),
+    ]
+    ring_bones = [
+        (CAPE1, S), (CAPE1, S), (CAPE2, CAPE1), (CAPE2, CAPE1), (CAPE3, CAPE2),
+    ]
+    flag.loft_rings(rings, 10, CAPE1, S, True, True, ring_bones)
+    out.append(flag)
     return out
 
 
@@ -1340,6 +1402,9 @@ def build_human_meshes(kit, bones):
         )
         out.append(tab)
 
+    if kit.get("banner"):
+        out.extend(add_hero_banner(sx, sy, sz, kit, cloth_c))
+
     if kit.get("cape"):
         cape_bits = add_cape(sx, sy, sz, kit, cloth_c)
         if isinstance(cape_bits, list):
@@ -1388,8 +1453,12 @@ def mark_team_tints(meshes) -> None:
     cloth_tiles = {"cloth", "cloth2", "cloth3"}
     for m in meshes:
         n = str(m.name).lower()
-        if any(k in n for k in ("tabard", "cape", "hood", "heraldry", "emblem", "cloth", "tunic", "robe")):
+        if any(k in n for k in ("tabard", "cape", "hood", "heraldry", "emblem", "cloth", "tunic", "robe", "banner")):
             m.tint = 1.0
+        elif n == "helm_crest":
+            # Plumes, combs and spikes carry the faction colour: the fastest
+            # friend-or-foe read in a crowded melee.
+            m.tint = 0.85 if m.tile in cloth_tiles else 0.30
         elif "shield" in n:
             m.tint = 0.92
         elif n == "spine":
@@ -1423,10 +1492,15 @@ def infantry_kit(**gear):
 
 
 KITS = {
-    "swordsman": infantry_kit(helm="nasal", weapon="sword", shield="heater"),
-    "spearman": infantry_kit(helm="spangen", weapon="spear", shield="round"),
+    # Crests are per-class silhouette, not decoration: a brass comb over the
+    # skull separates swordsmen from the un-crested rabble at battle distance.
+    "swordsman": infantry_kit(helm="nasal", weapon="sword", shield="heater",
+                              crest="ridge", crest_c=(0.88, 0.68, 0.22)),
+    "spearman": infantry_kit(helm="spangen", weapon="spear", shield="round",
+                             crest="spike", crest_c=(0.90, 0.74, 0.26)),
     # The shield bearer is deliberately broader and heavier than line infantry.
-    "shield": infantry_kit(helm="great", weapon="mace", shield="tower", heavy=True),
+    "shield": infantry_kit(helm="great", weapon="mace", shield="tower", heavy=True,
+                           crest="plume", crest_c=(0.14, 0.30, 0.56)),
     # Archers wear a lighter leather harness so their silhouette reads as mobile ranged troops.
     "archer": infantry_kit(
         helm="hood", weapon="bow", shield=None, quiver=True, tabard=True,
@@ -1435,7 +1509,8 @@ KITS = {
         armor_kind="leather", cloth_tile="cloth",
     ),
     # Crossbowmen keep the reinforced plate silhouette to distinguish them from archers.
-    "crossbow": infantry_kit(helm="kettle", weapon="crossbow", shield=None, heavy=True),
+    "crossbow": infantry_kit(helm="kettle", weapon="crossbow", shield=None, heavy=True,
+                             crest="ridge", crest_c=(0.46, 0.48, 0.52)),
     "mage": dict(
         armor=(0.28, 0.20, 0.48),
         cloth=(0.32, 0.18, 0.58),
@@ -1504,6 +1579,9 @@ KITS = {
         hair="sides",
         royal=True,
         hero_style="king",
+        banner=True,
+        banner_c=(0.42, 0.06, 0.08),
+        crest="none",
         armor_kind="plate",
         cloth_tile="cloth",
         cape_tile="cloth",
@@ -1567,6 +1645,10 @@ KITS = {
         armor_kind="plate",
         cloth_tile="cloth",
         hero_style="warlord",
+        banner=True,
+        banner_c=(0.16, 0.10, 0.30),
+        crest="plume",
+        crest_c=(0.16, 0.10, 0.30),
     ),
     "hero_rami": dict(
         armor=(0.10, 0.24, 0.42),

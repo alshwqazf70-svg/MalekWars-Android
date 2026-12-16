@@ -100,9 +100,15 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	attack_cd = float(stats.get("cd", 0.75 if attack_range < 2.0 else 1.05))
 	if is_hero:
 		attack_cd *= 0.9
-	var vis := MeshFactory.make_unit(visual_kind, team, is_hero)
+	# Veteran marks come from the only level axis the battle stats expose: the
+	# hero level (Hero.battle_stats supplies "tier"). Troops pass 0 unless a
+	# caller provides an explicit tier, so ordinary soldiers never gain trim.
+	var rank := clampi(int(stats.get("tier", 0)), 0, 2)
+	var vis := MeshFactory.make_unit(visual_kind, team, is_hero, rank)
 	vis.name = "visual"
 	add_child(vis)
+	if is_hero:
+		ModelLibrary.apply_hero_prestige(vis, team)
 	rig = vis
 	leg_l = vis.find_child("leg_l", true, false)
 	leg_r = vis.find_child("leg_r", true, false)
@@ -137,6 +143,19 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 	var rc := MeshFactory.PLAYER if team == 0 else MeshFactory.ENEMY
 	ring.material_override = MeshFactory.mat(Color(rc.r, rc.g, rc.b, 0.55), 0.0, 0.4)
 	add_child(ring)
+	if is_hero:
+		# Team halo: a second, wider and dimmer ring hugging the ring above, so
+		# a hero reads as a leader even in a dense formation. No light nodes.
+		var halo := MeshInstance3D.new()
+		halo.name = "team_halo"
+		var halo_mesh := CylinderMesh.new()
+		halo_mesh.top_radius = 0.68
+		halo_mesh.bottom_radius = 0.68
+		halo_mesh.height = 0.025
+		halo.mesh = halo_mesh
+		halo.position.y = 0.015
+		halo.material_override = MeshFactory.mat(Color(rc.r, rc.g, rc.b, 0.28), 0.0, 0.35)
+		add_child(halo)
 	add_child(MeshFactory.make_blob_shadow(0.5))
 
 
@@ -469,6 +488,10 @@ func _refresh_bar() -> void:
 	if hp_bar == null:
 		return
 	var r := clampf(hp / maxf(1.0, max_hp), 0.0, 1.0)
+	if rig != null:
+		# Progressive battle grime: clean at full strength, bloodied mid-fight,
+		# battered before the squad breaks. Four shared material steps only.
+		ModelLibrary.apply_battle_grime(rig, r)
 	hp_bar.scale = Vector3(r, 1, 1)
 	var m := hp_bar.material_override as StandardMaterial3D
 	if m:
