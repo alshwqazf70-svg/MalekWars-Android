@@ -117,7 +117,7 @@ func _apply_phase() -> void:
 	var scaled := phase * float(KEYS.size())
 	var index := int(floor(scaled)) % KEYS.size()
 	var next := (index + 1) % KEYS.size()
-	var t := scaled - floor(scaled)
+	var t: float = scaled - floor(scaled)
 	var a: Dictionary = KEYS[index]
 	var b: Dictionary = KEYS[next]
 	var horizon: Color = (a["horizon"] as Color).lerp(b["horizon"], t)
@@ -225,6 +225,7 @@ func _process(delta: float) -> void:
 		if cam != null:
 			# Emit above whatever the player is looking at; local_coords = false
 			# keeps falling flakes in world space.
-			_particles.position = cam.global_position + Vector3(0, 10.0, 0)
+			_particles.global_position = cam.global_position + Vector3(0, 10.0, 0)
 		else:
-			_particles.position = global_position + Vector3(0, 14, 0)
+			var scene_root := get_parent() as Node3D
+			_particles.global_position = scene_root.global_position + Vector3(0, 14, 0) if scene_root != null else Vector3(0, 14, 0)
