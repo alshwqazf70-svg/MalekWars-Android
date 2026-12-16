@@ -17,6 +17,13 @@ var failures := 0
 # Accumulates sampled heights so the timing loop cannot be optimised away.
 var _ground_sink := 0.0
 
+class GroundProbeBattle extends Node3D:
+	var biome := "meadow"
+
+	func ground_height_at(x: float, z: float) -> float:
+		return TerrainFactory.height_at(x, z, biome)
+
+
 
 func _init() -> void:
 	call_deferred("_run")
@@ -158,25 +165,42 @@ func _time_squad_exact(units: int, frames: int) -> float:
 
 
 func _time_squad_cached(units: int, frames: int) -> float:
-	var last := []
-	var lean := []
+	# Exercise the actual UnitActor grounding method rather than re-implementing
+	# its distance thresholds in a second benchmark loop. The probe only supplies
+	# the battle biome/API that a live BattleController exposes.
+	TerrainFactory.invalidate_visual_cache()
+	var battle := GroundProbeBattle.new()
+	get_root().add_child(battle)
+	var actors: Array[UnitActor] = []
 	for u in units:
-		last.append(Vector2(-9.0 + fmod(float(u) * 0.7, 14.0), -6.0 + fmod(float(u) * 0.45, 10.0)))
-		lean.append(last[u])
+		var actor := UnitActor.new()
+		actor.battle = battle
+		actor._cam_distance = 0.0
+		actor.position = Vector3(
+			-9.0 + fmod(float(u) * 0.7, 14.0),
+			0.0,
+			-6.0 + fmod(float(u) * 0.45, 10.0)
+		)
+		get_root().add_child(actor)
+		actors.append(actor)
+	var delta := 1.0 / 60.0
 	var start := Time.get_ticks_usec()
 	for f in frames:
 		for u in units:
-			var x := -9.0 + fmod(float(u) * 0.7 + float(f) * 0.03, 14.0)
-			var z := -6.0 + fmod(float(u) * 0.45 + float(f) * 0.016, 10.0)
-			var ref: Vector2 = last[u]
-			if Vector2(x - ref.x, z - ref.y).length() >= UnitActor.GROUND_TRAVEL_NEAR:
-				last[u] = Vector2(x, z)
-				_ground_sink += TerrainFactory.visual_height_at(x, z, "meadow")
-			var lean_ref: Vector2 = lean[u]
-			if Vector2(x - lean_ref.x, z - lean_ref.y).length() >= UnitActor.GROUND_LEAN_TRAVEL:
-				lean[u] = Vector2(x, z)
-				_ground_sink += TerrainFactory.visual_ground_normal(x, z, "meadow").y
-	return float(Time.get_ticks_usec() - start)
+			var actor := actors[u]
+			actor.position.x = -9.0 + fmod(float(u) * 0.7 + float(f) * 0.03, 14.0)
+			actor.position.z = -6.0 + fmod(float(u) * 0.45 + float(f) * 0.016, 10.0)
+			# _process normally advances this timer immediately before calling
+			# _ground_to_terrain(); mirror that ordering while invoking production
+			# code directly to exclude unrelated animation/AI work.
+			actor._ground_timer -= delta
+			actor._ground_to_terrain(delta)
+			_ground_sink += actor._ground_y
+	var elapsed := float(Time.get_ticks_usec() - start)
+	for actor in actors:
+		actor.free()
+	battle.free()
+	return elapsed
 
 
 func _time_ground(cached: bool, biome: String) -> float:
