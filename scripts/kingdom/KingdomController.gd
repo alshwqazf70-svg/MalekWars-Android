@@ -1428,7 +1428,9 @@ func _setup_resource_nodes() -> void:
 	# is resolved from wall-clock stamps, so time passes while the game is closed.
 	_node_rng.seed = 20260116
 	resource_nodes.generate()
-	resource_nodes.from_save(GameState.kingdom_nodes_state)
+	# Wall-clock aware: a grove that regrew while the game was closed loads
+	# standing, and only the harvests still in progress come back as depleted.
+	resource_nodes.from_save(GameState.kingdom_nodes_state, GameState.now())
 	resource_nodes.update_regrowth(GameState.now())
 	_node_root = Node3D.new()
 	_node_root.name = "ResourceNodes"
@@ -1917,8 +1919,11 @@ func _update_node_lod() -> void:
 
 
 func _save_nodes() -> void:
-	GameState.kingdom_nodes_state = resource_nodes.to_save()
+	GameState.kingdom_nodes_state = resource_nodes.to_save(GameState.now())
 	_node_save_dirty = true
+	# Flush on the next frame instead of waiting out the interval: a harvest the
+	# player just watched must survive a kill or a crash.
+	_node_save_tick = 0.0
 
 
 func _tick_hero_action(actor: Dictionary, delta: float) -> void:

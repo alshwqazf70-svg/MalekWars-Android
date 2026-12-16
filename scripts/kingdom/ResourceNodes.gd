@@ -219,18 +219,25 @@ func update_regrowth(now: float) -> bool:
 	return not last_regrown.is_empty()
 
 
-func to_save() -> Dictionary:
+func to_save(now := 0.0) -> Dictionary:
 	# Only disturbed nodes are stored: an untouched world costs a few bytes, and a
-	# missing id simply means "still full".
+	# missing id simply means "still full". A record whose regrow stamp has
+	# already passed is finished business and is dropped too - it is full again by
+	# definition, and writing it would only carry a dead entry forward forever.
+	# Depleted nodes with a future stamp are always kept: that is the player's
+	# surviving harvest state.
 	var out := {}
 	for node in nodes:
 		if str(node.get("state", "full")) == "full":
 			continue
-		out[str(node["id"])] = {"state": "depleted", "regrow_at": float(node.get("regrow_at", 0.0))}
+		var stamp := float(node.get("regrow_at", 0.0))
+		if now > 0.0 and stamp > 0.0 and stamp <= now:
+			continue
+		out[str(node["id"])] = {"state": "depleted", "regrow_at": stamp}
 	return out
 
 
-func from_save(states: Variant) -> void:
+func from_save(states: Variant, now := 0.0) -> void:
 	for node in nodes:
 		node["state"] = "full"
 		node["regrow_at"] = 0.0
@@ -245,8 +252,14 @@ func from_save(states: Variant) -> void:
 		var stamp := float((entry as Dictionary).get("regrow_at", 0.0))
 		if not is_finite(stamp) or stamp <= 0.0:
 			continue
+		# A stamp in the past means the grove finished regrowing while the game was
+		# closed: load it standing instead of showing "regrowing 0 seconds".
+		if now > 0.0 and stamp <= now:
+			continue
 		node["state"] = "depleted"
 		node["regrow_at"] = stamp
+	# Unknown ids are ignored on purpose: loading may only restore the world the
+	# generator placed, never fabricate nodes that were never there.
 
 
 func nearest_node(point: Vector3, radius: float, full_only := false) -> String:

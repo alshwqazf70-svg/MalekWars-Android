@@ -151,6 +151,39 @@ func _test_save_ledger() -> void:
 	check(clean.nodes.size() == reloaded.nodes.size(), "unknown saved ids are ignored")
 	clean.from_save("not a dictionary")
 	check(clean.can_harvest(cut), "malformed ledger data resets to a full world")
+	# Finished regrowth records are dead weight, in-progress harvests are not.
+	var clocked := ResourceNodes.new()
+	clocked.generate()
+	var trim_id := str(clocked.nodes[5]["id"])
+	var trim_spec: Dictionary = ResourceNodes.KINDS[str(clocked.nodes[5]["kind"])]
+	clocked.complete_harvest(trim_id, 5000.0)
+	check(clocked.to_save(5000.0 + 1.0).has(trim_id), "a harvest still growing is saved")
+	check(clocked.to_save(5000.0 + float(trim_spec["regrow"]) + 1.0).is_empty(),
+			"a harvest that has finished regrowing is not written back")
+	var early := ResourceNodes.new()
+	early.generate()
+	early.from_save({trim_id: {"state": "depleted", "regrow_at": 9000.0}}, 9500.0)
+	check(early.can_harvest(trim_id), "a stamp in the past loads as a standing grove")
+	var pending := ResourceNodes.new()
+	pending.generate()
+	pending.from_save({trim_id: {"state": "depleted", "regrow_at": 9500.0}}, 9000.0)
+	check(not pending.can_harvest(trim_id), "a stamp in the future loads as regrowing")
+	check(is_equal_approx(pending.seconds_left(trim_id, 9000.0), 500.0),
+			"the remaining time survives the reload exactly")
+	# Reloading never moves or invents a node.
+	var before_positions := {}
+	for node in pending.nodes:
+		before_positions[str(node["id"])] = node["pos"]
+	var reloaded_again := ResourceNodes.new()
+	reloaded_again.generate()
+	reloaded_again.from_save(pending.to_save(9000.0), 9000.0)
+	var moved := 0
+	for node in reloaded_again.nodes:
+		var id := str(node["id"])
+		if not before_positions.has(id) or not (node["pos"] as Vector3).is_equal_approx(before_positions[id]):
+			moved += 1
+	check(reloaded_again.nodes.size() == pending.nodes.size(), "the reload adds no new nodes")
+	check(moved == 0, "every node keeps its position across a save and a reload")
 
 
 func _test_game_state_save() -> void:
@@ -178,6 +211,51 @@ func _test_game_state_save() -> void:
 	broken["kingdom_nodes_state"] = {"resource_rock_001": {"state": "depleted", "regrow_at": "soon"}}
 	state.apply_save(broken)
 	check(state.kingdom_nodes_state.is_empty(), "a corrupt stamp is dropped instead of crashing the load")
+	_test_version_six_migration()
+
+
+func _test_version_six_migration() -> void:
+	# A complete version-six record predates the node ledger entirely. Loading it
+	# must keep the whole kingdom and start with every grove standing.
+	state.reset_new_game()
+	state.resources["wood"] = 640
+	state.resources["gold"] = 91
+	state.buildings["castle"]["level"] = 5
+	state.buildings["farm"]["level"] = 3
+	state.set_building_layout("quarry", Vector3(6.25, 0, -6.5))
+	state.army["swordsman"] = 12
+	state.settings["auto_workers"] = false
+	state.campaign_stars["c1s1"] = 3
+	state.unlocked_stage = "c1s2"
+	state.heroes_state["malik"]["level"] = 4
+	var snapshot: Dictionary = state.to_save().duplicate(true)
+	var legacy := snapshot.duplicate(true)
+	legacy.erase("kingdom_nodes_state")
+	legacy["version"] = 6
+	state.reset_new_game()
+	state.apply_save(legacy)
+	check(int(state.resources.get("wood", 0)) == 640, "version six keeps the stored wood")
+	check(int(state.resources.get("gold", 0)) == 91, "version six keeps the stored gold")
+	check(int(state.building_level("castle")) == 5, "version six keeps the kingdom level")
+	check(int(state.building_level("farm")) == 3, "version six keeps the production buildings")
+	var placed: Vector3 = state.layout_pos("quarry", Vector3.ZERO)
+	check(is_equal_approx(placed.x, 6.25) and is_equal_approx(placed.z, -6.5),
+			"version six keeps the arranged building layout")
+	check(int(state.army.get("swordsman", 0)) == 12, "version six keeps the army")
+	check(bool(state.settings.get("auto_workers", true)) == false, "version six keeps the automatic-worker choice")
+	check(int(state.campaign_stars.get("c1s1", 0)) == 3, "version six keeps the campaign progress")
+	check(str(state.unlocked_stage) == "c1s2", "version six keeps the unlocked stage")
+	check(int(state.heroes_state.get("malik", {}).get("level", 0)) == 4, "version six keeps the hero levels")
+	check(state.kingdom_nodes_state.is_empty(), "version six loads with every node standing")
+	check(int(state.SAVE_VERSION) == 7, "the record is rewritten as version seven")
+	var world := ResourceNodes.new()
+	world.generate()
+	world.from_save(state.kingdom_nodes_state, state.now())
+	var standing := 0
+	for node in world.nodes:
+		if str(node["state"]) == "full":
+			standing += 1
+	check(standing == world.nodes.size(), "a migrated save has a full world to harvest")
 
 
 func _test_economy_is_independent() -> void:
