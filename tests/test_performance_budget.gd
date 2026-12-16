@@ -149,7 +149,7 @@ func _test_squad_grounding_cost() -> void:
 	var old_usec := _time_squad_exact(units, frames)
 	var new_usec := _time_squad_cached(units, frames)
 	var ratio := old_usec / maxf(1.0, new_usec)
-	print("PERF_SQUAD_MODEL_US=%.0f_%.0f SPEEDUP=%.2f" % [old_usec, new_usec, ratio])
+	print("PERF_SQUAD_ACTOR_US=%.0f_%.0f SPEEDUP=%.2f" % [old_usec, new_usec, ratio])
 	check(new_usec < old_usec, "the squad grounds itself cheaper than the per-frame exact path")
 	check(ratio >= 2.0, "squad grounding is at least twice as cheap as before")
 
