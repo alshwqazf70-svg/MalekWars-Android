@@ -648,8 +648,8 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	# Match the water ribbon's longitudinal sampling more closely to the terrain grid.
 	# The medium preset is the common Android target; extra segments reduce visible
 	# kinks where the stream bends around the eastern foothills.
-	var segments := 18 if quality == "low" else (40 if quality == "med" else 56)
-	var half_width := 1.48
+	var segments := 22 if quality == "low" else (48 if quality == "med" else 64)
+	var half_width := 1.62
 	# Vertex alpha is the shore mask consumed by the water shader (mode 1):
 	# opaque mid-channel, feathered at both banks, so the ribbon edge never
 	# reads as a hard polygon line against the terrain.
@@ -699,7 +699,7 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(river)
 	# Bank stones and reeds sit outside the water edge, grounded against the new slope.
-	var bank_count := 8 if quality == "low" else (14 if quality == "med" else 20)
+	var bank_count := 10 if quality == "low" else (18 if quality == "med" else 26)
 	for i in bank_count:
 		var z: float = lerpf(-39.0, 39.0, rng.randf())
 		var side := -1.0 if i % 2 == 0 else 1.0
@@ -788,7 +788,7 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 		log.rotation_degrees = Vector3(rng.randf_range(-7.0, 7.0), rng.randf_range(0.0, 360.0), rng.randf_range(72.0, 88.0))
 		log.material_override = ArtMaterials.wood(Color(0.34, 0.22, 0.13), quality)
 		log.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var fern_count := 4 if quality == "low" else (9 if quality == "med" else 15)
+	var fern_count := 5 if quality == "low" else (12 if quality == "med" else 20)
 	for i in fern_count:
 		var angle := rng.randf() * TAU
 		var radius := rng.randf_range(20.0, 37.0)
@@ -852,7 +852,7 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 		Vector2(23.0, -2.0),
 		Vector2(-22.0, -1.0)
 	]
-	var tree_count := 14 if quality == "low" else (40 if quality == "med" else 56)
+	var tree_count := 16 if quality == "low" else (48 if quality == "med" else 64)
 	for i in tree_count:
 		var grove_index := i % anchors.size()
 		var anchor_pos: Vector2 = anchors[grove_index]
@@ -944,7 +944,7 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 	parent.add_child(cover_root)
 	var clumps := 18 if quality == "low" else (42 if quality == "med" else 68)
 	if biome == "kingdom":
-		clumps = 28 if quality == "low" else (44 if quality == "med" else 58)
+		clumps = 30 if quality == "low" else (54 if quality == "med" else 72)
 	for i in clumps:
 		var center := Vector3(rng.randf_range(-half.x + 3.0, half.x - 3.0), 0, rng.randf_range(-half.y + 3.0, half.y - 3.0))
 		center.y = TerrainFactory.height_at(center.x, center.z, biome, half * 2.0)
