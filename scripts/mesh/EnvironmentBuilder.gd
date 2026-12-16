@@ -2,6 +2,7 @@ class_name EnvironmentBuilder
 extends RefCounted
 
 
+# Phase-one kingdom palette is tuned independently from the calibrated daylight exposure.
 static func build(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, starter_mode := false, settlement_stage := false) -> void:
 	MeshFactory.set_quality(quality)
 	MeshFactory.reset_torch_budget(8)
