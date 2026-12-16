@@ -706,7 +706,8 @@ static func _grass_clump_mesh() -> ArrayMesh:
 	return mesh
 
 
-static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color, skip_disks = null, biome := "meadow") -> void:
+static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color, skip_disks = null, biome := "meadow", terrain_size := Vector2.ZERO) -> void:
+	var sample_size := terrain_size if terrain_size.x > 0.0 and terrain_size.y > 0.0 else half * 2.0
 	var n := 30
 	if quality == "med":
 		n = 70
@@ -752,12 +753,12 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 			continue
 		if biome == "kingdom" and absf(gx - kingdom_river_x(gz)) < 3.1:
 			continue
-		var ground_height := height_at(gx, gz, biome, half * 2.0)
+		var ground_height := height_at(gx, gz, biome, sample_size)
 		if biome == "kingdom":
 			# Use the same height field and material weights as the terrain mesh:
 			# blades should not sprout through paved approaches or rocky slopes.
-			var dx := height_at(gx + 0.9, gz, biome, half * 2.0) - height_at(gx - 0.9, gz, biome, half * 2.0)
-			var dz := height_at(gx, gz + 0.9, biome, half * 2.0) - height_at(gx, gz - 0.9, biome, half * 2.0)
+			var dx := height_at(gx + 0.9, gz, biome, sample_size) - height_at(gx - 0.9, gz, biome, sample_size)
+			var dz := height_at(gx, gz + 0.9, biome, sample_size) - height_at(gx, gz - 0.9, biome, sample_size)
 			var local_slope := sqrt(dx * dx + dz * dz)
 			var cover := splat_weights_at(gx, gz, biome, ground_height, local_slope, _detail_noise().get_noise_2d(gx, gz))
 			if cover.y < 0.50:
