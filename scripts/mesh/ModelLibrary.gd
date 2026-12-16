@@ -41,6 +41,24 @@ const MICRO_DETAIL_SPOTS := [
 
 
 
+# One palette for every building surface. New work draws from here instead of
+# inventing a fifth shade of stone; legacy passes keep their inline colours so a
+# palette change cannot silently restyle shipped silhouettes.
+const PALETTE := {
+	"stone": Color(0.66, 0.61, 0.52),
+	"stone_pale": Color(0.78, 0.72, 0.62),
+	"timber": Color(0.34, 0.22, 0.13),
+	"roof": Color(0.55, 0.12, 0.10),
+	"cloth": Color(0.10, 0.34, 0.32),
+	"metal": Color(0.48, 0.52, 0.56),
+	"gold": Color(0.82, 0.64, 0.18),
+	"dirt": Color(0.40, 0.36, 0.30),
+	"straw": Color(0.74, 0.66, 0.44),
+	"terracotta": Color(0.62, 0.36, 0.24),
+	"grass": Color(0.26, 0.44, 0.20),
+	"ember": Color(1.0, 0.70, 0.34),
+}
+
 static var _cache: Dictionary = {}
 # Tuned surface materials shared by every runtime instance of the same source
 # glTF material, and the faction-dyed meshes reused by later spawns.
@@ -383,6 +401,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	_add_level_micro_detail(root, id, level, quality)
 	_texturize_building(root, quality)
 	_add_facade_joinery_and_roof_finish(root, id, tier, level, quality)
+	_add_wall_junction_ao(root, id, tier, quality)
 	var lv_scale := building_scale(id, level)
 	# Height now grows on every level instead of only on tier breaks, so a level 6
 	# and a level 10 building no longer share a silhouette (B6). At the cap the
@@ -427,7 +446,7 @@ static func _micro_spot_candidates(root: Node3D) -> Array:
 	var spots: Array = []
 	for i in 8:
 		var angle := TAU * float(i) / 8.0 + PI / 8.0
-		var ring := minf(radius + 0.45, 2.05)
+		var ring := clampf(radius + 0.40, 1.25, 1.90)
 		spots.append(Vector3(cos(angle) * ring, 0.0, sin(angle) * ring))
 	return spots
 
@@ -449,6 +468,11 @@ static func _building_footprint(root: Node3D) -> float:
 				continue
 			var base_y := node.position.y + mesh_inst.position.y + aabb.position.y
 			if base_y > 1.5:
+				continue
+			# Flat ground plates - the 3 m pad, courtyard slabs, crop patches - are
+			# not part of the building: measuring them would push every prop off the
+			# plate and stretch the junction shadow to the plot edge.
+			if aabb.size.y < 0.10 and maxf(aabb.size.x, aabb.size.z) > 2.0:
 				continue
 			var centre := node.position + mesh_inst.position + aabb.get_center()
 			var extent := maxf(aabb.size.x, aabb.size.z) * 0.5
@@ -488,44 +512,44 @@ static func _micro_prop(kind: String, quality: String) -> Node3D:
 			root.add_child(barrel)
 		"lantern":
 			var post := MeshFactory.add_box(root, Vector3(0, 0.54, 0), Vector3(0.07, 1.08, 0.07), Color(0.28, 0.20, 0.12))
-			post.material_override = ArtMaterials.wood(Color(0.30, 0.21, 0.13), quality)
+			post.material_override = _palette_material("timber", quality)
 			var arm := MeshFactory.add_box(root, Vector3(0.10, 1.04, 0), Vector3(0.26, 0.05, 0.05), Color(0.28, 0.20, 0.12))
 			arm.material_override = post.material_override
 			var glass := MeshFactory.add_sphere(root, Vector3(0.20, 0.94, 0), 0.10, Color(1.0, 0.84, 0.52))
 			glass.material_override = MeshFactory.mat(Color(1.0, 0.86, 0.58), 0.0, 0.30, Color(1.0, 0.72, 0.36))
 			var cap := MeshFactory.add_cone(root, Vector3(0.20, 1.07, 0), 0.12, 0.09, Color(0.32, 0.28, 0.22))
-			cap.material_override = ArtMaterials.metal(Color(0.42, 0.38, 0.32), quality)
+			cap.material_override = _palette_material("metal", quality)
 		"banner":
 			var flag := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
 			flag.scale = Vector3(0.62, 0.62, 0.62)
 			root.add_child(flag)
 		"planter":
 			var pot := MeshFactory.add_cyl(root, Vector3(0, 0.20, 0), 0.23, 0.40, Color(0.60, 0.34, 0.22))
-			pot.material_override = ArtMaterials.stone(Color(0.62, 0.36, 0.24), quality)
+			pot.material_override = _palette_material("terracotta", quality)
 			var leaves := MeshFactory.add_sphere(root, Vector3(0, 0.50, 0), 0.23, Color(0.24, 0.42, 0.18))
-			leaves.material_override = ArtMaterials.grass(Color(0.26, 0.44, 0.20), quality)
+			leaves.material_override = _palette_material("grass", quality)
 		"bush":
 			var hedge := MeshFactory.make_hedge()
 			hedge.scale = Vector3(0.60, 0.60, 0.60)
 			root.add_child(hedge)
 		"crest":
 			var plinth := MeshFactory.add_box(root, Vector3(0, 0.21, 0), Vector3(0.46, 0.42, 0.24), Color(0.60, 0.57, 0.50))
-			plinth.material_override = ArtMaterials.stone(Color(0.62, 0.58, 0.50), quality)
+			plinth.material_override = _palette_material("stone_pale", quality)
 			var shield := MeshFactory.add_prism(root, Vector3(0, 0.52, 0), Vector3(0.34, 0.40, 0.10), Color(0.52, 0.16, 0.14), Vector3(0, 0, 90))
-			shield.material_override = ArtMaterials.cloth(Color(0.52, 0.16, 0.14), quality)
+			shield.material_override = _palette_material("roof", quality)
 			var trim := MeshFactory.add_box(root, Vector3(0, 0.72, 0), Vector3(0.30, 0.05, 0.12), Color(0.82, 0.64, 0.18), Vector3.ZERO, 0.7)
-			trim.material_override = ArtMaterials.metal(Color(0.82, 0.64, 0.18), quality)
+			trim.material_override = _palette_material("gold", quality)
 		"pottery":
-			var clay := ArtMaterials.stone(Color(0.64, 0.38, 0.24), quality)
+			var clay := _palette_material("terracotta", quality)
 			for i in range(3):
 				var jar := MeshFactory.add_sphere(root, Vector3(-0.20 + 0.20 * float(i), 0.15 + 0.04 * float(i % 2), 0.04 * float(i)), 0.13 + 0.02 * float(i), Color(0.64, 0.38, 0.24))
 				jar.name = "micro_jar_%d" % i
 				jar.material_override = clay
 		"finial":
 			var pole := MeshFactory.add_cyl(root, Vector3(0, 0.30, 0), 0.05, 0.60, Color(0.40, 0.32, 0.18))
-			pole.material_override = ArtMaterials.wood(Color(0.42, 0.32, 0.18), quality)
+			pole.material_override = _palette_material("timber", quality)
 			var orb := MeshFactory.add_sphere(root, Vector3(0, 0.66, 0), 0.13, Color(0.92, 0.76, 0.30), 0.7)
-			orb.material_override = ArtMaterials.metal(Color(0.90, 0.74, 0.28), quality)
+			orb.material_override = _palette_material("gold", quality)
 			var tip := MeshFactory.add_cone(root, Vector3(0, 0.85, 0), 0.07, 0.16, Color(0.92, 0.76, 0.30))
 			tip.material_override = orb.material_override
 	return root
@@ -538,10 +562,10 @@ static func _add_tier_architecture(root: Node3D, id: String, tier: int, level: i
 	# addition per tier.
 	if quality == "low" or tier < 2:
 		return
-	var stone := ArtMaterials.stone(Color(0.66, 0.61, 0.52), quality)
-	var timber := ArtMaterials.wood(Color(0.34, 0.22, 0.13), quality)
-	var iron := ArtMaterials.metal(Color(0.48, 0.52, 0.56), quality)
-	var cloth := ArtMaterials.cloth(Color(0.10, 0.34, 0.32), quality)
+	var stone := _palette_material("stone", quality)
+	var timber := _palette_material("timber", quality)
+	var iron := _palette_material("metal", quality)
+	var cloth := _palette_material("cloth", quality)
 	match id:
 		"quarry":
 			_add_quarry_foundation(root, tier, stone, timber, iron)
@@ -564,7 +588,7 @@ static func _add_tier_architecture(root: Node3D, id: String, tier: int, level: i
 				for side in [-1.0, 1.0]:
 					var crown := MeshFactory.add_sphere(root, Vector3(side * 1.52, 1.14, -0.52), 0.09, Color(0.90, 0.74, 0.28), 0.7)
 					crown.name = "walls_gilded_cap"
-					crown.material_override = ArtMaterials.metal(Color(0.90, 0.74, 0.28), quality)
+					crown.material_override = _palette_material("gold", quality)
 		"training_grounds":
 			if tier >= 2:
 				var pell_post := MeshFactory.add_cyl(root, Vector3(-1.45, 0.62, 0.55), 0.08, 1.24, Color(0.38, 0.26, 0.15))
@@ -575,14 +599,14 @@ static func _add_tier_architecture(root: Node3D, id: String, tier: int, level: i
 				pell_arms.material_override = timber
 				var pell_head := MeshFactory.add_sphere(root, Vector3(-1.45, 1.26, 0.55), 0.15, Color(0.72, 0.62, 0.38))
 				pell_head.name = "training_pell_head"
-				pell_head.material_override = ArtMaterials.cloth(Color(0.72, 0.62, 0.38), quality)
+				pell_head.material_override = _palette_material("straw", quality)
 			if tier >= 3:
 				# Targets stand in the open middle of the yard: the gate occupies
 				# z = -1.3 and the side walls sit at z = +1.2.
 				for i in range(3):
 					var target := MeshFactory.add_cyl(root, Vector3(-0.62 + 0.62 * float(i), 0.62, -0.55), 0.27, 0.10, Color(0.74, 0.66, 0.44), Vector3(90, 0, 0))
 					target.name = "training_archery_target"
-					target.material_override = ArtMaterials.cloth(Color(0.74, 0.66, 0.44), quality)
+					target.material_override = _palette_material("straw", quality)
 					var bull := MeshFactory.add_sphere(root, Vector3(-0.62 + 0.62 * float(i), 0.62, -0.50), 0.09, Color(0.62, 0.16, 0.13))
 					bull.name = "training_target_bullseye"
 					bull.material_override = cloth
@@ -687,6 +711,81 @@ static func _add_mine_foundation(root: Node3D, id: String, tier: int, stone: Mat
 		var winch := MeshFactory.add_cyl(root, Vector3(-1.05, 0.42, 1.28), 0.15, 0.62, Color(0.34, 0.22, 0.13), Vector3(0, 0, 90))
 		winch.name = "mine_winch"
 		winch.material_override = timber
+
+
+static func _palette_color(kind: String) -> Color:
+	return PALETTE.get(kind, Color(0.66, 0.61, 0.52))
+
+
+static func _palette_material(kind: String, quality: String) -> StandardMaterial3D:
+	# Every building surface goes through ArtMaterials, so props share the texture
+	# sets, roughness profiles and quality tiers of the structures they sit on.
+	var tint := _palette_color(kind)
+	var mat: StandardMaterial3D
+	match kind:
+		"timber":
+			mat = ArtMaterials.wood(tint, quality)
+		"roof":
+			mat = ArtMaterials.roof(tint, quality)
+		"cloth":
+			mat = ArtMaterials.cloth(tint, quality)
+		"metal", "gold":
+			mat = ArtMaterials.metal(tint, quality)
+		"grass":
+			mat = ArtMaterials.grass(tint, quality)
+		"dirt":
+			mat = ArtMaterials.dirt(tint, quality)
+		_:
+			mat = ArtMaterials.stone(tint, quality)
+	return mat
+
+
+static func _add_wall_junction_ao(root: Node3D, id: String, tier: int, quality: String) -> void:
+	# Where a wall meets the ground the corner reads as a hard seam without a
+	# contact shadow. Four translucent strips plus four darker corner squares give
+	# the base of the building an ambient-occlusion junction without an SSAO pass
+	# (Compatibility has no screen-space AO here).
+	if quality == "low" or tier < 1:
+		return
+	if id in ["castle", "walls", "training_grounds", "alliance"]:
+		return
+	var half := clampf(_building_footprint(root) + 0.05, 0.75, 1.62)
+	var mat := _ao_material(quality)
+	var strip := Color(0.06, 0.05, 0.04)
+	var patch := Vector3(0.44, 0.014, 0.44)
+	for side in [-1.0, 1.0]:
+		var front := MeshFactory.add_box(
+			root, Vector3(0, 0.045, side * half), Vector3(half * 2.0, 0.012, 0.30), strip
+		)
+		front.name = "building_wall_junction_ao"
+		front.material_override = mat
+		front.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var flank := MeshFactory.add_box(
+			root, Vector3(side * half, 0.045, 0), Vector3(0.30, 0.012, half * 2.0), strip
+		)
+		flank.name = "building_wall_junction_ao"
+		flank.material_override = mat
+		flank.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for z_side in [-1.0, 1.0]:
+			var corner := MeshFactory.add_box(
+				root, Vector3(side * half, 0.046, z_side * half), patch, Color(0.05, 0.04, 0.03)
+			)
+			corner.name = "building_wall_junction_ao"
+			corner.material_override = mat
+			corner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+static func _ao_material(quality: String) -> StandardMaterial3D:
+	var key := "ao_%s" % quality
+	if _cache.has(key):
+		return _cache[key]
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.06, 0.05, 0.04, 0.30)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.disable_receive_shadows = true
+	_cache[key] = mat
+	return mat
 
 
 static func _tier_dress(root: Node3D, id: String, tier: int, dense: bool) -> void:
@@ -1890,6 +1989,11 @@ static func _texturize_building(root: Node3D, quality: String) -> void:
 		if mat == null:
 			continue
 		if mat.albedo_texture != null:
+			continue
+		# Emissive and translucent materials are deliberate (lantern glass, brazier
+		# fire, the wall-junction AO strips): re-materialising them from a flat
+		# colour would drop the glow and paint over the shadow.
+		if mat.emission_enabled or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			continue
 		mi.material_override = ArtMaterials.from_color(mat.albedo_color, quality, mat.metallic)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality != "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
