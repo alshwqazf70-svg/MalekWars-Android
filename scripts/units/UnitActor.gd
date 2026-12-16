@@ -247,8 +247,6 @@ func _update_distance_lod() -> void:
 
 
 func _ground_to_terrain(delta: float) -> void:
-
-func _ground_to_terrain(delta: float) -> void:
 	# Soldiers follow the same procedural height field the terrain mesh was
 	# built from, and lean into the local slope. The old code pinned every
 	# actor to y = 0, so garrisons hovered over valley floors and sank into

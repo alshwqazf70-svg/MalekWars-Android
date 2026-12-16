@@ -21,6 +21,7 @@ const REVEAL_SHADER := """
 shader_type spatial;
 render_mode cull_disabled;
 uniform vec3 tint : source_color = vec3(0.62, 0.57, 0.48);
+uniform sampler2D albedo_tex : source_color;
 uniform float reveal_height = 100.0;
 varying float world_y;
 void vertex() {
@@ -30,7 +31,9 @@ void fragment() {
 	if (world_y > reveal_height) {
 		discard;
 	}
-	ALBEDO = tint;
+	// Keep the facade's own albedo sheet: the old shader wrote the flat tint and
+	// every unfinished building lost its stone, timber and tile detail.
+	ALBEDO = texture(albedo_tex, UV).rgb * tint;
 	ROUGHNESS = 0.92;
 }
 """
@@ -40,6 +43,7 @@ void fragment() {
 # full ~40-node model for every level-up was the reason buildings were the only
 # prop family in the game that never went through StaticBatcher (B4).
 static var _template_cache: Dictionary = {}
+static var _white_tex: ImageTexture
 static var _window_material: StandardMaterial3D
 static var _scorch_cache: Dictionary = {}
 
@@ -234,6 +238,16 @@ static func _template(id: String, level: int, starter_mode: bool) -> Array:
 # Construction reveal (6.1)
 # ----------------------------------------------------------------------------
 
+static func _white_texture() -> ImageTexture:
+	# Not every surface has an albedo sheet: procedurally coloured parts fall back
+	# to a 1x1 white pixel so the tint stays exactly as it was authored.
+	if _white_tex == null:
+		var img := Image.create(1, 1, false, Image.FORMAT_RGB8)
+		img.fill(Color.WHITE)
+		_white_tex = ImageTexture.create_from_image(img)
+	return _white_tex
+
+
 func _begin_reveal(lv: int) -> void:
 	# A plot has nothing to reveal; low quality skips custom shaders entirely.
 	if lv <= 0 or _model_meshes.is_empty() or GameState.quality() == "low":
@@ -243,16 +257,22 @@ func _begin_reveal(lv: int) -> void:
 		var mi := node as MeshInstance3D
 		if not is_instance_valid(mi):
 			continue
-		var source := mi.material_override as StandardMaterial3D
+		var original: Material = mi.material_override
+		var had_override := original != null
+		if original == null:
+			original = mi.get_active_material(0)
+		var std := original as StandardMaterial3D
+		if std == null:
+			continue  # authored shader material: leave it untouched
 		var host := ShaderMaterial.new()
 		host.shader = _reveal_shader()
-		var tint := Color(0.62, 0.57, 0.48)
-		if source != null:
-			tint = source.albedo_color
-		host.set_shader_parameter("tint", tint)
+		var sheet: Texture2D = std.albedo_texture if std.albedo_texture != null else _white_texture()
+		host.set_shader_parameter("albedo_tex", sheet)
+		host.set_shader_parameter("tint", std.albedo_color)
 		host.set_shader_parameter("reveal_height", 0.0)
 		mi.material_override = host
-		_reveal_materials.append(host)
+		var entry := {"mi": mi, "host": host, "original": original, "had_override": had_override}
+		_reveal_materials.append(entry)
 	_reveal_pending = true
 
 
@@ -275,13 +295,27 @@ func _start_reveal_tween() -> void:
 		top = maxf(top, (mi.transform * (aabb.position + aabb.size)).y)
 	var tween := create_tween()
 	tween.tween_method(_set_reveal_height, 0.0, top + 0.4, 1.8)
+	# Restore the authored materials instead of leaving every facade on the
+	# reveal shader for the rest of the session.
+	tween.tween_callback(_restore_original_materials)
 
 
 func _set_reveal_height(height: float) -> void:
 	for entry in _reveal_materials:
-		var host := entry as ShaderMaterial
+		var host: ShaderMaterial = entry.get("host")
 		if host != null:
 			host.set_shader_parameter("reveal_height", height)
+
+
+func _restore_original_materials() -> void:
+	# Only touches surfaces this node swapped, so shared template materials and
+	# hand-authored shaders are never overwritten.
+	for entry in _reveal_materials:
+		var mi: MeshInstance3D = entry.get("mi")
+		if not is_instance_valid(mi):
+			continue
+		mi.material_override = entry["original"] if bool(entry.get("had_override", false)) else null
+	_reveal_materials.clear()
 
 
 func _add_build_dust(lv_scale: float) -> void:
