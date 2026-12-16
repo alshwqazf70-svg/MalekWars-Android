@@ -617,13 +617,19 @@ static func _add_kingdom_forest_floor(parent: Node3D, quality: String, rng: Rand
 	# Fallen timber, fern-like tufts and weathered stones give the outer slopes
 	# a natural forest-floor scale instead of a uniformly decorated lawn.
 	var log_count := 2 if quality == "low" else (4 if quality == "med" else 7)
+	# Anchor fallen timber on the western slopes, away from the eastern river
+	# corridor. Purely random samples could all land in the river exclusion band,
+	# leaving an entire forest-floor layer missing on a seeded kingdom.
+	var log_spots: Array[Vector2] = [
+		Vector2(-27.0, -23.0), Vector2(-33.0, -7.0),
+		Vector2(-28.0, 20.0), Vector2(-35.0, 11.0),
+		Vector2(-23.0, -31.0), Vector2(-31.0, 28.0),
+		Vector2(-38.0, -18.0)
+	]
 	for i in log_count:
-		var angle := rng.randf() * TAU
-		var radius := rng.randf_range(23.0, 36.0)
-		var x := cos(angle) * radius
-		var z: float = sin(angle) * radius
-		if absf(x - TerrainFactory.kingdom_river_x(z)) < 5.0:
-			continue
+		var spot: Vector2 = log_spots[i % log_spots.size()]
+		var x := spot.x + rng.randf_range(-1.1, 1.1)
+		var z := spot.y + rng.randf_range(-1.1, 1.1)
 		var log_length := rng.randf_range(1.1, 2.1)
 		var log := MeshFactory.add_cyl(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.20, z), rng.randf_range(0.13, 0.19), log_length, Color(0.30, 0.19, 0.11))
 		log.name = "kingdom_fallen_log_%02d" % i
