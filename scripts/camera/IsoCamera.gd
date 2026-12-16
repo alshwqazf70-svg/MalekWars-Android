@@ -9,6 +9,10 @@ extends Camera3D
 @export var yaw := 28.0
 @export var bounds := Rect2(-36, -36, 72, 72)
 @export var pan_scale := 0.028
+# When set, taps are resolved against the procedural terrain height field
+# instead of the y = 0 plane, so orders land on slopes exactly where the
+# player aimed. Empty keeps the legacy flat-plane behaviour.
+@export var terrain_biome: String = ""
 
 var _dragging := false
 var _last := Vector2.ZERO
@@ -302,12 +306,50 @@ func _emit_delayed_tap(screen: Vector2, generation: int) -> void:
 func _emit_world_tap(screen: Vector2) -> void:
 	var origin := project_ray_origin(screen)
 	var dir := project_ray_normal(screen)
+	if terrain_biome != "":
+		var hit := _raycast_terrain(origin, dir)
+		if hit > 0.0:
+			world_tapped.emit(origin + dir * hit)
+			return
 	if absf(dir.y) < 0.001:
 		return
 	var dist := -origin.y / dir.y
 	if dist < 0.0:
 		return
 	world_tapped.emit(origin + dir * dist)
+
+
+func _raycast_terrain(origin: Vector3, dir: Vector3) -> float:
+	# Coarse march with an adaptive step, then a bisection refine. Cheap enough
+	# for a tap handler and free of physics bodies on the terrain mesh.
+	var t_prev := 0.0
+	var f_prev := origin.y - TerrainFactory.height_at(origin.x, origin.z, terrain_biome)
+	if f_prev <= 0.0:
+		# The camera may start inside a hill cut; treat the first sample as the hit.
+		return 0.0
+	var t := 0.0
+	var step := 1.5
+	for i in 96:
+		t += step
+		var p := origin + dir * t
+		var f := p.y - TerrainFactory.height_at(p.x, p.z, terrain_biome)
+		if f <= 0.0 and f_prev > 0.0:
+			var a := t_prev
+			var b := t
+			for j in 8:
+				var m := (a + b) * 0.5
+				var pm := origin + dir * m
+				if pm.y - TerrainFactory.height_at(pm.x, pm.z, terrain_biome) > 0.0:
+					a = m
+				else:
+					b = m
+			return (a + b) * 0.5
+		t_prev = t
+		f_prev = f
+		step = clampf(f * 0.5, 0.75, 6.0)
+		if t > 240.0:
+			break
+	return -1.0
 
 
 func rotate_by(deg: float) -> void:

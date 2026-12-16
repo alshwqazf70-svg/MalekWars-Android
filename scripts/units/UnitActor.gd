@@ -184,6 +184,32 @@ func _process(delta: float) -> void:
 	var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
 	bob += delta * (lerpf(2.2, 9.5, speed_ratio) if moving else 2.2)
 	_anim_limbs(moving)
+	_ground_to_terrain(delta)
+
+
+func _ground_to_terrain(delta: float) -> void:
+	# Soldiers follow the same procedural height field the terrain mesh was
+	# built from, and lean into the local slope. The old code pinned every
+	# actor to y = 0, so garrisons hovered over valley floors and sank into
+	# every hill they crossed. Ladder climbing keeps its own authored arc.
+	if is_climbing or battle == null or not is_instance_valid(battle):
+		return
+	if not battle.has_method("ground_height_at"):
+		return
+	var biome_name := str(battle.get("biome"))
+	if biome_name == "":
+		return
+	var gp := global_position
+	var gh: float = battle.ground_height_at(gp.x, gp.z)
+	var k := 1.0 - exp(-14.0 * delta)
+	global_position.y = lerpf(gp.y, gh, k)
+	var n := TerrainFactory.ground_normal(gp.x, gp.z, biome_name)
+	var fwd := -global_transform.basis.z
+	var right := global_transform.basis.x
+	var pitch := clampf(atan2(-n.dot(fwd), n.y), -0.28, 0.28)
+	var roll := clampf(atan2(n.dot(right), n.y), -0.28, 0.28)
+	rotation.x = lerpf(rotation.x, pitch, k)
+	rotation.z = lerpf(rotation.z, roll, k)
 
 
 func _locomotion_clip() -> String:

@@ -7,6 +7,43 @@ static var _detail_noise_cache: FastNoiseLite
 static var _micro_noise_cache: FastNoiseLite
 static var _landform_noise_cache: FastNoiseLite
 
+# Battlefield flattening. Combat arenas are levelled around their own centre so
+# soldiers stand on the mesh they were deployed on instead of sinking into the
+# rim of the surrounding hills.
+static var _arena_center := Vector2.ZERO
+static var _arena_radius := 0.0
+
+# Deterministic hill meshes are expensive to rebuild on every scene load; the
+# battlefield height field only changes with biome / quality / size / arena.
+static var _hills_cache: Dictionary = {}
+
+
+static func set_arena_flatten(center: Vector2, radius: float) -> void:
+	_arena_center = center
+	_arena_radius = maxf(0.0, radius)
+
+
+static func clear_arena_flatten() -> void:
+	_arena_radius = 0.0
+	_hills_cache.clear()
+
+
+static func arena_flatten_radius() -> float:
+	return _arena_radius
+
+
+# World-space ground normal from the same height field the terrain mesh uses.
+static func ground_normal(px: float, pz: float, biome: String, eps := 0.6) -> Vector3:
+	var hx := height_at(px + eps, pz, biome) - height_at(px - eps, pz, biome)
+	var hz := height_at(px, pz + eps, biome) - height_at(px, pz - eps, biome)
+	return Vector3(-hx, 2.0 * eps, -hz).normalized()
+
+
+# Rise over run of the local slope (0 = level ground).
+static func slope_at(px: float, pz: float, biome: String) -> float:
+	var n := ground_normal(px, pz, biome)
+	return sqrt(n.x * n.x + n.z * n.z) / maxf(n.y, 0.001)
+
 
 static func _landform_noise() -> FastNoiseLite:
 	if _landform_noise_cache != null:
@@ -68,6 +105,18 @@ static func _micro_noise() -> FastNoiseLite:
 
 static func kingdom_river_x(pz: float) -> float:
 	return 27.0 + sin(pz * 0.075) * 3.8 + sin(pz * 0.19 + 0.7) * 0.75
+
+
+# The river surface is a level water ribbon, not a sheet glued to the carved
+# channel bed (which made the stream read as a dry ditch). The level follows a
+# smoothed longitudinal profile of the whole channel so it never pits against
+# an individual bank sample.
+static func river_water_y(pz: float) -> float:
+	var y := 0.0
+	for k in [-2, -1, 0, 1, 2]:
+		var zz := pz + float(k) * 2.2
+		y += height_at(kingdom_river_x(zz), zz, "kingdom")
+	return y / 5.0 + 0.62
 
 
 # Shallow parallel cart ruts are part of the same height field queried by
@@ -150,7 +199,10 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		h += exp(-pow((dist - 7.15) / 2.55, 2.0)) * 0.16
 		return h
 	h = macro * 2.15 + detail * 0.24 + micro * 0.095 + pow(ridge_field, 3.0) * 0.34
-	if dist < 9.0:
+	if _arena_radius > 0.0:
+		var ad := Vector2(px - _arena_center.x, pz - _arena_center.y).length()
+		h *= smoothstep(_arena_radius, _arena_radius * 1.6, ad)
+	elif dist < 9.0:
 		h *= dist / 9.0
 	return h
 
@@ -226,20 +278,50 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 	return Vector3(dirt_w / sum, grass_w / sum, rock_w / sum)
 
 
-static func make_hills(size: Vector2, quality: String, biome: String, rng: RandomNumberGenerator) -> MeshInstance3D:
-	# Denser terrain sampling removes the broad flat facets visible at gameplay zoom.
-	# Keep mobile cost bounded while giving high quality a much smoother silhouette.
+static func _hills_res(quality: String, biome: String) -> int:
+	# Denser terrain sampling removes the broad flat facets visible at gameplay
+	# zoom. The kingdom spans the whole playable basin, so it gets a higher
+	# sample count than the small battle arenas.
 	var res := 18
 	if quality == "med":
 		res = 34
 	elif quality == "high":
 		res = 48
 	if biome == "kingdom":
-		# The kingdom terrain spans the full playable basin and distant ridge ring.
-		# Medium is the common Android preset, so give it enough samples to avoid
-		# visibly faceted valley walls and stair-stepped river banks. High adds
-		# further silhouette fidelity; low remains bounded for older devices.
-		res = 36 if quality == "low" else (68 if quality == "med" else 96)
+		res = 48 if quality == "low" else (88 if quality == "med" else 120)
+	return res
+
+
+static func _hills_cache_key(size: Vector2, quality: String, biome: String) -> String:
+	return "%s|%s|%.2f|%.2f|%.2f|%.2f|%.2f" % [biome, quality, size.x, size.y, _arena_center.x, _arena_center.y, _arena_radius]
+
+
+static func make_hills(size: Vector2, quality: String, biome: String, rng: RandomNumberGenerator) -> MeshInstance3D:
+	# Deterministic height fields are rebuilt once per (biome, quality, size,
+	# arena) combination. Rebuilding them on every scene load was pure startup
+	# cost on Android and produced identical vertices each time.
+	var key := _hills_cache_key(size, quality, biome)
+	var hill_mesh: ArrayMesh = _hills_cache.get(key)
+	if hill_mesh == null:
+		if _hills_cache.size() >= 16:
+			_hills_cache.clear()
+		hill_mesh = _build_hills_mesh(size, quality, biome)
+		_hills_cache[key] = hill_mesh
+	var mi := MeshInstance3D.new()
+	mi.name = "hills"
+	var hill_material := ArtMaterials.ground_splat(quality, biome)
+	# Keep a per-surface material as well as the override: the asset audit in
+	# test_scenes requires valid base AND active materials on every surface.
+	if hill_mesh.get_surface_count() > 0:
+		hill_mesh.surface_set_material(0, hill_material)
+	mi.mesh = hill_mesh
+	mi.material_override = hill_material
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return mi
+
+
+static func _build_hills_mesh(size: Vector2, quality: String, biome: String) -> ArrayMesh:
+	var res := _hills_res(quality, biome)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols: Array = []
@@ -286,16 +368,7 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 			_tri(st, pts, cols, i + 1, i + stride + 1, i + stride)
 	st.index()
 	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.name = "hills"
-	var hill_mesh := st.commit()
-	var hill_material := ArtMaterials.ground_splat(quality)
-	if hill_mesh.get_surface_count() > 0:
-		hill_mesh.surface_set_material(0, hill_material)
-	mi.mesh = hill_mesh
-	mi.material_override = hill_material
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	return mi
+	return st.commit()
 
 
 static func _tri(st: SurfaceTool, pts: Array, cols: Array, a: int, b: int, c: int) -> void:
@@ -311,51 +384,20 @@ static func _tri(st: SurfaceTool, pts: Array, cols: Array, a: int, b: int, c: in
 
 
 static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
+	# A single subdivided sheet with a shoreline mask. The old vertical torus
+	# "foam ring" floated out of the pond plane, so the foam now lives inside
+	# the water shader where it follows the real surface.
 	var root_mi := MeshInstance3D.new()
 	root_mi.name = "water_surface"
 	var p := PlaneMesh.new()
 	p.size = size
 	p.subdivide_width = 4 if quality == "low" else 10
 	p.subdivide_depth = 4 if quality == "low" else 10
+	var water := ArtMaterials.water_material(0, quality)
+	p.material = water
 	root_mi.mesh = p
-	var sh := Shader.new()
-	sh.code = """shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;
-uniform vec4 water_color : source_color = vec4(0.18, 0.48, 0.62, 0.78);
-void vertex() {
-	VERTEX.y += sin(TIME * 1.35 + VERTEX.x * 2.4) * 0.045 + sin(TIME * 0.85 + VERTEX.z * 1.9) * 0.032;
-}
-void fragment() {
-	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	ALBEDO = mix(water_color.rgb, vec3(0.70, 0.84, 0.90), fres * 0.42);
-	ALPHA = mix(water_color.a, 0.52, fres);
-	ROUGHNESS = mix(0.10, 0.28, 1.0 - fres);
-	METALLIC = 0.12;
-	EMISSION = water_color.rgb * 0.08;
-}
-"""
-	var sm := ShaderMaterial.new()
-	sm.shader = sh
-	p.material = sm
-	root_mi.material_override = sm
-	# Soft foam ring as a child torus-ish scaled torus of quads.
-	var foam := MeshInstance3D.new()
-	var ring := TorusMesh.new()
-	ring.inner_radius = minf(size.x, size.y) * 0.42
-	ring.outer_radius = minf(size.x, size.y) * 0.50
-	ring.rings = 10 if quality == "low" else 16
-	ring.ring_segments = 6
-	foam.mesh = ring
-	foam.rotation_degrees = Vector3(90, 0, 0)
-	foam.position = Vector3(0, 0.02, 0)
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.85, 0.92, 0.95, 0.35)
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ring.material = fm
-	foam.material_override = fm
-	foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root_mi.add_child(foam)
+	root_mi.material_override = water
+	root_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return root_mi
 
 

@@ -89,6 +89,11 @@ func _ready() -> void:
 	MeshFactory.reset_torch_budget(8)
 	world_root = Node3D.new()
 	add_child(world_root)
+	# The battlefield is levelled around its own centre (the palisade ring at
+	# 1,5 / 0) instead of the world origin: the old 9 m radius fade made deployed
+	# squads float or sink wherever the arena rim met the hills. The flatten stays
+	# active for the whole battle so runtime height queries match the built mesh.
+	TerrainFactory.set_arena_flatten(Vector2(1.5, 0.0), 13.5)
 	EnvironmentBuilder.build(world_root, biome, Vector2(22, 16), GameState.quality(), rng)
 	var arena := MeshFactory.make_palisade_ring(11.5, 8.2, 24 if GameState.quality() == "low" else 32, 1.25)
 	arena.name = "battle_pen"
@@ -105,6 +110,7 @@ func _ready() -> void:
 	camera.focus = Vector3(0, 0, 0)
 	camera.set_home(camera.focus, camera.distance)
 	camera.double_tap_recenter = false
+	camera.terrain_biome = biome
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
 	_spawn_side(spawn_plan_player, 0, Vector3(-8, 0, 0), deploy_heroes)
@@ -133,10 +139,22 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(self)
 	rally_flag = MeshFactory.make_flag(MeshFactory.PLAYER)
-	rally_flag.position = rally
+	rally_flag.position = _grounded(rally)
 	world_root.add_child(rally_flag)
 	running = true
 	AudioManager.ensure()
+
+
+func ground_height_at(x: float, z: float) -> float:
+	return TerrainFactory.height_at(x, z, biome)
+
+
+func _grounded(p: Vector3) -> Vector3:
+	return Vector3(p.x, ground_height_at(p.x, p.z), p.z)
+
+
+func _exit_tree() -> void:
+	TerrainFactory.clear_arena_flatten()
 
 
 func _spawn_ai_raid_support() -> void:
@@ -151,7 +169,7 @@ func _spawn_ai_raid_support() -> void:
 		return
 	var ally := UnitActor.new()
 	ally.set_meta("ai_ally", partner)
-	ally.position = Vector3(-8.0, 0, 5.0)
+	ally.position = Vector3(-8.0, ground_height_at(-8.0, 5.0), 5.0)
 	ally.formation_slot = ally.position
 	ally.has_formation_slot = true
 	ally.setup(unit_id, 0, stats, rng)
@@ -175,7 +193,7 @@ func _spawn_home_fortifications() -> void:
 	]
 	for entry in entries:
 		var structure := UnitActor.new()
-		structure.position = entry["pos"]
+		structure.position = _grounded(entry["pos"])
 		structure.setup_structure(str(entry["id"]), float(entry["hp"]), str(entry["building"]))
 		structure.team = 0
 		structure.battle = self
@@ -198,7 +216,7 @@ func _spawn_home_watchtower() -> void:
 	if level <= 0:
 		return
 	var tower := UnitActor.new()
-	tower.position = Vector3(-5.4, 0, -5.0)
+	tower.position = _grounded(Vector3(-5.4, 0, -5.0))
 	tower.setup_structure("watchtower_home", 300.0 + 80.0 * float(level), "watchtower")
 	tower.team = 0
 	tower.set_meta("tower_damage", 9.0 + 2.0 * float(level))
@@ -220,7 +238,7 @@ func _spawn_siege_defenses() -> void:
 	]
 	for entry in defenses:
 		var structure := UnitActor.new()
-		structure.position = entry["pos"]
+		structure.position = _grounded(entry["pos"])
 		structure.setup_structure(str(entry["id"]), float(entry["hp"]), str(entry["building"]))
 		structure.battle = self
 		structure.died.connect(_on_died)
@@ -229,7 +247,7 @@ func _spawn_siege_defenses() -> void:
 	# Two braced, hook-topped assault ladders provide the flank route for cavalry.
 	for lane in [-4.8, 4.8]:
 		var ladder := MeshFactory.make_assault_ladder()
-		ladder.position = Vector3(4.45, 0, lane)
+		ladder.position = _grounded(Vector3(4.45, 0, lane))
 		ladder.rotation_degrees.z = -7.0
 		world_root.add_child(ladder)
 
@@ -262,6 +280,7 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 			var role_index := int(role_counts.get(role, 0))
 			role_counts[role] = role_index + 1
 			var slot := _formation_position(role, team, origin, role_index, str(k))
+			slot.y = ground_height_at(slot.x, slot.z)
 			u.position = slot
 			u.formation_slot = slot
 			u.has_formation_slot = true
@@ -311,6 +330,7 @@ func _spawn_side(plan: Dictionary, team: int, origin: Vector3, hero_ids: Array) 
 		h["role"] = _role_from_hero(str(h.get("role", "infantry_lead")))
 		var u := UnitActor.new()
 		var hero_slot := origin + Vector3(-1.0 - float(hi) * 0.8 * (1.0 if team == 0 else -1.0), 0, -3.2 - float(hi % 2) * 1.0)
+		hero_slot.y = ground_height_at(hero_slot.x, hero_slot.z)
 		u.position = hero_slot
 		u.formation_slot = hero_slot
 		u.has_formation_slot = true

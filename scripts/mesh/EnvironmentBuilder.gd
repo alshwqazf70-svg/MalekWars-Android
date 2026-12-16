@@ -69,19 +69,12 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			var ang := float(i) * 0.85
 			patch.position = Vector3(cos(ang) * 11.0, 0.02, sin(ang) * 9.5)
 			parent.add_child(patch)
-	# Roads live in the height-mesh dirt splat. A full-length dirt plane here
-	# used to hover over the hills and flatten the kingdom silhouette.
-	if biome in ["meadow", "forest"]:
-		var road := MeshFactory.make_road(half.y * 1.15, 3.4)
-		road.position = Vector3(0, 0.018, 0)
-		parent.add_child(road)
-		var water := MeshFactory.make_ground(Vector2(2.2, half.y * 1.4), Color(0.22, 0.42, 0.55))
-		water.position = Vector3(half.x * 0.55, 0.03, 2)
-		parent.add_child(water)
+	# Roads live in the height-mesh dirt splat, so no flat road or water sheet is
+	# laid over the hills: floating planes were the main "floating plate" defect.
 	if biome == "fortress":
 		for x in [-18, 18]:
 			var wall := MeshFactory.make_building("walls", 3)
-			wall.position = Vector3(x, 0, 0)
+			wall.position = Vector3(x, TerrainFactory.height_at(x, 0.0, biome, hills_size), 0)
 			wall.rotation_degrees.y = 90 if x > 0 else -90
 			parent.add_child(wall)
 	var tree_n := 14
@@ -155,7 +148,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			continue
 		if biome in ["meadow", "forest"] and absf(gx) < 3.0:
 			continue
-		if biome == "kingdom" and (_kingdom_prop_blocked(gx, gz) or Vector2(gx - 12.8, gz + 8.6).length() < 3.8):
+		if biome == "kingdom" and (_kingdom_prop_blocked(gx, gz) or Vector2(gx - 12.8, gz + 8.6).length() < 5.2):
 			continue
 		var tuft := MeshFactory.make_grass_tuft(ground_col.darkened(0.12))
 		tuft.position = Vector3(gx, TerrainFactory.height_at(gx, gz, biome, hills_size) + 0.02, gz)
@@ -163,7 +156,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		parent.add_child(tuft)
 	var grass_holes: Array = []
 	if biome == "kingdom":
-		grass_holes.append(Vector3(12.8, 3.8, -8.6))
+		grass_holes.append(Vector3(12.8, 5.2, -8.6))
 		TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08), grass_holes, biome)
 	_add_biome_ground_cover(parent, biome, half, quality, rng, ground_col)
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
@@ -193,7 +186,9 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		for side in [-1.0, 1.0]:
 			for i in range(12):
 				var z: float = -half.y + 4.0 + float(i) * (half.y * 2.0 - 8.0) / 11.0
-				var curb := MeshFactory.add_box(parent, Vector3(side * 1.85, 0.055, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
+				var curb_x: float = side * 1.85
+				var curb_y := TerrainFactory.height_at(curb_x, z, biome, hills_size) + 0.055
+				var curb := MeshFactory.add_box(parent, Vector3(curb_x, curb_y, z), Vector3(0.16, 0.11, 0.52), Color(0.48, 0.44, 0.36))
 				curb.rotation_degrees.y = rng.randf_range(-4.0, 4.0)
 	if biome == "kingdom" and not starter_mode:
 		for z in [-14.0, -7.0, 7.0, 14.0]:
@@ -210,7 +205,9 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			for i in 6:
 				var hedge := MeshFactory.make_hedge()
 				var ang := float(i) * TAU / 6.0
-				hedge.position = Vector3(cos(ang) * 16.5, 0, sin(ang) * 14.5)
+				var hx: float = cos(ang) * 16.5
+				var hz: float = sin(ang) * 14.5
+				hedge.position = Vector3(hx, TerrainFactory.height_at(hx, hz, "kingdom", hills_size), hz)
 				hedge.rotation_degrees.y = rad_to_deg(ang) + 90.0
 				parent.add_child(hedge)
 		# The hamlet is a late expansion reward, not part of the opening kingdom.
@@ -222,14 +219,18 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 
 	# Developed kingdoms retain water on all quality levels; the starter camp has none.
 	if (biome == "kingdom" and not starter_mode) or (biome in ["meadow", "forest"] and quality != "low"):
-		var pond_size := Vector2(6.4, 4.6) if biome == "kingdom" else Vector2(5.5, 3.6)
+		var pond_size := Vector2(9.6, 7.2) if biome == "kingdom" else Vector2(5.5, 3.6)
 		var pond := TerrainFactory.make_water(pond_size, quality)
 		if biome == "kingdom":
 			pond.name = "kingdom_pond"
+			# The carved basin is 0.68 m deep, so the level sits well above the bed
+			# and the shoreline lands near a 4 m radius instead of a 0.4 m puddle.
 			var pond_h := TerrainFactory.height_at(12.8, -8.6, "kingdom", hills_size)
-			pond.position = Vector3(12.8, pond_h + 0.08, -8.6)
+			pond.position = Vector3(12.8, pond_h + 0.58, -8.6)
 		else:
-			pond.position = Vector3(half.x * 0.42, 0.12, -half.y * 0.28)
+			var water_x: float = half.x * 0.42
+			var water_z: float = -half.y * 0.28
+			pond.position = Vector3(water_x, TerrainFactory.height_at(water_x, water_z, biome, hills_size) + 0.06, water_z)
 		parent.add_child(pond)
 
 
@@ -502,6 +503,10 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	# kinks where the stream bends around the eastern foothills.
 	var segments := 18 if quality == "low" else (40 if quality == "med" else 56)
 	var half_width := 1.48
+	# Vertex alpha is the shore mask consumed by the water shader (mode 1):
+	# opaque mid-channel, feathered at both banks, so the ribbon edge never
+	# reads as a hard polygon line against the terrain.
+	var edge_alpha := 0.15
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(segments):
@@ -509,46 +514,40 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 		var z1 := lerpf(-43.0, 43.0, float(i + 1) / float(segments))
 		var x0 := TerrainFactory.kingdom_river_x(z0)
 		var x1 := TerrainFactory.kingdom_river_x(z1)
-		var left0 := Vector3(x0 - half_width, TerrainFactory.height_at(x0 - half_width, z0, "kingdom") + 0.075, z0)
-		var center0 := Vector3(x0, TerrainFactory.height_at(x0, z0, "kingdom") + 0.075, z0)
-		var right0 := Vector3(x0 + half_width, TerrainFactory.height_at(x0 + half_width, z0, "kingdom") + 0.075, z0)
-		var left1 := Vector3(x1 - half_width, TerrainFactory.height_at(x1 - half_width, z1, "kingdom") + 0.075, z1)
-		var center1 := Vector3(x1, TerrainFactory.height_at(x1, z1, "kingdom") + 0.075, z1)
-		var right1 := Vector3(x1 + half_width, TerrainFactory.height_at(x1 + half_width, z1, "kingdom") + 0.075, z1)
-		# Three cross-river samples let the surface dip with the carved channel
-		# instead of stretching a flat quad between the two elevated banks.
+		# One level water line per cross-section: a ribbon that follows the carved
+		# channel bed looks like a dry trench and loses the stream silhouette.
+		var y0 := TerrainFactory.river_water_y(z0)
+		var y1 := TerrainFactory.river_water_y(z1)
+		var left0 := Vector3(x0 - half_width, y0, z0)
+		var center0 := Vector3(x0, y0, z0)
+		var right0 := Vector3(x0 + half_width, y0, z0)
+		var left1 := Vector3(x1 - half_width, y1, z1)
+		var center1 := Vector3(x1, y1, z1)
+		var right1 := Vector3(x1 + half_width, y1, z1)
 		var v0 := float(i) / float(segments)
 		var v1 := float(i + 1) / float(segments)
-		st.set_uv(Vector2(0.0, v0))
-		st.add_vertex(left0)
-		st.set_uv(Vector2(0.5, v1))
-		st.add_vertex(center1)
-		st.set_uv(Vector2(0.5, v0))
-		st.add_vertex(center0)
-		st.set_uv(Vector2(0.5, v0))
-		st.add_vertex(center0)
-		st.set_uv(Vector2(0.5, v1))
-		st.add_vertex(center1)
-		st.set_uv(Vector2(1.0, v1))
-		st.add_vertex(right1)
-		st.set_uv(Vector2(0.5, v0))
-		st.add_vertex(center0)
-		st.set_uv(Vector2(1.0, v1))
-		st.add_vertex(right1)
-		st.set_uv(Vector2(1.0, v0))
-		st.add_vertex(right0)
+		# Left half-channel quad.
+		_water_vertex(st, left0, Vector2(0.0, v0), edge_alpha)
+		_water_vertex(st, center0, Vector2(0.5, v0), 1.0)
+		_water_vertex(st, center1, Vector2(0.5, v1), 1.0)
+		_water_vertex(st, left0, Vector2(0.0, v0), edge_alpha)
+		_water_vertex(st, center1, Vector2(0.5, v1), 1.0)
+		_water_vertex(st, left1, Vector2(0.0, v1), edge_alpha)
+		# Right half-channel quad.
+		_water_vertex(st, center0, Vector2(0.5, v0), 1.0)
+		_water_vertex(st, right0, Vector2(1.0, v0), edge_alpha)
+		_water_vertex(st, right1, Vector2(1.0, v1), edge_alpha)
+		_water_vertex(st, center0, Vector2(0.5, v0), 1.0)
+		_water_vertex(st, right1, Vector2(1.0, v1), edge_alpha)
+		_water_vertex(st, center1, Vector2(0.5, v1), 1.0)
 	st.generate_normals()
 	var river := MeshInstance3D.new()
 	river.name = "kingdom_river"
-	river.mesh = st.commit()
-	var water := StandardMaterial3D.new()
-	water.albedo_color = Color(0.12, 0.38, 0.48, 0.94)
-	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.roughness = 0.19
-	water.metallic = 0.10
-	water.cull_mode = BaseMaterial3D.CULL_DISABLED
-	water.emission_enabled = true
-	water.emission = Color(0.025, 0.075, 0.095)
+	var water_mesh := st.commit()
+	var water := ArtMaterials.water_material(1, quality)
+	if water_mesh.get_surface_count() > 0:
+		water_mesh.surface_set_material(0, water)
+	river.mesh = water_mesh
 	river.material_override = water
 	river.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(river)
@@ -578,6 +577,12 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 
 
 
+static func _water_vertex(st: SurfaceTool, point: Vector3, uv: Vector2, alpha: float) -> void:
+	st.set_uv(uv)
+	st.set_color(Color(1.0, 1.0, 1.0, alpha))
+	st.add_vertex(point)
+
+
 static func _add_kingdom_river_details(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
 	# Small pale-water streaks catch the light at bends and make the river read
 	# as moving water without a costly full-screen shader.
@@ -593,7 +598,7 @@ static func _add_kingdom_river_details(parent: Node3D, quality: String, rng: Ran
 		var x := TerrainFactory.kingdom_river_x(z)
 		var length := rng.randf_range(0.45, 1.35)
 		var width := rng.randf_range(0.035, 0.075)
-		var y := TerrainFactory.height_at(x, z, "kingdom") + 0.105
+		var y := TerrainFactory.river_water_y(z) + 0.02
 		var streak := MeshFactory.add_box(parent, Vector3(x + rng.randf_range(-0.42, 0.42), y, z), Vector3(width, 0.012, length), Color(0.48, 0.70, 0.72, 0.62))
 		streak.name = "kingdom_river_foam"
 		streak.material_override = foam
@@ -852,8 +857,8 @@ static func _dress_kingdom_life(parent: Node3D, quality: String, rng: RandomNumb
 	for i in (3 if quality == "low" else 7):
 		var reed := MeshFactory.make_grass_tuft(Color(0.16, 0.38, 0.22))
 		var a := float(i) * 0.9
-		var rx := 12.8 + cos(a) * 3.1
-		var rz := -8.6 + sin(a) * 2.3
+		var rx := 12.8 + cos(a) * 4.6
+		var rz := -8.6 + sin(a) * 3.4
 		reed.position = Vector3(rx, TerrainFactory.height_at(rx, rz, "kingdom") + 0.02, rz)
 		parent.add_child(reed)
 	var well := MeshFactory.make_well()

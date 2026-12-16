@@ -10,7 +10,68 @@ const METAL_TEX := "res://assets/materials/metal_armor.jpg"
 const CLOTH_TEX := "res://assets/materials/cloth_teal.jpg"
 const LEATHER_TEX := "res://assets/materials/leather.jpg"
 
+const WATER_SHADER := """shader_type spatial;
+render_mode blend_mix, cull_disabled, specular_schlick_ggx;
+uniform vec4 shallow_color : source_color = vec4(0.16, 0.44, 0.52, 0.62);
+uniform vec4 deep_color : source_color = vec4(0.05, 0.20, 0.28, 0.92);
+uniform vec4 foam_color : source_color = vec4(0.82, 0.92, 0.94, 1.0);
+uniform vec3 sun_dir = vec3(-0.5, 0.8, 0.3);
+uniform float flow_speed = 0.55;
+uniform int mode = 0;
+varying vec3 w_pos;
+varying vec3 w_norm;
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	float t = TIME;
+	float a1 = 0.035;
+	float a2 = 0.022;
+	float h = sin(t * 1.3 + VERTEX.x * 2.1) * a1 + sin(t * 0.9 + VERTEX.z * 1.7 + VERTEX.x * 0.6) * a2;
+	float dx = cos(t * 1.3 + VERTEX.x * 2.1) * a1 * 2.1 + cos(t * 0.9 + VERTEX.z * 1.7 + VERTEX.x * 0.6) * a2 * 0.6;
+	float dz = cos(t * 0.9 + VERTEX.z * 1.7 + VERTEX.x * 0.6) * a2 * 1.7;
+	VERTEX.y += h;
+	NORMAL = normalize(vec3(-dx, 1.0, -dz));
+	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	w_norm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	float shore = (mode == 1) ? COLOR.a : 1.0 - smoothstep(0.30, 0.50, length(UV - vec2(0.5)));
+	if (shore <= 0.01) {
+		discard;
+	}
+	vec2 flow = vec2(0.0, TIME * flow_speed);
+	float n1 = vnoise(w_pos.xz * 2.6 + flow.xz);
+	float n2 = vnoise(w_pos.xz * 5.3 - flow.xz * 1.7);
+	vec3 n = normalize(w_norm + vec3((n1 - 0.5) * 0.35, 0.0, (n2 - 0.5) * 0.35));
+	vec3 view_w = normalize(CAMERA_POSITION_WORLD - w_pos);
+	float fres = pow(1.0 - clamp(dot(n, view_w), 0.0, 1.0), 3.0);
+	vec3 col = mix(shallow_color.rgb, deep_color.rgb, shore);
+	col = mix(col, vec3(0.62, 0.78, 0.86), fres * 0.55);
+	float foam_band = (mode == 1) ? smoothstep(0.30, 0.05, shore) : smoothstep(0.16, 0.02, shore);
+	float foam_noise = step(0.55, vnoise(w_pos.xz * 7.0 + flow.xz * 2.4));
+	col = mix(col, foam_color.rgb, foam_band * foam_noise * 0.85);
+	float glint = pow(max(dot(reflect(-normalize(sun_dir), n), view_w), 0.0), 90.0);
+	ALBEDO = col;
+	ROUGHNESS = mix(0.08, 0.22, fres);
+	SPECULAR = 0.6;
+	EMISSION = col * 0.04 + vec3(glint) * 0.35;
+	ALPHA = mix(shallow_color.a, deep_color.a, shore) * smoothstep(0.0, 0.08, shore);
+}
+"""
+
 static var _cache: Dictionary = {}
+
+
 
 
 static func texture(path: String) -> Texture2D:
@@ -98,9 +159,9 @@ static func from_color(c: Color, quality := "med", metallic := 0.05) -> Standard
 	return stone(c, quality)
 
 
-static func ground_splat(quality := "med") -> Material:
+static func ground_splat(quality := "med", biome := "meadow") -> Material:
 	# COLOR.rgb = dirt / grass / rock weights. Dual UVs reduce tiling on GLES3.
-	var key := "ground_splat_%s" % quality
+	var key := "ground_splat_%s_%s" % [quality, biome]
 	if _cache.has(key):
 		return _cache[key]
 	var grass_tex := texture(GRASS_TEX)
@@ -160,6 +221,23 @@ void fragment() {
 	sm.set_shader_parameter("grass_tex", grass_tex)
 	sm.set_shader_parameter("dirt_tex", dirt_tex)
 	sm.set_shader_parameter("rock_tex", stone_tex if stone_tex else dirt_tex)
+	_cache[key] = sm
+	return sm
+
+
+static func water_material(mode: int, quality: String) -> ShaderMaterial:
+	# One GLES3-safe water shader for ponds (mode 0) and the river (mode 1).
+	# The vertex pass rebuilds NORMAL so the wave animation shades correctly;
+	# the old material moved VERTEX.y while leaving the normals flat.
+	var key := "water_%d_%s" % [mode, quality]
+	if _cache.has(key):
+		return _cache[key]
+	var sh := Shader.new()
+	sh.code = WATER_SHADER
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("mode", mode)
+	sm.set_shader_parameter("flow_speed", 0.35 if quality == "low" else 0.55)
 	_cache[key] = sm
 	return sm
 

@@ -71,6 +71,7 @@ func _ready() -> void:
 	camera.focus = Vector3(0, 0, 1.2)
 	camera.set_home(camera.focus, camera.distance)
 	camera.double_tap_recenter = true
+	camera.terrain_biome = "kingdom"
 	add_child(camera)
 	camera.fov = 36.0
 	camera.world_tapped.connect(_on_tap)

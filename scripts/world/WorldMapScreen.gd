@@ -24,6 +24,7 @@ func _ready() -> void:
 	add_child(world_root)
 	EnvironmentBuilder.build(world_root, "meadow", Vector2(48, 40), GameState.quality(), rng)
 	var home_pal := MeshFactory.make_palisade_ring(6.5, 5.8, 24 if GameState.quality() != "low" else 16, 1.4)
+	home_pal.position = _grounded(Vector3.ZERO)
 	world_root.add_child(home_pal)
 	for node in Catalog.world_nodes:
 		var pos: Vector2 = node["pos"]
@@ -40,13 +41,14 @@ func _ready() -> void:
 				vis = MeshFactory.make_building(str(node.get("visual", "iron_mine")), 2)
 			_:
 				vis = MeshFactory.make_building("farm", 2)
-		vis.position = Vector3(pos.x, 0, pos.y)
+		vis.position = Vector3(pos.x, ground_height(pos.x, pos.y), pos.y)
 		vis.set_meta("node_id", str(node["id"]))
 		world_root.add_child(vis)
 		var occ := bool(GameState.occupied.get(node["id"], false))
 		var neutral_resource := kind == "resource" and str(node.get("stage", "")) == ""
 		var flag := MeshFactory.make_flag(Color(0.76, 0.68, 0.42) if neutral_resource else (MeshFactory.PLAYER if occ else MeshFactory.ENEMY))
 		flag.position = vis.position + Vector3(1.2, 0, 0)
+		flag.position.y = ground_height(flag.position.x, flag.position.z)
 		world_root.add_child(flag)
 		if str(node["id"]) != "home" and not neutral_resource:
 			var stg := str(node.get("stage", ""))
@@ -62,12 +64,13 @@ func _ready() -> void:
 					enemy_n += int(en[k])
 			var blob := MeshFactory.make_troop_blob(maxi(enemy_n, 6), 0 if occ else 1, "bandit" if not occ else "swordsman")
 			blob.position = vis.position + Vector3(-2.4, 0, 1.6)
+			blob.position.y = ground_height(blob.position.x, blob.position.z)
 			world_root.add_child(blob)
 		elif str(node["id"]) == "home":
 			var home_n := GameState.total_army()
 			if home_n > 0:
 				var hb := MeshFactory.make_troop_blob(home_n, 0, "swordsman")
-				hb.position = Vector3(2.8, 0, 2.2)
+				hb.position = Vector3(2.8, ground_height(2.8, 2.2), 2.2)
 				world_root.add_child(hb)
 	camera = IsoCamera.new()
 	camera.distance = 44.0
@@ -77,10 +80,20 @@ func _ready() -> void:
 	camera.bounds = Rect2(-44, -36, 88, 72)
 	camera.set_home(Vector3.ZERO, camera.distance)
 	camera.double_tap_recenter = true
+	camera.terrain_biome = "meadow"
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
 	_hud()
 	GameState.marches_changed.connect(_refresh_status)
+
+
+func ground_height(x: float, z: float) -> float:
+	# World-map armies walk the same meadow height field as the terrain mesh.
+	return TerrainFactory.height_at(x, z, "meadow")
+
+
+func _grounded(p: Vector3) -> Vector3:
+	return Vector3(p.x, ground_height(p.x, p.z), p.z)
 
 
 func _hud() -> void:
@@ -240,7 +253,7 @@ func _process(_d: float) -> void:
 		var depart := float(march.get("return_depart", 0.0))
 		var arrive := float(march.get("return_arrive", depart + 1.0))
 		progress = float(march.get("return_from", 1.0)) * (1.0 - clampf((GameState.now() - depart) / maxf(0.01, arrive - depart), 0.0, 1.0))
-	march_vis.position = Vector3(dest.x * progress, 0, dest.y * progress)
+	march_vis.position = Vector3(dest.x * progress, ground_height(dest.x * progress, dest.y * progress), dest.y * progress)
 
 
 func _sync_raid_visual() -> void:
@@ -264,11 +277,11 @@ func _sync_raid_visual() -> void:
 		raid_vis.name = "WorldRaidMarker"
 		raid_vis.set_meta("raid_id", raid_id)
 		var flag := MeshFactory.make_flag(MeshFactory.ENEMY)
-		flag.position = Vector3(1.8, 0, -1.5)
+		flag.position = Vector3(1.8, 0.0, -1.5)
 		raid_vis.add_child(flag)
 		world_root.add_child(raid_vis)
-	var origin := Vector3(-32.0, 0, -27.0) if str(raid.get("kind", "")) == "beasts" else Vector3(34.0, 0, 26.0)
-	var destination := Vector3(5.0, 0, -3.5)
+	var origin := _grounded(Vector3(-32.0, 0, -27.0)) if str(raid.get("kind", "")) == "beasts" else _grounded(Vector3(34.0, 0, 26.0))
+	var destination := _grounded(Vector3(5.0, 0, -3.5))
 	var progress := _RaidRules.travel_fraction(status, float(raid.get("arrive", 0.0)), GameState.now())
 	raid_vis.position = origin.lerp(destination, progress)
 
