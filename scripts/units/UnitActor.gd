@@ -64,9 +64,18 @@ var _run_gait := false
 # walking along the boundary from flickering between the two representations.
 const LOD_FAR := 20.0
 const LOD_NEAR := 16.0
+# Procedural limb rigs need less script work once they occupy fewer screen
+# pixels. Imported AnimationPlayers keep their native playback; this cadence
+# only throttles our per-actor procedural pose updates.
+const LOD_ANIM_MID_DISTANCE := 6.0
+const LOD_ANIM_FAR_DISTANCE := 14.0
+const LOD_ANIM_MID_INTERVAL := 1.0 / 30.0
+const LOD_ANIM_FAR_INTERVAL := 1.0 / 20.0
 var _lod_impostor: Node3D
 var _lod_far := false
 var _cam_distance := 999.0
+var _anim_lod_timer := 0.0
+var _anim_lod_delta := 0.0
 
 # Ground sampling. The height field is cached by TerrainFactory, but a squad of
 # sixty still does not need sixty full-precision samples every frame: the ground
@@ -247,12 +256,23 @@ func _process(delta: float) -> void:
 	# ground correction while standing still; only their hidden rig animation is
 	# skipped. Movement, combat and terrain alignment remain active.
 	_ground_timer -= delta
-	if not _lod_far:
-		var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
-		bob += delta * (lerpf(2.2, 9.5, speed_ratio) if moving else 2.2)
-		_anim_limbs(moving)
-	_ground_to_terrain(delta)
 	_update_distance_lod()
+	_ground_to_terrain(delta)
+	if _lod_far:
+		# The impostor has no limb rig. Keep combat and ground simulation live,
+		# but discard accumulated cosmetic animation time while it is hidden.
+		_anim_lod_delta = 0.0
+		return
+	_anim_lod_delta += delta
+	_anim_lod_timer -= delta
+	var anim_interval := _animation_update_interval()
+	if anim_interval <= 0.0 or _anim_lod_timer <= 0.0:
+		var visual_delta := _anim_lod_delta
+		_anim_lod_delta = 0.0
+		_anim_lod_timer = anim_interval
+		var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
+		bob += visual_delta * (lerpf(2.2, 9.5, speed_ratio) if moving else 2.2)
+		_anim_limbs(moving)
 
 
 func _update_distance_lod() -> void:
@@ -277,9 +297,23 @@ func _update_distance_lod() -> void:
 		if _lod_impostor != null:
 			_lod_impostor.visible = false
 		rig.visible = true
-		# Limb work was skipped while the rig was hidden; refresh it now instead
-		# of waiting for the next state change.
+		# Resume with a fresh pose immediately; don't replay time spent as an
+		# impostor or wait for the next cadence interval.
+		_anim_lod_timer = 0.0
+		_anim_lod_delta = 0.0
 		_anim_limbs(state == ST_MOVE)
+
+
+func _animation_update_interval() -> float:
+	# Heroes and bosses are always focal points and retain full-rate procedural
+	# animation regardless of camera distance.
+	if is_hero or is_boss:
+		return 0.0
+	if _cam_distance > LOD_ANIM_FAR_DISTANCE:
+		return LOD_ANIM_FAR_INTERVAL
+	if _cam_distance > LOD_ANIM_MID_DISTANCE:
+		return LOD_ANIM_MID_INTERVAL
+	return 0.0
 
 
 func _camera_distance() -> float:
