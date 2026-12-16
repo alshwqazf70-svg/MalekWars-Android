@@ -172,6 +172,30 @@ func _capture() -> void:
 		push_error("Developed kingdom capture is missing its active camera")
 		get_tree().quit(1)
 		return
+	# Every instanced grass clump must sit on the same triangulated surface
+	# rendered by the hills mesh. Comparing against the continuous noise field
+	# would miss the between-vertex floating/sinking defect.
+	var grass_instances := developed.find_children("instanced_grass", "MultiMeshInstance3D", true, false)
+	var terrain_node := developed.find_child("hills", true, false) as MeshInstance3D
+	if grass_instances.is_empty() or terrain_node == null or terrain_node.mesh == null:
+		push_error("Developed kingdom is missing its instanced grass or terrain mesh")
+		get_tree().quit(1)
+		return
+	var terrain_bounds := terrain_node.mesh.get_aabb().size
+	var rendered_terrain_size := Vector2(terrain_bounds.x, terrain_bounds.z)
+	for grass_node in grass_instances:
+		var grass_mm := (grass_node as MultiMeshInstance3D).multimesh
+		if grass_mm == null:
+			push_error("Kingdom grass MultiMesh has no mesh data")
+			get_tree().quit(1)
+			return
+		for grass_index in grass_mm.visible_instance_count:
+			var grass_transform := grass_mm.get_instance_transform(grass_index)
+			var expected_grass_y := TerrainFactory.rendered_mesh_height_at(grass_transform.origin.x, grass_transform.origin.z, rendered_terrain_size, "med", "kingdom") + 0.02
+			if absf(grass_transform.origin.y - expected_grass_y) > 0.005:
+				push_error("Grass instance %d is not aligned with the rendered terrain triangles" % grass_index)
+				get_tree().quit(1)
+				return
 	var developed_grove_tree := developed.find_child("kingdom_grove_tree_*", true, false)
 	if developed_grove_tree == null:
 		push_error("Developed kingdom capture is missing the expected woodland tree nodes")
