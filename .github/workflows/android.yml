@@ -459,6 +459,15 @@ jobs:
           grep -q "KINGDOM_SCENE_SMOKE_PASSED" kingdom-scene.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed loading resource" kingdom-scene.log; then exit 1; fi
 
+      - name: Report kingdom scene failures
+        # The kingdom smoke step fails on any engine error, and its log is not
+        # reachable from the job view, so surface the first errors as annotations.
+        if: failure()
+        run: |
+          if [ -f kingdom-scene.log ]; then
+            grep -E 'ERROR:|SCRIPT ERROR|Parse Error|Failed loading resource' kingdom-scene.log | head -8 | while IFS= read -r line; do echo "::error::$line"; done
+            tail -4 kingdom-scene.log | while IFS= read -r line; do echo "::notice::tail $line"; done
+          fi
       - name: Run scene tests
         run: |
           set -euo pipefail
