@@ -1705,33 +1705,52 @@ static func make_assault_ladder() -> Node3D:
 
 static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) -> Node3D:
 	var root := Node3D.new()
-	var wood := Color(0.46, 0.30, 0.14)
-	var tip := Color(0.34, 0.22, 0.09)
+	var wood := Color(0.34, 0.23, 0.14)
+	var tip := Color(0.25, 0.17, 0.11)
+	var iron := Color(0.16, 0.18, 0.19)
+	var post_heights: Array[float] = []
 	for i in posts:
 		var a := TAU * float(i) / float(posts)
 		var da := absf(wrapf(a - PI * 0.5, -PI, PI))
+		var h := height * (0.88 + 0.18 * absf(sin(float(i) * 1.37)))
+		post_heights.append(h)
 		if da < 0.20:
 			continue
-		var h := height * (0.88 + 0.18 * absf(sin(float(i) * 1.37)))
 		var post := Node3D.new()
-		add_cyl(post, Vector3(0, h * 0.5, 0), 0.13, h, wood)
-		add_box(post, Vector3(0, h + 0.14, 0), Vector3(0.14, 0.30, 0.14), tip)
-		add_cyl(post, Vector3(0, h * 0.58, 0), 0.15, 0.18, Color(0.20, 0.48, 0.88))
+		var shaft := add_cyl(post, Vector3(0, h * 0.5, 0), 0.13, h, wood)
+		shaft.material_override = ArtMaterials.wood(wood, _quality)
+		var point := add_cone(post, Vector3(0, h + 0.13, 0), 0.14, 0.28, tip)
+		point.material_override = ArtMaterials.wood(tip, _quality)
+		# Dark forged-iron collars replace the bright blue placeholder bands.
+		var collar := add_cyl(post, Vector3(0, h * 0.58, 0), 0.145, 0.075, iron)
+		collar.material_override = ArtMaterials.metal(iron, _quality)
 		post.position = Vector3(cos(a) * rx, 0, sin(a) * rz)
 		root.add_child(post)
-		if i % 9 == 0:
-			var f := make_flag(TEAL if i % 18 == 0 else GOLD)
-			f.position = Vector3(cos(a) * (rx - 0.55), 0, sin(a) * (rz - 0.55))
-			root.add_child(f)
-	add_cyl(root, Vector3(-2.35, height * 0.75, rz), 0.22, height * 1.5, wood)
-	add_cyl(root, Vector3(2.35, height * 0.75, rz), 0.22, height * 1.5, wood)
-	add_box(root, Vector3(0, height * 1.42, rz), Vector3(4.9, 0.22, 0.42), WOOD)
-	var fg := make_flag(TEAL)
-	fg.position = Vector3(0, 0, rz - 0.2)
-	root.add_child(fg)
-	var fg2 := make_flag(GOLD)
-	fg2.position = Vector3(1.4, 0, rz - 0.2)
-	root.add_child(fg2)
+	# Two continuous timber rails make the ring read as a built defensive
+	# palisade rather than a row of disconnected marker posts. Keep the gate open.
+	for i in posts:
+		var a0 := TAU * float(i) / float(posts)
+		var a1 := TAU * float(i + 1) / float(posts)
+		var mid_angle := wrapf((a0 + a1) * 0.5, -PI, PI)
+		if absf(wrapf(mid_angle - PI * 0.5, -PI, PI)) < 0.24:
+			continue
+		var p0 := Vector3(cos(a0) * rx, 0, sin(a0) * rz)
+		var p1 := Vector3(cos(a1) * rx, 0, sin(a1) * rz)
+		var delta := p1 - p0
+		var segment := Vector2(delta.x, delta.z).length() + 0.12
+		var avg_height := (post_heights[i] + post_heights[(i + 1) % posts]) * 0.5
+		for rail_index in 2:
+			var rail_y := avg_height * (0.34 if rail_index == 0 else 0.70)
+			var rail := add_box(root, (p0 + p1) * 0.5 + Vector3(0, rail_y, 0), Vector3(segment, 0.105, 0.12), wood, Vector3(0, rad_to_deg(atan2(-delta.z, delta.x)), 0))
+			rail.name = "palisade_rail_%02d_%d" % [i, rail_index]
+			rail.material_override = ArtMaterials.wood(wood, _quality)
+	# The gate uses thicker jambs and a single weathered lintel, with no decorative
+	# flags repeated around the perimeter.
+	for side in [-1.0, 1.0]:
+		var jamb := add_cyl(root, Vector3(side * 2.35, height * 0.75, rz), 0.20, height * 1.5, wood)
+		jamb.material_override = ArtMaterials.wood(wood, _quality)
+	var lintel := add_box(root, Vector3(0, height * 1.42, rz), Vector3(4.9, 0.22, 0.42), wood)
+	lintel.material_override = ArtMaterials.wood(wood, _quality)
 	return root
 
 
