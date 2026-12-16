@@ -101,9 +101,18 @@ jobs:
       - name: Run unit tests
         run: |
           set -euo pipefail
+          set +e
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd 2>&1 | tee unit-tests.log
-          grep -nE "^FAIL |SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done || true
-          grep -q "ALL_TESTS_PASSED" unit-tests.log
+          GODOT_EXIT=${PIPESTATUS[0]}
+          set -e
+          # Annotations are capped per step, so emit the failing checks first and
+          # fall back to the tail of the log when the marker line never appears.
+          grep -nE "^FAIL |SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log | head -8 | while IFS= read -r line; do echo "::error::$line"; done || true
+          if ! grep -q "ALL_TESTS_PASSED" unit-tests.log; then
+            echo "::error::unit tests did not report ALL_TESTS_PASSED (godot exit $GODOT_EXIT)"
+            tail -25 unit-tests.log | while IFS= read -r line; do echo "::error::log: $line"; done
+            exit 1
+          fi
           if grep -E "SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log; then exit 1; fi
       - name: Run economy balance integration tests
         run: |
@@ -623,9 +632,11 @@ jobs:
         if: failure()
         run: |
           set +e
-          for log in *.log; do
+          # Suite logs first: GitHub keeps a limited number of annotations per job,
+          # and the cold-cache import noise would otherwise crowd out the real ones.
+          for log in unit-tests.log economy-tests.log phase3-progress.log world-gather.log ai-diplomacy.log resource-node-tests.log node-harvest-tests.log kingdom-nav-tests.log harvest-anim-tests.log; do
             [ -f "$log" ] || continue
-            grep -nE "SCRIPT ERROR|Parse Error|^FAIL |_FAILED|TEST_FAILED=" "$log" | head -15 | while IFS= read -r line; do
+            grep -nE "SCRIPT ERROR|Parse Error|^FAIL |_FAILED|TEST_FAILED=" "$log" | head -4 | while IFS= read -r line; do
               echo "::error::$log: $line"
             done
           done
