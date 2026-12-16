@@ -42,6 +42,14 @@ class CharacterGeometryTests(unittest.TestCase):
                     result.update(struct.pack('<f', uv))
             self.assertEqual(result.hexdigest(), digest, name)
 
+    def test_eyes_clear_the_front_skull_surface(self):
+        # The eyes are separate meshes and must sit outside the cranium rather
+        # than disappear behind it at normal gameplay camera distance.
+        for name in ('worker', 'swordsman', 'hero_malik'):
+            meshes = build_human_meshes(KITS[name], human_bones())
+            eyes = next(mesh for mesh in meshes if mesh.name == 'eyes')
+            self.assertGreater(min(eyes.pos[2::3]), 0.095, name)
+
     def test_boot_has_flat_sole(self):
         meshes = build_human_meshes(KITS['worker'], human_bones())
         pants = next(mesh for mesh in meshes if mesh.name == 'legs')
