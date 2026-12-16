@@ -657,8 +657,8 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 	p.size = size
 	# A denser shoreline grid prevents the circular pond mask from reading as a
 	# coarse rectangle at the strategic camera distance.
-	p.subdivide_width = 8 if quality == "low" else (20 if quality == "med" else 28)
-	p.subdivide_depth = 8 if quality == "low" else (18 if quality == "med" else 26)
+	p.subdivide_width = 12 if quality == "low" else (30 if quality == "med" else 42)
+	p.subdivide_depth = 12 if quality == "low" else (28 if quality == "med" else 38)
 	var water := ArtMaterials.water_material(0, quality)
 	p.material = water
 	root_mi.mesh = p
@@ -679,13 +679,13 @@ static func _grass_clump_mesh() -> ArrayMesh:
 	for blade in 3:
 		var angle := PI * float(blade) / 3.0
 		var dir := Vector3(cos(angle), 0.0, sin(angle))
-		var side := Vector3(-dir.z, 0.0, dir.x) * 0.085
-		var lean := dir * 0.06
+		var side := Vector3(-dir.z, 0.0, dir.x) * 0.105
+		var lean := dir * 0.045
 		var base := verts.size()
 		verts.append(-side)
 		verts.append(side)
-		verts.append(Vector3(lean.x - side.x * 0.45, 0.40, lean.z - side.z * 0.45))
-		verts.append(Vector3(lean.x + side.x * 0.45, 0.46, lean.z + side.z * 0.45))
+		verts.append(Vector3(lean.x - side.x * 0.45, 0.32, lean.z - side.z * 0.45))
+		verts.append(Vector3(lean.x + side.x * 0.45, 0.36, lean.z + side.z * 0.45))
 		var normal := Vector3(dir.x * 0.22, 0.96, dir.z * 0.22).normalized()
 		for i in 4:
 			norms.append(normal)
@@ -743,7 +743,7 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 	if tint.g > 0.5 and tint.r < 0.5:
 		# The kingdom uses a fuller grass carpet; MultiMesh keeps this inexpensive
 		# and the clump mesh is shared, so cost is instancing only.
-		n = 250 if quality == "low" else (600 if quality == "med" else 1000)
+		n = 300 if quality == "low" else (760 if quality == "med" else 1180)
 	var clump := _grass_clump_mesh()
 	var mat := ArtMaterials.grass_clump_material(tint, quality)
 	var mm := MultiMesh.new()
@@ -792,8 +792,8 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 				continue
 		var xf := Transform3D.IDENTITY
 		xf.origin = Vector3(gx, ground_height + 0.02, gz)
-		var blade_h := 0.7 + rng.randf() * 0.75
-		xf.basis = Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))).scaled(Vector3(0.75 + rng.randf() * 0.6, blade_h, 0.75 + rng.randf() * 0.5))
+		var blade_h := 0.78 + rng.randf() * 0.34
+		xf.basis = Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))).scaled(Vector3(0.78 + rng.randf() * 0.42, blade_h, 0.78 + rng.randf() * 0.42))
 		mm.set_instance_transform(placed, xf)
 		mm.set_instance_custom_data(placed, Color(rng.randf(), 0.06 + rng.randf() * 0.05, 0.0, 0.0))
 		placed += 1
