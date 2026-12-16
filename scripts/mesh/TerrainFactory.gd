@@ -44,24 +44,29 @@ const POND_WATER_DROP := 0.20
 
 # Visual ground sampling cache.
 #
-# Every living actor asks for the ground height under its feet each frame to
-# stand on the height field instead of hovering over it. height_at() runs four
-# FastNoiseLite lookups (the kingdom path adds several more) plus a long
-# analytic expression, so a dense battle spent most of its script budget on
-# ground queries that only ever land on the same few square metres.
+# Every living actor asks for the ground height under its feet to stand on the
+# height field instead of hovering over it. height_at() runs four FastNoiseLite
+# lookups (the kingdom path adds several more) plus a long analytic expression,
+# and a dense battle lands those queries on the same few square metres over and
+# over.
 #
-# Stand-ins only need a *continuous* surface. The exact field is therefore
-# sampled once per VISUAL_CELL grid node and reconstructed in between with
-# bilinear interpolation. The reconstruction error is second order in the cell
-# size: millimetres on the rolling fields and under two centimetres at the
-# sharpest curvature in the map (the wheel ruts on the gate road), so nothing
-# floats or sinks, while a query costs four dictionary lookups instead of four
-# noise octave trees. Gameplay code keeps calling height_at() directly: navigation,
-# placement and tests still see the exact field.
-const VISUAL_CELL := 0.5
-const VISUAL_NODE_LIMIT := 24000
+# Stand-ins only need a *continuous* surface, so the exact field is evaluated
+# once per VISUAL_CELL node and reconstructed in between by bilinear
+# interpolation: the error is second order in the cell size and stays under a
+# boot height even at the analytic creases of the field. The nodes live in flat
+# packed arrays over the playable rectangle, indexed with integer arithmetic:
+# no per-query allocation, no hashing, and an out-of-region query falls back to
+# the exact field instead of growing a structure. Gameplay code keeps calling
+# height_at() directly, so navigation, placement and tests still see it exactly.
+const VISUAL_CELL := 0.3
+const VISUAL_REGION_MIN := -44.0
+# 2 x 44 m at 0.3 m, plus one node of margin on each side: 296 x 296 cells.
+# ~350 KB of floats and 88 KB of flags, allocated once on first use.
+const VISUAL_WIDTH := 296
 
-static var _visual_nodes: Dictionary = {}
+static var _visual_heights := PackedFloat32Array()
+static var _visual_valid := PackedByteArray()
+static var _visual_filled := 0
 static var _visual_biome := ""
 static var _visual_epoch := 0
 static var _sample_stats_enabled := false
@@ -162,9 +167,28 @@ static func visual_epoch() -> int:
 
 
 static func invalidate_visual_cache() -> void:
-	_visual_nodes.clear()
+	if not _visual_valid.is_empty():
+		_visual_valid.fill(0)
+	_visual_filled = 0
 	_visual_biome = ""
 	_visual_epoch += 1
+
+
+static func _visual_ensure() -> void:
+	var cells := VISUAL_WIDTH * VISUAL_WIDTH
+	if _visual_heights.size() != cells:
+		_visual_heights.resize(cells)
+		_visual_valid.resize(cells)
+		_visual_valid.fill(0)
+		_visual_filled = 0
+
+
+static func _visual_cell(ix: int, iz: int) -> int:
+	var gx := ix - int(VISUAL_REGION_MIN / VISUAL_CELL)
+	var gz := iz - int(VISUAL_REGION_MIN / VISUAL_CELL)
+	if gx < 0 or gz < 0 or gx >= VISUAL_WIDTH or gz >= VISUAL_WIDTH:
+		return -1
+	return gz * VISUAL_WIDTH + gx
 
 
 # Counting hook for the performance harness: disabled by default so the
@@ -180,30 +204,32 @@ static func sampling_stats() -> Dictionary:
 	return {
 		"height_samples": _height_samples,
 		"visual_queries": _visual_queries,
-		"cached_nodes": _visual_nodes.size(),
+		"cached_nodes": _visual_filled,
 	}
 
 
 static func _visual_node(ix: int, iz: int, biome: String) -> float:
-	var key := Vector2i(ix, iz)
-	var hit: Variant = _visual_nodes.get(key)
-	if hit != null:
-		return float(hit)
-	# Nodes are only added while actors roam, so the cap is generous; clearing
-	# wholesale keeps the structure a flat dictionary with no per-node cost.
-	if _visual_nodes.size() >= VISUAL_NODE_LIMIT:
-		_visual_nodes.clear()
+	var cell := _visual_cell(ix, iz)
+	if cell < 0:
+		# Outside the playable rectangle: answer exactly, cache nothing.
+		return height_at(float(ix) * VISUAL_CELL, float(iz) * VISUAL_CELL, biome)
+	if _visual_valid[cell] != 0:
+		return _visual_heights[cell]
 	var h := height_at(float(ix) * VISUAL_CELL, float(iz) * VISUAL_CELL, biome)
 	if _sample_stats_enabled:
 		_height_samples += 1
-	_visual_nodes[key] = h
+	_visual_heights[cell] = h
+	_visual_valid[cell] = 1
+	_visual_filled += 1
 	return h
 
 
 # Bilinear reconstruction of the height field, for visuals only.
 static func visual_height_at(px: float, pz: float, biome: String) -> float:
+	_visual_ensure()
 	if biome != _visual_biome:
-		_visual_nodes.clear()
+		_visual_valid.fill(0)
+		_visual_filled = 0
 		_visual_biome = biome
 	if _sample_stats_enabled:
 		_visual_queries += 1
