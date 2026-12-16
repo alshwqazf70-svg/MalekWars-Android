@@ -504,7 +504,7 @@ func _add_night_windows() -> void:
 		box.size = Vector3(0.24, 0.32, 0.05)
 		pane.mesh = box
 		pane.material_override = mat
-		var spread := offset * maxf(1.0, _facade_z * 1.6)
+		var spread: float = float(offset) * maxf(1.0, _facade_z * 1.6)
 		pane.transform = Transform3D(Basis.IDENTITY, Vector3(spread, 1.20, _facade_z + 0.02))
 		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pane.visible = false
