@@ -7,8 +7,8 @@ extends RefCounted
 ## close enough to push it apart: with n soldiers that is n*n distance tests per
 ## frame, and it was the single largest script cost once a battle filled the
 ## field. The grid is rebuilt from the same arrays the brains already receive
-## (O(n) with no allocation after the first frame) and answers "who is within
-## two metres of me" by visiting nine cells instead of every soldier.
+## (O(n)). Cell bucket arrays are recycled between rebuilds; Dictionary keys are
+## refreshed, but per-cell Array allocations stop after the grid has warmed up.
 ##
 ## Only the *search* is accelerated. The separation vector, the engagement
 ## radius and every combat rule stay exactly as they were, so the army behaves
@@ -17,12 +17,28 @@ extends RefCounted
 const CELL := 2.0
 
 var _cells: Dictionary = {}
+# Recycle per-cell arrays. Rebuilding the spatial hash still refreshes Dictionary
+# keys, but it no longer creates a fresh Array for every occupied cell each tick.
+var _free_buckets: Array = []
+var _bucket_allocations := 0
 var _count := 0
 
 
 func clear() -> void:
+	for value in _cells.values():
+		var bucket: Array = value
+		bucket.clear()
+		_free_buckets.append(bucket)
 	_cells.clear()
 	_count = 0
+
+
+func bucket_allocation_count() -> int:
+	return _bucket_allocations
+
+
+func pooled_bucket_count() -> int:
+	return _free_buckets.size()
 
 
 func size() -> int:
@@ -44,7 +60,13 @@ func add(item) -> void:
 	var key := _key(unit.global_position)
 	var found: Variant = _cells.get(key)
 	if found == null:
-		_cells[key] = [unit]
+		var bucket: Array = []
+		if not _free_buckets.is_empty():
+			bucket = _free_buckets.pop_back()
+		else:
+			_bucket_allocations += 1
+		bucket.append(unit)
+		_cells[key] = bucket
 	else:
 		(found as Array).append(unit)
 	_count += 1
