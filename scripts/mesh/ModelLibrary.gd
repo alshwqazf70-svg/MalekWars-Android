@@ -1480,6 +1480,14 @@ static func apply_team_tint(n: Node, team: int) -> void:
 		var src := mi.mesh
 		if src.get_surface_count() < 1:
 			continue
+		# One dyed mesh per (source mesh, team) is shared by every unit of that
+		# faction. Rebuilding the arrays per instance was the biggest per-spawn
+		# stall in a 40-unit melee; a cache hit is now a single assignment.
+		var mesh_key := "%d|%d" % [src.get_rid().get_id(), team]
+		var cached_mesh: ArrayMesh = _dyed_cache.get(mesh_key, null)
+		if cached_mesh != null:
+			mi.mesh = cached_mesh
+			continue
 		var source_surfaces: Array = []
 		var has_dye_mask := false
 		for surface_index in range(src.get_surface_count()):
@@ -1517,6 +1525,7 @@ static func apply_team_tint(n: Node, team: int) -> void:
 				surface_mat = _fallback_character_material()
 			surface_mat.vertex_color_use_as_albedo = true
 			rebuilt.surface_set_material(surface_index, surface_mat)
+		_dyed_cache[mesh_key] = rebuilt
 		mi.mesh = rebuilt
 
 

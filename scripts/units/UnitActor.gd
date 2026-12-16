@@ -59,6 +59,13 @@ var rider_anim: AnimationPlayer
 var battle: Node = null
 var _clip_lock := 0.0
 var _run_gait := false
+# Distance LOD: past ~20 m a squad is a few pixels tall, so a card impostor is
+# swapped in and the skinned mesh is hidden. 16/20 m hysteresis keeps a unit
+# walking along the boundary from flickering between the two representations.
+const LOD_FAR := 20.0
+const LOD_NEAR := 16.0
+var _lod_impostor: Node3D
+var _lod_far := false
 
 signal died(unit: UnitActor)
 signal struck(unit: UnitActor, amount: float)
@@ -204,7 +211,34 @@ func _process(delta: float) -> void:
 	bob += delta * (lerpf(2.2, 9.5, speed_ratio) if moving else 2.2)
 	_anim_limbs(moving)
 	_ground_to_terrain(delta)
+	_update_distance_lod()
 
+
+func _update_distance_lod() -> void:
+	# Heroes and bosses stay fully modelled: they are the read the player needs.
+	if is_hero or is_boss or rig == null or not is_inside_tree():
+		return
+	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
+	if cam == null:
+		return
+	var dist := global_position.distance_to(cam.global_position)
+	if not _lod_far and dist > LOD_FAR:
+		if _lod_impostor == null:
+			_lod_impostor = MeshFactory.make_unit_impostor(visual_kind, team)
+			_lod_impostor.name = "lod_impostor"
+			_lod_impostor.visible = false
+			add_child(_lod_impostor)
+		_lod_far = true
+		_lod_impostor.visible = true
+		rig.visible = false
+	elif _lod_far and dist < LOD_NEAR:
+		_lod_far = false
+		if _lod_impostor != null:
+			_lod_impostor.visible = false
+		rig.visible = true
+
+
+func _ground_to_terrain(delta: float) -> void:
 
 func _ground_to_terrain(delta: float) -> void:
 	# Soldiers follow the same procedural height field the terrain mesh was
