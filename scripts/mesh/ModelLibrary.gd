@@ -1596,9 +1596,10 @@ static func _add_facade_joinery_and_roof_finish(root: Node3D, id: String, tier: 
 	var roof_mat := ArtMaterials.roof(Color(0.48, 0.19, 0.13), quality)
 	if id == "farm":
 		# Barn front frame: corner posts and a lintel leave the central door clear.
-		for x in [-1.18, 0.88]:
+		for post_index in range(2):
+			var x := [-1.18, 0.88][post_index]
 			var post := MeshFactory.add_box(root, Vector3(x, 0.78, 0.555), Vector3(0.105, 1.50, 0.105), Color(0.34, 0.22, 0.13))
-			post.name = "farm_barn_front_timber_post"
+			post.name = "farm_barn_front_timber_post_%s" % ("left" if post_index == 0 else "right")
 			post.material_override = timber
 		var header := MeshFactory.add_box(root, Vector3(-0.15, 1.48, 0.56), Vector3(1.98, 0.12, 0.12), Color(0.34, 0.22, 0.13))
 		header.name = "farm_barn_front_timber_header"
@@ -1615,9 +1616,10 @@ static func _add_facade_joinery_and_roof_finish(root: Node3D, id: String, tier: 
 		ridge.material_override = roof_mat
 	elif id == "barracks":
 		var hall_h := 1.42 + 0.42 * (float(clampi(level, 1, 10) - 1) / 9.0)
-		for x in [-1.72, 0.82]:
+		for post_index in range(2):
+			var x := [-1.72, 0.82][post_index]
 			var post := MeshFactory.add_box(root, Vector3(x, hall_h * 0.5, 0.535), Vector3(0.12, hall_h, 0.12), Color(0.34, 0.22, 0.13))
-			post.name = "barracks_hall_front_timber_post"
+			post.name = "barracks_hall_front_timber_post_%s" % ("left" if post_index == 0 else "right")
 			post.material_override = timber
 		var fascia := MeshFactory.add_box(root, Vector3(-0.45, hall_h + 0.12, 0.55), Vector3(2.62, 0.12, 0.14), Color(0.34, 0.22, 0.13))
 		fascia.name = "barracks_hall_roof_fascia"
