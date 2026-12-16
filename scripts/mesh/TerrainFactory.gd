@@ -499,12 +499,21 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 			var road_distance := absf(px)
 			if pz > -2.0:
 				road_distance = minf(road_distance, absf(px - bend))
-			# A feathered shoulder gives the packed-earth track a natural grass edge.
-			var road_mask := 1.0 - smoothstep(1.65, 2.75, road_distance)
+			# Break the road edge with low-frequency wear so the track blends into
+			# grass in irregular shoulders instead of reading as a perfect spline.
+			var edge_wear := detail * 0.34 + _detail_noise().get_noise_2d(px * 0.62 + 17.0, pz * 0.62 - 9.0) * 0.22
+			var road_inner := 1.52 + edge_wear * 0.16
+			var road_outer := 2.78 + edge_wear * 0.48
+			var road_mask := 1.0 - smoothstep(road_inner, road_outer, road_distance)
 			if road_mask > 0.001:
-				var packed_earth := 0.88 + 0.08 * (0.5 + 0.5 * detail)
+				var packed_earth := 0.86 + 0.10 * (0.5 + 0.5 * detail)
 				dirt_w = lerpf(dirt_w, packed_earth, road_mask)
 				rock_w *= 1.0 - road_mask * 0.92
+			# Two shallow cart-worn strips darken the wheel tracks without painting
+			# the whole road as one flat brown band.
+			var rut_extent := smoothstep(8.0, 12.0, pz) * (1.0 - smoothstep(27.0, 32.0, pz))
+			var wheel_wear := exp(-pow((absf(px) - 0.9) / 0.34, 2.0)) * rut_extent
+			dirt_w = maxf(dirt_w, wheel_wear * 0.56)
 		if radial < 12.0:
 			var plaza := 1.0 - radial / 12.0
 			rock_w *= 1.0 - plaza
