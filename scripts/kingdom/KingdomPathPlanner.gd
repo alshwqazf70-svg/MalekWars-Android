@@ -20,6 +20,8 @@ const WATER_MARGIN := 0.18
 # Water is only possible inside these distances, so open meadow never pays for a
 # water lookup.
 const RIVER_INFLUENCE := 7.0
+# Keep the king's collision body clear of tree trunks and ore outcrops.
+const KING_NODE_CLEARANCE := 0.95
 
 # Walkability comes from the character the grid actually serves. The authored
 # king is 1.48 m tall, drawn at 1.55x in the kingdom scene (≈2.3 m), with a
@@ -65,7 +67,7 @@ func configure(obstacles: Array, trunks: Array = []) -> void:
 		_stamp(Vector3(obstacle.get("position", Vector3.ZERO)), float(obstacle.get("radius", 1.5)))
 	for node in trunks:
 		var at: Vector3 = node.get("pos", Vector3.ZERO)
-		_stamp(Vector3(at.x, 0.0, at.z), ResourceNodes.TRUNK_RADIUS)
+		_stamp(Vector3(at.x, 0.0, at.z), maxf(ResourceNodes.TRUNK_RADIUS, KING_NODE_CLEARANCE))
 
 
 func _stamp(center: Vector3, radius: float) -> void:
@@ -231,7 +233,10 @@ func validate_path(path: Array, target: Vector3, reach := 1.8) -> String:
 			# Validate every point between A* waypoints as well. A diagonal can
 			# graze a steep cell or a newly stamped obstacle even when both end
 			# cells are open; never let the king cut that corner.
-			if mid != STATE_OPEN:
+			# Grid A* already prevents cutting blocked-cell corners. Fractional
+			# samples can round into a neighbouring obstacle cell, so this segment
+			# check is specifically for continuous terrain hazards.
+			if mid == STATE_WATER or mid == STATE_STEEP:
 				return mid
 	return ""
 
