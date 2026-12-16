@@ -2266,6 +2266,13 @@ func _run() -> void:
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	await get_tree().process_frame
+	# BuildingNode owns a separate template cache of extracted meshes and
+	# materials. Clear it before the lower-level material caches so it cannot
+	# keep imported texture resources alive after the test-owned nodes are gone.
+	BuildingNode._template_cache.clear()
+	BuildingNode._scorch_cache.clear()
+	BuildingNode._white_tex = null
+	BuildingNode._window_material = null
 	ModelLibrary._cache.clear()
 	ModelLibrary._surface_mat_cache.clear()
 	ModelLibrary._dyed_cache.clear()
@@ -2273,6 +2280,7 @@ func _run() -> void:
 	ModelLibrary._prestige_cache.clear()
 	ArtMaterials._cache.clear()
 	MeshFactory._mats.clear()
+	MeshFactory._box_meshes.clear()
 	# Let GLES3 retire the resources whose final references were just released.
 	await RenderingServer.frame_post_draw
 	await get_tree().process_frame
