@@ -226,6 +226,18 @@ func _child_names(root: Node, limit := 14) -> String:
 	return out
 
 
+func _release_for_test(node: Node) -> void:
+	# Primitive meshes created by MeshFactory acquire renderer resources when
+	# their owner enters the SceneTree. Freeing a detached model under Godot's
+	# headless dummy renderer can query an uninitialised mesh RID thousands of
+	# times; attach it first so teardown follows the real in-game lifecycle.
+	if not is_instance_valid(node):
+		return
+	if node.get_parent() == null:
+		root.add_child(node)
+	node.free()
+
+
 func _test_facade_joinery_and_roof_finish() -> int:
 	var farm := ModelLibrary.building("farm", 6, "med")
 	var barracks := ModelLibrary.building("barracks", 6, "med")
@@ -248,10 +260,10 @@ func _test_facade_joinery_and_roof_finish() -> int:
 	f += _ok(barracks_posts.size() == 2 and barracks_fascia.size() == 1, "barracks timber facade and roof fascia")
 	f += _ok(warehouse_plinth.size() == 1, "warehouse stone plinth finish")
 	f += _ok(low_detail.is_empty(), "low quality skips added facade dressing")
-	farm.free()
-	barracks.free()
-	warehouse.free()
-	low_farm.free()
+	_release_for_test(farm)
+	_release_for_test(barracks)
+	_release_for_test(warehouse)
+	low__release_for_test(farm)
 	return f
 
 
@@ -309,12 +321,12 @@ func _test_building_visual_progression() -> int:
 		if visual:
 			var details := visual.find_children(str(item[2]), "", true, false)
 			f += _ok(not details.is_empty(), "%s level %d has unique upgrade silhouette" % [item[0], item[1]])
-			visual.free()
+			_release_for_test(visual)
 	for lv in [1, 3, 5, 8, 10]:
 		var keep := ModelLibrary.building("castle", lv, "low")
 		f += _ok(keep != null and not keep.find_children("castle_keep_main_mass", "", true, false).is_empty(), "castle level %d retains keep core" % lv)
 		if keep:
-			keep.free()
+			_release_for_test(keep)
 	return f
 
 
@@ -340,7 +352,7 @@ func _test_advanced_architectural_finishes() -> int:
 		f += _ok(visual != null, "%s advanced finish model builds" % str(item[0]))
 		if visual:
 			f += _ok(not visual.find_children(str(item[2]), "", true, false).is_empty(), "%s level %d has crafted architectural finish" % [str(item[0]), int(item[1])])
-			visual.free()
+			_release_for_test(visual)
 	return f
 
 
@@ -525,7 +537,7 @@ func _test_terrain_raycast() -> int:
 	if angled > 0.0:
 		var ap := origin + dir * angled
 		f += _ok(absf(ap.y - TerrainFactory.height_at(ap.x, ap.z, "kingdom")) < 0.12, "angled hit sits on the height field")
-	cam.free()
+	_release_for_test(cam)
 	return f
 
 
@@ -587,14 +599,14 @@ func _test_hills_cache_and_contracts() -> int:
 		if arrays != null and arrays[Mesh.ARRAY_VERTEX] != null and not (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 			var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 			f += _ok(colors.size() > 0 and colors[0].a <= 1.0 and colors[0].a >= 0.55, "terrain vertex alpha carries ambient occlusion")
-	med_a.free()
-	med_b.free()
-	low.free()
+	_release_for_test(med_a)
+	_release_for_test(med_b)
+	_release_for_test(low)
 	# A different arena footprint must not reuse the old mesh.
 	TerrainFactory.set_arena_flatten(Vector2(1.5, 0.0), 13.5)
 	var arena := TerrainFactory.make_hills(Vector2(20, 20), "med", "kingdom", rng_a)
 	f += _ok(arena.mesh != cached_mesh, "levelled arena builds its own terrain mesh")
-	arena.free()
+	_release_for_test(arena)
 	TerrainFactory.clear_arena_flatten()
 	return f
 
@@ -619,7 +631,7 @@ func _test_static_batcher_headless() -> int:
 	f += _ok(saved >= 0, "static batcher completes without errors")
 	f += _ok(root.get_child_count() >= 8, "batcher keeps every prop when surface arrays are unavailable")
 	f += _ok(root.get_child_count() >= 8 or saved > 0, "batcher never silently drops scenery")
-	root.free()
+	_release_for_test(root)
 	return f
 
 
