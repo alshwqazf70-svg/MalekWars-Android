@@ -5,6 +5,9 @@
 **النطاق:** خمس مراحل مرتّبة، كل مرحلة التزام مستقل، ولا تغيير في اقتصاد الانتظار
 (`EconomyMath.production_for` لم يُعدّل ولا حرفًا).
 
+**ملف مرافق:** `kingdom_active_gameplay_sources.md` يعرض المحتوى النهائي الكامل لكل ملف
+معدّل أو جديد (5529 سطرًا) مع خريطة المراحل لكل ملف.
+
 ---
 
 ## 1. جدول الالتزامات
@@ -204,6 +207,67 @@
    لو رغب المنتج في حفظها فهذا حقل ثالث في v7، لا v6.
 
 ---
+
+## 9. مصفوفة الالتزام بالبرومت (بند بند)
+
+| المرحلة | البند المطلوب | الحالة | مكان التنفيذ |
+|---------|----------------|--------|---------------|
+| A | `_hero_command_marker` | ✅ | `KingdomController.gd` (متغيّر) |
+| A | `_hero_actor(hero_id)` يطابق `kind == "hero"` و`hero_id` | ✅ | `_hero_actor` |
+| A | `_command_hero(point)` يستخدم `nearest_open` + `route` ويضبط المسار/`commanded`/`still`/`t` والعلامة وصوت النقر | ✅ | `_command_hero`, `_route_hero` |
+| A | `_show_command_marker(at)` بإعادة `make_blob_shadow(0.5)` كطفل `world` عند `y+0.06` | ✅ | `_show_command_marker` |
+| A | `_tick_commanded_hero` يُنادى لكل بطل في `_process` قبل `_move_wanderer` | ✅ | `_process` ثم `_tick_commanded_hero` |
+| A | `continue` في كتلة التجوال العشوائي | ✅ | `_process` (`if bool(w.get("commanded", false)): continue`) |
+| A | سقوط `_on_tap` إلى `_command_hero` + `TutorialDirector.allow_free_move()` | ✅ | `_on_tap`, `TutorialDirector.allow_free_move` |
+| B | `hero_energy` 100 وتجديد 4/ث | ✅ | `ENERGY_MAX`, `ENERGY_REGEN`, `_process` |
+| B | `_gather_cooldown`, `_gather_btn`, `_near_site` | ✅ | متغيّرات المتحكّم |
+| B | `GATHER_COST 12.0`, `GATHER_COOLDOWN 1.0`, `GATHER_BASE` | ✅ | كتلة ثوابت الجمع |
+| B | `_nearest_resource_site()` مدى 2.8 + `building_level > 0` + `is_district_open` | ✅ | `_nearest_resource_site` |
+| B | `_on_manual_gather()` → `add_resources(..., "manual_gather")` بمقدار `round(base·(1+0.12·lv))` | ✅ | `_on_manual_gather`, `_gather_amount` |
+| B | حركة عمل + حمولة `manual_cargo` تُحرَّر بعد 0.9 ث | ✅ | `_hero_gather_feedback`, `_spawn_manual_cargo` |
+| B | `CombatVfx.melee_hit(...)` + رسالة عربية | ✅ | `_hero_gather_feedback` |
+| B | مفتاح `manual_gather_done` | ✅ | `Loc.gd` |
+| B.2 | إعداد `auto_workers` افتراضيًا `true` يوقف `_tick_resource_worker` دون لمس `production_for` | ✅ | `GameState.settings`, `_process`, `_park_auto_worker`, `_toggle_auto_workers` |
+| C | آلة حالة المزرعة `{phase, planted_at, grow_seconds 20.0}` | ✅ | `farm_state`, `_farm_phase` |
+| C | زرع يكلّف 5 طعامًا | ✅ | `FARM_SEED_COST`, `_on_plant` |
+| C | حصاد → `add_resources({food: bonus}, "manual_gather")` | ✅ | `_on_harvest` |
+| C | بقعة محصول تتغيّر بالمرحلة + شريط تقدّم | ✅ | `_refresh_crop_patch`, `_refresh_site_meters` |
+| C | `mine_progress {quarry, iron_mine, gold_mine}` و+0.2 لكل ضربة | ✅ | `mine_progress`, `MINE_STEP`, `_on_mine_swing` |
+| C | صرف عند ≥1.0 مربوط بـ`production_for` ثم تصفير | ✅ | `_on_mine_swing` (`MINE_PAYOUT_SHARE`) |
+| C | أثر ضربة + شريط فوق الموقع | ✅ | `_hero_gather_feedback`, `_make_progress_bar` |
+| D | `building_layout` + `set_building_layout` + `layout_pos` + حفظ فوري | ✅ | `GameState.gd` |
+| D | `SAVE_VERSION` 5 → 6 وتسلسل/قراءة مع ترحيل v5 | ✅ | `GameState.to_save/apply_save/_clean_layout`, `SaveSystem._is_loadable_data` |
+| D | `slot_pos(id)` = `layout_pos(id, SLOTS.get(id, Vector3.ZERO))` وإزالة كل `SLOTS[id]` موضعي | ✅ | `slot_pos` (لا يبقى سوى `SLOTS[id]` داخل `slot_pos`) |
+| D | `_drag_id`, `_drag_ghost`, `_press_timer`, `_press_pos`, `_dragging`, `_input()` بضغط 0.4 ث | ✅ | كتلة السحب في `KingdomController.gd` |
+| D | `_snap_grid` مترية + `_screen_to_ground` عبر `project_ray_origin/normal` | ✅ | `_snap_grid`, `_screen_to_ground` |
+| D | `_drop_building()` يتحقق من `REGION` والمسافة 4.5 م وحرم القلعة والقطع المقفلة | ✅ | `_layout_allowed`, `_drop_building` |
+| D | إعادة البناء + تحديث التنقّل + استعادة `camera.consume_taps` | ✅ | `_rebuild_after_layout`, `_finish_drag` |
+| D | تحديث مواضع العمال/المسارات/نقاط البناء/مواضع الأبطال بعد النقل | ✅ | `_rebuild_after_layout` (إعادة توجيه عامل الموقع، تصفير وظيفة البنّاء، `slot_pos("hero_hall")`) |
+| E | مكافآت يدوية أعلى من السلبي مع بوابات طاقة/تهدئة/سقف | ✅ | §6 من هذا التقرير + `_on_*` |
+| E | مهام يومية نشطة عبر `QuestManager` («اجمع X يدويًا»، «ازرع واحصد Y»، «رتّب مبنى») بمكافآت | ✅ | `ProgressRules`, `QuestManager.notify_*`, `_quest_progress` |
+| E | أثر فوري + رسالة عربية + صوت لكل فعل | ✅ | `CombatVfx.melee_hit`, `skill_burst("heal")`, `AudioManager.play_hit/play_click` |
+| E | زر سياقي واحد (اجمع/ازرع/احصد/استخرج) يظهر قرب الموقع فقط | ✅ | `_action_row`, `_action_state`, `_on_action` |
+| E | لا أضواء ديناميكية ولا `GPUParticles3D` | ✅ | أشرطة `BoxMesh`، علامة أرضية، `CombatVfx` القائم (CPUParticles3D) |
+| تحقق | تشغيل اختبارات Godot الستة لكل مرحلة | ⚠️ **غير ممكن هنا** | لا محرك Godot في البيئة؛ مُوثّق بصراحة في §7 |
+| تسليم | التزامات مرتّبة | ✅ | §1 |
+| تسليم | المحتوى النهائي الكامل للملفات + مفاتيح Loc | ✅ | §3 هنا + `kingdom_active_gameplay_sources.md` (5529 سطرًا) |
+
+### انحرافات لفظية/هندسية موثّقة (لا تغيّر السلوك)
+
+1. **`route_idx` → `route_index`**: البرومت سمّى حقل المسار `route_idx`، لكن عقد العمال
+   القائم (`_send_worker`, `_advance_worker_route`) يستخدم `route_index`، ولا يوجد
+   `route_idx` في المستودع إطلاقًا. اتّبعتُ الاصطلاح القائم ليبقى تحديث المسار الموحّد
+   يعمل للملك والعمال معًا بدل حقلين متوازيين.
+2. **`_tick_commanded_hero(actor, _delta)`**: المعامل غير مستخدم فعليًا (لا يحتاج زمنًا)،
+   فسُمّي `_delta` ليمرّ فحص `unused-argument`؛ التوقيع نفسه كما طُلب.
+3. **`add_resources`** كان غير موجود؛ أُضيف (لم يُستبدل `grant_resources`) — الالتزام
+   بالتوقيع المطلوب حرفيًا.
+4. **أشرطة التقدّم** بُنيت من `BoxMesh` (لا `CPUParticles3D`)، والأثر الحركي عبر `CombatVfx`
+   القائم. البند نصّ على «`CombatVfx` / جسيمات CPU غير باعثة» وهذا يقع في الشق الأول.
+5. **حالة لا تُحفظ بقصد** (طاقة، مقياس منجم، دورة مزرعة، عدّادات مهام): الحفظ v6 يقبل
+   `building_layout` فقط كما نصّ البند؛ حالة الاستلام محفوظة أصلًا في `daily_claimed`.
+6. **اختبار جديد `test_active_kingdom.gd`** لم يكن في قائمة التحقق، أُضيف ليغطي عقد
+   `add_resources` وترحيل v5 والعدّادات، وسُجّل في CI.
 
 ## ملحق: الفروقات الكاملة لكل مرحلة
 
