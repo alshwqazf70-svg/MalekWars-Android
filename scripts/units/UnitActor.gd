@@ -74,7 +74,10 @@ var _cam_distance := 999.0
 # resamples when it has travelled far enough for the change to matter, with a
 # time net for units that stand still on a slope. The height is then eased into
 # place as before, so the motion stays continuous instead of stepping.
-const GROUND_TRAVEL_NEAR := 0.0
+# Even the nearest troops only need a fresh sample every few centimetres of
+# travel; standing still they resample on the timer alone, because the field
+# under their boots is not going anywhere.
+const GROUND_TRAVEL_NEAR := 0.06
 const GROUND_TRAVEL_MID := 0.18
 const GROUND_TRAVEL_FAR := 0.75
 const GROUND_TIMER_MID := 0.12

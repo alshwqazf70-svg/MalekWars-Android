@@ -59,11 +59,14 @@ const POND_WATER_DROP := 0.20
 # the exact field instead of growing a structure. Gameplay code keeps calling
 # height_at() directly, so navigation, placement and tests still see it exactly.
 const VISUAL_CELL := 0.3
-const VISUAL_REGION_MIN := -44.0
-# 2 x 44 m at 0.3 m, plus one node of margin on each side: 296 x 296 cells.
-# ~350 KB of floats and 88 KB of flags, allocated once on first use.
+# Grid origin and width in cells: 296 x 296 nodes covers -43.8 .. +44.7 m.
+const VISUAL_MIN_CELL := -146
 const VISUAL_WIDTH := 296
 
+# Two flat arrays: heights and a sampled flag per node. Packed arrays keep the
+# hot path to integer arithmetic and eight element reads; in GDScript a helper
+# call costs more than the interpolation it would wrap, so the sampling is
+# inlined and only the cold-cell path calls out.
 static var _visual_heights := PackedFloat32Array()
 static var _visual_valid := PackedByteArray()
 static var _visual_filled := 0
@@ -174,25 +177,8 @@ static func invalidate_visual_cache() -> void:
 	_visual_epoch += 1
 
 
-static func _visual_ensure() -> void:
-	var cells := VISUAL_WIDTH * VISUAL_WIDTH
-	if _visual_heights.size() != cells:
-		_visual_heights.resize(cells)
-		_visual_valid.resize(cells)
-		_visual_valid.fill(0)
-		_visual_filled = 0
-
-
-static func _visual_cell(ix: int, iz: int) -> int:
-	var gx := ix - int(VISUAL_REGION_MIN / VISUAL_CELL)
-	var gz := iz - int(VISUAL_REGION_MIN / VISUAL_CELL)
-	if gx < 0 or gz < 0 or gx >= VISUAL_WIDTH or gz >= VISUAL_WIDTH:
-		return -1
-	return gz * VISUAL_WIDTH + gx
-
-
-# Counting hook for the performance harness: disabled by default so the
-# gameplay path pays a single boolean test.
+# Counting hook for the performance harness: disabled by default so the gameplay
+# path pays one boolean test per sampling.
 static func set_sampling_stats(enabled: bool) -> void:
 	_sample_stats_enabled = enabled
 	if enabled:
@@ -208,28 +194,35 @@ static func sampling_stats() -> Dictionary:
 	}
 
 
-static func _visual_node(ix: int, iz: int, biome: String) -> float:
-	var cell := _visual_cell(ix, iz)
-	if cell < 0:
-		# Outside the playable rectangle: answer exactly, cache nothing.
-		return height_at(float(ix) * VISUAL_CELL, float(iz) * VISUAL_CELL, biome)
-	if _visual_valid[cell] != 0:
-		return _visual_heights[cell]
-	var h := height_at(float(ix) * VISUAL_CELL, float(iz) * VISUAL_CELL, biome)
+static func _visual_store(slot: int, ix: int, iz: int, biome: String) -> void:
+	_visual_heights[slot] = height_at(float(ix) * VISUAL_CELL, float(iz) * VISUAL_CELL, biome)
+	_visual_valid[slot] = 1
+	_visual_filled += 1
 	if _sample_stats_enabled:
 		_height_samples += 1
-	_visual_heights[cell] = h
-	_visual_valid[cell] = 1
-	_visual_filled += 1
-	return h
+
+
+static func _visual_fill_cell(ix: int, iz: int, biome: String, base: int) -> void:
+	# Cold path only: fill whichever of the four corners is still unset.
+	if _visual_valid[base] == 0:
+		_visual_store(base, ix, iz, biome)
+	if _visual_valid[base + 1] == 0:
+		_visual_store(base + 1, ix + 1, iz, biome)
+	if _visual_valid[base + VISUAL_WIDTH] == 0:
+		_visual_store(base + VISUAL_WIDTH, ix, iz + 1, biome)
+	if _visual_valid[base + VISUAL_WIDTH + 1] == 0:
+		_visual_store(base + VISUAL_WIDTH + 1, ix + 1, iz + 1, biome)
 
 
 # Bilinear reconstruction of the height field, for visuals only.
 static func visual_height_at(px: float, pz: float, biome: String) -> float:
-	_visual_ensure()
+	if _visual_heights.is_empty():
+		_visual_heights.resize(VISUAL_WIDTH * VISUAL_WIDTH)
+		_visual_valid.resize(VISUAL_WIDTH * VISUAL_WIDTH)
 	if biome != _visual_biome:
-		_visual_valid.fill(0)
-		_visual_filled = 0
+		if _visual_biome != "":
+			_visual_valid.fill(0)
+			_visual_filled = 0
 		_visual_biome = biome
 	if _sample_stats_enabled:
 		_visual_queries += 1
@@ -237,12 +230,20 @@ static func visual_height_at(px: float, pz: float, biome: String) -> float:
 	var fz := pz / VISUAL_CELL
 	var ix := floori(fx)
 	var iz := floori(fz)
+	var gx := ix - VISUAL_MIN_CELL
+	var gz := iz - VISUAL_MIN_CELL
+	if gx < 0 or gz < 0 or gx > VISUAL_WIDTH - 2 or gz > VISUAL_WIDTH - 2:
+		# Outside the playable rectangle: answer exactly and cache nothing.
+		return height_at(px, pz, biome)
+	var base := gz * VISUAL_WIDTH + gx
+	if (_visual_valid[base] & _visual_valid[base + 1] & _visual_valid[base + VISUAL_WIDTH] & _visual_valid[base + VISUAL_WIDTH + 1]) == 0:
+		_visual_fill_cell(ix, iz, biome, base)
+	var h00 := _visual_heights[base]
+	var h10 := _visual_heights[base + 1]
+	var h01 := _visual_heights[base + VISUAL_WIDTH]
+	var h11 := _visual_heights[base + VISUAL_WIDTH + 1]
 	var tx := fx - float(ix)
 	var tz := fz - float(iz)
-	var h00 := _visual_node(ix, iz, biome)
-	var h10 := _visual_node(ix + 1, iz, biome)
-	var h01 := _visual_node(ix, iz + 1, biome)
-	var h11 := _visual_node(ix + 1, iz + 1, biome)
 	return lerpf(lerpf(h00, h10, tx), lerpf(h01, h11, tx), tz)
 
 
