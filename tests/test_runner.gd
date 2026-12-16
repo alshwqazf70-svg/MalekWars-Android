@@ -32,6 +32,7 @@ func _init() -> void:
 	failed += _test_landscape_startup()
 	failed += _test_building_visual_progression()
 	failed += _test_advanced_architectural_finishes()
+	failed += _test_facade_joinery_and_roof_finish()
 	failed += _test_export_remap_gates()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
@@ -204,6 +205,30 @@ func _test_skinned_glb() -> int:
 		f += _ok(txt.find("COLOR_0") >= 0, "COLOR_0 in %s" % p)
 		f += _ok(txt.find("inverseBindMatrices") >= 0, "IBM in %s" % p)
 		f += _ok(txt.find("\"skins\"") >= 0, "skins array in %s" % p)
+	return f
+
+
+
+func _test_facade_joinery_and_roof_finish() -> int:
+	var farm := ModelLibrary.building("farm", 6, "med")
+	var barracks := ModelLibrary.building("barracks", 6, "med")
+	var warehouse := ModelLibrary.building("warehouse", 5, "med")
+	var farm_parts := farm.find_children("farm_barn_front_timber_post", "MeshInstance3D", true, false)
+	var farm_ridge := farm.find_children("farm_barn_roof_ridge", "MeshInstance3D", true, false)
+	var barracks_posts := barracks.find_children("barracks_hall_front_timber_post", "MeshInstance3D", true, false)
+	var barracks_fascia := barracks.find_children("barracks_hall_roof_fascia", "MeshInstance3D", true, false)
+	var warehouse_plinth := warehouse.find_children("warehouse_stone_plinth", "MeshInstance3D", true, false)
+	var low_farm := ModelLibrary.building("farm", 6, "low")
+	var low_detail := low_farm.find_children("farm_barn_front_timber_post", "MeshInstance3D", true, false)
+	var f := 0
+	f += _ok(farm_parts.size() == 2 and farm_ridge.size() == 1, "farm facade joinery and roof ridge")
+	f += _ok(barracks_posts.size() == 2 and barracks_fascia.size() == 1, "barracks timber facade and roof fascia")
+	f += _ok(warehouse_plinth.size() == 1, "warehouse stone plinth finish")
+	f += _ok(low_detail.is_empty(), "low quality skips added facade dressing")
+	farm.free()
+	barracks.free()
+	warehouse.free()
+	low_farm.free()
 	return f
 
 

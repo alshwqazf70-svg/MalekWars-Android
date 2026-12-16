@@ -335,6 +335,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	_add_resource_upgrade_silhouette(root, id, tier, quality)
 	_add_advanced_architectural_details(root, id, tier, level, quality)
 	_texturize_building(root, quality)
+	_add_facade_joinery_and_roof_finish(root, id, tier, level, quality)
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
 	if id == "castle":
 		lv_scale = minf(1.0 + 0.04 * float(mini(level, 10)), 1.28)
@@ -1141,6 +1142,64 @@ static func _mine(root: Node3D, gold: bool, dense: bool) -> void:
 		var nugget := MeshFactory.add_box(root, p, Vector3(0.22, 0.16, 0.22), ore, Vector3.ZERO, 0.45 if gold else 0.25)
 		if gold:
 			nugget.material_override = MeshFactory.mat(ore, 0.55, 0.32, Color(0.8, 0.55, 0.12))
+
+
+
+static func _add_facade_joinery_and_roof_finish(root: Node3D, id: String, tier: int, level: int, quality: String) -> void:
+	# Restrained, building-specific carpentry and roof finishing. All pieces are
+	# static visual dressing and stay outside doors, windows and walkable areas.
+	if quality == "low":
+		return
+	var timber := ArtMaterials.wood(Color(0.34, 0.22, 0.13), quality)
+	var timber_light := ArtMaterials.wood(Color(0.48, 0.32, 0.19), quality)
+	var roof_mat := ArtMaterials.roof(Color(0.48, 0.19, 0.13), quality)
+	if id == "farm":
+		# Barn front frame: corner posts and a lintel leave the central door clear.
+		for x in [-1.18, 0.88]:
+			var post := MeshFactory.add_box(root, Vector3(x, 0.78, 0.555), Vector3(0.105, 1.50, 0.105), Color(0.34, 0.22, 0.13))
+			post.name = "farm_barn_front_timber_post"
+			post.material_override = timber
+		var header := MeshFactory.add_box(root, Vector3(-0.15, 1.48, 0.56), Vector3(1.98, 0.12, 0.12), Color(0.34, 0.22, 0.13))
+		header.name = "farm_barn_front_timber_header"
+		header.material_override = timber_light
+		var door_lintel := MeshFactory.add_box(root, Vector3(-0.15, 1.18, 0.60), Vector3(0.82, 0.10, 0.12), Color(0.34, 0.22, 0.13))
+		door_lintel.name = "farm_barn_door_lintel"
+		door_lintel.material_override = timber
+		for side in [-1.0, 1.0]:
+			var eave := MeshFactory.add_box(root, Vector3(side * 1.40, 1.48, -0.35), Vector3(0.12, 0.10, 2.12), Color(0.34, 0.22, 0.13))
+			eave.name = "farm_barn_roof_eave"
+			eave.material_override = timber
+		var ridge := MeshFactory.add_box(root, Vector3(-0.15, 2.08, -0.35), Vector3(0.12, 0.10, 1.88), Color(0.34, 0.22, 0.13))
+		ridge.name = "farm_barn_roof_ridge"
+		ridge.material_override = roof_mat
+	elif id == "barracks":
+		var hall_h := 1.42 + 0.42 * (float(clampi(level, 1, 10) - 1) / 9.0)
+		for x in [-1.72, 0.82]:
+			var post := MeshFactory.add_box(root, Vector3(x, hall_h * 0.5, 0.535), Vector3(0.12, hall_h, 0.12), Color(0.34, 0.22, 0.13))
+			post.name = "barracks_hall_front_timber_post"
+			post.material_override = timber
+		var fascia := MeshFactory.add_box(root, Vector3(-0.45, hall_h + 0.12, 0.55), Vector3(2.62, 0.12, 0.14), Color(0.34, 0.22, 0.13))
+		fascia.name = "barracks_hall_roof_fascia"
+		fascia.material_override = timber_light
+		var ridge := MeshFactory.add_box(root, Vector3(-0.45, hall_h + 0.70, -0.35), Vector3(0.12, 0.09, 1.82), Color(0.34, 0.22, 0.13))
+		ridge.name = "barracks_hall_roof_ridge"
+		ridge.material_override = roof_mat
+		if tier >= 3:
+			for x in [-1.55, 0.65]:
+				var stone_quoin := MeshFactory.add_box(root, Vector3(x, 0.68, 0.575), Vector3(0.22, 1.30, 0.16), Color(0.70, 0.64, 0.54))
+				stone_quoin.name = "barracks_stone_front_quoin"
+				stone_quoin.material_override = ArtMaterials.stone(Color(0.72, 0.66, 0.56), quality)
+	elif id in ["warehouse", "academy"]:
+		# The tower-based civic buildings receive a readable stone plinth and
+		# restrained corner blocks without obscuring the imported doors/windows.
+		var plinth := MeshFactory.add_box(root, Vector3(0, 0.16, 0), Vector3(2.72, 0.22, 2.72), Color(0.62, 0.56, 0.46))
+		plinth.name = "%s_stone_plinth" % id
+		plinth.material_override = ArtMaterials.stone(Color(0.68, 0.62, 0.52), quality)
+		for x in [-1.22, 1.22]:
+			for z in [-1.22, 1.22]:
+				var block := MeshFactory.add_box(root, Vector3(x, 0.42, z), Vector3(0.22, 0.42, 0.22), Color(0.74, 0.68, 0.58))
+				block.name = "%s_corner_stone" % id
+				block.material_override = ArtMaterials.stone(Color(0.76, 0.70, 0.60), quality)
 
 
 static func _character_mesh_instances(n: Node) -> Array:
