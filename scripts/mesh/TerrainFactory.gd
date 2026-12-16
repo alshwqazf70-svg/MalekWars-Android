@@ -780,12 +780,12 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 			continue
 		if biome == "kingdom" and absf(gx - kingdom_river_x(gz)) < 3.1:
 			continue
-				var ground_height := rendered_mesh_height_at(gx, gz, sample_size, quality, biome)
+		var ground_height := rendered_mesh_height_at(gx, gz, sample_size, quality, biome)
 		if biome == "kingdom":
 			# Use the same height field and material weights as the terrain mesh:
 			# blades should not sprout through paved approaches or rocky slopes.
-						var dx := rendered_mesh_height_at(gx + 0.9, gz, sample_size, quality, biome) - rendered_mesh_height_at(gx - 0.9, gz, sample_size, quality, biome)
-						var dz := rendered_mesh_height_at(gx, gz + 0.9, sample_size, quality, biome) - rendered_mesh_height_at(gx, gz - 0.9, sample_size, quality, biome)
+			var dx := rendered_mesh_height_at(gx + 0.9, gz, sample_size, quality, biome) - rendered_mesh_height_at(gx - 0.9, gz, sample_size, quality, biome)
+			var dz := rendered_mesh_height_at(gx, gz + 0.9, sample_size, quality, biome) - rendered_mesh_height_at(gx, gz - 0.9, sample_size, quality, biome)
 			var local_slope := sqrt(dx * dx + dz * dz)
 			var cover := splat_weights_at(gx, gz, biome, ground_height, local_slope, _detail_noise().get_noise_2d(gx, gz))
 			if cover.y < 0.50:
