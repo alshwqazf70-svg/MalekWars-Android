@@ -452,32 +452,83 @@ static func _micro_spot_candidates(root: Node3D) -> Array:
 
 
 static func _building_footprint(root: Node3D) -> float:
-	# Half-width of everything that actually touches the ground, capped so props
-	# stay on the plot instead of drifting into a neighbour.
+	# Half-width of geometry that touches the ground, capped to the plot. Models
+	# are measured before entering the SceneTree, so PrimitiveMesh RIDs may not
+	# exist yet in Godot's headless dummy renderer. Read their authored dimensions
+	# directly instead of asking RenderingServer for surface bounds.
 	var radius := 0.0
-	for child in root.get_children():
-		if not child is Node3D:
+	for entry in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := entry as MeshInstance3D
+		if mi == null or mi.mesh == null:
 			continue
-		var node := child as Node3D
-		for entry in node.find_children("*", "MeshInstance3D", true, false):
-			var mesh_inst := entry as MeshInstance3D
-			if mesh_inst == null or mesh_inst.mesh == null:
-				continue
-			var aabb := mesh_inst.get_aabb()
-			if aabb.size == Vector3.ZERO:
-				continue
-			var base_y := node.position.y + mesh_inst.position.y + aabb.position.y
-			if base_y > 1.5:
-				continue
+		var aabb := _mesh_local_bounds(mi.mesh)
+		if aabb.size == Vector3.ZERO:
+			continue
+		var xf := mi.transform
+		var ancestor := mi.get_parent()
+		while ancestor != null and ancestor != root:
+			xf = ancestor.transform * xf
+			ancestor = ancestor.get_parent()
+		var lo := Vector3(INF, INF, INF)
+		var hi := Vector3(-INF, -INF, -INF)
+		for corner in 8:
+			var local_point := aabb.position + Vector3(
+					aabb.size.x * float(corner & 1),
+					aabb.size.y * float((corner >> 1) & 1),
+					aabb.size.z * float((corner >> 2) & 1))
+			var point := xf * local_point
+			lo = lo.min(point)
+			hi = hi.max(point)
+		var size := hi - lo
+		if lo.y > 1.5:
+			continue
 			# Flat ground plates - the 3 m pad, courtyard slabs, crop patches - are
-			# not part of the building: measuring them would push every prop off the
-			# plate and stretch the junction shadow to the plot edge.
-			if aabb.size.y < 0.10 and maxf(aabb.size.x, aabb.size.z) > 2.0:
-				continue
-			var centre := node.position + mesh_inst.position + aabb.get_center()
-			var extent := maxf(aabb.size.x, aabb.size.z) * 0.5
-			radius = maxf(radius, Vector2(centre.x, centre.z).length() + extent)
+			# not part of the building footprint.
+		if size.y < 0.10 and maxf(size.x, size.z) > 2.0:
+			continue
+		var centre := (lo + hi) * 0.5
+		var extent := maxf(size.x, size.z) * 0.5
+		radius = maxf(radius, Vector2(centre.x, centre.z).length() + extent)
 	return minf(radius, 2.35)
+
+
+static func _mesh_local_bounds(mesh: Mesh) -> AABB:
+	# Explicit bounds for the procedural primitive types used by MeshFactory.
+	# Imported ArrayMesh resources retain their authored AABB fallback.
+	if mesh is BoxMesh:
+		var size: Vector3 = (mesh as BoxMesh).size
+		return AABB(-size * 0.5, size)
+	if mesh is SphereMesh:
+		var sphere := mesh as SphereMesh
+		return AABB(Vector3(-sphere.radius, -sphere.height * 0.5, -sphere.radius),
+				Vector3(sphere.radius * 2.0, sphere.height, sphere.radius * 2.0))
+	if mesh is CapsuleMesh:
+		var capsule := mesh as CapsuleMesh
+		var diameter := capsule.radius * 2.0
+		return AABB(Vector3(-capsule.radius, -capsule.height * 0.5, -capsule.radius),
+				Vector3(diameter, capsule.height, diameter))
+	if mesh is CylinderMesh:
+		var cylinder := mesh as CylinderMesh
+		var radius := maxf(cylinder.top_radius, cylinder.bottom_radius)
+		return AABB(Vector3(-radius, -cylinder.height * 0.5, -radius),
+				Vector3(radius * 2.0, cylinder.height, radius * 2.0))
+	if mesh is PrismMesh:
+		var prism_size: Vector3 = (mesh as PrismMesh).size
+		return AABB(-prism_size * 0.5, prism_size)
+	if mesh is PlaneMesh:
+		var plane_size: Vector2 = (mesh as PlaneMesh).size
+		return AABB(Vector3(-plane_size.x * 0.5, 0.0, -plane_size.y * 0.5),
+				Vector3(plane_size.x, 0.0, plane_size.y))
+	if mesh is QuadMesh:
+		var quad_size: Vector2 = (mesh as QuadMesh).size
+		return AABB(Vector3(-quad_size.x * 0.5, -quad_size.y * 0.5, 0.0),
+				Vector3(quad_size.x, quad_size.y, 0.0))
+	if mesh is TorusMesh:
+		var torus := mesh as TorusMesh
+		var tube := maxf(0.0, torus.outer_radius - torus.inner_radius)
+		return AABB(Vector3(-torus.outer_radius, -tube, -torus.outer_radius),
+				Vector3(torus.outer_radius * 2.0, tube * 2.0, torus.outer_radius * 2.0))
+	return mesh.get_aabb()
 
 
 static func _free_micro_spot(root: Node3D, spots: Array) -> Vector3:
