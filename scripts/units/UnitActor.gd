@@ -131,9 +131,17 @@ func setup(p_id: String, p_team: int, stats: Dictionary, p_rng: RandomNumberGene
 		anim = ModelLibrary.find_anim(skel)
 	hp_bar = MeshFactory.make_hp_bar()
 	hp_bar.material_override = (hp_bar.material_override as StandardMaterial3D).duplicate()
-	hp_bar.position.y = 1.9 if not is_boss else 3.4
-	if is_hero:
-		hp_bar.position.y = 2.15
+	# Headroom for the taller P1 proportions: a 1.12-scaled troop tops out near
+	# 1.88 m with its crest, a 1.32-scaled royal hero with a back banner reaches
+	# ~2.16 m and a mounted rider only ~1.72 m. The bar follows the model
+	# instead of sitting inside a crest or floating half a metre above a horse.
+	var mounted_kind := visual_kind in ["knight", "rider", "hero_faris"]
+	if is_boss:
+		hp_bar.position.y = 3.4
+	elif is_hero:
+		hp_bar.position.y = 1.95 if mounted_kind else 2.42
+	else:
+		hp_bar.position.y = 2.02
 	if is_boss:
 		scale = Vector3(1.4, 1.4, 1.4)
 	base_scale = scale
