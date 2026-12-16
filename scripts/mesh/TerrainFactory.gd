@@ -706,6 +706,33 @@ static func _grass_clump_mesh() -> ArrayMesh:
 	return mesh
 
 
+# Return the height of the *rendered triangle mesh*, not the underlying
+# continuous procedural field. The terrain mesh samples height_at() on a finite
+# grid and triangulates each cell; placing grass on the unsampled field makes
+# blades float or sink between vertices on steep/curved ground.
+static func rendered_mesh_height_at(px: float, pz: float, size: Vector2, quality: String, biome: String) -> float:
+	var res := _hills_res(quality, biome)
+	var fx := clampf((px / size.x + 0.5) * float(res), 0.0, float(res))
+	var fz := clampf((pz / size.y + 0.5) * float(res), 0.0, float(res))
+	var ix := mini(floori(fx), res - 1)
+	var iz := mini(floori(fz), res - 1)
+	var tx := fx - float(ix)
+	var tz := fz - float(iz)
+	var dx := size.x / float(res)
+	var dz := size.y / float(res)
+	var x0 := (float(ix) / float(res) - 0.5) * size.x
+	var z0 := (float(iz) / float(res) - 0.5) * size.y
+	var h00 := height_at(x0, z0, biome, size)
+	var h10 := height_at(x0 + dx, z0, biome, size)
+	var h01 := height_at(x0, z0 + dz, biome, size)
+	var h11 := height_at(x0 + dx, z0 + dz, biome, size)
+	# Match _tri(): (top-left, top-right, bottom-left), then
+	# (top-right, bottom-left, bottom-right).
+	if tx + tz <= 1.0:
+		return h00 + tx * (h10 - h00) + tz * (h01 - h00)
+	return h11 + (1.0 - tz) * (h10 - h11) + (1.0 - tx) * (h01 - h11)
+
+
 static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color, skip_disks = null, biome := "meadow", terrain_size := Vector2.ZERO) -> void:
 	var sample_size := terrain_size if terrain_size.x > 0.0 and terrain_size.y > 0.0 else half * 2.0
 	var n := 30
@@ -753,12 +780,12 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 			continue
 		if biome == "kingdom" and absf(gx - kingdom_river_x(gz)) < 3.1:
 			continue
-		var ground_height := height_at(gx, gz, biome, sample_size)
+				var ground_height := rendered_mesh_height_at(gx, gz, sample_size, quality, biome)
 		if biome == "kingdom":
 			# Use the same height field and material weights as the terrain mesh:
 			# blades should not sprout through paved approaches or rocky slopes.
-			var dx := height_at(gx + 0.9, gz, biome, sample_size) - height_at(gx - 0.9, gz, biome, sample_size)
-			var dz := height_at(gx, gz + 0.9, biome, sample_size) - height_at(gx, gz - 0.9, biome, sample_size)
+						var dx := rendered_mesh_height_at(gx + 0.9, gz, sample_size, quality, biome) - rendered_mesh_height_at(gx - 0.9, gz, sample_size, quality, biome)
+						var dz := rendered_mesh_height_at(gx, gz + 0.9, sample_size, quality, biome) - rendered_mesh_height_at(gx, gz - 0.9, sample_size, quality, biome)
 			var local_slope := sqrt(dx * dx + dz * dz)
 			var cover := splat_weights_at(gx, gz, biome, ground_height, local_slope, _detail_noise().get_noise_2d(gx, gz))
 			if cover.y < 0.50:
