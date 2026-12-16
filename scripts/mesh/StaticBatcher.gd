@@ -29,6 +29,10 @@ const PROTECTED_BUILDING_NODES := [
 	# castle_tower_bands), so they stay as individual nodes too.
 	"castle_tower_roof", "castle_arrow_slit", "castle_tower_stone_band",
 	"barracks_stone_extension", "barracks_regiment_banner_large",
+	# Keep authored architectural contract pieces individually addressable.
+	"farm_barn_front_timber_post", "farm_barn_roof_ridge",
+	"barracks_hall_front_timber_post", "barracks_hall_roof_fascia",
+	"warehouse_stone_plinth",
 ]
 
 
@@ -72,7 +76,7 @@ static func extract_meshes(root: Node3D) -> Array:
 		return entries
 	for entry in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := entry as MeshInstance3D
-		if mi == null or mi is MultiMeshInstance3D or mi.mesh == null:
+		if mi == null or mi.mesh == null:
 			continue
 		if mi.is_queued_for_deletion() or mi.mesh.get_surface_count() == 0:
 			continue
