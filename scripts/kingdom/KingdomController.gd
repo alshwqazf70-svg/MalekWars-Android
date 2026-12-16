@@ -36,6 +36,11 @@ const HERO_SPOT_OFFSETS := [
 	Vector3(-1.3, 0, 2.65), Vector3(0.0, 0, 2.65), Vector3(1.3, 0, 2.65),
 ]
 
+# Tap-to-move: the player taps open ground and the king walks there. The speed
+# is deliberately above the idle stroll (1.55 m/s) so an order feels immediate
+# without letting him outrun the camera.
+const HERO_WALK_SPEED := 2.4
+
 var camera: IsoCamera
 var world: Node3D
 var city_frame_root: Node3D
@@ -56,6 +61,7 @@ var _worker_paths = KingdomPathPlannerScript.new()
 var _worker_path_sig := ""
 var _worker_path_version := 0
 var _construction_sites: Array[String] = []
+var _hero_command_marker: Node3D
 
 # Visual workers do not own resources. GameState remains the sole producer.
 const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
@@ -734,7 +740,10 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 	direction.y = 0.0
 	var remaining := direction.length()
 	var dt := maxf(delta, 0.0)
-	var target_speed := 1.55 if remaining > 0.05 else 0.0
+	# Commanded heroes ask for a brisker walk than the idle roamers; every other
+	# actor keeps the historic 1.55 m/s because the key is optional.
+	var cruise := maxf(0.35, float(actor.get("walk_speed", 1.55)))
+	var target_speed := cruise if remaining > 0.05 else 0.0
 	var speed := move_toward(float(actor.get("speed", 0.0)), target_speed, dt * 3.2)
 	actor["speed"] = speed
 	if remaining <= 0.001 or dt <= 0.0:
@@ -743,6 +752,100 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 	node.rotation.y = lerp_angle(node.rotation.y, facing, clampf(dt * 6.0, 0.0, 1.0))
 	node.position = node.position.move_toward(destination, minf(remaining, speed * dt))
 	return node.position.distance_to(destination) > 0.18
+
+
+func _hero_actor(hero_id: String) -> Dictionary:
+	for actor in wanderers:
+		if str(actor.get("kind", "")) == "hero" and str(actor.get("hero_id", "")) == hero_id:
+			return actor
+	return {}
+
+
+func _command_hero(point: Vector3) -> void:
+	# The king is the player's avatar: one tap on open ground is one order.
+	var actor := _hero_actor("malik")
+	if actor.is_empty():
+		return
+	var hero: Node3D = actor.get("n")
+	if not is_instance_valid(hero):
+		return
+	if _worker_path_version == 0:
+		# A fresh camp has an empty building signature, so the navigation grid
+		# was never configured; force the first pass before asking for a route.
+		_worker_path_sig = ""
+		_refresh_worker_navigation()
+	var destination := _worker_paths.nearest_open(Vector3(point.x, 0.0, point.z))
+	actor["commanded"] = true
+	actor["still"] = false
+	actor["walk_speed"] = HERO_WALK_SPEED
+	# Idle patrols would otherwise steal the order back within a few seconds.
+	actor["patrol"] = []
+	actor["patrol_wait"] = 0.0
+	actor["speed"] = maxf(float(actor.get("speed", 0.0)), 0.4)
+	_route_hero(actor, destination)
+	_show_command_marker(destination)
+	AudioManager.play_click()
+
+
+func _route_hero(actor: Dictionary, destination: Vector3) -> void:
+	var hero: Node3D = actor.get("n")
+	if not is_instance_valid(hero):
+		return
+	var route: Array[Vector3] = _worker_paths.route(hero.position, destination)
+	actor["route"] = route
+	actor["route_index"] = 0
+	actor["route_version"] = _worker_path_version
+	actor["route_destination"] = destination
+	# No path means "stay put"; walking straight at the keep would clip through it.
+	actor["t"] = route[0] if not route.is_empty() else hero.position
+
+
+func _show_command_marker(at: Vector3) -> void:
+	if is_instance_valid(_hero_command_marker):
+		_hero_command_marker.queue_free()
+	_hero_command_marker = null
+	if not is_instance_valid(world):
+		return
+	var marker := Node3D.new()
+	marker.name = "HeroCommandMarker"
+	marker.position = Vector3(at.x, at.y + 0.06, at.z)
+	marker.add_child(MeshFactory.make_blob_shadow(0.5))
+	marker.scale = Vector3(0.45, 1.0, 0.45)
+	world.add_child(marker)
+	_hero_command_marker = marker
+	# One expanding ground ring, tweened: no dynamic lights and no GPU particles.
+	var tween := create_tween()
+	tween.tween_property(marker, "scale", Vector3(1.15, 1.0, 1.15), 0.22)
+	tween.tween_interval(0.30)
+	tween.tween_property(marker, "scale", Vector3(0.05, 1.0, 0.05), 0.28)
+	tween.tween_callback(marker.queue_free)
+
+
+func _tick_commanded_hero(actor: Dictionary, _delta: float) -> void:
+	var hero: Node3D = actor.get("n")
+	if not is_instance_valid(hero) or not bool(actor.get("commanded", false)):
+		return
+	if int(actor.get("route_version", -1)) != _worker_path_version:
+		# A building finished or moved: replan instead of walking the stale path.
+		_route_hero(actor, actor.get("route_destination", hero.position))
+	var route: Array = actor.get("route", [])
+	var index := int(actor.get("route_index", 0))
+	# Consume every waypoint already reached, so the next target is always ahead.
+	while index < route.size() and hero.position.distance_to(route[index]) < 0.30:
+		index += 1
+	actor["route_index"] = index
+	var destination: Vector3 = actor.get("route_destination", hero.position)
+	if index < route.size():
+		destination = route[index]
+	actor["t"] = destination
+	if hero.position.distance_to(destination) > 0.32:
+		return
+	# Arrived: stand on the ordered spot instead of resuming the idle patrol loop.
+	actor["commanded"] = false
+	actor["still"] = true
+	actor["route"] = []
+	actor["t"] = hero.position
+	actor["speed"] = 0.0
 
 
 func _process(delta: float) -> void:
@@ -757,6 +860,8 @@ func _process(delta: float) -> void:
 			if worker_caps.is_empty():
 				worker_caps = GameState.storage_caps()
 			_tick_resource_worker(w, delta, worker_caps)
+		elif str(w.get("kind", "")) == "hero":
+			_tick_commanded_hero(w, delta)
 		elif str(w.get("kind", "")) == "builder":
 			_tick_builder(w, delta, _construction_sites)
 		elif w.has("patrol"):
@@ -783,6 +888,9 @@ func _process(delta: float) -> void:
 		if str(w.get("kind", "")) in ["resource_worker", "builder"] or w.has("patrol"):
 			continue
 		if bool(w.get("still", false)):
+			continue
+		# A commanded hero owns his target until he reaches it.
+		if bool(w.get("commanded", false)):
 			continue
 		if n.position.distance_to(dest) < 0.2:
 			if bool(w.get("worker", false)):
@@ -922,6 +1030,12 @@ func _on_tap(point: Vector3) -> void:
 			return
 		_open_building(best_id)
 		TutorialDirector.notify_opened(best_id)
+		return
+	# Nothing was picked: the tap was open ground, so it becomes a king order.
+	if best_id == "" and picked_actor.is_empty():
+		if not TutorialDirector.is_active() or TutorialDirector.allow_free_move():
+			_command_hero(point)
+		return
 
 
 func _clear_modal(restore_bar := true) -> void:

@@ -47,6 +47,14 @@ func allow_building(id: String) -> bool:
 	return id == target
 
 
+func allow_free_move() -> bool:
+	# Walking the king around never blocks a tutorial step. Only the opening
+	# "tap the castle" beat keeps him in place, because the arrow points at it.
+	if not is_active():
+		return true
+	return str(current().get("id", "")) != "tap_castle"
+
+
 func allow_tab(id: String) -> bool:
 	if not is_active():
 		return true
