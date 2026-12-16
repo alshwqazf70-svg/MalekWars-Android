@@ -243,15 +243,13 @@ func _process(delta: float) -> void:
 		if buff_time <= 0.0:
 			buff_atk = 1.0
 	var moving := state == ST_MOVE
+	# The timer must advance at every LOD tier. Far impostors still need periodic
+	# ground correction while standing still; only their hidden rig animation is
+	# skipped. Movement, combat and terrain alignment remain active.
+	_ground_timer -= delta
 	if not _lod_far:
-		# Past the impostor threshold the skinned rig is hidden, so the walk bob
-		# and every limb write would be computed and then thrown away. Only that
-		# discarded visual work is skipped: movement, timers and combat run at
-		# full rate, and the ground resamples once the unit has walked far enough
-		# for the change to be visible.
 		var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
 		bob += delta * (lerpf(2.2, 9.5, speed_ratio) if moving else 2.2)
-		_ground_timer -= delta
 		_anim_limbs(moving)
 	_ground_to_terrain(delta)
 	_update_distance_lod()
