@@ -44,6 +44,7 @@ func _run() -> void:
 	_test_grid_reuses_bucket_arrays()
 	_test_castle_wall_contract_is_protected()
 	_test_far_lod_ground_timer_advances()
+	_test_actor_grounding_lod_thresholds()
 	_test_brain_steers_the_same_with_a_grid()
 	_test_field_deformation_invalidates_the_surface()
 	_test_kingdom_build_cost()
@@ -265,13 +266,15 @@ func _test_grid_reuses_bucket_arrays() -> void:
 	grid.rebuild(units)
 	var first_allocations := grid.bucket_allocation_count()
 	check(first_allocations > 0, "the grid records its initial cell bucket allocations")
-	# Move every unit to a different row so the next rebuild must create new
-	# cell keys while reusing the old bucket arrays.
-	for unit in units:
-		unit.position.z += 8.0
-	grid.rebuild(units)
-	check(grid.bucket_allocation_count() == first_allocations, "rebuilding the grid reuses cell bucket arrays")
+	# Repeatedly move every unit across fresh rows. This catches a regression
+	# where the pool works for one rebuild but allocates buckets again later.
+	for pass in 12:
+		for unit in units:
+			unit.position.z += 2.5
+		grid.rebuild(units)
+	check(grid.bucket_allocation_count() == first_allocations, "twelve grid rebuilds reuse cell bucket arrays without new bucket allocations")
 	check(grid.size() == units.size(), "recycled buckets still index every unit")
+	check(grid.pooled_bucket_count() == 0, "all recycled buckets are assigned to the active grid after rebuild")
 	root.queue_free()
 
 
@@ -285,6 +288,19 @@ func _test_far_lod_ground_timer_advances() -> void:
 	actor._ground_timer = 1.0
 	actor._process(0.25)
 	check(is_equal_approx(actor._ground_timer, 0.75), "far LOD actors continue advancing their ground refresh timer")
+	actor.free()
+
+
+func _test_actor_grounding_lod_thresholds() -> void:
+	var actor := UnitActor.new()
+	actor._cam_distance = 5.9
+	check(is_equal_approx(actor._ground_travel_threshold(), UnitActor.GROUND_TRAVEL_NEAR), "near actors use the 0.10 m terrain refresh threshold")
+	actor._cam_distance = 10.0
+	check(is_equal_approx(actor._ground_travel_threshold(), UnitActor.GROUND_TRAVEL_MID), "midrange actors use the 0.18 m terrain refresh threshold")
+	actor._cam_distance = 15.0
+	check(is_equal_approx(actor._ground_travel_threshold(), UnitActor.GROUND_TRAVEL_FAR), "far actors use the 0.75 m terrain refresh threshold")
+	actor._lod_far = true
+	check(is_equal_approx(actor._ground_travel_threshold(), UnitActor.GROUND_TRAVEL_FAR), "impostor LOD keeps the far terrain refresh threshold")
 	actor.free()
 
 
