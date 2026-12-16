@@ -578,14 +578,16 @@ static func _castle(root: Node3D, tier: int, dense: bool, quality := "med", leve
 	_add_castle_site_integration(root, half, quality)
 
 static func _add_castle_site_integration(root: Node3D, half: float, quality: String) -> void:
-	# Concentric earth/stone aprons bury the curtain into the hillside.
-	var apron_inner := MeshFactory.add_box(root, Vector3(0, -0.16, 0), Vector3(9.7, 0.12, 9.7), Color(0.58, 0.52, 0.42))
+	# Layered circular earthworks blend the keep into the terrain without the
+	# conspicuous square platform corners that made the castle look like a kit.
+	# The three shallow courses retain the original footprint and elevations.
+	var apron_inner := MeshFactory.add_cyl(root, Vector3(0, -0.16, 0), 4.85, 0.12, Color(0.58, 0.52, 0.42))
 	apron_inner.name = "castle_earth_apron"
 	apron_inner.material_override = ArtMaterials.stone(Color(0.70, 0.64, 0.52), quality)
-	var apron_mid := MeshFactory.add_box(root, Vector3(0, -0.28, 0), Vector3(11.4, 0.14, 11.4), Color(0.46, 0.40, 0.30))
+	var apron_mid := MeshFactory.add_cyl(root, Vector3(0, -0.28, 0), 5.70, 0.14, Color(0.46, 0.40, 0.30))
 	apron_mid.name = "castle_earth_apron"
 	apron_mid.material_override = ArtMaterials.dirt(Color(0.58, 0.48, 0.34), quality)
-	var apron_outer := MeshFactory.add_box(root, Vector3(0, -0.40, 0), Vector3(13.2, 0.16, 13.2), Color(0.36, 0.32, 0.22))
+	var apron_outer := MeshFactory.add_cyl(root, Vector3(0, -0.40, 0), 6.60, 0.16, Color(0.36, 0.32, 0.22))
 	apron_outer.name = "castle_earth_apron"
 	apron_outer.material_override = ArtMaterials.dirt(Color(0.50, 0.42, 0.28), quality)
 	var path := MeshFactory.add_box(root, Vector3(0, 0.045, 1.55), Vector3(1.55, 0.04, 2.6), Color(0.58, 0.50, 0.40))
