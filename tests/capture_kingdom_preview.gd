@@ -167,6 +167,11 @@ func _capture() -> void:
 		push_error("Developed kingdom capture is missing the expected woodland tree nodes")
 		get_tree().quit(1)
 		return
+	var palisade_rails := developed.find_children("palisade_rail_*", "MeshInstance3D", true, false)
+	if palisade_rails.size() < 20:
+		push_error("Kingdom palisade must have connected timber rails; found %d" % palisade_rails.size())
+		get_tree().quit(1)
+		return
 	var developed_arrow_slit := developed.find_child("castle_wall_arrow_slit", true, false)
 	if developed_arrow_slit == null:
 		push_error("Developed kingdom capture is missing castle_wall_arrow_slit; check StaticBatcher protected building names")
