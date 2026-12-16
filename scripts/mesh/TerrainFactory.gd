@@ -283,12 +283,13 @@ static func _kingdom_pond(h: float, px: float, pz: float) -> float:
 	# out of it. Because the terrace is level, the water line meets the shore at
 	# every angle instead of only on the downhill side.
 	var level := _pond_terrace()
-	var terrace := smoothstep(10.0, 6.0, pond)
-	h = lerpf(h, level, terrace * 0.9)
+	# Keep the basin and immediate shoreline on one level terrace. The previous
+	# 90% blend left low sectors below the waterline, making the pond appear to leak.
 	if pond < 5.6:
-		var t := clampf(1.0 - pond / 5.6, 0.0, 1.0)
-		h -= t * t * 0.55
-	return h
+		var bowl: float = clampf(1.0 - pond / 5.6, 0.0, 1.0)
+		return level - bowl * bowl * 0.55
+	var terrace := smoothstep(10.0, 6.0, pond)
+	return lerpf(h, level, terrace)
 
 
 static func _pond_terrace() -> float:
