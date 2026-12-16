@@ -26,6 +26,7 @@ func _run() -> void:
 	_test_layout_migration()
 	_test_add_resources()
 	_test_tunables()
+	_test_active_quests()
 	state.reset_new_game()
 	print("ACTIVE_KINGDOM_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
@@ -108,6 +109,34 @@ func _test_add_resources() -> void:
 	check(seen.is_empty(), "a full store announces nothing")
 	check(int(state.resources["food"]) == cap, "a full store cannot overflow")
 	state.resources_gained.disconnect(handler)
+
+
+func _test_active_quests() -> void:
+	state.reset_new_game()
+	var quests = root.get_node("QuestManager")
+	state.daily_day = quests.snapshot_day()
+	state.daily_claimed = {}
+	state.quest_claimed = {}
+	# Keep the one-time quests out of the way so only the new dailies can fire.
+	for quest in ProgressRules.QUESTS:
+		if str(quest.get("id", "")) != "q_manual_gather":
+			state.quest_claimed[str(quest.get("id", ""))] = true
+	quests.notify_manual_gather(10)
+	check(quests.progress_of("manual_gather") == 10, "manual gathering accumulates a counter")
+	check(not quests.is_daily_claimed("d_manual_gather"), "the daily is not claimed before its threshold")
+	quests.notify_manual_gather(30)
+	check(quests.progress_of("manual_gather") == 40, "manual gathering keeps counting past the threshold")
+	check(quests.is_daily_claimed("d_manual_gather"), "forty units of hand gathering claim the daily")
+	check(quests.is_claimed("q_manual_gather"), "thirty units also claim the one-time gather quest")
+	quests.notify_harvest()
+	quests.notify_harvest()
+	check(not quests.is_daily_claimed("d_harvest"), "two harvests are not enough")
+	quests.notify_harvest()
+	check(quests.is_daily_claimed("d_harvest"), "three harvests claim the harvest daily")
+	quests.notify_build_move()
+	check(quests.is_daily_claimed("d_arrange"), "one arranged building claims the layout daily")
+	# A world-map gathering delivery still belongs to its own quest line.
+	check(not quests.is_daily_claimed("d_world_gather"), "kingdom gathering never claims the world gather daily")
 
 
 func _test_tunables() -> void:

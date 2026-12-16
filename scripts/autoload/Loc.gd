@@ -224,6 +224,10 @@ var _t: Dictionary = {
 	"mine_payout_done": "استخرجت",
 	"arrange_done": "تم ترتيب المبنى في مكانه الجديد.",
 	"arrange_blocked": "لا يمكن وضع المبنى هنا: المسافة أو الحدود غير مناسبة.",
+	"quest_manual_gather": "اجمع 30 موردًا يدويًا",
+	"daily_manual_gather": "اجمع 40 موردًا يدويًا اليوم",
+	"daily_harvest": "ازرع واحصد 3 محاصيل اليوم",
+	"daily_arrange": "رتّب مبنى في مكان جديد اليوم",
 }
 
 

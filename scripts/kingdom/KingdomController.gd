@@ -1019,6 +1019,8 @@ func _on_manual_gather() -> void:
 	var before := int(GameState.resources.get(resource, 0))
 	GameState.add_resources({resource: amount}, "manual_gather")
 	var gained := int(GameState.resources.get(resource, 0)) - before
+	if gained > 0 and QuestManager != null:
+		QuestManager.notify_manual_gather(gained)
 	_hero_gather_feedback(actor, site, resource, gained)
 
 
@@ -1144,6 +1146,10 @@ func _on_harvest() -> void:
 	var gained := int(GameState.resources.get("food", 0)) - before
 	farm_state["phase"] = "empty"
 	farm_state["planted_at"] = 0.0
+	if gained > 0 and QuestManager != null:
+		QuestManager.notify_manual_gather(gained)
+	if QuestManager != null:
+		QuestManager.notify_harvest()
 	var actor := _hero_actor("malik")
 	if not actor.is_empty():
 		_hero_gather_feedback(actor, "farm", "food", gained, "harvest_done")
@@ -1184,6 +1190,8 @@ func _on_mine_swing(site: String) -> void:
 	GameState.add_resources({resource: amount}, "manual_gather")
 	var gained := int(GameState.resources.get(resource, 0)) - before
 	_update_progress_bar(site)
+	if gained > 0 and QuestManager != null:
+		QuestManager.notify_manual_gather(gained)
 	if gained > 0:
 		_toast("%s %d %s" % [Loc.t("mine_payout_done"), gained, Loc.t(resource)])
 
@@ -1482,6 +1490,11 @@ func _drop_building() -> void:
 	GameState.set_building_layout(id, _drag_pos)
 	_rebuild_after_layout(id)
 	AudioManager.play_click()
+	if is_instance_valid(world):
+		var at := slot_pos(id) + Vector3(0, 0.45, 0)
+		CombatVfx.skill_burst(world, at, Color(0.95, 0.80, 0.35), "heal")
+	if QuestManager != null:
+		QuestManager.notify_build_move()
 	_toast(Loc.t("arrange_done"))
 
 
@@ -2456,12 +2469,23 @@ func _open_quests() -> void:
 	for q in ProgressRules.QUESTS:
 		var qid := str(q.get("id", ""))
 		var mark := Loc.t("claimed") if QuestManager.is_claimed(qid) else Loc.t("idle")
-		v.add_child(UIKit.label("%s — %s" % [Loc.t(str(q.get("text_key", qid))), mark], 14))
+		var qtext := "%s%s — %s" % [Loc.t(str(q.get("text_key", qid))), _quest_progress(q), mark]
+		v.add_child(UIKit.label(qtext, 14))
 	v.add_child(UIKit.label(Loc.t("rewards"), 16, UIKit.GOLD))
 	for q2 in ProgressRules.DAILY:
 		var did := str(q2.get("id", ""))
 		var mark2 := Loc.t("claimed") if QuestManager.is_daily_claimed(did) else Loc.t("idle")
-		v.add_child(UIKit.label("%s — %s" % [Loc.t(str(q2.get("text_key", did))), mark2], 14))
+		var dtext := "%s%s — %s" % [Loc.t(str(q2.get("text_key", did))), _quest_progress(q2), mark2]
+		v.add_child(UIKit.label(dtext, 14))
+
+
+func _quest_progress(quest: Dictionary) -> String:
+	# Only the counted active-play quests show a denominator; every other quest
+	# keeps its original single-line label.
+	var need := int(quest.get("need", 0))
+	if need <= 0 or QuestManager == null:
+		return ""
+	return " (%d/%d)" % [mini(need, QuestManager.progress_of(str(quest.get("event", "")))), need]
 
 
 func _toast(msg: String) -> void:

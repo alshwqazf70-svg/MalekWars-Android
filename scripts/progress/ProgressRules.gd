@@ -27,6 +27,7 @@ const QUESTS: Array = [
 	{"id": "q_c1s1", "text_key": "quest_c1s1", "event": "battle_win", "stage": "c1s1", "reward": {"wood": 80, "gold": 50, "xp": 20}},
 	{"id": "q_research", "text_key": "quest_research", "event": "research", "reward": {"gold": 45, "iron": 20, "xp": 15}},
 	{"id": "q_world_gather", "text_key": "quest_world_gather", "event": "gather", "reward": {"gold": 30, "food": 30}},
+	{"id": "q_manual_gather", "text_key": "quest_manual_gather", "event": "manual_gather", "need": 30, "reward": {"gold": 20, "wood": 40}},
 ]
 
 const DAILY: Array = [
@@ -35,6 +36,9 @@ const DAILY: Array = [
 	{"id": "d_battle", "text_key": "daily_battle", "event": "battle_win", "reward": {"gold": 35, "iron": 15}},
 	{"id": "d_research", "text_key": "daily_research", "event": "research", "reward": {"gold": 20, "stone": 20}},
 	{"id": "d_world_gather", "text_key": "daily_world_gather", "event": "gather", "reward": {"wood": 25}},
+	{"id": "d_manual_gather", "text_key": "daily_manual_gather", "event": "manual_gather", "need": 40, "reward": {"gold": 25}},
+	{"id": "d_harvest", "text_key": "daily_harvest", "event": "harvest", "need": 3, "reward": {"food": 60}},
+	{"id": "d_arrange", "text_key": "daily_arrange", "event": "build_move", "need": 1, "reward": {"stone": 40}},
 ]
 
 
