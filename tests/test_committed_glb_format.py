@@ -9,6 +9,7 @@ single flat atlas material, 8 joints, no TEXCOORD_1 dye mask and no normal map.
 """
 import json
 import struct
+import sys
 import unittest
 from pathlib import Path
 
@@ -122,6 +123,20 @@ class CommittedGLBFormat(unittest.TestCase):
             for pr in primitives(doc):
                 count = doc["accessors"][pr["attributes"]["POSITION"]]["count"]
                 self.assertLess(count, 65536, f"{name}: surface exceeds the u16 vertex range")
+
+    def test_shared_albedo_atlas_matches_the_embedded_image(self):
+        # build_atlas(512) is what every GLB embeds and what the runtime fallback
+        # material loads. Comparing the committed PNG against the generator output
+        # catches a stale atlas here, before the dedupe step has to refuse it.
+        sys.path.insert(0, str(ROOT / "tools"))
+        import malek_geom  # noqa: E402  (standard library only)
+
+        albedo = (MODELS / "shared_character_atlas.png").read_bytes()
+        self.assertEqual(albedo, malek_geom.build_atlas(512),
+                         "shared_character_atlas.png drifted from build_atlas(512)")
+        normal = (MODELS / "shared_character_normal_atlas.png").read_bytes()
+        self.assertEqual(normal, malek_geom.build_normal_atlas(512),
+                         "shared_character_normal_atlas.png drifted from build_normal_atlas(512)")
 
     def test_shared_atlases_committed(self):
         self.assertTrue((MODELS / "shared_character_atlas.png").is_file(), "shared albedo atlas missing")

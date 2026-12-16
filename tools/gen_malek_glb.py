@@ -23,6 +23,11 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "models" / "malek"
 ATLAS_PATH = OUT / "atlas.png"
 NORMAL_ATLAS_PATH = OUT / "shared_character_normal_atlas.png"
+# The 512 albedo atlas is embedded in every skinned GLB *and* shipped beside them
+# as the runtime fallback material's texture. Both must be the same bytes, so the
+# generator writes the shared copy itself instead of leaving it to be created by
+# hand once and then silently go stale.
+SHARED_ATLAS_PATH = OUT / "shared_character_atlas.png"
 
 
 def human_bones():
@@ -2982,7 +2987,9 @@ def main():
     normal_atlas = build_normal_atlas(512)
     ATLAS_PATH.write_bytes(atlas_hi)
     NORMAL_ATLAS_PATH.write_bytes(normal_atlas)
-    print("atlas", ATLAS_PATH, len(atlas_hi), "normal", NORMAL_ATLAS_PATH, len(normal_atlas), "glb_embed", len(atlas))
+    SHARED_ATLAS_PATH.write_bytes(atlas)
+    print("atlas", ATLAS_PATH, len(atlas_hi), "normal", NORMAL_ATLAS_PATH, len(normal_atlas),
+          "shared", SHARED_ATLAS_PATH, len(atlas), "glb_embed", len(atlas))
     for name, kit in KITS.items():
         bones = human_bones()
         meshes = build_human_meshes(kit, bones)

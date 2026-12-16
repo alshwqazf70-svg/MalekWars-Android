@@ -66,9 +66,25 @@ def embedded_images(path: Path):
     if len(images) != 2:
         raise ValueError(f"{path.name}: expected albedo and normal atlas images, found {len(images)}")
 
+    expected_uris = (SHARED_NAME, SHARED_NORMAL_NAME)
     extracted = []
     for image_index, image in enumerate(images):
-        if image.get("mimeType") != "image/png" or "bufferView" not in image:
+        if "bufferView" not in image:
+            # Already externalized by an earlier run: the pixels live in the
+            # shared file, so the same byte-identity checks still apply. This
+            # keeps the step idempotent instead of failing on a second pass.
+            uri = str(image.get("uri", ""))
+            if uri != expected_uris[image_index]:
+                raise ValueError(f"{path.name}: expected embedded PNG at image {image_index}")
+            shared = MODEL_DIR / uri
+            if not shared.is_file():
+                raise ValueError(f"{path.name}: image {image_index} points at missing {uri}")
+            payload = shared.read_bytes()
+            if not payload.startswith(PNG_SIGNATURE):
+                raise ValueError(f"{path.name}: {uri} is not a PNG")
+            extracted.append(payload)
+            continue
+        if image.get("mimeType") != "image/png":
             raise ValueError(f"{path.name}: expected embedded PNG at image {image_index}")
         view_index = image["bufferView"]
         if not isinstance(view_index, int) or view_index >= len(views):
