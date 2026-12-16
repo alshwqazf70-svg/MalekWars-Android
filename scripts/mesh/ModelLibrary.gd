@@ -558,10 +558,9 @@ static func _add_advanced_architectural_details(root: Node3D, id: String, tier: 
 				var furnace_door := MeshFactory.add_box(root, Vector3(-1.48, 0.62, -0.54), Vector3(0.42, 0.62, 0.08), Color(0.16, 0.12, 0.10))
 				furnace_door.name = "mine_tier3_furnace_mouth"
 				furnace_door.material_override = MeshFactory.mat(Color(0.16, 0.12, 0.10), 0.08, 0.9, Color(0.52, 0.12, 0.025))
-				for side in [-1.0, 1.0]:
-					var chimney_band := MeshFactory.add_cyl(root, Vector3(-1.48, 1.48, -0.92), 0.22, 0.07, Color(0.48, 0.45, 0.41))
-					chimney_band.name = "mine_tier3_chimney_iron_band"
-					chimney_band.material_override = iron
+				var chimney_band := MeshFactory.add_cyl(root, Vector3(-1.48, 1.48, -0.92), 0.22, 0.07, Color(0.48, 0.45, 0.41))
+				chimney_band.name = "mine_tier3_chimney_iron_band"
+				chimney_band.material_override = iron
 		"lumber":
 			if tier >= 2:
 				var saw_table := MeshFactory.add_box(root, Vector3(1.22, 0.58, -1.30), Vector3(1.12, 0.16, 0.62), Color(0.40, 0.27, 0.16))

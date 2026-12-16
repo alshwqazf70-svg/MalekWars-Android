@@ -31,6 +31,7 @@ func _init() -> void:
 	failed += _test_skinned_glb()
 	failed += _test_landscape_startup()
 	failed += _test_building_visual_progression()
+	failed += _test_advanced_architectural_finishes()
 	failed += _test_export_remap_gates()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
@@ -266,6 +267,32 @@ func _test_building_visual_progression() -> int:
 		f += _ok(keep != null and not keep.find_children("castle_keep_main_mass", "", true, false).is_empty(), "castle level %d retains keep core" % lv)
 		if keep:
 			keep.free()
+	return f
+
+
+
+func _test_advanced_architectural_finishes() -> int:
+	var f := 0
+	var cases := [
+		["farm", 4, "farm_silo_iron_hoop"],
+		["farm", 7, "farm_windmill_tower_brace"],
+		["quarry", 4, "quarry_tier2_retaining_wall"],
+		["quarry", 7, "quarry_stone_cutter_wheel"],
+		["iron_mine", 4, "mine_tier2_stone_portal_pier"],
+		["gold_mine", 7, "mine_tier3_furnace_mouth"],
+		["lumber", 4, "lumber_tier2_sawmill_table"],
+		["lumber", 7, "lumber_tier3_circular_saw_blade"],
+		["barracks", 5, "barracks_tier5_stone_buttress"],
+		["barracks", 8, "barracks_tier8_roof_merlon"],
+		["warehouse", 4, "warehouse_loading_dock_paver"],
+		["academy", 7, "academy_observatory_dial"],
+	]
+	for item in cases:
+		var visual := ModelLibrary.building(str(item[0]), int(item[1]), "high")
+		f += _ok(visual != null, "%s advanced finish model builds" % str(item[0]))
+		if visual:
+			f += _ok(not visual.find_children(str(item[2]), "", true, false).is_empty(), "%s level %d has crafted architectural finish" % [str(item[0]), int(item[1])])
+			visual.free()
 	return f
 
 
