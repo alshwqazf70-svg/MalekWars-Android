@@ -228,6 +228,14 @@ var _t: Dictionary = {
 	"daily_manual_gather": "اجمع 40 موردًا يدويًا اليوم",
 	"daily_harvest": "ازرع واحصد 3 محاصيل اليوم",
 	"daily_arrange": "رتّب مبنى في مكان جديد اليوم",
+	"act_chop": "قطع الأشجار",
+	"act_pick": "جمع التوت",
+	"act_mine_stone": "استخراج الحجر",
+	"act_mine_iron": "استخراج الحديد",
+	"act_mine_gold": "استخراج الذهب",
+	"node_regrowing": "العقدة تتجدد، بقي",
+	"node_unreachable": "لا يمكن الوصول إلى هذه العقدة من هنا.",
+	"node_harvest_done": "جمعت %d %s",
 }
 
 

@@ -70,6 +70,25 @@ const DRAG_HIT_RADIUS := 2.4
 
 # Visual workers do not own resources. GameState remains the sole producer.
 const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
+const ResourceNodesScript = preload("res://scripts/kingdom/ResourceNodes.gd")
+# Live nodes outside the walls. The king is the only harvester: the workers and
+# the hourly economy never look at these numbers.
+const NODE_TAP_RANGE := 1.8
+const NODE_REACH := 2.8
+const NODE_ACTION_RANGE := 2.6
+const NODE_APPROACH := 1.5
+const NODE_LEVEL_BONUS := 0.10
+const NODE_REGROW_TICK := 0.5
+const NODE_LOD_FAR := 46.0
+const NODE_LOD_TICK := 0.6
+const NODE_SAVE_INTERVAL := 4.0
+const NODE_VERB := {
+	"tree": "act_chop",
+	"berry": "act_pick",
+	"rock": "act_mine_stone",
+	"iron_rock": "act_mine_iron",
+	"gold_vein": "act_mine_gold",
+}
 
 var camera: IsoCamera
 var world: Node3D
@@ -90,6 +109,8 @@ var farm_state: Dictionary = {
 	"grow_seconds": FARM_GROW_SECONDS,
 }
 var mine_progress: Dictionary = {"quarry": 0.0, "iron_mine": 0.0, "gold_mine": 0.0}
+# Live gatherable world state; see ResourceNodes.gd for the data contract.
+var resource_nodes = ResourceNodesScript.new()
 var _building_sigs: Dictionary = {}
 var _army_sig := ""
 var _city_frame_sig := ""
@@ -119,6 +140,17 @@ var _drag_ghost: Node3D
 var _drag_taps_backup := true
 var _drag_from_mouse := false
 var _drag_overlay: StandardMaterial3D
+var _node_root: Node3D
+var _node_visuals: Dictionary = {}
+var _node_bars: Dictionary = {}
+var _node_rng := RandomNumberGenerator.new()
+var _target_node := ""
+var _near_node := ""
+var _harvest: Dictionary = {}
+var _regrow_tick := 0.0
+var _node_lod_tick := 0.0
+var _node_save_dirty := false
+var _node_save_tick := 0.0
 
 
 func _ready() -> void:
@@ -131,6 +163,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_city_frame()
 	_place_buildings()
+	_setup_resource_nodes()
 	_spawn_wanderers()
 	camera = IsoCamera.new()
 	# Close enough to read Malik and the keep; far zoom is capped so the map edge stays hidden.
@@ -142,7 +175,9 @@ func _ready() -> void:
 	camera.height_ratio = 0.70
 	camera.yaw = 42.0
 	camera.fov = 36.0
-	camera.bounds = Rect2(-18, -16, 36, 32)
+	# The basin is walkable out to the woodland ring, so the camera may follow the
+	# king all the way out there instead of stopping at the old settlement window.
+	camera.bounds = Rect2(-38, -36, 76, 72)
 	camera.focus = Vector3(0, 0, 1.2)
 	camera.set_home(camera.focus, camera.distance)
 	camera.double_tap_recenter = true
@@ -169,6 +204,17 @@ func _ready() -> void:
 	if App.last_result.size() > 0:
 		_toast("%s  ★%d" % [Loc.t("victory") if bool(App.last_result.get("win", false)) else Loc.t("defeat"), int(App.last_result.get("stars", 0))])
 		App.last_result = {}
+
+
+func _with_ground(point: Vector3) -> Vector3:
+	# The navigation grid is flat (y = 0); the visible ground is not.
+	return Vector3(point.x, TerrainFactory.height_at(point.x, point.z, "kingdom"), point.z)
+
+
+func _flat_distance(a: Vector3, b: Vector3) -> float:
+	# Arrival is a ground-plane question: the king walking uphill must still be
+	# counted as arrived even though his feet are three metres higher.
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func slot_pos(id: String) -> Vector3:
@@ -639,12 +685,14 @@ func _send_worker(actor: Dictionary, destination: Vector3) -> void:
 		return
 	_refresh_worker_navigation()
 	var route: Array[Vector3] = _worker_paths.route(worker.position, destination)
+	for i in route.size():
+		route[i] = _with_ground(route[i])
 	actor["route"] = route
 	actor["route_index"] = 0
 	actor["route_version"] = _worker_path_version
-	actor["route_destination"] = destination
+	actor["route_destination"] = _with_ground(destination)
 	actor["route_retry"] = 3.0
-	actor["trip_target"] = route.back() if not route.is_empty() else destination
+	actor["trip_target"] = route.back() if not route.is_empty() else _with_ground(destination)
 	# If no path exists, wait rather than walking through a building.
 	actor["t"] = route[0] if not route.is_empty() else worker.position
 
@@ -805,9 +853,8 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 	if not is_instance_valid(node) or bool(actor.get("still", false)):
 		return false
 	var destination: Vector3 = actor.get("t", node.position)
-	var direction := destination - node.position
-	direction.y = 0.0
-	var remaining := direction.length()
+	var offset := Vector2(destination.x - node.position.x, destination.z - node.position.z)
+	var remaining := offset.length()
 	var dt := maxf(delta, 0.0)
 	# Commanded heroes ask for a brisker walk than the idle roamers; every other
 	# actor keeps the historic 1.55 m/s because the key is optional.
@@ -817,10 +864,16 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 	actor["speed"] = speed
 	if remaining <= 0.001 or dt <= 0.0:
 		return false
-	var facing := atan2(-direction.x, -direction.z)
+	var facing := atan2(-offset.x, -offset.y)
 	node.rotation.y = lerp_angle(node.rotation.y, facing, clampf(dt * 6.0, 0.0, 1.0))
-	node.position = node.position.move_toward(destination, minf(remaining, speed * dt))
-	return node.position.distance_to(destination) > 0.18
+	# Walk on the ground plane, then follow the same analytic height field the
+	# terrain mesh was built from: the king no longer floats over a ridge.
+	var step := minf(remaining, speed * dt)
+	node.position.x += offset.x / remaining * step
+	node.position.z += offset.y / remaining * step
+	var ground := TerrainFactory.height_at(node.position.x, node.position.z, "kingdom")
+	node.position.y = lerpf(node.position.y, ground, clampf(dt * 9.0, 0.0, 1.0))
+	return Vector2(destination.x - node.position.x, destination.z - node.position.z).length() > 0.18
 
 
 func _hero_actor(hero_id: String) -> Dictionary:
@@ -843,7 +896,9 @@ func _command_hero(point: Vector3) -> void:
 		# was never configured; force the first pass before asking for a route.
 		_worker_path_sig = ""
 		_refresh_worker_navigation()
-	var destination := _worker_paths.nearest_open(Vector3(point.x, 0.0, point.z))
+	# The planner works in grid space (y = 0); every waypoint is lifted onto the
+	# terrain so arrival checks and the marker agree with the visible ground.
+	var destination := _with_ground(_worker_paths.nearest_open(Vector3(point.x, 0.0, point.z)))
 	actor["commanded"] = true
 	actor["still"] = false
 	actor["walk_speed"] = HERO_WALK_SPEED
@@ -861,6 +916,8 @@ func _route_hero(actor: Dictionary, destination: Vector3) -> void:
 	if not is_instance_valid(hero):
 		return
 	var route: Array[Vector3] = _worker_paths.route(hero.position, destination)
+	for i in route.size():
+		route[i] = _with_ground(route[i])
 	actor["route"] = route
 	actor["route_index"] = 0
 	actor["route_version"] = _worker_path_version
@@ -900,14 +957,14 @@ func _tick_commanded_hero(actor: Dictionary, _delta: float) -> void:
 	var route: Array = actor.get("route", [])
 	var index := int(actor.get("route_index", 0))
 	# Consume every waypoint already reached, so the next target is always ahead.
-	while index < route.size() and hero.position.distance_to(route[index]) < 0.30:
+	while index < route.size() and _flat_distance(hero.position, route[index]) < 0.30:
 		index += 1
 	actor["route_index"] = index
 	var destination: Vector3 = actor.get("route_destination", hero.position)
 	if index < route.size():
 		destination = route[index]
 	actor["t"] = destination
-	if hero.position.distance_to(destination) > 0.32:
+	if _flat_distance(hero.position, destination) > 0.32:
 		return
 	# Arrived: stand on the ordered spot instead of resuming the idle patrol loop.
 	actor["commanded"] = false
@@ -1054,10 +1111,13 @@ func _spend(amount: int, resource: String) -> bool:
 
 
 func _action_state() -> Dictionary:
-	# One button, four verbs; the text comes from the site the king stands on.
+	# One button, four verbs; the text comes from the site the king stands on and
+	# from the live node he was sent to.
 	var blocked := hero_energy < GATHER_COST or _gather_cooldown > 0.0
 	var info := {"text": Loc.t("act_gather"), "disabled": blocked}
 	if _near_site == "":
+		if _near_node != "":
+			return _node_action_state(_near_node, blocked)
 		info["text"] = ""
 		info["disabled"] = true
 		return info
@@ -1084,6 +1144,8 @@ func _action_state() -> Dictionary:
 
 func _on_action() -> void:
 	if _near_site == "":
+		if _near_node != "":
+			_begin_node_harvest()
 		return
 	if _near_site == "farm":
 		var phase := _farm_phase()
@@ -1205,7 +1267,8 @@ func _update_action_row() -> void:
 	if _action_row == null or _gather_btn == null or _energy_lbl == null:
 		return
 	_near_site = _nearest_resource_site()
-	var show := _near_site != "" and modal != null and not modal.visible
+	_near_node = _reachable_target_node()
+	var show := (_near_site != "" or _near_node != "") and modal != null and not modal.visible
 	if _action_row.visible != show:
 		_action_row.visible = show
 	if not show:
@@ -1250,9 +1313,13 @@ func _update_progress_bar(meter: String) -> void:
 			share = 1.0
 	else:
 		share = clampf(float(mine_progress.get(meter, 0.0)), 0.0, 1.0)
+	_apply_bar_share(bar, share)
+
+
+func _apply_bar_share(bar: Node3D, share: float) -> void:
 	var fill := bar.get_node_or_null("fill") as Node3D
 	if is_instance_valid(fill):
-		fill.scale.x = maxf(0.02, share)
+		fill.scale.x = maxf(0.02, clampf(share, 0.0, 1.0))
 		fill.position.x = -PROGRESS_BAR_WIDTH * (1.0 - fill.scale.x) * 0.5
 
 
@@ -1324,6 +1391,437 @@ func _apply_crop_overlay(node: Node) -> void:
 		(node as MeshInstance3D).material_overlay = _crop_overlay
 	for child in node.get_children():
 		_apply_crop_overlay(child)
+
+
+# ----------------------------------------------------------------------------
+# Live resource nodes (outside the walls)
+# ----------------------------------------------------------------------------
+
+func _setup_resource_nodes() -> void:
+	# Deterministic world, then the harvested-node ledger from the save. Regrowth
+	# is resolved from wall-clock stamps, so time passes while the game is closed.
+	_node_rng.seed = 20260116
+	resource_nodes.generate()
+	resource_nodes.from_save(GameState.kingdom_nodes_state)
+	resource_nodes.update_regrowth(GameState.now())
+	_node_root = Node3D.new()
+	_node_root.name = "ResourceNodes"
+	world.add_child(_node_root)
+	_node_visuals.clear()
+	for node in resource_nodes.nodes:
+		var visual := _make_node_visual(node)
+		_node_root.add_child(visual)
+		var entry := {"root": visual, "full": visual.get_node_or_null("full"), "bare": null}
+		_node_visuals[str(node["id"])] = entry
+		if str(node.get("state", "")) == "depleted":
+			_show_bare_visual(str(node["id"]))
+
+
+func _make_node_visual(node: Dictionary) -> Node3D:
+	var kind := str(node.get("kind", "tree"))
+	var root := Node3D.new()
+	root.name = str(node["id"])
+	root.position = node.get("pos", Vector3.ZERO)
+	var full := Node3D.new()
+	full.name = "full"
+	root.add_child(full)
+	match kind:
+		"tree":
+			full.add_child(MeshFactory.make_tree("forest", _node_rng))
+		"berry":
+			_build_bush(full, true)
+		"rock":
+			full.add_child(MeshFactory.make_rock(_node_rng))
+		_:
+			var stone := MeshFactory.make_rock(_node_rng)
+			stone.scale = Vector3(1.05, 1.12, 1.05)
+			full.add_child(stone)
+			_ore_crust(full, kind)
+	return root
+
+
+func _build_bush(parent: Node3D, berries: bool) -> void:
+	var leaf := ArtMaterials.grass(Color(0.24, 0.42, 0.22), GameState.quality())
+	for i in range(3):
+		var angle := TAU * float(i) / 3.0
+		var blob := MeshFactory.add_sphere(parent, Vector3(cos(angle) * 0.42, 0.55, sin(angle) * 0.42), 0.62, Color(0.24, 0.42, 0.22))
+		blob.material_override = leaf
+	if not berries:
+		return
+	var berry := ArtMaterials.metal(Color(0.62, 0.12, 0.16), GameState.quality())
+	for i in range(7):
+		var angle := TAU * float(i) / 7.0
+		var tint := Color(0.72, 0.14, 0.18)
+		var dot := MeshFactory.add_sphere(parent, Vector3(cos(angle) * 0.58, 0.78 + float(i % 3) * 0.12, sin(angle) * 0.58), 0.085, tint)
+		dot.material_override = berry
+
+
+func _ore_crust(parent: Node3D, kind: String) -> void:
+	var tint := Color(0.58, 0.64, 0.70) if kind == "iron_rock" else Color(0.94, 0.78, 0.26)
+	var ore := ArtMaterials.metal(tint, GameState.quality())
+	for i in range(4):
+		var angle := TAU * float(i) / 4.0 + 0.4
+		var chunk := MeshFactory.add_sphere(parent, Vector3(cos(angle) * 0.62, 0.5 + float(i % 2) * 0.3, sin(angle) * 0.62), 0.24, tint, 0.5)
+		chunk.material_override = ore
+
+
+func _make_bare_visual(kind: String) -> Node3D:
+	var root := Node3D.new()
+	match kind:
+		"tree":
+			# A stump plus the cut trunk: the tree is visibly gone, not despawned.
+			var bark := ArtMaterials.wood(Color(0.42, 0.28, 0.16), GameState.quality())
+			var stump := MeshFactory.add_cyl(root, Vector3(0, 0.16, 0), 0.34, 0.34, Color(0.42, 0.28, 0.16))
+			stump.material_override = bark
+			var log := MeshFactory.add_cyl(root, Vector3(0.55, 0.14, 0.2), 0.17, 0.9, Color(0.36, 0.24, 0.14), Vector3(0, 24, 90))
+			log.material_override = bark
+			MeshFactory.add_cyl(root, Vector3(-0.4, 0.12, -0.25), 0.14, 0.7, Color(0.36, 0.24, 0.14), Vector3(0, -35, 90)).material_override = bark
+		"berry":
+			_build_bush(root, false)
+		_:
+			# Broken rubble: the outcrop is worked out until it regrows.
+			for i in range(3):
+				var angle := TAU * float(i) / 3.0
+				var bit := MeshFactory.make_rock(_node_rng)
+				bit.position = Vector3(cos(angle) * 0.45, 0.0, sin(angle) * 0.45)
+				bit.scale = Vector3(0.36, 0.30, 0.36)
+				root.add_child(bit)
+	root.name = "bare"
+	return root
+
+
+func _show_bare_visual(id: String) -> void:
+	var entry: Dictionary = _node_visuals.get(id, {})
+	if entry.is_empty():
+		return
+	var bare: Node3D = entry.get("bare")
+	if not is_instance_valid(bare):
+		var root: Node3D = entry.get("root")
+		if not is_instance_valid(root):
+			return
+		bare = _make_bare_visual(str(resource_nodes.node_by_id(id).get("kind", "tree")))
+		root.add_child(bare)
+		entry["bare"] = bare
+	bare.visible = true
+	bare.scale = Vector3.ONE
+	var full: Node3D = entry.get("full")
+	if is_instance_valid(full):
+		full.visible = false
+		full.rotation = Vector3.ZERO
+		full.position = Vector3.ZERO
+
+
+func _swap_node_visual(id: String) -> void:
+	var entry: Dictionary = _node_visuals.get(id, {})
+	if entry.is_empty():
+		return
+	var full: Node3D = entry.get("full")
+	var kind := str(resource_nodes.node_by_id(id).get("kind", "tree"))
+	# A felled tree topples before the stump is revealed; the other kinds just
+	# swap to their worked-out shape.
+	if kind == "tree" and is_instance_valid(full) and is_inside_tree():
+		var tween := create_tween()
+		tween.tween_property(full, "rotation:z", 1.34, 0.34)
+		tween.parallel().tween_property(full, "position:y", -0.28, 0.34)
+		tween.tween_callback(_show_bare_visual.bind(id))
+		return
+	_show_bare_visual(id)
+
+
+func _restore_node_visual(id: String) -> void:
+	var entry: Dictionary = _node_visuals.get(id, {})
+	if entry.is_empty():
+		return
+	var full: Node3D = entry.get("full")
+	var bare: Node3D = entry.get("bare")
+	if is_instance_valid(bare):
+		bare.visible = false
+	if not is_instance_valid(full):
+		return
+	# Sprout back: a short scale ramp reads as growth without a second model.
+	full.visible = true
+	full.rotation = Vector3.ZERO
+	full.position = Vector3.ZERO
+	full.scale = Vector3.ONE * 0.22
+	if is_inside_tree():
+		var tween := create_tween()
+		tween.tween_property(full, "scale", Vector3.ONE, 1.1)
+	else:
+		full.scale = Vector3.ONE
+
+
+func _node_verb(kind: String) -> String:
+	return str(NODE_VERB.get(kind, "act_gather"))
+
+
+func _node_action_state(id: String, blocked: bool) -> Dictionary:
+	var info := {"text": "", "disabled": true}
+	var node := resource_nodes.node_by_id(id)
+	if node.is_empty():
+		return info
+	var kind := str(node.get("kind", "tree"))
+	if str(node.get("state", "")) != "full":
+		info["text"] = "%s %d %s" % [Loc.t("node_regrowing"), ceili(resource_nodes.seconds_left(id, GameState.now())), Loc.t("seconds")]
+		return info
+	info["text"] = Loc.t(_node_verb(kind))
+	info["disabled"] = blocked or not _harvest.is_empty()
+	return info
+
+
+func _reachable_target_node() -> String:
+	# The contextual button only exists while the king stands at the node he was
+	# sent to; nothing harvests on its own.
+	if _target_node == "":
+		return ""
+	var node := resource_nodes.node_by_id(_target_node)
+	if node.is_empty():
+		return ""
+	var hero: Node3D = _hero_actor("malik").get("n")
+	if not is_instance_valid(hero):
+		return ""
+	var at: Vector3 = node["pos"]
+	if Vector2(at.x - hero.position.x, at.z - hero.position.z).length() > NODE_ACTION_RANGE:
+		return ""
+	return _target_node
+
+
+func _approach_point(at: Vector3, from: Vector3) -> Vector3:
+	# Stand beside the node, never inside it, on the side the king is coming from.
+	var away := Vector2(from.x - at.x, from.z - at.z)
+	if away.length() < 0.05:
+		away = Vector2(0.0, 1.0)
+	away = away.normalized()
+	var point := Vector3(at.x + away.x * NODE_APPROACH, 0.0, at.z + away.y * NODE_APPROACH)
+	return _with_ground(point)
+
+
+func _command_hero_to_node(id: String) -> void:
+	var node := resource_nodes.node_by_id(id)
+	if node.is_empty():
+		return
+	if str(node.get("state", "")) != "full":
+		var left := ceili(resource_nodes.seconds_left(id, GameState.now()))
+		_toast("%s %d %s" % [Loc.t("node_regrowing"), left, Loc.t("seconds")])
+		return
+	_cancel_node_action()
+	var hero: Node3D = _hero_actor("malik").get("n")
+	if not is_instance_valid(hero):
+		return
+	var actor := _hero_actor("malik")
+	var at: Vector3 = node["pos"]
+	_command_hero(_approach_point(at, hero.position))
+	var route: Array = actor.get("route", [])
+	if route.is_empty():
+		actor["commanded"] = false
+		actor["still"] = true
+		_toast(Loc.t("node_unreachable"))
+		return
+	var last: Vector3 = route.back()
+	if Vector2(last.x - at.x, last.z - at.z).length() > NODE_REACH:
+		# The grid could only route to a spot across a wall or the river: say so
+		# instead of walking the king somewhere useless.
+		actor["commanded"] = false
+		actor["still"] = true
+		actor["route"] = []
+		_toast(Loc.t("node_unreachable"))
+		return
+	_target_node = id
+	actor["target_node"] = id
+
+
+func _cancel_node_action() -> void:
+	_harvest = {}
+	_target_node = ""
+	_near_node = ""
+	for id in _node_bars.keys():
+		_free_node_bar(str(id))
+	var actor := _hero_actor("malik")
+	if not actor.is_empty():
+		actor["target_node"] = ""
+
+
+func _begin_node_harvest() -> void:
+	if _near_node == "" or not _harvest.is_empty() or _gather_cooldown > 0.0:
+		return
+	var node := resource_nodes.node_by_id(_near_node)
+	if node.is_empty() or str(node.get("state", "")) != "full":
+		_toast(Loc.t("node_regrowing"))
+		return
+	if hero_energy < GATHER_COST:
+		_toast(Loc.t("manual_gather_tired"))
+		return
+	var info := resource_nodes.spec(_near_node)
+	if info.is_empty():
+		return
+	var resource := str(info.get("res", "wood"))
+	if int(GameState.resources.get(resource, 0)) >= int(GameState.storage_caps().get(resource, 0)):
+		_toast(Loc.t("storage_full"))
+		return
+	var work := maxf(0.2, float(info.get("work", 1.6)))
+	var at: Vector3 = node["pos"]
+	# The swing is a job, not a click: the node stays full until the work time
+	# elapses, so an interrupted order can never mint resources.
+	_harvest = {
+		"node_id": _near_node,
+		"kind": str(node["kind"]),
+		"res": resource,
+		"finish_at": GameState.now() + work,
+		"charged": false,
+	}
+	_gather_cooldown = GATHER_COOLDOWN
+	var actor := _hero_actor("malik")
+	if not actor.is_empty():
+		actor["phase"] = "gather"
+		actor["phase_time"] = work
+		var hero: Node3D = actor.get("n")
+		if is_instance_valid(hero) and is_instance_valid(world):
+			var from := hero.position + Vector3(0, 0.45, 0)
+			CombatVfx.melee_hit(world, from, at + Vector3(0, 0.7, 0), _resource_color(resource))
+	if str(node["kind"]) in ["tree", "berry"]:
+		AudioManager.play_chop()
+	else:
+		AudioManager.play_mine()
+	_make_node_bar(_near_node)
+
+
+func _finish_node_harvest() -> void:
+	var job := _harvest
+	if job.is_empty():
+		return
+	var id := str(job.get("node_id", ""))
+	var node := resource_nodes.node_by_id(id)
+	if node.is_empty() or str(node.get("state", "")) != "full":
+		_cancel_node_action()
+		return
+	if bool(job.get("charged", false)) or hero_energy < GATHER_COST:
+		_cancel_node_action()
+		_toast(Loc.t("manual_gather_tired"))
+		return
+	if int(GameState.resources.get(str(job.get("res", "wood")), 0)) >= int(GameState.storage_caps().get(str(job.get("res", "wood")), 0)):
+		_cancel_node_action()
+		_toast(Loc.t("storage_full"))
+		return
+	# Consume the job before the payout: the double-credit guard is structural.
+	_harvest = {}
+	job["charged"] = true
+	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
+	_gather_cooldown = GATHER_COOLDOWN
+	var paid := resource_nodes.complete_harvest(id, GameState.now())
+	_free_node_bar(id)
+	if paid.is_empty():
+		return
+	var resource := str(paid.get("res", "wood"))
+	var amount := int(round(float(paid.get("amount", 10)) * (1.0 + NODE_LEVEL_BONUS * float(GameState.building_level("castle")))))
+	var before := int(GameState.resources.get(resource, 0))
+	GameState.add_resources({resource: amount}, "manual_gather")
+	var gained := int(GameState.resources.get(resource, 0)) - before
+	if gained > 0 and QuestManager != null:
+		QuestManager.notify_manual_gather(gained)
+	_swap_node_visual(id)
+	var at: Vector3 = node["pos"]
+	if is_instance_valid(world):
+		var color := _resource_color(resource)
+		CombatVfx.skill_burst(world, at + Vector3(0, 0.6, 0), color, "heal")
+		if gained > 0:
+			MeshFactory.pickup_float(world, at + Vector3(0, 1.2, 0), "+%d" % gained, color)
+	AudioManager.play_gather()
+	if gained > 0:
+		_toast(Loc.t("node_harvest_done") % [gained, Loc.t(resource)])
+	else:
+		_toast(Loc.t("storage_full"))
+	_save_nodes()
+
+
+func _make_node_bar(id: String) -> void:
+	_free_node_bar(id)
+	var node := resource_nodes.node_by_id(id)
+	if node.is_empty() or not is_instance_valid(world):
+		return
+	var bar := _make_progress_bar("node")
+	bar.name = "NodeMeter_%s" % id
+	world.add_child(bar)
+	_node_bars[id] = bar
+	_place_node_bar(id)
+
+
+func _place_node_bar(id: String) -> void:
+	var bar: Node3D = _node_bars.get(id)
+	var node := resource_nodes.node_by_id(id)
+	if not is_instance_valid(bar) or node.is_empty():
+		return
+	var at: Vector3 = node["pos"]
+	bar.position = at + Vector3(0, 2.1, 0)
+	if camera != null:
+		bar.rotation.y = atan2(camera.position.x - bar.position.x, camera.position.z - bar.position.z)
+	var job := _harvest
+	if str(job.get("node_id", "")) != id:
+		_apply_bar_share(bar, 0.0)
+		return
+	var info := resource_nodes.spec(id)
+	var work := maxf(0.2, float(info.get("work", 1.6)))
+	var left := maxf(0.0, float(job.get("finish_at", 0.0)) - GameState.now())
+	_apply_bar_share(bar, clampf(1.0 - left / work, 0.0, 1.0))
+
+
+func _free_node_bar(id: String) -> void:
+	var bar: Node3D = _node_bars.get(id)
+	if is_instance_valid(bar):
+		bar.queue_free()
+	_node_bars.erase(id)
+
+
+func _tick_node_world(delta: float) -> void:
+	if _node_root == null or not is_instance_valid(_node_root):
+		return
+	if not _harvest.is_empty():
+		var id := str(_harvest.get("node_id", ""))
+		_place_node_bar(id)
+		if GameState.now() >= float(_harvest.get("finish_at", 0.0)):
+			_finish_node_harvest()
+	_regrow_tick = maxf(0.0, _regrow_tick - delta)
+	if _regrow_tick <= 0.0:
+		# Throttled: regrowth is not frame-critical and this keeps the cost flat.
+		_regrow_tick = NODE_REGROW_TICK
+		if resource_nodes.update_regrowth(GameState.now()):
+			for id in resource_nodes.last_regrown:
+				_restore_node_visual(str(id))
+			_save_nodes()
+	_node_lod_tick = maxf(0.0, _node_lod_tick - delta)
+	if _node_lod_tick <= 0.0:
+		_node_lod_tick = NODE_LOD_TICK
+		_update_node_lod()
+	_node_save_tick = maxf(0.0, _node_save_tick - delta)
+	if _node_save_dirty and _node_save_tick <= 0.0:
+		_node_save_dirty = false
+		_node_save_tick = NODE_SAVE_INTERVAL
+		var saver := get_node_or_null("/root/SaveSystem")
+		if saver != null:
+			saver.save_game()
+
+
+func _update_node_lod() -> void:
+	# Distant nodes only need their presence: hide the model, keep the data.
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	var focus := cam.global_position
+	for node in resource_nodes.nodes:
+		var id := str(node["id"])
+		if id == _target_node:
+			continue
+		var entry: Dictionary = _node_visuals.get(id, {})
+		var root: Node3D = entry.get("root")
+		if not is_instance_valid(root):
+			continue
+		var at: Vector3 = node["pos"]
+		var near := Vector2(at.x - focus.x, at.z - focus.z).length() <= NODE_LOD_FAR
+		if root.visible != near and _node_bars.get(id) == null:
+			root.visible = near
+
+
+func _save_nodes() -> void:
+	GameState.kingdom_nodes_state = resource_nodes.to_save()
+	_node_save_dirty = true
 
 
 func _tick_hero_action(actor: Dictionary, delta: float) -> void:
@@ -1625,6 +2123,7 @@ func _process(delta: float) -> void:
 		_meter_tick = 0.12
 		_refresh_site_meters()
 		_refresh_crop_patch()
+	_tick_node_world(delta)
 	if _press_active and not _dragging:
 		_press_timer += delta
 		if _press_timer >= DRAG_HOLD:
@@ -1798,6 +2297,13 @@ func _on_tab(id: String) -> void:
 func _on_tap(point: Vector3) -> void:
 	if modal.visible:
 		return
+	# A tap on a standing node is an order for the king, not a ground move. Only
+	# full nodes intercept the tap, so picking a hero who stands beside a stump
+	# still opens his card.
+	var tapped_node := resource_nodes.nearest_node(point, NODE_TAP_RANGE, true)
+	if tapped_node != "":
+		_command_hero_to_node(tapped_node)
+		return
 	var picked_actor: Dictionary = {}
 	var actor_dist := 1.35
 	for actor in wanderers:
@@ -1839,6 +2345,7 @@ func _on_tap(point: Vector3) -> void:
 	# Nothing was picked: the tap was open ground, so it becomes a king order.
 	if best_id == "" and picked_actor.is_empty():
 		if not TutorialDirector.is_active() or TutorialDirector.allow_free_move():
+			_cancel_node_action()
 			_command_hero(point)
 		return
 

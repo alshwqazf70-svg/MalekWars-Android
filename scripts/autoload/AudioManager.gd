@@ -10,6 +10,9 @@ var hit_stream: AudioStreamWAV
 var win_stream: AudioStreamWAV
 var lose_stream: AudioStreamWAV
 var skill_stream: AudioStreamWAV
+var chop_stream: AudioStreamWAV
+var mine_stream: AudioStreamWAV
+var gather_stream: AudioStreamWAV
 var _ready_ok := false
 
 
@@ -42,6 +45,12 @@ func ensure() -> void:
 	win_stream = _tone(523, 220)
 	lose_stream = _tone(110, 280)
 	skill_stream = _tone(698, 160)
+	# Gathered effects: a short woody knock, a dull stone strike and a bright
+	# collection chime. Procedural like every other cue in this build, so no
+	# audio asset can go missing on the device.
+	chop_stream = _tone(320, 80)
+	mine_stream = _tone(140, 110)
+	gather_stream = _tone(1046, 130)
 	music.stream = _drone()
 	_ready_ok = true
 	apply_music()
@@ -123,6 +132,21 @@ func play_lose() -> void:
 func play_skill() -> void:
 	if bool(GameState.settings.get("sfx", true)):
 		_play_sfx(skill_stream)
+
+
+func play_chop() -> void:
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(chop_stream)
+
+
+func play_mine() -> void:
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(mine_stream)
+
+
+func play_gather() -> void:
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(gather_stream)
 
 
 func _tone(freq: float, ms: int) -> AudioStreamWAV:
