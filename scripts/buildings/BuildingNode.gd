@@ -173,6 +173,15 @@ func _instantiate_template(vis: Node3D, id: String, lv: int, starter_mode: bool)
 	var used_names := {}
 	for entry in entries:
 		var entry_name := str(entry.get("name", ""))
+		if str(entry.get("kind", "mesh")) == "anchor":
+			# A hollow named hull from the source model: keep the name addressable
+			# on the live building even though its geometry was merged.
+			var anchor := Node3D.new()
+			anchor.name = _unique_name(used_names, entry_name)
+			anchor.transform = entry["transform"]
+			anchor.set_meta("no_batch", true)
+			vis.add_child(anchor)
+			continue
 		if str(entry.get("kind", "mesh")) == "light":
 			var light := OmniLight3D.new()
 			light.transform = entry["transform"]

@@ -36,6 +36,13 @@ const PROTECTED_BUILDING_NODES := [
 ]
 
 
+static func _is_protected_name(node_name: String) -> bool:
+	for protected in PROTECTED_BUILDING_NODES:
+		if node_name.begins_with(str(protected)):
+			return true
+	return false
+
+
 static func protect_building_nodes(root: Node3D) -> int:
 	# Contract geometry is asserted by name on the live building, so it can never
 	# be merged away. Returns how many nodes were protected.
@@ -46,11 +53,9 @@ static func protect_building_nodes(root: Node3D) -> int:
 		var mi := entry as MeshInstance3D
 		if mi == null:
 			continue
-		for protected in PROTECTED_BUILDING_NODES:
-			if String(mi.name).begins_with(str(protected)):
-				mi.set_meta("no_batch", true)
-				tagged += 1
-				break
+		if _is_protected_name(String(mi.name)):
+			mi.set_meta("no_batch", true)
+			tagged += 1
 	return tagged
 
 
@@ -88,6 +93,23 @@ static func extract_meshes(root: Node3D) -> Array:
 			"transform": root.transform * _rel(mi, root),
 			"shadow": mi.cast_shadow,
 			"detail": String(mi.name).begins_with("micro_detail"),
+		})
+	# Hollow named hulls. A keep body is a plain Node3D holding wall slabs: the
+	# batcher merges those slabs into the shared mesh, which would delete the hull
+	# itself. The name is a contract (the kingdom smoke test, the scene tests and
+	# the progression swaps look it up on the live building), so it is emitted as
+	# an anchor entry and re-created per instance as an empty Node3D.
+	for entry in root.find_children("*", "Node3D", true, false):
+		var holder := entry as Node3D
+		if holder == null or holder is MeshInstance3D or holder is OmniLight3D:
+			continue
+		var holder_name := String(holder.name)
+		if not _is_protected_name(holder_name):
+			continue
+		entries.append({
+			"kind": "anchor",
+			"name": holder_name,
+			"transform": root.transform * _rel(holder, root),
 		})
 	# Torches carry an OmniLight3D. The merged geometry is shared between every
 	# instance, but a light cannot be, so it is extracted as its own entry and
