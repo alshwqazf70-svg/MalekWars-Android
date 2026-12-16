@@ -215,10 +215,19 @@ static func _collect(node: Node, root: Node3D, groups: Dictionary) -> void:
 				skip = true
 			p = p.get_parent()
 		var mat: Material = null
+		if not skip and mi.skin != null:
+			# A skinned mesh merged into a static buffer loses its skeleton.
+			skip = true
 		if not skip and mi.mesh != null and mi.mesh.get_surface_count() > 0:
 			mat = mi.material_override
 			if mat == null:
 				mat = mi.mesh.surface_get_material(0)
+				# One merged surface carries one material: a multi-surface mesh whose
+				# surfaces differ would lose every material but the first.
+				for s in range(1, mi.mesh.get_surface_count()):
+					if mi.mesh.surface_get_material(s) != mat:
+						skip = true
+						break
 			if mat == null:
 				# Unmaterialed meshes cannot be merged without changing their look.
 				skip = true
