@@ -2,28 +2,30 @@ extends Node3D
 
 const KingdomPathPlannerScript = preload("res://scripts/kingdom/KingdomPathPlanner.gd")
 
-# Slot grid. The castle occupies a 10.5 m keep-out square at the level-10 cap
-# (4.1 m half-wall x 1.28 scale), so every other slot keeps |x| >= 8.4 or
-# |z| >= 9.4 to stay clear of it. Columns are 4.4 m apart and rows 5.0 m apart:
-# two level-10 ground plates (3.0 m x 1.30 = 3.9 m) can never overlap, and the
-# old 2.24 m pile-ups (warehouse/barracks, hospital/hero hall, workshop/hospital)
-# are gone. Military sits in front of the keep, production behind it.
+# Slot grid. The level-10 keep is 15.2 m across (4.10 m half-wall plus the
+# level-8 corner towers, all x1.28 scale), so every other slot keeps its distance:
+# columns at |x| = 9.8 / 13.8 leave 0.3 m between a level-10 plot edge and the
+# curtain wall, and the gold mine sits at |z| = 10 for the same reason. Columns
+# are 4.0 m and rows 5.0 m apart, so two level-10 ground plates (3.0 m x 1.30 =
+# 3.9 m) can never overlap and the old 2.24 m pile-ups (warehouse/barracks,
+# hospital/hero hall) and 2.83 m ones (workshop/hospital) are gone. Military sits
+# in front of the keep, production behind it.
 const SLOTS := {
 	"castle": Vector3(0, 0, 0),
 	"walls": Vector3(0, 0, 11),
-	"barracks": Vector3(-8.4, 0, 1.6),
-	"training_grounds": Vector3(-12.8, 0, 1.6),
-	"hero_hall": Vector3(8.4, 0, 1.6),
-	"academy": Vector3(12.8, 0, 1.6),
-	"farm": Vector3(-8.4, 0, -3.4),
-	"lumber": Vector3(-12.8, 0, -3.4),
-	"quarry": Vector3(8.4, 0, -3.4),
-	"iron_mine": Vector3(12.8, 0, -3.4),
+	"barracks": Vector3(-9.8, 0, 1.6),
+	"training_grounds": Vector3(-13.8, 0, 1.6),
+	"hero_hall": Vector3(9.8, 0, 1.6),
+	"academy": Vector3(13.8, 0, 1.6),
+	"farm": Vector3(-9.8, 0, -3.4),
+	"lumber": Vector3(-13.8, 0, -3.4),
+	"quarry": Vector3(9.8, 0, -3.4),
+	"iron_mine": Vector3(13.8, 0, -3.4),
 	"gold_mine": Vector3(0, 0, -10),
-	"warehouse": Vector3(-8.4, 0, 6.6),
-	"hospital": Vector3(8.4, 0, 6.6),
-	"workshop": Vector3(12.8, 0, 6.6),
-	"watchtower": Vector3(-12.8, 0, 6.6),
+	"warehouse": Vector3(-9.8, 0, 6.6),
+	"hospital": Vector3(9.8, 0, 6.6),
+	"workshop": Vector3(13.8, 0, 6.6),
+	"watchtower": Vector3(-13.8, 0, 6.6),
 	"alliance": Vector3(0, 0, 14),
 }
 

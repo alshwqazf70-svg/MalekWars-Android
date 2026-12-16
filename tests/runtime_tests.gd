@@ -871,7 +871,12 @@ func _run() -> void:
 	kingdom_scene.call("_process", 10.0)
 	kingdom_scene.call("_process", 10.0)
 	var first_builder := kingdom_scene.find_child("KingdomWorker_0", true, false) as Node3D
-	_check(first_builder != null and first_builder.position.distance_to(Vector3(-13, 0, -5)) < 2.5, "A builder walks from the keep camp to the active farm site")
+	# Assert against the farm's own slot, not a hardcoded coordinate: the slot grid
+	# is owned by KingdomController.SLOTS and has moved once already.
+	var farm_slot: Vector3 = Vector3(-13, 0, -5)
+	if farm_site is Node3D:
+		farm_slot = (farm_site as Node3D).position
+	_check(first_builder != null and first_builder.position.distance_to(farm_slot) < 2.5, "A builder walks from the keep camp to the active farm site")
 	GameState._resolve_timers(GameState.now() + 3600.0)
 	_check(GameState.building_level("farm") == 1 and GameState.tutorial_step == 2, "Completing the farm advances the tutorial to opening the farm")
 	TutorialDirector.notify_opened("farm")

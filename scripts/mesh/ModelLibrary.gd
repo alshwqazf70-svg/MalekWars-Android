@@ -427,7 +427,8 @@ static func _micro_spot_candidates(root: Node3D) -> Array:
 	var spots: Array = []
 	for i in 8:
 		var angle := TAU * float(i) / 8.0 + PI / 8.0
-		spots.append(Vector3(cos(angle) * (radius + 0.45), 0.0, sin(angle) * (radius + 0.45)))
+		var ring := minf(radius + 0.45, 2.05)
+		spots.append(Vector3(cos(angle) * ring, 0.0, sin(angle) * ring))
 	return spots
 
 
