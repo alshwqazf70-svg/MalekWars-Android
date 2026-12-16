@@ -142,7 +142,7 @@ func _capture() -> void:
 	# silhouette and are especially obvious from the strategic overview camera.
 	# Search by node name first, then validate concrete mesh types. This avoids
 	# silently filtering a correctly named apron if an engine class query changes.
-	var castle_aprons := developed.find_children("castle_earth_apron", "", true, false)
+	var castle_aprons := developed.find_children("castle_earth_apron*", "", true, false)
 	if castle_aprons.size() != 3:
 		push_error("Castle must have three terrain-integration apron courses; found %d" % castle_aprons.size())
 		get_tree().quit(1)
