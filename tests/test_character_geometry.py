@@ -2,11 +2,13 @@
 """Regression checks for generated anatomy without changing the skeleton."""
 import sys
 import unittest
+import struct
+import zlib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from gen_malek_glb import (KITS, JOINTS_HUMAN, HL, HR, build_human_meshes,
                            horse_meshes, human_bones)
-from malek_geom import tile_uv
+from malek_geom import build_atlas, tile_uv
 
 
 class CharacterGeometryTests(unittest.TestCase):
@@ -44,6 +46,43 @@ class CharacterGeometryTests(unittest.TestCase):
         self.assertGreater(cloth_v, 0.25)
         self.assertLess(cloth_v, 0.50)
         self.assertGreater(scale_v, 0.75)
+
+    def test_generated_atlas_pixels_match_material_tile_names(self):
+        png = build_atlas(128)
+        pos = 8
+        image_data = bytearray()
+        width = height = 0
+        while pos < len(png):
+            length = struct.unpack(">I", png[pos:pos + 4])[0]
+            kind = png[pos + 4:pos + 8]
+            payload = png[pos + 8:pos + 8 + length]
+            if kind == b"IHDR":
+                width, height = struct.unpack(">II", payload[:8])
+            elif kind == b"IDAT":
+                image_data.extend(payload)
+            pos += length + 12
+        raw = zlib.decompress(bytes(image_data))
+        stride = width * 3
+        self.assertEqual(len(raw), height * (stride + 1))
+
+        def sample(tile):
+            u, v = tile_uv(tile, 0.5, 0.5)
+            x = min(width - 1, int(u * width))
+            y = min(height - 1, int(v * height))
+            row = y * (stride + 1)
+            self.assertEqual(raw[row], 0)  # PNG filter: None
+            offset = row + 1 + x * 3
+            return tuple(raw[offset:offset + 3])
+
+        skin = sample("skin")
+        steel = sample("steel")
+        cloth = sample("cloth")
+        scale = sample("scale")
+        self.assertGreater(skin[0], skin[1])
+        self.assertGreater(skin[1], skin[2])
+        self.assertLess(max(steel) - min(steel), 40)
+        self.assertGreater(cloth[1], cloth[0] * 1.5)
+        self.assertLess(max(scale), min(skin))
 
     def test_eyes_clear_the_front_skull_surface(self):
         # The eyes are separate meshes and must sit outside the cranium rather
