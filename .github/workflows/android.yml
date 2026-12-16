@@ -109,8 +109,12 @@ jobs:
           # fall back to the tail of the log when the marker line never appears.
           grep -nE "^FAIL |SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log | head -8 | while IFS= read -r line; do echo "::error::$line"; done || true
           if ! grep -q "ALL_TESTS_PASSED" unit-tests.log; then
-            echo "::error::unit tests did not report ALL_TESTS_PASSED (godot exit $GODOT_EXIT)"
-            tail -25 unit-tests.log | while IFS= read -r line; do echo "::error::log: $line"; done
+            FAILS=$(grep -c "^FAIL " unit-tests.log || true)
+            PASSS=$(grep -c "^PASS " unit-tests.log || true)
+            echo "::error::unit tests did not report ALL_TESTS_PASSED (godot exit $GODOT_EXIT, pass=$PASSS fail=$FAILS)"
+            echo "::error::FAILED_CHECKS=$(grep "^FAIL " unit-tests.log | head -20 | tr '\n' ';' | cut -c1-600)"
+            echo "::error::LOG_HEAD=$(head -14 unit-tests.log | tr '\n' ';' | cut -c1-600)"
+            echo "::error::LOG_TAIL=$(tail -14 unit-tests.log | tr '\n' ';' | cut -c1-600)"
             exit 1
           fi
           if grep -E "SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log; then exit 1; fi
