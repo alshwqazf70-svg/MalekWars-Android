@@ -1,9 +1,11 @@
 class_name KingdomPathPlanner
 extends RefCounted
 
-# A small, bounded navigation grid for decorative kingdom workers. It is
-# independent of the economy and rebuilt only when construction changes.
-const REGION := Rect2i(-20, -18, 41, 37)
+# A bounded navigation grid for the kingdom's workers and the king. It covers the
+# whole playable basin (the old 41x37 window stopped at the first woodland, so the
+# king could never be ordered out to a tree). Independent of the economy and
+# rebuilt only when construction changes.
+const REGION := Rect2i(-38, -38, 77, 77)
 var grid := AStarGrid2D.new()
 
 
