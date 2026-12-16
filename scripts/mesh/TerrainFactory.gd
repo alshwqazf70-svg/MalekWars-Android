@@ -115,7 +115,16 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		# ridges from reading as smooth parallel waves or a circular wall.
 		var erosion_noise := _detail_noise().get_noise_2d(px * 0.52 + 29.0, pz * 0.52 - 17.0)
 		var shallow_gully := pow(1.0 - absf(erosion_noise), 4.0)
-		h += relief_band * (folded_ridges - shallow_gully * 0.48)
+		h += relief_band * (folded_ridges * 1.38 - shallow_gully * 0.66)
+		# The outer settlement fringe gets rolling foothills and shallow drainage
+		# lines, while the protected building core (inside radius 17) stays level.
+		var foothill_band := smoothstep(17.0, 23.0, dist) * (1.0 - smoothstep(34.0, 42.0, dist))
+		var rolling_knolls := sin(px * 0.27 + pz * 0.17 + landform * 1.4) * 0.62
+		rolling_knolls += sin(pz * 0.23 - px * 0.18 + macro * 1.2) * 0.44
+		rolling_knolls += landform * 0.36
+		var drainage_noise := detail_noise.get_noise_2d(px * 0.42 - 53.0, pz * 0.42 + 31.0)
+		var shallow_drainage := pow(1.0 - absf(drainage_noise), 3.5)
+		h += foothill_band * (rolling_knolls - shallow_drainage * 0.34) * 0.92
 		var secondary_ridge := 1.0 - absf(macro_noise.get_noise_2d(px * 0.78 - 37.0, pz * 0.78 + 59.0))
 		h += pow(secondary_ridge, 2.0) * (0.34 * bowl + 0.92 * far)
 		h += pow(ridge_field, 2.15) * (1.0 * bowl + 2.05 * far)
