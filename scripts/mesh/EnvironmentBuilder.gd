@@ -225,8 +225,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			pond.name = "kingdom_pond"
 			# The carved basin is 0.68 m deep, so the level sits well above the bed
 			# and the shoreline lands near a 4 m radius instead of a 0.4 m puddle.
-			var pond_h := TerrainFactory.height_at(12.8, -8.6, "kingdom", hills_size)
-			pond.position = Vector3(12.8, pond_h + 0.58, -8.6)
+			# Level chosen from the terrace rim so the shoreline closes all round.
+			pond.position = Vector3(12.8, TerrainFactory.kingdom_pond_water_y(), -8.6)
 		else:
 			var water_x: float = half.x * 0.42
 			var water_z: float = -half.y * 0.28
@@ -389,34 +389,32 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		light.directional_shadow_max_distance = 90.0
-		light.shadow_bias = 0.055
-		light.shadow_normal_bias = 1.35
-		light.shadow_blur = 1.6
-		light.shadow_opacity = 0.60
+		# Tight bias/blur keep contact shadows attached to walls and feet;
+		# the old 0.055 bias detached them (classic peter-panning).
+		light.directional_shadow_max_distance = 90.0 if biome == "kingdom" else 70.0
+		light.shadow_bias = 0.03
+		light.shadow_normal_bias = 1.0
+		light.shadow_blur = 1.2
+		light.shadow_opacity = 0.72
 	parent.add_child(light)
 
+	# A single soft fill near the keep lifts shadowed facades. The old wide
+	# "bounce" omni lit the whole map for no visual gain and cost a light pass.
 	var fill := OmniLight3D.new()
-	fill.position = Vector3(-10, 12, -8)
-	fill.light_color = Color(0.55, 0.70, 0.95)
-	fill.light_energy = 0.18 if biome == "kingdom" else 0.20
-	fill.omni_range = 56
+	fill.position = Vector3(0, 9, 6)
+	fill.light_color = Color(0.62, 0.74, 0.95)
+	fill.light_energy = 0.20
+	fill.omni_range = 26.0
 	fill.shadow_enabled = false
 	parent.add_child(fill)
-
-	var bounce := OmniLight3D.new()
-	bounce.position = Vector3(0, 8, 6)
-	bounce.light_color = Color(0.95, 0.88, 0.70)
-	bounce.light_energy = 0.12 if biome == "kingdom" else 0.12
-	bounce.omni_range = 42
-	parent.add_child(bounce)
 
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var sky := Sky.new()
 	var ps := ProceduralSkyMaterial.new()
 	ps.sky_top_color = sky_top
-	ps.sky_horizon_color = sky_top.lightened(0.22)
+	var horizon := sky_top.lightened(0.22)
+	ps.sky_horizon_color = horizon
 	if biome == "kingdom":
 		ps.ground_bottom_color = Color(0.23, 0.29, 0.19)
 		ps.ground_horizon_color = Color(0.52, 0.64, 0.43)
@@ -431,25 +429,43 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
 	e.ambient_light_energy = 0.46 if biome == "kingdom" else 0.48
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES if biome == "kingdom" else Environment.TONE_MAPPER_LINEAR
-	e.tonemap_exposure = 0.80 if biome == "kingdom" else 1.0
-
-	if biome == "kingdom":
-		e.adjustment_enabled = true
-		e.adjustment_brightness = 1.0
-		e.adjustment_contrast = 1.08
-		e.adjustment_saturation = 1.03
-	else:
-		e.adjustment_enabled = false
-
+	# One filmic response for every biome: linear tonemapping on the other
+	# biomes made them look like a different game next to the kingdom.
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_exposure = 0.9
+	e.adjustment_enabled = true
+	e.adjustment_brightness = 1.0
+	e.adjustment_contrast = 1.06
+	e.adjustment_saturation = 1.05
 	e.fog_enabled = true
-	e.fog_light_color = sky_top.lerp(ground_col, 0.22)
-	# Kingdom: enough aerial depth to recede the far ridges, not a soup.
-	e.fog_density = 0.0017 if biome == "kingdom" else (0.009 if biome in ["forest", "cave"] else 0.0015)
-	e.fog_aerial_perspective = 0.22 if biome == "kingdom" else 0.35
+	e.fog_light_color = horizon
+	# Biome-specific aerial depth. GLES3 supports height fog, so the kingdom
+	# valley haze is layered instead of a uniform screen tint.
+	e.fog_density = _fog_density(biome)
+	if biome == "kingdom":
+		e.fog_height = -0.4
+		e.fog_height_density = 0.06
 	e.glow_enabled = false
 	env.environment = e
 	parent.add_child(env)
+
+
+static func _fog_density(biome: String) -> float:
+	match biome:
+		"kingdom":
+			return 0.004
+		"forest":
+			return 0.012
+		"desert":
+			return 0.003
+		"snow":
+			return 0.006
+		"cave":
+			return 0.02
+		"fortress":
+			return 0.004
+		_:
+			return 0.005
 
 
 static func _set_geometry_visibility_range(node: Node, begin: float, end: float, end_margin: float) -> void:
@@ -568,6 +584,9 @@ static func _add_kingdom_rocky_outcrops(parent: Node3D, quality: String, rng: Ra
 static func _add_kingdom_scree_fields(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
 	# Broken talus fans and loose stones accumulate below exposed slopes.
 	# Keep clusters on the outer bowl so the starter camp and village remain walkable.
+	var scree_root := Node3D.new()
+	scree_root.name = "kingdom_scree_root"
+	parent.add_child(scree_root)
 	var fields := 5 if quality == "low" else (10 if quality == "med" else 16)
 	for i in fields:
 		var angle := TAU * (float(i) + rng.randf_range(-0.22, 0.22)) / float(fields) + 0.13
@@ -580,7 +599,7 @@ static func _add_kingdom_scree_fields(parent: Node3D, quality: String, rng: Rand
 		fan.name = "kingdom_scree_fan_%02d" % i
 		fan.position = Vector3(cx, TerrainFactory.height_at(cx, cz, "kingdom"), cz)
 		fan.rotation_degrees.y = rng.randf_range(0.0, 360.0)
-		parent.add_child(fan)
+		scree_root.add_child(fan)
 		var stone_count := 3 if quality == "low" else (5 if quality == "med" else 7)
 		for j in stone_count:
 			var rock := _make_kingdom_rock(rng, quality)
@@ -599,6 +618,10 @@ static func _add_kingdom_scree_fields(parent: Node3D, quality: String, rng: Rand
 				var shelf := MeshFactory.add_prism(fan, Vector3(rng.randf_range(-1.2, 1.2), -0.08, rng.randf_range(-1.1, 1.1)), Vector3(rng.randf_range(0.75, 1.35), 0.18, rng.randf_range(0.65, 1.1)), Color(0.39, 0.37, 0.33))
 				shelf.name = "kingdom_scree_shelf"
 				shelf.material_override = ArtMaterials.stone(Color(0.46, 0.43, 0.38), quality)
+	# Loose stones are invisible from a distance and share one stone material:
+	# merge them into a few draw calls. Fan roots keep their names and positions
+	# so the art contract still finds every fan.
+	StaticBatcher.batch_static(scree_root)
 
 
 static func _add_kingdom_gate_approach(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
@@ -911,6 +934,9 @@ static func _add_frontier_camp_details(parent: Node3D, quality: String, rng: Ran
 
 
 static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2, quality: String, rng: RandomNumberGenerator, ground_col: Color) -> void:
+	var cover_root := Node3D.new()
+	cover_root.name = "ground_cover_root"
+	parent.add_child(cover_root)
 	var clumps := 18 if quality == "low" else (42 if quality == "med" else 68)
 	if biome == "kingdom":
 		clumps = 28 if quality == "low" else (44 if quality == "med" else 58)
@@ -950,7 +976,7 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 			if j == 0 and biome not in ["desert", "cave"]:
 				var bloom := MeshFactory.add_sphere(cluster, offset + Vector3(0, 0.30, 0), 0.045, flower)
 				bloom.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		parent.add_child(cluster)
+		cover_root.add_child(cluster)
 	# Larger rock groupings have varied silhouettes rather than isolated identical props.
 	var rock_groups := 6 if quality == "low" else (14 if quality == "med" else 22)
 	for i in rock_groups:
@@ -969,7 +995,9 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 			rock.position = Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.65, 0.65))
 			rock.scale *= rng.randf_range(0.45, 0.82)
 			group.add_child(rock)
-		parent.add_child(group)
+		cover_root.add_child(group)
+	# Hundreds of tiny blades and pebbles are pure fill: batch them per material.
+	StaticBatcher.batch_static(cover_root)
 
 
 static func _dress_kingdom_life(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:

@@ -10,6 +10,99 @@ const METAL_TEX := "res://assets/materials/metal_armor.jpg"
 const CLOTH_TEX := "res://assets/materials/cloth_teal.jpg"
 const LEATHER_TEX := "res://assets/materials/leather.jpg"
 
+const GROUND_SPLAT_SHADER := """shader_type spatial;
+render_mode specular_schlick_ggx, cull_back;
+uniform sampler2D grass_tex : source_color;
+uniform sampler2D dirt_tex : source_color;
+uniform sampler2D rock_tex : source_color;
+uniform vec3 grass_tint : source_color = vec3(0.52, 0.62, 0.40);
+uniform vec3 dirt_tint : source_color = vec3(0.78, 0.66, 0.49);
+uniform vec3 rock_tint : source_color = vec3(0.70, 0.68, 0.62);
+uniform vec3 override_color : source_color = vec3(1.0);
+uniform float override_mix = 0.0;
+varying vec3 w_pos;
+varying vec3 w_norm;
+vec3 sample_land(sampler2D tex, vec2 uv) {
+	vec3 a = texture(tex, uv).rgb;
+	vec3 b = texture(tex, uv * 0.41 + vec2(0.19, 0.33)).rgb;
+	return mix(a, b, 0.42);
+}
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float noise21(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	w_norm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	vec3 w = max(COLOR.rgb, vec3(0.0));
+	float sum = max(w.r + w.g + w.b, 0.001);
+	w /= sum;
+	vec3 g = sample_land(grass_tex, UV) * grass_tint;
+	vec3 d = sample_land(dirt_tex, UV * 1.12) * dirt_tint;
+	vec3 rk = sample_land(rock_tex, UV * 0.78) * rock_tint;
+	vec3 land = g * w.g + d * w.r + rk * w.b;
+	// Broad, irregular albedo drift avoids the repeated sine bands of the old ground.
+	float macro_noise = noise21(UV * 0.22);
+	float micro_noise = noise21(UV * 1.7 + vec2(17.0, 9.0));
+	land *= 1.0 + (macro_noise - 0.5) * 0.11 + (micro_noise - 0.5) * 0.045;
+	// Steep faces get real triplanar rock instead of stretched top-down grass.
+	float steep = 1.0 - clamp(w_norm.y, 0.0, 1.0);
+	vec3 tri = texture(rock_tex, w_pos.zy * 0.35).rgb * abs(w_norm.x)
+		+ texture(rock_tex, w_pos.xz * 0.35).rgb * abs(w_norm.y)
+		+ texture(rock_tex, w_pos.xy * 0.35).rgb * abs(w_norm.z);
+	land = mix(land, tri * rock_tint, smoothstep(0.35, 0.75, steep));
+	land = mix(land, override_color, override_mix);
+	land *= vec3(0.90, 0.91, 0.86);
+	land = clamp(land, vec3(0.035), mix(vec3(0.82, 0.80, 0.72), vec3(0.96), override_mix));
+	ALBEDO = land;
+	ROUGHNESS = mix(0.96, 0.74, w.b);
+	// Baked per-vertex ambient occlusion (Color.a) keeps ravines readable.
+	AO = COLOR.a;
+	AO_LIGHT_AFFECT = 0.6;
+}
+"""
+
+# Per-biome splat tints: snow, desert, cave and fortress ground no longer use
+# the meadow palette.
+const BIOME_SPLAT := {
+	"kingdom": {"g": Vector3(0.52, 0.62, 0.40), "d": Vector3(0.78, 0.66, 0.49), "r": Vector3(0.70, 0.68, 0.62), "ov": Vector3(1, 1, 1), "om": 0.0},
+	"meadow": {"g": Vector3(0.52, 0.62, 0.40), "d": Vector3(0.78, 0.66, 0.49), "r": Vector3(0.70, 0.68, 0.62), "ov": Vector3(1, 1, 1), "om": 0.0},
+	"forest": {"g": Vector3(0.30, 0.44, 0.26), "d": Vector3(0.55, 0.45, 0.32), "r": Vector3(0.55, 0.55, 0.52), "ov": Vector3(1, 1, 1), "om": 0.0},
+	"desert": {"g": Vector3(0.80, 0.70, 0.46), "d": Vector3(0.85, 0.72, 0.48), "r": Vector3(0.72, 0.62, 0.48), "ov": Vector3(0.86, 0.74, 0.50), "om": 0.45},
+	"snow": {"g": Vector3(0.90, 0.93, 0.97), "d": Vector3(0.72, 0.74, 0.78), "r": Vector3(0.62, 0.66, 0.72), "ov": Vector3(0.93, 0.95, 0.99), "om": 0.70},
+	"cave": {"g": Vector3(0.25, 0.28, 0.26), "d": Vector3(0.30, 0.26, 0.24), "r": Vector3(0.34, 0.32, 0.36), "ov": Vector3(0.22, 0.20, 0.26), "om": 0.50},
+	"fortress": {"g": Vector3(0.45, 0.44, 0.38), "d": Vector3(0.55, 0.50, 0.42), "r": Vector3(0.55, 0.53, 0.50), "ov": Vector3(1, 1, 1), "om": 0.0},
+}
+
+const GRASS_SHADER := """shader_type spatial;
+render_mode cull_disabled, specular_disabled;
+uniform vec4 grass_color : source_color = vec4(0.20, 0.42, 0.14, 1.0);
+uniform float sway_strength = 1.0;
+void vertex() {
+	// INSTANCE_CUSTOM.x = phase (0..1), .y = amplitude written per instance by
+	// TerrainFactory.scatter_grass, so the whole field sways in one draw call.
+	float phase = INSTANCE_CUSTOM.x * 6.283;
+	float amp = INSTANCE_CUSTOM.y * sway_strength;
+	VERTEX.x += sin(TIME * 1.7 + phase) * amp * VERTEX.y;
+	VERTEX.z += cos(TIME * 1.3 + phase) * amp * 0.6 * VERTEX.y;
+}
+void fragment() {
+	ALBEDO = grass_color.rgb;
+	ROUGHNESS = 0.95;
+	SPECULAR = 0.05;
+}
+"""
+
 const WATER_SHADER := """shader_type spatial;
 render_mode blend_mix, cull_disabled, specular_schlick_ggx;
 uniform vec4 shallow_color : source_color = vec4(0.16, 0.44, 0.52, 0.62);
@@ -160,7 +253,7 @@ static func from_color(c: Color, quality := "med", metallic := 0.05) -> Standard
 
 
 static func ground_splat(quality := "med", biome := "meadow") -> Material:
-	# COLOR.rgb = dirt / grass / rock weights. Dual UVs reduce tiling on GLES3.
+	# COLOR.rgb = dirt / grass / rock weights, COLOR.a = baked ambient occlusion.
 	var key := "ground_splat_%s_%s" % [quality, biome]
 	if _cache.has(key):
 		return _cache[key]
@@ -173,54 +266,33 @@ static func ground_splat(quality := "med", biome := "meadow") -> Material:
 		return fallback
 	var stone_tex := texture(STONE_TEX)
 	var sh := Shader.new()
-	sh.code = """shader_type spatial;
-render_mode specular_schlick_ggx, cull_back;
-uniform sampler2D grass_tex : source_color;
-uniform sampler2D dirt_tex : source_color;
-uniform sampler2D rock_tex : source_color;
-uniform vec3 grass_tint : source_color = vec3(0.52, 0.62, 0.40);
-vec3 sample_land(sampler2D tex, vec2 uv) {
-	vec3 a = texture(tex, uv).rgb;
-	vec3 b = texture(tex, uv * 0.41 + vec2(0.19, 0.33)).rgb;
-	return mix(a, b, 0.42);
-}
-float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-float noise21(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-void fragment() {
-	vec3 w = max(COLOR.rgb, vec3(0.0));
-	float sum = max(w.r + w.g + w.b, 0.001);
-	w /= sum;
-	vec3 g = sample_land(grass_tex, UV) * grass_tint;
-	vec3 d = sample_land(dirt_tex, UV * 1.12) * vec3(0.78, 0.66, 0.49);
-	vec3 rk = sample_land(rock_tex, UV * 0.78) * vec3(0.70, 0.68, 0.62);
-	vec3 land = g * w.g + d * w.r + rk * w.b;
-	// Broad, irregular albedo drift avoids the repeated sine bands of the old ground.
-	float macro_noise = noise21(UV * 0.22);
-	float micro_noise = noise21(UV * 1.7 + vec2(17.0, 9.0));
-	float variation = (macro_noise - 0.5) * 0.11 + (micro_noise - 0.5) * 0.045;
-	land *= 1.0 + variation;
-	// Keep bright daylight readable without bleaching the grass, dirt or stone.
-	land *= vec3(0.90, 0.91, 0.86);
-	land = clamp(land, vec3(0.035), vec3(0.82, 0.80, 0.72));
-	ALBEDO = land;
-	ROUGHNESS = mix(0.96, 0.74, w.b);
-}
-"""
+	sh.code = GROUND_SPLAT_SHADER
 	var sm := ShaderMaterial.new()
 	sm.shader = sh
 	sm.set_shader_parameter("grass_tex", grass_tex)
 	sm.set_shader_parameter("dirt_tex", dirt_tex)
 	sm.set_shader_parameter("rock_tex", stone_tex if stone_tex else dirt_tex)
+	var palette: Dictionary = BIOME_SPLAT.get(biome, BIOME_SPLAT["meadow"])
+	sm.set_shader_parameter("grass_tint", palette["g"])
+	sm.set_shader_parameter("dirt_tint", palette["d"])
+	sm.set_shader_parameter("rock_tint", palette["r"])
+	sm.set_shader_parameter("override_color", palette["ov"])
+	sm.set_shader_parameter("override_mix", float(palette["om"]))
+	_cache[key] = sm
+	return sm
+
+
+static func grass_clump_material(tint: Color, quality := "med") -> ShaderMaterial:
+	# Tinted per call (grass tufts and the instanced carpet share one shader).
+	var key := "grass_clump_%s_%s" % [tint, quality]
+	if _cache.has(key):
+		return _cache[key]
+	var sh := Shader.new()
+	sh.code = GRASS_SHADER
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("grass_color", tint)
+	sm.set_shader_parameter("sway_strength", 0.12 if quality == "low" else 1.0)
 	_cache[key] = sm
 	return sm
 

@@ -53,6 +53,8 @@ func configure(cfg: Dictionary) -> void:
 		formation_style = "balanced"
 	var st: Dictionary = Catalog.stage(stage_id)
 	biome = str(cfg.get("biome", st.get("biome", "meadow")))
+	# Weather is opt-in per stage; clear keeps the baseline balance.
+	SkyWeather.set_weather(str(cfg.get("weather", "clear")))
 	siege_enabled = bool(cfg.get("siege", biome == "fortress"))
 	var planned: Dictionary = cfg.get("player", st.get("player", {"swordsman": 6}))
 	spawn_plan_player = {}
@@ -475,6 +477,9 @@ func _process(delta: float) -> void:
 		return
 	var d := delta * speed
 	time_acc += d
+	# One ticker drives every sway node (flags, trees, grass tufts) with the
+	# battle-scaled delta, so pausing or speeding up the fight matches the world.
+	WindSway.advance(d)
 	_tick_defense_towers(d)
 	var home_gate := _home_gate()
 	for b in brains:

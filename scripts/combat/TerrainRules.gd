@@ -51,13 +51,16 @@ static func speed_scale(kind: int, role: String) -> float:
 		m *= float(SIEGE_EXTRA.get(kind, 1.0))
 	elif role == "cavalry" and kind == Kind.FOREST:
 		m *= 0.80
-	return m
+	# Rain turns roads and packed earth into mud.
+	return m * SkyWeather.move_mul()
 
 
 static func taken_mul(defender_kind: int, attacker_role: String) -> float:
 	var m := float(TAKEN.get(defender_kind, 1.0))
 	if attacker_role in RANGED_ROLES:
 		m *= float(RANGED_TAKEN.get(defender_kind, 1.0))
+		# Wet bowstrings and snow glare shorten the effective volley.
+		m *= SkyWeather.ranged_mul()
 	return m
 
 
@@ -81,7 +84,7 @@ static func can_target(atk_pos: Vector3, def_pos: Vector3, def_kind: int, atk_ki
 	# concealed unit at close range (fog of war, shortened further by weather).
 	if atk_kind == Kind.FOREST:
 		return true
-	return atk_pos.distance_to(def_pos) <= 6.0
+	return atk_pos.distance_to(def_pos) <= 6.0 * SkyWeather.vision_mul()
 
 
 # Terrain modifiers folded into one call for the damage pipeline.

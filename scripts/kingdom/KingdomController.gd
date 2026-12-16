@@ -75,6 +75,10 @@ func _ready() -> void:
 	add_child(camera)
 	camera.fov = 36.0
 	camera.world_tapped.connect(_on_tap)
+	SkyWeather.set_weather(SkyWeather.CLEAR)
+	var sky_weather := SkyWeather.new()
+	sky_weather.name = "SkyWeather"
+	add_child(sky_weather)
 	if not TutorialDirector.step_changed.is_connected(_on_tutorial_step_changed):
 		TutorialDirector.step_changed.connect(_on_tutorial_step_changed)
 	_build_hud()
@@ -711,6 +715,8 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 
 
 func _process(delta: float) -> void:
+	# Single wind ticker for the whole settlement (see scripts/mesh/WindSway.gd).
+	WindSway.advance(delta)
 	var worker_caps: Dictionary = {}
 	for w in wanderers:
 		var n: Node3D = w["n"]

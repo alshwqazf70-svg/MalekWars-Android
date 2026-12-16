@@ -18,19 +18,51 @@ static var _arena_radius := 0.0
 static var _hills_cache: Dictionary = {}
 
 # Battle features (hills / marshes) deform the same height field that
-# TerrainRules classifies, so the drawn shape and the combat rules agree.
+# TerrainRules classifies, so the drawn shape and the combat rules agree. The
+# signature joins the mesh cache key so two battles never share a height field.
 static var _battle_features: Array = []
+static var _battle_features_sig := ""
+
+# The pond sits on a levelled terrace: a basin dug straight into the rising
+# bowl leaked on the uphill side and hid on the downhill side, which is why the
+# original puddle was a 0.4 m sliver.
+static var _pond_terrace_level := NAN
+static var _pond_raw_sample := false
+static var _grass_clump_cache: ArrayMesh
 
 
 # Features are plain dictionaries: {"kind": "hill"|"marsh", "center": Vector2,
 # "radius": float, "height"/"depth": float}. Kept string-based so this file
 # never depends on the combat layer.
 static func set_battle_features(features: Array) -> void:
+	if not _same_features(features, _battle_features):
+		# A new layout means a new height field: stale cached meshes would draw
+		# hills where the combat rules no longer place them.
+		_hills_cache.clear()
 	_battle_features = features
+	_battle_features_sig = _features_signature(features)
 
 
 static func clear_battle_features() -> void:
+	if not _battle_features.is_empty():
+		_hills_cache.clear()
 	_battle_features.clear()
+	_battle_features_sig = ""
+
+
+static func _features_signature(features: Array) -> String:
+	var parts := PackedStringArray()
+	for f in features:
+		var c: Vector2 = f.get("center", Vector2.ZERO)
+		parts.append("%s:%.2f:%.2f:%.2f:%s" % [
+			str(f.get("kind", "")), c.x, c.y,
+			float(f.get("radius", 0.0)), str(f.get("height", f.get("depth", ""))),
+		])
+	return ";".join(parts)
+
+
+static func _same_features(a: Array, b: Array) -> bool:
+	return _features_signature(a) == _features_signature(b)
 
 
 static func battle_feature_height(px: float, pz: float) -> float:
@@ -213,10 +245,6 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		var gate := clampf(1.0 - absf(px) / 3.4, 0.0, 1.0) * clampf((pz - 7.0) / 20.0, 0.0, 1.0)
 		h *= (1.0 - gate * 0.78)
 		h += _kingdom_wheel_ruts(px, pz)
-		var pond := Vector2(px - 12.8, pz + 8.6).length()
-		if pond < 6.4:
-			var pond_t := clampf(1.0 - pond / 6.4, 0.0, 1.0)
-			h -= pond_t * pond_t * 0.68
 		# Outer ridges keep extra undulation; the keep bowl stays walkable.
 		h += macro_noise.get_noise_2d(px * 0.62 + 11.0, pz * 0.62 - 7.0) * 0.42 * far * far
 		# A meandering eastern stream cuts a shallow valley through the outer slopes.
@@ -229,7 +257,9 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		# Earthworks ring under the curtain so masonry sits in the hillside, not on a slab.
 		# Peak is well outside the keep plaza so height_at(0,0) stays a level bowl.
 		h += exp(-pow((dist - 7.15) / 2.55, 2.0)) * 0.16
-		return h
+		# The pond terrace comes last so nothing re-introduces a slope into the
+		# basin; the water line is derived from the finished rim height.
+		return _kingdom_pond(h, px, pz)
 	h = macro * 2.15 + detail * 0.24 + micro * 0.095 + pow(ridge_field, 3.0) * 0.34
 	if _arena_radius > 0.0:
 		var ad := Vector2(px - _arena_center.x, pz - _arena_center.y).length()
@@ -241,6 +271,42 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 	if not _battle_features.is_empty():
 		h += battle_feature_height(px, pz)
 	return h
+
+
+static func _kingdom_pond(h: float, px: float, pz: float) -> float:
+	if _pond_raw_sample:
+		return h
+	var pond := Vector2(px - 12.8, pz + 8.6).length()
+	if pond >= 10.0:
+		return h
+	# Blend the surrounding slope into a level terrace, then scoop a shallow dish
+	# out of it. Because the terrace is level, the water line meets the shore at
+	# every angle instead of only on the downhill side.
+	var level := _pond_terrace()
+	var terrace := smoothstep(10.0, 6.0, pond)
+	h = lerpf(h, level, terrace * 0.9)
+	if pond < 5.6:
+		var t := clampf(1.0 - pond / 5.6, 0.0, 1.0)
+		h -= t * t * 0.55
+	return h
+
+
+static func _pond_terrace() -> float:
+	if is_nan(_pond_terrace_level):
+		# Sample the undisturbed bowl once; the re-entrant call skips the carve.
+		_pond_raw_sample = true
+		_pond_terrace_level = height_at(12.8, -8.6, "kingdom")
+		_pond_raw_sample = false
+	return _pond_terrace_level
+
+
+static func kingdom_pond_water_y() -> float:
+	# The water line is the average terrace rim just below the shore.
+	var level := 0.0
+	for i in 8:
+		var a := TAU * float(i) / 8.0
+		level += height_at(12.8 + cos(a) * 5.3, -8.6 + sin(a) * 5.3, "kingdom")
+	return level / 8.0 - 0.06
 
 
 static func splat_weights_at(px: float, pz: float, biome: String, h: float, slope: float, detail := 0.0) -> Vector3:
@@ -329,7 +395,10 @@ static func _hills_res(quality: String, biome: String) -> int:
 
 
 static func _hills_cache_key(size: Vector2, quality: String, biome: String) -> String:
-	return "%s|%s|%.2f|%.2f|%.2f|%.2f|%.2f" % [biome, quality, size.x, size.y, _arena_center.x, _arena_center.y, _arena_radius]
+	return "%s|%s|%.2f|%.2f|%.2f|%.2f|%.2f|%s" % [
+		biome, quality, size.x, size.y, _arena_center.x, _arena_center.y, _arena_radius,
+		_battle_features_sig,
+	]
 
 
 static func make_hills(size: Vector2, quality: String, biome: String, rng: RandomNumberGenerator) -> MeshInstance3D:
@@ -396,7 +465,11 @@ static func _build_hills_mesh(size: Vector2, quality: String, biome: String) -> 
 			var slope := sqrt(hx * hx + hz * hz)
 			var detail := detail_noise.get_noise_2d(px, pz)
 			var w := splat_weights_at(px, pz, biome, h, slope, detail)
-			cols.append(Color(w.x, w.y, w.z))
+			# Cheap ambient occlusion baked into vertex alpha: a vertex sitting
+			# below its neighbours is in a ravine or at the foot of a ridge.
+			var avg := (heights[z * stride + x0] + heights[z * stride + x1] + heights[z0 * stride + x] + heights[z1 * stride + x]) * 0.25
+			var ao := clampf(1.0 - maxf(0.0, avg - h) * 1.4, 0.55, 1.0)
+			cols.append(Color(w.x, w.y, w.z, ao))
 	for z in range(res):
 		for x in range(res):
 			var i: int = z * stride + x
@@ -437,31 +510,70 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 	return root_mi
 
 
+static func _grass_clump_mesh() -> ArrayMesh:
+	# Three thin crossed blades per clump, merged into one ArrayMesh. The old
+	# single PrismMesh read as isolated spikes; crossed blades read as grass and
+	# still cost only 6 triangles per instance.
+	if _grass_clump_cache != null:
+		return _grass_clump_cache
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for blade in 3:
+		var angle := PI * float(blade) / 3.0
+		var dir := Vector3(cos(angle), 0.0, sin(angle))
+		var side := Vector3(-dir.z, 0.0, dir.x) * 0.085
+		var lean := dir * 0.06
+		var base := verts.size()
+		verts.append(-side)
+		verts.append(side)
+		verts.append(Vector3(lean.x - side.x * 0.45, 0.40, lean.z - side.z * 0.45))
+		verts.append(Vector3(lean.x + side.x * 0.45, 0.46, lean.z + side.z * 0.45))
+		var normal := Vector3(dir.x * 0.22, 0.96, dir.z * 0.22).normalized()
+		for i in 4:
+			norms.append(normal)
+		idx.append(base)
+		idx.append(base + 1)
+		idx.append(base + 2)
+		idx.append(base + 2)
+		idx.append(base + 1)
+		idx.append(base + 3)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_grass_clump_cache = mesh
+	return mesh
+
+
 static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: RandomNumberGenerator, tint: Color, skip_disks = null, biome := "meadow") -> void:
-	var n := 22
+	var n := 30
 	if quality == "med":
-		n = 52
+		n = 70
 	elif quality == "high":
-		n = 78
+		n = 110
 	if tint.g > 0.5 and tint.r < 0.5:
-		# The kingdom uses a fuller grass carpet; MultiMesh keeps this inexpensive.
-		n = 36 if quality == "low" else (144 if quality == "med" else 220)
-	var blade := PrismMesh.new()
-	blade.size = Vector3(0.12, 0.42, 0.08)
+		# The kingdom uses a fuller grass carpet; MultiMesh keeps this inexpensive
+		# and the clump mesh is shared, so cost is instancing only.
+		n = 250 if quality == "low" else (600 if quality == "med" else 1000)
+	var clump := _grass_clump_mesh()
+	var mat := ArtMaterials.grass_clump_material(tint, quality)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = blade
+	# Per-instance sway phase/amplitude consumed by INSTANCE_CUSTOM in the shader.
+	mm.use_custom_data = true
+	mm.mesh = clump
 	mm.instance_count = n
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = tint
-	mat.roughness = 1.0
-	if quality == "low":
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	blade.material = mat
 	var inst := MultiMeshInstance3D.new()
+	inst.name = "instanced_grass"
 	inst.multimesh = mm
 	inst.material_override = mat
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	inst.visibility_range_end = 40.0
+	inst.visibility_range_end_margin = 6.0
 	var placed := 0
 	var guard := 0
 	var holes: Array = []
@@ -494,10 +606,11 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 			if cover.y < 0.50:
 				continue
 		var xf := Transform3D.IDENTITY
-		xf.origin = Vector3(gx, ground_height + 0.12, gz)
-		var blade_h := 0.55 + rng.randf() * 0.95
-		xf.basis = Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))).scaled(Vector3(0.7 + rng.randf() * 0.7, blade_h, 0.7 + rng.randf() * 0.55))
+		xf.origin = Vector3(gx, ground_height + 0.02, gz)
+		var blade_h := 0.7 + rng.randf() * 0.75
+		xf.basis = Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))).scaled(Vector3(0.75 + rng.randf() * 0.6, blade_h, 0.75 + rng.randf() * 0.5))
 		mm.set_instance_transform(placed, xf)
+		mm.set_instance_custom_data(placed, Color(rng.randf(), 0.06 + rng.randf() * 0.05, 0.0, 0.0))
 		placed += 1
 	if placed <= 0:
 		return

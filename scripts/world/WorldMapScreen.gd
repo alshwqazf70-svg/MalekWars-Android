@@ -83,6 +83,9 @@ func _ready() -> void:
 	camera.terrain_biome = "meadow"
 	add_child(camera)
 	camera.world_tapped.connect(_on_tap)
+	var sky_weather := SkyWeather.new()
+	sky_weather.name = "SkyWeather"
+	add_child(sky_weather)
 	_hud()
 	GameState.marches_changed.connect(_refresh_status)
 
@@ -224,7 +227,8 @@ func _refresh_status() -> void:
 	status_lbl.text = Loc.t("idle")
 
 
-func _process(_d: float) -> void:
+func _process(delta: float) -> void:
+	WindSway.advance(delta)
 	_refresh_status()
 	_sync_raid_visual()
 	var march: Dictionary = {}
