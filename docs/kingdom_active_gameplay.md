@@ -22,6 +22,7 @@
 | 6 | `a14f3e7` | E — المهام اليومية النشطة وتقدّمها | `QuestManager.gd`, `ProgressRules.gd`, `Loc.gd`, `KingdomController.gd`, `test_active_kingdom.gd` |
 | 7 | `2e61530` | ضبط تسمية `_press_pos`/`_snap_grid` + حماية الحصاد | `KingdomController.gd` |
 | 8 | `8096b06` | D — استعادة سحب فُقد حدث إفلاته (فأرة) | `KingdomController.gd` |
+| 9 | `f6fd619` | C — رسم تعبئة المقياس أمام مسارها بعد تدويرها نحو الكاميرا | `KingdomController.gd` |
 
 لا يوجد `git reset` ولا `git clean`، ولا حذف لأي ملف، ولم يُعاد تنفيذ عمل الشخصيات أو
 المباني السابق.
@@ -272,7 +273,7 @@
 ## ملحق: الفروقات الكاملة لكل مرحلة
 
 الفروقات التالية مستخرجة حرفيًا من الالتزامات وهي المرجع النهائي للكود المضاف/المحذوف
-(الملفات الكاملة موجودة في الشجرة نفسها؛ ولم يتغيّر منها إلا ما يظهر هنا).
+(الملفات الكاملة في `kingdom_active_gameplay_sources.md` وفي الشجرة نفسها).
 
 ### b18ddc6 — A — النقر لتحريك الملك
 
@@ -1328,6 +1329,31 @@ index 185d1a0..39aaf0b 100644
  
  
  func _on_manual_gather() -> void:
+```
+
+### f6fd619 — C — تعبئة المقياس أمام مسارها
+
+```diff
+diff --git a/scripts/kingdom/KingdomController.gd b/scripts/kingdom/KingdomController.gd
+index d703338..bbb080a 100644
+--- a/scripts/kingdom/KingdomController.gd
++++ b/scripts/kingdom/KingdomController.gd
+@@ -1225,11 +1225,13 @@ func _make_progress_bar(meter: String) -> Node3D:
+ 	# No textures, no lights, no particles - safe on the GL compatibility path.
+ 	var root := Node3D.new()
+ 	root.name = "Meter_%s" % meter
++	# The bar is turned to face the camera, so its local +Z is the side the player
++	# sees: the fill must sit in front of the track or it is hidden by it.
+ 	var size := Vector3(PROGRESS_BAR_WIDTH, 0.14, 0.05)
+-	var track := MeshFactory.add_box(root, Vector3(0, 0, 0.02), size, Color(0.10, 0.10, 0.12))
++	var track := MeshFactory.add_box(root, Vector3(0, 0, 0.0), size, Color(0.10, 0.10, 0.12))
+ 	track.name = "track"
+ 	var fill_size := Vector3(PROGRESS_BAR_WIDTH, 0.10, 0.05)
+-	var fill := MeshFactory.add_box(root, Vector3(0, 0, -0.02), fill_size, Color(0.95, 0.78, 0.26))
++	var fill := MeshFactory.add_box(root, Vector3(0, 0, 0.06), fill_size, Color(0.95, 0.78, 0.26))
+ 	fill.name = "fill"
+ 	return root
+ 
 ```
 
 ### 9e76b10 — D — السحب والإفلات وحفظ v6
