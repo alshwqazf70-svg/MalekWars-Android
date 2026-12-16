@@ -30,6 +30,7 @@ func _init() -> void:
 	failed += _test_squad_allocation()
 	failed += _test_skinned_glb()
 	failed += _test_landscape_startup()
+	failed += _test_building_visual_progression()
 	failed += _test_export_remap_gates()
 	var msg := "ALL_TESTS_PASSED" if failed == 0 else "TEST_FAILED=%d" % failed
 	print(msg)
@@ -237,6 +238,34 @@ func _test_landscape_startup() -> int:
 	var f := 0
 	f += _ok(orientation == 0, "Android startup orientation is landscape")
 	f += _ok(width > height, "game viewport is landscape")
+	return f
+
+
+
+func _test_building_visual_progression() -> int:
+	var f := 0
+	var cases := [
+		["quarry", 4, "quarry_tier2_crane_leg"],
+		["quarry", 7, "quarry_tier3_cutting_platform"],
+		["iron_mine", 4, "mine_tier2_headframe_brace"],
+		["gold_mine", 7, "mine_tier3_smelter"],
+		["lumber", 4, "lumber_tier2_sawmill_canopy"],
+		["lumber", 7, "lumber_tier3_stacked_timber"],
+		["farm", 4, "farm_tier2_grain_silo"],
+		["farm", 7, "farm_tier3_windmill_tower"],
+	]
+	for item in cases:
+		var visual := ModelLibrary.building(str(item[0]), int(item[1]), "med")
+		f += _ok(visual != null and visual.get_child_count() > 0, "%s level %d model builds" % [item[0], item[1]])
+		if visual:
+			var details := visual.find_children(str(item[2]), "", true, false)
+			f += _ok(not details.is_empty(), "%s level %d has unique upgrade silhouette" % [item[0], item[1]])
+			visual.free()
+	for lv in [1, 3, 5, 8, 10]:
+		var keep := ModelLibrary.building("castle", lv, "low")
+		f += _ok(keep != null and not keep.find_children("castle_keep_main_mass", "", true, false).is_empty(), "castle level %d retains keep core" % lv)
+		if keep:
+			keep.free()
 	return f
 
 
