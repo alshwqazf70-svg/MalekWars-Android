@@ -25,7 +25,7 @@ class CharacterGeometryTests(unittest.TestCase):
         for name in ('worker', 'swordsman', 'hero_malik'):
             meshes = build_human_meshes(KITS[name], human_bones())
             for mesh in meshes:
-                self.assertEqual(len(mesh.joints), len(mesh.weights) // 4)
+                self.assertEqual(len(mesh.joints), len(mesh.weights))
                 for offset in range(0, len(mesh.weights), 4):
                     weights = mesh.weights[offset:offset + 4]
                     self.assertAlmostEqual(sum(weights), 1.0, places=5, msg=name)
