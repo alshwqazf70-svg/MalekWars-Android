@@ -816,13 +816,22 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
     # Keep the skinned geometry merged by physical surface family instead of
     # assigning one generic plastic-looking material to skin, cloth and steel.
     # Each primitive still shares the same atlas, skeleton and animation data.
+    # Keep each forged finish physically distinct. The former single bright
+    # forged profile made steel, mail and bronze share an overly metallic,
+    # low-roughness response; on mobile forward lighting this clipped plate
+    # highlights toward featureless white. More conservative values preserve
+    # readable material color without dimming the scene or changing its lights.
     surface_profiles = {
-        "organic": (0.00, 0.92, {"skin", "horse", "fur"}),
+        "organic": (0.00, 0.84, {"skin", "horse", "fur"}),
         "fabric": (0.00, 0.88, {"cloth", "cloth2", "cloth3", "white", "wood"}),
-        "leather": (0.02, 0.82, {"leather"}),
-        "forged": (0.72, 0.36, {"steel", "iron", "bronze", "mail", "scale"}),
-        "gold": (0.78, 0.30, {"gold"}),
-        "gem": (0.12, 0.24, {"gem"}),
+        "leather": (0.02, 0.78, {"leather"}),
+        "forged_steel": (0.48, 0.52, {"steel"}),
+        "forged_iron": (0.42, 0.58, {"iron"}),
+        "forged_bronze": (0.52, 0.50, {"bronze"}),
+        "forged_mail": (0.38, 0.62, {"mail"}),
+        "forged_scale": (0.40, 0.58, {"scale"}),
+        "gold": (0.66, 0.42, {"gold"}),
+        "gem": (0.12, 0.30, {"gem"}),
     }
 
     def profile_for(mesh):
