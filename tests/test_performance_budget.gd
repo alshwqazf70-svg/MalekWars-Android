@@ -139,10 +139,10 @@ func _test_ground_micro_cost() -> void:
 	_test_squad_grounding_cost()
 
 
-# A controlled near-camera squad model for four seconds. It uses the exact
-# production travel thresholds from UnitActor so this benchmark cannot silently
-# drift away from the actor settings. It models the sampling policy, not the
-# complete Node3D _process/animation/AI cost of sixty live actors.
+# A controlled near-camera squad benchmark for four seconds. It invokes
+# UnitActor._ground_to_terrain() itself on 60 live Node3D actors, with a small
+# battle probe supplying the same biome/API as BattleController. It excludes
+# unrelated animation/AI work, but no longer re-implements the grounding policy.
 func _test_squad_grounding_cost() -> void:
 	var units := 60
 	var frames := 240
