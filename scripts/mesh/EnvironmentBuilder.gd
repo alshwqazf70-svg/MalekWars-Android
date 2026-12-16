@@ -265,7 +265,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-52, 38, 0)
 	light.light_color = Color(1.0, 0.97, 0.90) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
-	light.light_energy = (0.74 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
+	light.light_energy = (0.80 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -310,9 +310,9 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
-	e.ambient_light_energy = 0.40 if biome == "kingdom" else 0.48
+	e.ambient_light_energy = 0.46 if biome == "kingdom" else 0.48
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES if biome == "kingdom" else Environment.TONE_MAPPER_LINEAR
-	e.tonemap_exposure = 0.72 if biome == "kingdom" else 1.0
+	e.tonemap_exposure = 0.76 if biome == "kingdom" else 1.0
 
 	if biome == "kingdom":
 		e.adjustment_enabled = true
