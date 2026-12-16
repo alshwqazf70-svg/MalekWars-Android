@@ -355,24 +355,28 @@ static func _add_kingdom_horizon(parent: Node3D, quality: String, rng: RandomNum
 		ridge.position = pos
 		ridge.rotation_degrees.y = rad_to_deg(ang) + 90.0
 		parent.add_child(ridge)
+		# Build a broken, layered mountain shoulder from irregular rock masses.
+		# Avoid the old grass box + stone cap silhouette, which read as a wall.
 		var w := rng.randf_range(11.0, 17.0)
-		var ht := rng.randf_range(5.0, 9.0)
 		var d := rng.randf_range(5.5, 9.5)
-		var body := MeshFactory.add_box(ridge, Vector3(0, ht * 0.38, 0), Vector3(w, ht, d), Color(0.28, 0.36, 0.22))
-		body.material_override = ArtMaterials.grass(Color(0.30, 0.40, 0.22), quality)
-		var cap := MeshFactory.add_prism(ridge, Vector3(0, ht * 0.88, 0), Vector3(w * 0.9, ht * 0.42, d * 0.86), Color(0.42, 0.40, 0.34))
-		cap.material_override = ArtMaterials.stone(Color(0.50, 0.46, 0.40), quality)
-		# Offset rock shoulders create an irregular skyline instead of a row of boxes.
-		for side in [-1.0, 1.0]:
-			var spur := MeshFactory.add_prism(ridge, Vector3(side * w * 0.27, ht * 0.56, d * 0.12), Vector3(w * rng.randf_range(0.28, 0.38), ht * rng.randf_range(0.62, 0.88), d * 0.72), Color(0.40, 0.38, 0.33), Vector3(0, rng.randf_range(-8.0, 8.0), rng.randf_range(-5.0, 5.0)))
-			spur.name = "kingdom_ridge_spur"
-			spur.material_override = ArtMaterials.stone(Color(0.47, 0.44, 0.39), quality)
-		# Boulder groups soften the transition from the grassy foothills to bare rock.
-		for boulder_index in (1 if quality == "low" else 2):
+		var rock_count := 4 if quality == "low" else (6 if quality == "med" else 8)
+		for rock_index in rock_count:
+			var mass := _make_kingdom_rock(rng, quality)
+			mass.name = "kingdom_ridge_rock_mass"
+			var along := -0.5 + float(rock_index) / float(maxi(rock_count - 1, 1))
+			mass.position = Vector3(along * w * 0.78 + rng.randf_range(-0.8, 0.8), rng.randf_range(0.05, 0.55), rng.randf_range(-d * 0.28, d * 0.28))
+			var sx := rng.randf_range(1.7, 3.2)
+			var sy := rng.randf_range(2.4, 4.8)
+			var sz := rng.randf_range(1.5, 3.0)
+			mass.scale *= Vector3(sx, sy, sz)
+			mass.rotation_degrees = Vector3(rng.randf_range(-9.0, 9.0), rng.randf_range(0.0, 360.0), rng.randf_range(-8.0, 8.0))
+			ridge.add_child(mass)
+		# Smaller talus stones feather the foot of each rocky shoulder into soil.
+		for boulder_index in (2 if quality == "low" else 4):
 			var boulder := _make_kingdom_rock(rng, quality)
 			boulder.name = "kingdom_ridge_boulder"
-			boulder.position = Vector3(rng.randf_range(-w * 0.34, w * 0.34), -0.12, rng.randf_range(-d * 0.45, d * 0.45))
-			boulder.scale *= rng.randf_range(0.48, 0.78)
+			boulder.position = Vector3(rng.randf_range(-w * 0.48, w * 0.48), -0.10, rng.randf_range(-d * 0.55, d * 0.55))
+			boulder.scale *= rng.randf_range(0.38, 0.68)
 			ridge.add_child(boulder)
 		# Apply distance culling to renderable descendants, never the Node3D container.
 		_set_geometry_visibility_range(ridge, 16.0, 96.0, 10.0)
@@ -654,7 +658,7 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 		var group_count := 3 if quality == "low" else 4
 		for group_index in group_count:
 			var anchor: Vector2 = starter_anchors[group_index]
-			var members := 2 if quality == "low" else (3 if quality == "med" else 4)
+			var members := 3 if quality == "low" else (4 if quality == "med" else 5)
 			for member_index in members:
 				var angle := rng.randf() * TAU
 				var radius := rng.randf_range(0.8, 3.4)
@@ -669,7 +673,7 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 				tree.scale = Vector3(scale_factor, scale_factor * rng.randf_range(0.94, 1.2), scale_factor)
 				tree.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 				grove_root.add_child(tree)
-			for plant_index in range(3 if quality == "low" else (4 if quality == "med" else 5)):
+			for plant_index in range(4 if quality == "low" else (6 if quality == "med" else 8)):
 				var plant_angle := rng.randf() * TAU
 				var plant_radius := rng.randf_range(2.2, 4.2)
 				var px := anchor.x + cos(plant_angle) * plant_radius
