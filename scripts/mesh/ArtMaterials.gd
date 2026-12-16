@@ -44,7 +44,7 @@ static func make(path: String, albedo: Color, metallic := 0.04, roughness := 0.8
 static func stone(tint: Color, quality := "med") -> StandardMaterial3D:
 	# Weathered limestone should read as porous stone, not chalk-white plastic.
 	# A restrained warm absorption keeps sunlit facades from clipping to white.
-	var weathered_tint := tint * Color(0.90, 0.88, 0.84, 1.0)
+	var weathered_tint := tint * Color(0.84, 0.82, 0.76, 1.0)
 	return make(STONE_TEX, weathered_tint, 0.015, 0.94, 2.4, quality)
 
 
@@ -115,7 +115,7 @@ render_mode specular_schlick_ggx, cull_back;
 uniform sampler2D grass_tex : source_color;
 uniform sampler2D dirt_tex : source_color;
 uniform sampler2D rock_tex : source_color;
-uniform vec3 grass_tint : source_color = vec3(0.62, 0.73, 0.46);
+uniform vec3 grass_tint : source_color = vec3(0.52, 0.62, 0.40);
 vec3 sample_land(sampler2D tex, vec2 uv) {
 	vec3 a = texture(tex, uv).rgb;
 	vec3 b = texture(tex, uv * 0.41 + vec2(0.19, 0.33)).rgb;
@@ -147,7 +147,7 @@ void fragment() {
 	float variation = (macro_noise - 0.5) * 0.11 + (micro_noise - 0.5) * 0.045;
 	land *= 1.0 + variation;
 	// Keep bright daylight readable without bleaching the grass, dirt or stone.
-	land *= vec3(0.88, 0.90, 0.82);
+	land *= vec3(0.90, 0.91, 0.86);
 	land = clamp(land, vec3(0.035), vec3(0.82, 0.80, 0.72));
 	ALBEDO = land;
 	ROUGHNESS = mix(0.96, 0.74, w.b);
