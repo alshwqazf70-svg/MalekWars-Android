@@ -1705,8 +1705,8 @@ static func make_assault_ladder() -> Node3D:
 
 static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) -> Node3D:
 	var root := Node3D.new()
-	var wood := Color(0.34, 0.23, 0.14)
-	var tip := Color(0.25, 0.17, 0.11)
+	var wood := Color(0.50, 0.34, 0.21)
+	var tip := Color(0.38, 0.25, 0.15)
 	var iron := Color(0.16, 0.18, 0.19)
 	var post_heights: Array[float] = []
 	for i in posts:
