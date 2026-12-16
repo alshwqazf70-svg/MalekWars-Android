@@ -158,7 +158,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	var grass_holes: Array = []
 	if biome == "kingdom":
 		grass_holes.append(Vector3(12.8, 5.2, -8.6))
-		TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08), grass_holes, biome)
+		TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08), grass_holes, biome, hills_size)
 	_add_biome_ground_cover(parent, biome, half, quality, rng, ground_col)
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
