@@ -145,6 +145,10 @@ func _capture() -> void:
 		push_error("Kingdom lighting profile is too bright; material detail may clip")
 		get_tree().quit(1)
 		return
+	if kingdom_environment.environment.fog_density > 0.0032 or kingdom_environment.environment.fog_height_density > 0.03:
+		push_error("Kingdom atmospheric haze is too dense for the playable terrain")
+		get_tree().quit(1)
+		return
 	var sun_nodes := developed.find_children("*", "DirectionalLight3D", true, false)
 	var kingdom_sun := sun_nodes[0] as DirectionalLight3D if not sun_nodes.is_empty() else null
 	if kingdom_sun == null or kingdom_sun.light_energy > 0.74:
@@ -155,6 +159,12 @@ func _capture() -> void:
 	var terrain_material := kingdom_hills.material_override as ShaderMaterial if kingdom_hills != null else null
 	if terrain_material == null or terrain_material.get_shader_parameter("grass_tint").x > 0.50:
 		push_error("Kingdom terrain palette has reverted to an over-bright grass tint")
+		get_tree().quit(1)
+		return
+	var kingdom_pond := developed.find_child("kingdom_pond", true, false) as MeshInstance3D
+	var pond_mesh := kingdom_pond.mesh as PlaneMesh if kingdom_pond != null else null
+	if pond_mesh == null or pond_mesh.subdivide_width < 20 or pond_mesh.subdivide_depth < 18:
+		push_error("Kingdom pond shoreline mesh is too coarse for a natural curved bank")
 		get_tree().quit(1)
 		return
 	var developed_camera := get_viewport().get_camera_3d()
@@ -194,6 +204,19 @@ func _capture() -> void:
 	var developed_image := get_viewport().get_texture().get_image()
 	if not _has_rendered_3d_content(developed_image) or developed_image.save_png(output_dir.path_join("kingdom-developed-preview.png")) != OK:
 		push_error("Could not capture developed kingdom")
+		get_tree().quit(1)
+		return
+	# A matching wide shot of the developed settlement lets us inspect the whole
+	# town, its river corridor and terrain transitions rather than only the starter camp.
+	developed_camera.focus = Vector3.ZERO
+	developed_camera.distance = 48.0
+	developed_camera.height_ratio = 0.92
+	developed_camera._apply()
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var developed_overview := get_viewport().get_texture().get_image()
+	if not _has_rendered_3d_content(developed_overview) or developed_overview.save_png(output_dir.path_join("kingdom-developed-terrain-overview.png")) != OK:
+		push_error("Could not capture developed kingdom terrain overview")
 		get_tree().quit(1)
 		return
 	# Capture the actual animated farm worker and its visual delivery loop.
