@@ -39,8 +39,10 @@ class CharacterGeometryTests(unittest.TestCase):
         steel_v = tile_uv('steel', 0.5, 0.5)[1]
         scale_v = tile_uv('scale', 0.5, 0.5)[1]
         self.assertLess(skin_v, 0.25)
-        self.assertGreater(steel_v, 0.25)
-        self.assertLess(steel_v, 0.50)
+        self.assertAlmostEqual(steel_v, skin_v, places=7)
+        cloth_v = tile_uv('cloth', 0.5, 0.5)[1]
+        self.assertGreater(cloth_v, 0.25)
+        self.assertLess(cloth_v, 0.50)
         self.assertGreater(scale_v, 0.75)
 
     def test_eyes_clear_the_front_skull_surface(self):
