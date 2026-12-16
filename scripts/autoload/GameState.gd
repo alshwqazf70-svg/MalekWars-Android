@@ -1,6 +1,6 @@
 extends Node
 
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const _WorldRaidRules := preload("res://scripts/world/WorldRaidRules.gd")
 # Computer-controlled partners only; no network or simulated player presence.
 const AI_PARTNERS := {
@@ -26,6 +26,10 @@ var buildings: Dictionary = {}
 # fall back to the KingdomController.SLOTS default, so save v5 and older keep
 # their exact settlement and only moved buildings are stored.
 var building_layout: Dictionary = {}
+# Live resource nodes outside the walls: node id -> {"state", "regrow_at"}. Only
+# disturbed nodes are stored, so an untouched map costs nothing and an older save
+# simply starts with every grove full.
+var kingdom_nodes_state: Dictionary = {}
 var army: Dictionary = {}
 var wounded: Dictionary = {}
 var training: Dictionary = {}
@@ -81,6 +85,7 @@ func reset_new_game() -> void:
 		"castle": {"level": 1, "busy_until": 0, "pending_level": 0},
 	}
 	building_layout = {}
+	kingdom_nodes_state = {}
 	army = {}
 	wounded = {}
 	training = {}
@@ -126,6 +131,7 @@ func to_save() -> Dictionary:
 		"resources": resources,
 		"buildings": buildings,
 		"building_layout": building_layout,
+		"kingdom_nodes_state": kingdom_nodes_state,
 		"army": army,
 		"wounded": wounded,
 		"training": training,
@@ -171,6 +177,9 @@ func apply_save(data: Dictionary) -> void:
 	# Version six stores only moved buildings; a version-five record has no key
 	# at all and therefore keeps every default slot untouched.
 	building_layout = _clean_layout(data.get("building_layout", {}))
+	# Version seven adds the harvested-node ledger; a version-six record has no key
+	# and therefore loads with every tree, rock and vein standing.
+	kingdom_nodes_state = _clean_nodes_state(data.get("kingdom_nodes_state", {}))
 	army = _to_int_dict(data.get("army", army))
 	wounded = _to_int_dict(data.get("wounded", {}))
 	training = data.get("training", {})
@@ -439,6 +448,22 @@ func clear_building_layout(id: String) -> void:
 		var saver := get_node_or_null("/root/SaveSystem")
 		if saver != null:
 			saver.save_game()
+
+
+func _clean_nodes_state(raw: Variant) -> Dictionary:
+	# Untrusted save data: keep only known-shaped entries with a real timestamp.
+	var out := {}
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	for key in (raw as Dictionary).keys():
+		var entry: Variant = (raw as Dictionary)[key]
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var stamp := float((entry as Dictionary).get("regrow_at", 0.0))
+		if not is_finite(stamp) or stamp <= 0.0:
+			continue
+		out[str(key)] = {"state": "depleted", "regrow_at": stamp}
+	return out
 
 
 func _clean_layout(raw: Variant) -> Dictionary:

@@ -265,6 +265,20 @@ jobs:
           if [ -f active-kingdom-tests.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|ACTIVE_KINGDOM_FAILED' active-kingdom-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test live resource nodes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-resource-nodes-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-resource-nodes-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_resource_nodes.gd 2>&1 | tee resource-node-tests.log
+          grep -q "RESOURCE_NODES_PASSED" resource-node-tests.log
+          grep '^RESOURCE_NODES_CHECKS=' resource-node-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|RESOURCE_NODES_FAILED" resource-node-tests.log; then exit 1; fi
+      - name: Report resource node failures
+        if: failure()
+        run: |
+          if [ -f resource-node-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|RESOURCE_NODES_FAILED' resource-node-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Install virtual display and software OpenGL
         run: |
           set -euo pipefail
