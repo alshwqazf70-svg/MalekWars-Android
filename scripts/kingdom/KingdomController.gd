@@ -117,6 +117,7 @@ var _drag_id := ""
 var _drag_pos := Vector3.ZERO
 var _drag_ghost: Node3D
 var _drag_taps_backup := true
+var _drag_from_mouse := false
 var _drag_overlay: StandardMaterial3D
 
 
@@ -1581,7 +1582,7 @@ func _input(event: InputEvent) -> void:
 		if not mouse.pressed:
 			_release_drag()
 			return
-		_begin_press(mouse.position)
+		_begin_press(mouse.position, true)
 		return
 	if event is InputEventMouseMotion:
 		if _dragging:
@@ -1591,13 +1592,14 @@ func _input(event: InputEvent) -> void:
 			_cancel_press_if_moved((event as InputEventMouseMotion).position)
 
 
-func _begin_press(screen: Vector2) -> void:
+func _begin_press(screen: Vector2, from_mouse := false) -> void:
 	if _dragging:
 		return
 	_press_pos = screen
 	_press_timer = 0.0
 	_press_id = _draggable_at_screen(screen)
 	_press_active = _press_id != ""
+	_drag_from_mouse = from_mouse
 
 
 func _release_drag() -> void:
@@ -1625,6 +1627,11 @@ func _process(delta: float) -> void:
 		_press_timer += delta
 		if _press_timer >= DRAG_HOLD:
 			_begin_drag()
+	# Safety net for a missed mouse release (window unfocused mid-drag): never
+	# leave the building lifted or the camera taps disabled.
+	if _dragging and _drag_from_mouse and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_drop_building()
+		_finish_drag()
 	var worker_caps: Dictionary = {}
 	for w in wanderers:
 		var n: Node3D = w["n"]
