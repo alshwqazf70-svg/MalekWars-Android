@@ -230,8 +230,13 @@ func _capture() -> void:
 	print("BUILDING_PROGRESSION_TURNtables_CAPTURED")
 	print("KINGDOM_VISUAL_PREVIEW_CAPTURED")
 	ModelLibrary._cache.clear()
+	ModelLibrary._surface_mat_cache.clear()
+	ModelLibrary._dyed_cache.clear()
+	ModelLibrary._grime_cache.clear()
+	ModelLibrary._prestige_cache.clear()
 	ArtMaterials._cache.clear()
 	MeshFactory._mats.clear()
+	await RenderingServer.frame_post_draw
 	await get_tree().process_frame
 	get_tree().quit(0)
 
