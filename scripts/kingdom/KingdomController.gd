@@ -178,7 +178,9 @@ func _ready() -> void:
 	camera.fov = 36.0
 	# The basin is walkable out to the woodland ring, so the camera may follow the
 	# king all the way out there instead of stopping at the old settlement window.
-	camera.bounds = Rect2(-38, -36, 76, 72)
+	# The limits come from the navigation region itself, so the camera can always
+	# reach the last reachable node and never pans past the terrain.
+	camera.bounds = KingdomBounds.camera_bounds()
 	camera.focus = Vector3(0, 0, 1.2)
 	camera.set_home(camera.focus, camera.distance)
 	camera.double_tap_recenter = true
@@ -671,12 +673,17 @@ func _refresh_worker_navigation() -> void:
 		# the signature just like its radius.
 		signature_parts.append("%d:%d" % [int(round(at.x * 10.0)), int(round(at.z * 10.0))])
 		obstacles.append({"position": at, "radius": radius})
+	# Every resource node is solid ground: the king stands beside the trunk, never
+	# inside it, and the workers walk around the grove instead of through it.
+	var trunks: Array = resource_nodes.nodes if resource_nodes != null else []
+	for node in trunks:
+		signature_parts.append(str(node["id"]))
 	_construction_sites = busy_sites
 	var signature := ",".join(signature_parts)
 	if signature == _worker_path_sig:
 		return
 	_worker_path_sig = signature
-	_worker_paths.configure(obstacles)
+	_worker_paths.configure(obstacles, trunks)
 	_worker_path_version += 1
 
 
@@ -961,6 +968,13 @@ func _tick_commanded_hero(actor: Dictionary, _delta: float) -> void:
 		# A building finished or moved: replan instead of walking the stale path.
 		_route_hero(actor, actor.get("route_destination", hero.position))
 	var route: Array = actor.get("route", [])
+	if route.is_empty():
+		# Nothing walkable: stand down instead of holding a stale order forever.
+		actor["commanded"] = false
+		actor["still"] = true
+		actor["t"] = hero.position
+		actor["speed"] = 0.0
+		return
 	var index := int(actor.get("route_index", 0))
 	# Consume every waypoint already reached, so the next target is always ahead.
 	while index < route.size() and _flat_distance(hero.position, route[index]) < 0.30:
@@ -1637,17 +1651,17 @@ func _command_hero_to_node(id: String) -> void:
 	if route.is_empty():
 		actor["commanded"] = false
 		actor["still"] = true
-		_toast(Loc.t("node_unreachable"))
+		_toast(_unreachable_message(_worker_paths.unreachable_reason(hero.position, at)))
 		_cancel_node_action(NodeHarvestJob.REASON_LEFT_SITE)
 		return
 	var last: Vector3 = route.back()
 	if Vector2(last.x - at.x, last.z - at.z).length() > NODE_REACH:
-		# The grid could only route to a spot across a wall or the river: say so
-		# instead of walking the king somewhere useless.
+		# The grid could only route to a spot across a wall, the river or a cliff:
+		# say which one instead of walking the king somewhere useless.
 		actor["commanded"] = false
 		actor["still"] = true
 		actor["route"] = []
-		_toast(Loc.t("node_unreachable"))
+		_toast(_unreachable_message(_worker_paths.unreachable_reason(hero.position, at)))
 		_cancel_node_action(NodeHarvestJob.REASON_LEFT_SITE)
 		return
 	actor["target_node"] = id
@@ -1682,6 +1696,19 @@ func _node_cancel_toast(reason: String) -> void:
 			_toast(Loc.t("node_regrowing"))
 		NodeHarvestJob.REASON_MISSING, NodeHarvestJob.REASON_NEWER_ORDER, NodeHarvestJob.REASON_LEFT_SITE:
 			_toast(Loc.t("node_unreachable"))
+
+
+func _unreachable_message(reason: String) -> String:
+	# The river is a real border and a cliff is a real wall: the toast names the
+	# one that stopped the king instead of a generic failure.
+	match reason:
+		KingdomPathPlanner.STATE_WATER:
+			return Loc.t("node_across_river")
+		KingdomPathPlanner.STATE_STEEP:
+			return Loc.t("node_too_steep")
+		KingdomPathPlanner.STATE_OUTSIDE:
+			return Loc.t("node_outside_kingdom")
+	return Loc.t("node_unreachable")
 
 
 func _king_at_node(id: String) -> bool:
@@ -2415,8 +2442,15 @@ func _on_tap(point: Vector3) -> void:
 	# Nothing was picked: the tap was open ground, so it becomes a king order.
 	if best_id == "" and picked_actor.is_empty():
 		if not TutorialDirector.is_active() or TutorialDirector.allow_free_move():
+			var reason := ""
+			var hero: Node3D = _hero_actor("malik").get("n")
+			if is_instance_valid(hero):
+				reason = _worker_paths.unreachable_reason(hero.position, point)
 			_cancel_node_action()
 			_command_hero(point)
+			if reason != "":
+				# Water and cliffs are not "no path found": the player gets told.
+				_toast(_unreachable_message(reason))
 		return
 
 

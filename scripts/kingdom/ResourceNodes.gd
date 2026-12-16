@@ -23,6 +23,9 @@ const GATE_CLEAR_X := 3.0
 const POND_CENTER := Vector2(12.8, -8.6)
 const POND_CLEAR := 6.0
 const MIN_SPACING := 3.2
+# Trunk/outcrop footprint: navigation treats it as solid, so the king stands
+# beside the node (NODE_APPROACH in the controller) instead of inside it.
+const TRUNK_RADIUS := 0.7
 const BIOME := "kingdom"
 
 # Woodland pockets authored by EnvironmentBuilder._add_kingdom_groves: trees grow

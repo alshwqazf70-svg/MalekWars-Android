@@ -235,6 +235,9 @@ var _t: Dictionary = {
 	"act_mine_gold": "استخراج الذهب",
 	"node_regrowing": "العقدة تتجدد، بقي",
 	"node_unreachable": "لا يمكن الوصول إلى هذه العقدة من هنا.",
+	"node_across_river": "النهر يقطع الطريق إلى هذه العقدة، ولا يوجد معبر في المملكة.",
+	"node_too_steep": "المنحدر هنا شديد، ولا يستطيع الملك تسلقه.",
+	"node_outside_kingdom": "هذه النقطة خارج حدود المملكة.",
 	"node_harvest_done": "جمعت %d %s",
 }
 
