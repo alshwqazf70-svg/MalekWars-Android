@@ -60,10 +60,11 @@ func add(item) -> void:
 	var key := _key(unit.global_position)
 	var found: Variant = _cells.get(key)
 	if found == null:
-		var bucket: Array = []
+		var bucket: Array
 		if not _free_buckets.is_empty():
 			bucket = _free_buckets.pop_back()
 		else:
+			bucket = []
 			_bucket_allocations += 1
 		bucket.append(unit)
 		_cells[key] = bucket
