@@ -143,8 +143,8 @@ void fragment() {
 		discard;
 	}
 	vec2 flow = vec2(0.0, TIME * flow_speed);
-	float n1 = vnoise(w_pos.xz * 2.6 + flow.xz);
-	float n2 = vnoise(w_pos.xz * 5.3 - flow.xz * 1.7);
+	float n1 = vnoise(w_pos.xz * 2.6 + flow);
+	float n2 = vnoise(w_pos.xz * 5.3 - flow * 1.7);
 	vec3 n = normalize(w_norm + vec3((n1 - 0.5) * 0.35, 0.0, (n2 - 0.5) * 0.35));
 	vec3 view_w = normalize(CAMERA_POSITION_WORLD - w_pos);
 	float fres = pow(1.0 - clamp(dot(n, view_w), 0.0, 1.0), 3.0);
