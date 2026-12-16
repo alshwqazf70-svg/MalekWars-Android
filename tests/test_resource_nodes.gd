@@ -78,7 +78,9 @@ func _test_generation() -> void:
 	for i in world.nodes.size():
 		var a: Dictionary = world.nodes[i]
 		var b: Dictionary = second.nodes[i]
-		if str(a["id"]) != str(b["id"]) or not (a["pos"] as Vector3).is_equal_approx(b["pos"]):
+		var a_pos: Vector3 = a["pos"]
+		var b_pos: Vector3 = b["pos"]
+		if str(a["id"]) != str(b["id"]) or not a_pos.is_equal_approx(b_pos):
 			drift += 1
 	check(drift == 0, "the node layout is identical after a restart")
 	var kinds_present := {}
