@@ -135,7 +135,8 @@ func _capture() -> void:
 	await RenderingServer.frame_post_draw
 	# Guard the kingdom's material response: bright limestone and grass must retain
 	# midtone detail on the Android GLES3 renderer instead of washing out.
-	var kingdom_environment := developed.find_child("*", "WorldEnvironment", true, false) as WorldEnvironment
+	var environment_nodes := developed.find_children("*", "WorldEnvironment", true, false)
+	var kingdom_environment := environment_nodes[0] as WorldEnvironment if not environment_nodes.is_empty() else null
 	if kingdom_environment == null or kingdom_environment.environment == null:
 		push_error("Developed kingdom is missing its world environment")
 		get_tree().quit(1)
@@ -144,7 +145,8 @@ func _capture() -> void:
 		push_error("Kingdom lighting profile is too bright; material detail may clip")
 		get_tree().quit(1)
 		return
-	var kingdom_sun := developed.find_child("*", "DirectionalLight3D", true, false) as DirectionalLight3D
+	var sun_nodes := developed.find_children("*", "DirectionalLight3D", true, false)
+	var kingdom_sun := sun_nodes[0] as DirectionalLight3D if not sun_nodes.is_empty() else null
 	if kingdom_sun == null or kingdom_sun.light_energy > 0.74:
 		push_error("Kingdom directional light exceeds the calibrated mobile profile")
 		get_tree().quit(1)
