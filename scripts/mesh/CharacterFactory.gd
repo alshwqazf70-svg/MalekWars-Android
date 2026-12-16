@@ -168,7 +168,8 @@ static func _add_armor_finish(root: Node3D, spine: Node3D, kind: String, armor: 
 			_box(spine, Vector3(side * 0.19, 0.12, 0.17), Vector3(0.045, 0.34, 0.035), leather, "leather", Vector3(0, 0, side * -8.0))
 	if kind in ["shield", "hero_wardun", "hero_malik", "hero_faris", "swordsman"]:
 		var crest_color: Color = MeshFactory.GOLD if is_hero else cloth.lightened(0.12)
-		var crest := _dress(MeshFactory.add_box(spine, Vector3(0, 0.17, 0.205), Vector3(0.12, 0.13, 0.025), crest_color, Vector3.ZERO, 0.32), "metal" if is_hero else "cloth", q)
+		var crest := _box(spine, Vector3(0, 0.17, 0.205), Vector3(0.12, 0.13, 0.025), crest_color,
+				"metal" if is_hero else "cloth", Vector3.ZERO, 0.32)
 		crest.name = "armor_unit_crest"
 	for side in [-1.0, 1.0]:
 		var wrist := _cyl(root, Vector3(side * 0.30, 0.53, 0.055), 0.088, 0.105, metal, "metal", Vector3(90, 0, 0))
