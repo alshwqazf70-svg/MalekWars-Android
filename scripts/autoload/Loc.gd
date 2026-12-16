@@ -207,6 +207,13 @@ var _t: Dictionary = {
 	"district_2": "القرية",
 	"district_3": "المدينة",
 	"district_4": "الحصن",
+	"hero_energy": "طاقة",
+	"act_gather": "اجمع",
+	"manual_gather_done": "جمعت %d موردًا!",
+	"manual_gather_far": "اقترب من موقع الإنتاج أولًا.",
+	"manual_gather_tired": "طاقة الملك لا تكفي، انتظر لحظات.",
+	"storage_full": "المخزن ممتلئ لهذا المورد.",
+	"auto_workers": "العمال التلقائيون",
 }
 
 

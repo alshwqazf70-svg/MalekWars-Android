@@ -100,7 +100,7 @@ func reset_new_game() -> void:
 	world_raid = {}
 	world_raid_next_at = 0.0
 	world_raid_sequence = 0
-	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false}
+	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false, "auto_workers": true}
 	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 	heal_frac = 0.0
 	last_tick_unix = Time.get_unix_time_from_system()
@@ -403,6 +403,28 @@ func storage_caps() -> Dictionary:
 	var cap := EconomyMath.storage_cap(building_level("castle"), building_level("warehouse"))
 	cap["food"] = int(cap["food"] * (1.0 + 0.08 * research_level("storage")))
 	return cap
+
+
+func add_resources(deltas: Dictionary, source: String) -> void:
+	# Single entry point for player-driven gains (manual gathering, harvests,
+	# mine pay-outs). Storage caps stay authoritative and the amount actually
+	# credited is published so the caller can report the real number.
+	var caps := storage_caps()
+	var gained := {}
+	for key in deltas.keys():
+		var resource := str(key)
+		if not resources.has(resource):
+			continue
+		var cap := int(caps.get(resource, 999999))
+		var add := mini(maxi(0, int(deltas[key])), maxi(0, cap - int(resources[resource])))
+		if add <= 0:
+			continue
+		resources[resource] = int(resources[resource]) + add
+		gained[resource] = add
+	if gained.is_empty():
+		return
+	resources_changed.emit()
+	resources_gained.emit(gained, source)
 
 
 func grant_resources(reward: Dictionary) -> void:

@@ -41,6 +41,19 @@ const HERO_SPOT_OFFSETS := [
 # without letting him outrun the camera.
 const HERO_WALK_SPEED := 2.4
 
+# Manual gathering: the active answer to passive production. Every order costs
+# energy and has a short cooldown so the crew's hourly rate stays the backbone
+# of the economy (production_for is never touched by this system).
+const ENERGY_MAX := 100.0
+const ENERGY_REGEN := 4.0
+const GATHER_COST := 12.0
+const GATHER_COOLDOWN := 1.0
+const GATHER_RANGE := 2.8
+const GATHER_BASE := {"farm": 14, "lumber": 12, "quarry": 11, "iron_mine": 9, "gold_mine": 7}
+
+# Visual workers do not own resources. GameState remains the sole producer.
+const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
+
 var camera: IsoCamera
 var world: Node3D
 var city_frame_root: Node3D
@@ -53,6 +66,7 @@ var modal: Control
 var resource_bar: ResourceBar
 var nav: NavBar
 var wanderers: Array = []
+var hero_energy: float = ENERGY_MAX
 var _building_sigs: Dictionary = {}
 var _army_sig := ""
 var _city_frame_sig := ""
@@ -62,9 +76,11 @@ var _worker_path_sig := ""
 var _worker_path_version := 0
 var _construction_sites: Array[String] = []
 var _hero_command_marker: Node3D
-
-# Visual workers do not own resources. GameState remains the sole producer.
-const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
+var _gather_cooldown: float = 0.0
+var _near_site := ""
+var _action_row: Control
+var _gather_btn: Button
+var _energy_lbl: Label
 
 
 func _ready() -> void:
@@ -126,9 +142,11 @@ func slot_pos(id: String) -> Vector3:
 func _on_resources_gained(deltas: Dictionary, source: String) -> void:
 	if world == null:
 		return
-	var at: Vector3 = SLOTS["warehouse"] + Vector3(0, 1.4, 0)
+	var at: Vector3 = slot_pos("warehouse") + Vector3(0, 1.4, 0)
 	if source == "gather":
-		at = SLOTS["gold_mine"] + Vector3(0, 1.4, 0)
+		at = slot_pos("gold_mine") + Vector3(0, 1.4, 0)
+	elif source == "manual_gather" and _near_site != "":
+		at = slot_pos(_near_site) + Vector3(0, 1.4, 0)
 	for k in deltas.keys():
 		var amt := int(deltas[k])
 		if amt == 0:
@@ -535,7 +553,7 @@ func _spawn_wanderers() -> void:
 		actor["idle_clip"] = ModelLibrary.idle_animation_name(animation)
 		actor["walk_clip"] = ModelLibrary.walk_animation_name(animation)
 		actor["work_clip"] = ""
-		if animation != null and str(actor.get("kind", "")) in ["resource_worker", "builder"]:
+		if animation != null and str(actor.get("kind", "")) in ["resource_worker", "builder", "hero"]:
 			for animation_name in animation.get_animation_list():
 				if ModelLibrary._clip_basename(str(animation_name)) == "attack":
 					actor["work_clip"] = str(animation_name)
@@ -680,6 +698,11 @@ func _tick_resource_worker(actor: Dictionary, delta: float, caps: Dictionary = {
 	_advance_worker_route(actor, delta)
 	var phase := str(actor.get("phase", "work"))
 	var home: Vector3 = actor.get("home", worker.position)
+	if phase == "parked":
+		# Automatic workers were re-enabled: walk back to the site and resume.
+		actor["phase"] = "to_site"
+		_send_worker(actor, home)
+		return
 	# Finish an already visible delivery before resting; this never grants stock.
 	if not _production_worker_active(site, caps) and phase not in ["to_store", "unload"]:
 		if phase != "rest":
@@ -848,20 +871,179 @@ func _tick_commanded_hero(actor: Dictionary, _delta: float) -> void:
 	actor["speed"] = 0.0
 
 
+func _nearest_resource_site() -> String:
+	# The hero must stand next to a working, unlocked production site.
+	var actor := _hero_actor("malik")
+	var hero: Node3D = actor.get("n")
+	if not is_instance_valid(hero):
+		return ""
+	var best := ""
+	var best_distance := GATHER_RANGE
+	for key in WORKER_RESOURCE.keys():
+		var site := str(key)
+		if GameState.building_level(site) <= 0 or not GameState.is_district_open(site):
+			continue
+		var at := slot_pos(site)
+		var distance := Vector2(at.x - hero.position.x, at.z - hero.position.z).length()
+		if distance < best_distance:
+			best_distance = distance
+			best = site
+	return best
+
+
+func _resource_color(resource: String) -> Color:
+	match resource:
+		"food":
+			return Color(0.95, 0.72, 0.30)
+		"wood":
+			return Color(0.55, 0.36, 0.18)
+		"stone":
+			return Color(0.72, 0.72, 0.68)
+		"iron":
+			return Color(0.62, 0.68, 0.74)
+		"gold":
+			return Color(1.0, 0.84, 0.28)
+	return Color(0.9, 0.9, 0.9)
+
+
+func _gather_amount(site: String, level: int) -> int:
+	# Manual rewards scale with the building level but never with research, so
+	# they cannot compound the passive economy.
+	var base := float(GATHER_BASE.get(site, 8))
+	return int(round(base * (1.0 + 0.12 * float(level))))
+
+
+func _spawn_manual_cargo(actor: Dictionary, site: String) -> void:
+	var hero: Node3D = actor.get("n")
+	if not is_instance_valid(hero):
+		return
+	var previous := hero.get_node_or_null("manual_cargo")
+	if is_instance_valid(previous):
+		previous.free()
+	var cargo := _make_worker_cargo(site)
+	cargo.name = "manual_cargo"
+	hero.add_child(cargo)
+	if get_tree() == null:
+		return
+	get_tree().create_timer(0.9).timeout.connect(func() -> void:
+		if is_instance_valid(cargo):
+			cargo.queue_free()
+	)
+
+
+func _hero_gather_feedback(actor: Dictionary, site: String, resource: String, gained: int) -> void:
+	var hero: Node3D = actor.get("n")
+	if not is_instance_valid(hero):
+		return
+	actor["phase"] = "gather"
+	actor["phase_time"] = 0.9
+	_spawn_manual_cargo(actor, site)
+	if is_instance_valid(world):
+		var from := hero.position + Vector3(0, 0.35, 0)
+		CombatVfx.melee_hit(world, from, slot_pos(site), _resource_color(resource))
+	AudioManager.play_hit()
+	if gained > 0:
+		_toast(Loc.t("manual_gather_done") % gained)
+
+
+func _on_manual_gather() -> void:
+	if _gather_cooldown > 0.0:
+		return
+	var site := _near_site if _near_site != "" else _nearest_resource_site()
+	if site == "" or not WORKER_RESOURCE.has(site):
+		_toast(Loc.t("manual_gather_far"))
+		return
+	var actor := _hero_actor("malik")
+	if actor.is_empty():
+		return
+	var resource := str(WORKER_RESOURCE[site])
+	if hero_energy < GATHER_COST:
+		_toast(Loc.t("manual_gather_tired"))
+		return
+	if int(GameState.resources.get(resource, 0)) >= int(GameState.storage_caps().get(resource, 0)):
+		_toast(Loc.t("storage_full"))
+		return
+	var level := GameState.building_level(site)
+	var amount := _gather_amount(site, level)
+	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
+	_gather_cooldown = GATHER_COOLDOWN
+	# Every manual gain goes through GameState so caps, the resource signal and
+	# the quest hooks keep applying exactly as they do for passive income.
+	var before := int(GameState.resources.get(resource, 0))
+	GameState.add_resources({resource: amount}, "manual_gather")
+	var gained := int(GameState.resources.get(resource, 0)) - before
+	_hero_gather_feedback(actor, site, resource, gained)
+
+
+func _tick_hero_action(actor: Dictionary, delta: float) -> void:
+	if str(actor.get("phase", "")) != "gather":
+		return
+	actor["phase_time"] = maxf(0.0, float(actor.get("phase_time", 0.0)) - delta)
+	if float(actor["phase_time"]) <= 0.0:
+		actor["phase"] = "idle"
+
+
+func _park_auto_worker(actor: Dictionary) -> void:
+	# Automatic workers switched off: the crew walks home once and waits for a
+	# manual order. Hourly production in GameState is untouched either way.
+	var cargo: Node3D = actor.get("cargo")
+	if is_instance_valid(cargo):
+		cargo.visible = false
+	if str(actor.get("phase", "work")) == "parked":
+		return
+	var worker: Node3D = actor.get("n")
+	actor["phase"] = "parked"
+	actor["t"] = actor.get("home", worker.position if is_instance_valid(worker) else Vector3.ZERO)
+	actor["route"] = []
+
+
+func _action_label() -> String:
+	if _near_site == "":
+		return ""
+	return "%s %s" % [Loc.t("act_gather"), Loc.t(str(WORKER_RESOURCE.get(_near_site, "food")))]
+
+
+func _update_action_row() -> void:
+	if _action_row == null or _gather_btn == null or _energy_lbl == null:
+		return
+	_near_site = _nearest_resource_site()
+	var show := _near_site != "" and modal != null and not modal.visible
+	if _action_row.visible != show:
+		_action_row.visible = show
+	if not show:
+		return
+	var energy_text := "%s %d%%" % [Loc.t("hero_energy"), int(round(hero_energy))]
+	if _energy_lbl.text != energy_text:
+		_energy_lbl.text = energy_text
+	var label := _action_label()
+	if _gather_btn.text != label:
+		_gather_btn.text = label
+	var blocked := hero_energy < GATHER_COST or _gather_cooldown > 0.0
+	if _gather_btn.disabled != blocked:
+		_gather_btn.disabled = blocked
+
+
 func _process(delta: float) -> void:
 	# Single wind ticker for the whole settlement (see scripts/mesh/WindSway.gd).
 	WindSway.advance(delta)
+	hero_energy = minf(ENERGY_MAX, hero_energy + ENERGY_REGEN * delta)
+	_gather_cooldown = maxf(0.0, _gather_cooldown - delta)
+	_update_action_row()
 	var worker_caps: Dictionary = {}
 	for w in wanderers:
 		var n: Node3D = w["n"]
 		if not is_instance_valid(n):
 			continue
 		if str(w.get("kind", "")) == "resource_worker":
-			if worker_caps.is_empty():
-				worker_caps = GameState.storage_caps()
-			_tick_resource_worker(w, delta, worker_caps)
+			if bool(GameState.settings.get("auto_workers", true)):
+				if worker_caps.is_empty():
+					worker_caps = GameState.storage_caps()
+				_tick_resource_worker(w, delta, worker_caps)
+			else:
+				_park_auto_worker(w)
 		elif str(w.get("kind", "")) == "hero":
 			_tick_commanded_hero(w, delta)
+			_tick_hero_action(w, delta)
 		elif str(w.get("kind", "")) == "builder":
 			_tick_builder(w, delta, _construction_sites)
 		elif w.has("patrol"):
@@ -872,7 +1054,7 @@ func _process(delta: float) -> void:
 		var animation: AnimationPlayer = w.get("anim")
 		if is_instance_valid(animation):
 			var clip := str(w.get("walk_clip", "")) if moving else str(w.get("idle_clip", ""))
-			if not moving and str(w.get("phase", "")) in ["work", "building"] and str(w.get("kind", "")) in ["resource_worker", "builder"] and str(w.get("work_clip", "")) != "":
+			if not moving and str(w.get("phase", "")) in ["work", "building", "gather"] and str(w.get("kind", "")) in ["resource_worker", "builder", "hero"] and str(w.get("work_clip", "")) != "":
 				clip = str(w["work_clip"])
 			if clip == "":
 				clip = str(w.get("idle_clip", ""))
@@ -918,6 +1100,24 @@ func _build_hud() -> void:
 	nav = NavBar.new()
 	nav.tab_selected.connect(_on_tab)
 	root.add_child(nav)
+	# One contextual action button: it only appears while the king stands next
+	# to a working production site, above the navigation bar, and never blocks
+	# the world when hidden.
+	_action_row = UIKit.hbox(8)
+	_action_row.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_action_row.offset_left = -160
+	_action_row.offset_right = 160
+	_action_row.offset_top = -168
+	_action_row.offset_bottom = -104
+	_action_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_action_row)
+	_energy_lbl = UIKit.label("", 13, UIKit.CREAM)
+	_action_row.add_child(_energy_lbl)
+	_gather_btn = UIKit.gold_button(Loc.t("act_gather"), 150)
+	_gather_btn.custom_minimum_size = Vector2(150, 56)
+	_gather_btn.pressed.connect(_on_manual_gather)
+	_action_row.add_child(_gather_btn)
+	_action_row.visible = false
 	# Keep the four stacked kingdom controls at a true 56px touch target.
 	var gear := UIKit.gold_button("⚙", 56)
 	gear.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -1463,6 +1663,10 @@ func _open_settings() -> void:
 	var mus := UIKit.gold_button("%s: %s" % [Loc.t("music"), Loc.t("on") if mus_on else Loc.t("off")])
 	mus.pressed.connect(_toggle_music)
 	v.add_child(mus)
+	var auto_on: bool = bool(GameState.settings.get("auto_workers", true))
+	var auto_b := UIKit.gold_button("%s: %s" % [Loc.t("auto_workers"), Loc.t("on") if auto_on else Loc.t("off")])
+	auto_b.pressed.connect(_toggle_auto_workers)
+	v.add_child(auto_b)
 	var fps_on: bool = bool(GameState.settings.get("show_fps", true))
 	var fps := UIKit.gold_button("%s: %s" % [Loc.t("show_fps"), Loc.t("on") if fps_on else Loc.t("off")])
 	fps.pressed.connect(_toggle_fps)
@@ -1575,6 +1779,13 @@ func _toggle_music() -> void:
 	GameState.settings["music"] = not bool(GameState.settings.get("music", true))
 	SaveSystem.save_game()
 	AudioManager.apply_music()
+	_open_settings()
+
+
+func _toggle_auto_workers() -> void:
+	AudioManager.play_click()
+	GameState.settings["auto_workers"] = not bool(GameState.settings.get("auto_workers", true))
+	SaveSystem.save_game()
 	_open_settings()
 
 
