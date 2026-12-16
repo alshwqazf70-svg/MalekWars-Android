@@ -113,7 +113,11 @@ func _move_to(dest: Vector3, delta: float) -> void:
 	if d.length() < 0.12:
 		unit.stop_moving(delta)
 		return
-	unit.move_towards_point(p, delta)
+	# Footing matters: roads speed troops up, marsh and rock slow them down.
+	var scale := 1.0
+	if controller != null and controller.has_method("terrain_speed_scale"):
+		scale = float(controller.call("terrain_speed_scale", unit))
+	unit.move_towards_point(p, delta, scale)
 
 
 func _separation_vector() -> Vector3:
@@ -149,8 +153,13 @@ func _separation_vector() -> Vector3:
 func _select_target() -> UnitActor:
 	var best: UnitActor = null
 	var best_score := INF
+	var attacker_kind := _kind_at(unit.global_position)
 	for candidate in enemies:
 		if candidate == null or not is_instance_valid(candidate) or not candidate.alive:
+			continue
+		# Concealment: units hidden in forest are only spotted at close range,
+		# unless the attacker is standing in the trees itself.
+		if not TerrainRules.can_target(unit.global_position, candidate.global_position, _kind_at(candidate.global_position), attacker_kind):
 			continue
 		var distance_sq := unit.global_position.distance_squared_to(candidate.global_position)
 		var priority := 1.0
@@ -177,6 +186,12 @@ func _select_target() -> UnitActor:
 			best = candidate
 
 	return best
+
+
+func _kind_at(pos: Vector3) -> int:
+	if controller != null and controller.has_method("terrain_kind_at"):
+		return int(controller.call("terrain_kind_at", pos.x, pos.z))
+	return TerrainRules.Kind.PLAIN
 
 
 func _guard_priority(candidate: UnitActor) -> float:

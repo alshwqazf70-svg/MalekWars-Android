@@ -17,6 +17,38 @@ static var _arena_radius := 0.0
 # battlefield height field only changes with biome / quality / size / arena.
 static var _hills_cache: Dictionary = {}
 
+# Battle features (hills / marshes) deform the same height field that
+# TerrainRules classifies, so the drawn shape and the combat rules agree.
+static var _battle_features: Array = []
+
+
+# Features are plain dictionaries: {"kind": "hill"|"marsh", "center": Vector2,
+# "radius": float, "height"/"depth": float}. Kept string-based so this file
+# never depends on the combat layer.
+static func set_battle_features(features: Array) -> void:
+	_battle_features = features
+
+
+static func clear_battle_features() -> void:
+	_battle_features.clear()
+
+
+static func battle_feature_height(px: float, pz: float) -> float:
+	var delta := 0.0
+	for f in _battle_features:
+		var c: Vector2 = f["center"]
+		var r := maxf(0.5, float(f["radius"]))
+		var d := Vector2(px - c.x, pz - c.y).length() / r
+		if d >= 1.45:
+			continue
+		var fall := exp(-d * d * 2.2)
+		match str(f.get("kind", "")):
+			"hill":
+				delta += fall * float(f.get("height", 1.15))
+			"marsh":
+				delta -= fall * float(f.get("depth", 0.42))
+	return delta
+
 
 static func set_arena_flatten(center: Vector2, radius: float) -> void:
 	_arena_center = center
@@ -204,6 +236,10 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		h *= smoothstep(_arena_radius, _arena_radius * 1.6, ad)
 	elif dist < 9.0:
 		h *= dist / 9.0
+	# Battle-only features are added after levelling so a tactical hill still
+	# rises inside a flattened arena.
+	if not _battle_features.is_empty():
+		h += battle_feature_height(px, pz)
 	return h
 
 

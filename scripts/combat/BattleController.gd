@@ -26,6 +26,9 @@ var camera: IsoCamera
 var world_root: Node3D
 var hud: BattleHUD
 var rally := Vector3(-6, 0, 0)
+# Tactical areas on this battlefield (hill / forest / marsh). They deform the
+# terrain mesh AND drive TerrainRules, so orders and damage match what is drawn.
+var terrain_features: Array = []
 var rally_flag: Node3D
 var gate_breached: bool = false
 var gate_debris_spawned: bool = false
@@ -93,8 +96,11 @@ func _ready() -> void:
 	# 1,5 / 0) instead of the world origin: the old 9 m radius fade made deployed
 	# squads float or sink wherever the arena rim met the hills. The flatten stays
 	# active for the whole battle so runtime height queries match the built mesh.
+	_build_terrain_features(hash("%s|%s|%s|%s" % [stage_id, march_id, raid_id, biome]))
+	_apply_terrain_deformation()
 	TerrainFactory.set_arena_flatten(Vector2(1.5, 0.0), 13.5)
 	EnvironmentBuilder.build(world_root, biome, Vector2(22, 16), GameState.quality(), rng)
+	EnvironmentBuilder.add_battle_features(world_root, terrain_features, GameState.quality(), rng, biome)
 	var arena := MeshFactory.make_palisade_ring(11.5, 8.2, 24 if GameState.quality() == "low" else 32, 1.25)
 	arena.name = "battle_pen"
 	arena.position = Vector3(1.5, 0, 0)
@@ -153,8 +159,57 @@ func _grounded(p: Vector3) -> Vector3:
 	return Vector3(p.x, ground_height_at(p.x, p.z), p.z)
 
 
+func _build_terrain_features(seed_val: int) -> void:
+	# Deterministic per stage: the same stage always fights on the same field.
+	# The authoring layout below is nudged by the stage seed, never randomised
+	# per run, so replays and tests stay reproducible.
+	var frng := RandomNumberGenerator.new()
+	frng.seed = seed_val
+	var layout := [
+		{"kind": TerrainRules.Kind.HILL, "center": Vector2(1.5, -7.5), "radius": 4.2},
+		{"kind": TerrainRules.Kind.FOREST, "center": Vector2(-6.0, 6.5), "radius": 3.6},
+		{"kind": TerrainRules.Kind.FOREST, "center": Vector2(8.5, -5.0), "radius": 3.2},
+		{"kind": TerrainRules.Kind.MARSH, "center": Vector2(1.5, 7.0), "radius": 2.8},
+	]
+	terrain_features = []
+	for entry in layout:
+		var center: Vector2 = entry["center"]
+		var jitter := Vector2(frng.randf_range(-0.8, 0.8), frng.randf_range(-0.8, 0.8))
+		terrain_features.append({
+			"kind": int(entry["kind"]),
+			"center": center + jitter,
+			"radius": float(entry["radius"]),
+		})
+
+
+func _apply_terrain_deformation() -> void:
+	# Hills rise and marshes dip inside the levelled arena. TerrainFactory takes
+	# plain strings so the mesh layer never depends on the combat rules.
+	var deform: Array = []
+	for f in terrain_features:
+		match int(f["kind"]):
+			TerrainRules.Kind.HILL:
+				deform.append({"kind": "hill", "center": f["center"], "radius": float(f["radius"]), "height": 1.15})
+			TerrainRules.Kind.MARSH:
+				deform.append({"kind": "marsh", "center": f["center"], "radius": float(f["radius"]), "depth": 0.42})
+			_:
+				pass
+	TerrainFactory.set_battle_features(deform)
+
+
+func terrain_kind_at(x: float, z: float) -> int:
+	return TerrainRules.kind_at(x, z, biome, terrain_features)
+
+
+func terrain_speed_scale(unit: UnitActor) -> float:
+	if unit == null or not is_instance_valid(unit):
+		return 1.0
+	return TerrainRules.speed_scale(terrain_kind_at(unit.global_position.x, unit.global_position.z), unit.role)
+
+
 func _exit_tree() -> void:
 	TerrainFactory.clear_arena_flatten()
+	TerrainFactory.clear_battle_features()
 
 
 func _spawn_ai_raid_support() -> void:
@@ -450,8 +505,12 @@ func _tick_towers_for_team(towers: Array, targets: Array, team: int, delta: floa
 			continue
 		var target_unit: UnitActor = null
 		var best_distance := 15.0
+		var tower_kind := terrain_kind_at(tower.global_position.x, tower.global_position.z)
 		for candidate in targets:
 			if not is_instance_valid(candidate) or not candidate.alive:
+				continue
+			var candidate_kind := terrain_kind_at(candidate.global_position.x, candidate.global_position.z)
+			if not TerrainRules.can_target(tower.global_position, candidate.global_position, candidate_kind, tower_kind):
 				continue
 			var distance: float = tower.global_position.distance_to(candidate.global_position)
 			if distance < best_distance:
@@ -572,7 +631,7 @@ func _move_actor_toward(unit: UnitActor, point: Vector3, delta: float) -> void:
 	offset.y = 0.0
 	if offset.length() <= 0.08:
 		return
-	unit.move_towards_point(point, delta)
+	unit.move_towards_point(point, delta, terrain_speed_scale(unit))
 
 
 func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
@@ -585,6 +644,11 @@ func resolve_attack(attacker: UnitActor, defender: UnitActor) -> void:
 		var incoming := attacker.global_position - defender.global_position
 		positional = CombatMath.positional_mul(forward, incoming)
 	var dmg := CombatMath.roll_damage(attacker.atk * attacker.buff_atk * morale_mul, defender.defense, attacker.role, defender.role, rng) * positional * float(attacker.living_squad_members())
+	if not defender.is_structure and not attacker.is_structure:
+		# Terrain decides part of the trade: cover, high ground and bad footing.
+		var dk := terrain_kind_at(defender.global_position.x, defender.global_position.z)
+		dmg *= TerrainRules.taken_mul(dk, attacker.role)
+		dmg *= TerrainRules.high_ground_mul(attacker.global_position.y, defender.global_position.y, attacker.role)
 	if defender.is_structure:
 		if attacker.def_id == "ram":
 			dmg *= 3.2 if defender.def_id == "gate" else 2.4

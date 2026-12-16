@@ -234,6 +234,125 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		parent.add_child(pond)
 
 
+static func add_battle_features(parent: Node3D, features: Array, quality: String, rng: RandomNumberGenerator, biome := "meadow") -> void:
+	# Each tactical area is dressed to match the rule TerrainRules.kind_at
+	# reports for it: a hill gets a bare rocky rise, a forest gets closed
+	# canopy, a marsh gets standing water and reeds. Nothing here changes the
+	# rules; it only makes the rule readable on screen.
+	if parent == null or features.is_empty():
+		return
+	var root := Node3D.new()
+	root.name = "battle_features"
+	parent.add_child(root)
+	for f in features:
+		var kind := int(f["kind"])
+		var center: Vector2 = f["center"]
+		var radius := float(f["radius"])
+		match kind:
+			TerrainRules.Kind.HILL:
+				_dress_battle_hill(root, center, radius, quality, rng, biome)
+			TerrainRules.Kind.FOREST:
+				_dress_battle_forest(root, center, radius, quality, rng)
+			TerrainRules.Kind.MARSH:
+				_dress_battle_marsh(root, center, radius, quality, rng, biome)
+			_:
+				pass
+
+
+static func _dress_battle_hill(root: Node3D, center: Vector2, radius: float, quality: String, rng: RandomNumberGenerator, biome: String) -> void:
+	var hill := Node3D.new()
+	hill.name = "battle_feature_hill"
+	hill.position = Vector3(center.x, TerrainFactory.height_at(center.x, center.y, biome), center.y)
+	root.add_child(hill)
+	var stone_count := 2 if quality == "low" else (3 if quality == "med" else 5)
+	for i in stone_count:
+		var a := TAU * float(i) / float(stone_count) + 0.4
+		var rad := radius * rng.randf_range(0.30, 0.72)
+		var rx := center.x + cos(a) * rad
+		var rz := center.y + sin(a) * rad
+		var rock := _make_kingdom_rock(rng, quality)
+		rock.scale *= Vector3(rng.randf_range(0.42, 0.72), rng.randf_range(0.34, 0.6), rng.randf_range(0.42, 0.72))
+		rock.position = Vector3(rx, TerrainFactory.height_at(rx, rz, biome) - hill.position.y - 0.05, rz)
+		rock.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		hill.add_child(rock)
+
+
+static func _dress_battle_forest(root: Node3D, center: Vector2, radius: float, quality: String, rng: RandomNumberGenerator) -> void:
+	# Closed canopy reads as cover: the trees are the visual contract for the
+	# concealment and damage reduction applied by TerrainRules.
+	var forest := Node3D.new()
+	forest.name = "battle_feature_forest"
+	root.add_child(forest)
+	var tree_count := 4 if quality == "low" else (7 if quality == "med" else 10)
+	var xforms: Array = []
+	for i in tree_count:
+		var a := TAU * float(i) / float(tree_count) + rng.randf_range(-0.5, 0.5)
+		var rad := radius * rng.randf_range(0.15, 0.86)
+		var tx := center.x + cos(a) * rad
+		var tz := center.y + sin(a) * rad
+		var xf := Transform3D.IDENTITY
+		xf.origin = Vector3(tx, TerrainFactory.height_at(tx, tz, "meadow"), tz)
+		var s := rng.randf_range(0.82, 1.24)
+		xf.basis = Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(s, s * rng.randf_range(0.92, 1.12), s))
+		xforms.append(xf)
+	if not xforms.is_empty():
+		# Distant instanced trees never cast real shadows on mobile; blob shadows
+		# are baked under each canopy instead.
+		MeshFactory.scatter_tree_multimesh(forest, xforms, "forest", "battle_forest_multimesh")
+		var shadow_mm := MultiMesh.new()
+		shadow_mm.transform_format = MultiMesh.TRANSFORM_3D
+		var disc := CylinderMesh.new()
+		disc.top_radius = 0.9
+		disc.bottom_radius = 0.9
+		disc.height = 0.02
+		disc.radial_segments = 8
+		shadow_mm.mesh = disc
+		shadow_mm.instance_count = xforms.size()
+		for i in xforms.size():
+			var shadow_xf: Transform3D = xforms[i]
+			shadow_xf.origin.y += 0.03
+			shadow_xf.basis = Basis.from_scale(Vector3.ONE * shadow_xf.basis.get_scale().x)
+			shadow_mm.set_instance_transform(i, shadow_xf)
+		var shadows := MultiMeshInstance3D.new()
+		shadows.name = "battle_forest_blob_shadows"
+		shadows.multimesh = shadow_mm
+		var shadow_mat := StandardMaterial3D.new()
+		shadow_mat.albedo_color = Color(0.05, 0.06, 0.08, 0.34)
+		shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		disc.material = shadow_mat
+		shadows.material_override = shadow_mat
+		shadows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		forest.add_child(shadows)
+
+
+static func _dress_battle_marsh(root: Node3D, center: Vector2, radius: float, quality: String, rng: RandomNumberGenerator, biome: String) -> void:
+	var marsh := Node3D.new()
+	marsh.name = "battle_feature_marsh"
+	root.add_child(marsh)
+	# The water level is sampled just outside the dip so the pool stays visible
+	# instead of draining into the carved basin.
+	var level := 0.0
+	for i in 4:
+		var a := TAU * float(i) / 4.0 + 0.4
+		level += TerrainFactory.height_at(center.x + cos(a) * radius * 1.35, center.y + sin(a) * radius * 1.35, biome)
+	level = level / 4.0 - 0.06
+	var pool := TerrainFactory.make_water(Vector2(radius * 1.9, radius * 1.7), quality)
+	pool.name = "marsh_water"
+	pool.position = Vector3(center.x, level, center.y)
+	marsh.add_child(pool)
+	var reeds := 3 if quality == "low" else (5 if quality == "med" else 7)
+	for i in reeds:
+		var a := TAU * float(i) / float(reeds) + rng.randf_range(-0.4, 0.4)
+		var rad := radius * rng.randf_range(0.55, 0.95)
+		var rx := center.x + cos(a) * rad
+		var rz := center.y + sin(a) * rad
+		var reed := MeshFactory.make_grass_tuft(Color(0.20, 0.34, 0.18))
+		reed.position = Vector3(rx, TerrainFactory.height_at(rx, rz, biome) + 0.02, rz)
+		reed.scale = Vector3.ONE * rng.randf_range(0.8, 1.15)
+		marsh.add_child(reed)
+
+
 static func _make_kingdom_rock(rng: RandomNumberGenerator, quality: String) -> Node3D:
 	# Imported low-poly rock packs can render saturated blue under the kingdom
 	# palette. Reuse their silhouettes but unify their surface with local earth/stone.
