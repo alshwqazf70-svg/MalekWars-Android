@@ -79,11 +79,15 @@ static func extract_meshes(root: Node3D) -> Array:
 	var entries: Array = []
 	if root == null:
 		return entries
+	# PrimitiveMesh resources do not have a surface RID on the headless dummy
+	# renderer until they enter a live rendering backend. Keep their mesh
+	# references in the template, but do not query surface metadata here.
+	var dummy_renderer := RenderingServer.get_video_adapter_name().to_lower().contains("dummy")
 	for entry in root.find_children("*", "MeshInstance3D", true, false):
 		var mi := entry as MeshInstance3D
-		if mi == null or mi.mesh == null:
+		if mi == null or mi.mesh == null or mi.is_queued_for_deletion():
 			continue
-		if mi.is_queued_for_deletion() or mi.mesh.get_surface_count() == 0:
+		if not dummy_renderer and mi.mesh.get_surface_count() == 0:
 			continue
 		var mat: Material = mi.material_override
 		entries.append({
@@ -133,6 +137,11 @@ static func batch_static(root: Node3D, free_now := false) -> int:
 	# free_now is for models that are not inside the SceneTree yet (a building
 	# template): queue_free() there depends on a main loop, free() does not.
 	if root == null:
+		return 0
+	# The dummy renderer cannot answer PrimitiveMesh surface queries before a
+	# scene is rendered. Batching is visual-only, so preserve source nodes in
+	# headless tests and let extract_meshes retain their mesh references.
+	if RenderingServer.get_video_adapter_name().to_lower().contains("dummy"):
 		return 0
 	var groups := {}
 	_collect(root, root, groups)
