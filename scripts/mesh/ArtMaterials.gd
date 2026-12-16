@@ -62,7 +62,7 @@ void fragment() {
 		+ texture(rock_tex, w_pos.xy * 0.35).rgb * abs(w_norm.z);
 	land = mix(land, tri * rock_tint, smoothstep(0.35, 0.75, steep));
 	land = mix(land, override_color, override_mix);
-	land *= vec3(0.90, 0.91, 0.86);
+	land *= vec3(0.96, 0.97, 0.91);
 	land = clamp(land, vec3(0.035), mix(vec3(0.82, 0.80, 0.72), vec3(0.96), override_mix));
 	ALBEDO = land;
 	ROUGHNESS = mix(0.96, 0.74, w.b);
@@ -75,7 +75,7 @@ void fragment() {
 # Per-biome splat tints: snow, desert, cave and fortress ground no longer use
 # the meadow palette.
 const BIOME_SPLAT := {
-	"kingdom": {"g": Vector3(0.44, 0.54, 0.34), "d": Vector3(0.68, 0.56, 0.40), "r": Vector3(0.62, 0.60, 0.54), "ov": Vector3(1, 1, 1), "om": 0.0},
+	"kingdom": {"g": Vector3(0.54, 0.73, 0.34), "d": Vector3(0.82, 0.67, 0.43), "r": Vector3(0.70, 0.67, 0.57), "ov": Vector3(1, 1, 1), "om": 0.0},
 	"meadow": {"g": Vector3(0.52, 0.62, 0.40), "d": Vector3(0.78, 0.66, 0.49), "r": Vector3(0.70, 0.68, 0.62), "ov": Vector3(1, 1, 1), "om": 0.0},
 	"forest": {"g": Vector3(0.30, 0.44, 0.26), "d": Vector3(0.55, 0.45, 0.32), "r": Vector3(0.55, 0.55, 0.52), "ov": Vector3(1, 1, 1), "om": 0.0},
 	"desert": {"g": Vector3(0.80, 0.70, 0.46), "d": Vector3(0.85, 0.72, 0.48), "r": Vector3(0.72, 0.62, 0.48), "ov": Vector3(0.86, 0.74, 0.50), "om": 0.45},
@@ -105,9 +105,9 @@ void fragment() {
 
 const WATER_SHADER := """shader_type spatial;
 render_mode blend_mix, cull_disabled, specular_schlick_ggx;
-uniform vec4 shallow_color : source_color = vec4(0.10, 0.27, 0.34, 0.58);
-uniform vec4 deep_color : source_color = vec4(0.025, 0.12, 0.18, 0.88);
-uniform vec4 foam_color : source_color = vec4(0.68, 0.78, 0.80, 1.0);
+uniform vec4 shallow_color : source_color = vec4(0.10, 0.56, 0.72, 0.78);
+uniform vec4 deep_color : source_color = vec4(0.025, 0.30, 0.48, 0.94);
+uniform vec4 foam_color : source_color = vec4(0.78, 0.94, 0.96, 1.0);
 uniform vec3 sun_dir = vec3(-0.5, 0.8, 0.3);
 uniform float flow_speed = 0.55;
 uniform int mode = 0;

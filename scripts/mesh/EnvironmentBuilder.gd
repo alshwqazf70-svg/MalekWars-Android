@@ -24,8 +24,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			ground_col = Color(0.18, 0.16, 0.2)
 			sky_top = Color(0.12, 0.1, 0.16)
 		"kingdom":
-			ground_col = Color(0.36, 0.54, 0.27)
-			sky_top = Color(0.52, 0.70, 0.90)
+			ground_col = Color(0.45, 0.70, 0.29)
+			sky_top = Color(0.48, 0.72, 0.96)
 		_:
 			pass
 	_add_sky_and_lights(parent, biome, quality, sky_top, ground_col)
@@ -386,7 +386,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	light.rotation_degrees = Vector3(-52, 38, 0)
 	light.light_color = Color(1.0, 0.97, 0.90) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
 	# A restrained sun keeps limestone highlights textured instead of clipping to cream-white.
-	light.light_energy = (0.70 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
+	light.light_energy = (0.86 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
@@ -430,16 +430,16 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
 	# Keep the sky fill below the direct sun so facades retain readable shadow shape.
-	e.ambient_light_energy = 0.36 if biome == "kingdom" else 0.48
+	e.ambient_light_energy = 0.46 if biome == "kingdom" else 0.48
 	# One filmic response for every biome: linear tonemapping on the other
 	# biomes made them look like a different game next to the kingdom.
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	# Slightly lower exposure restores stone, cloth and grass midtone detail on mobile GLES3.
-	e.tonemap_exposure = 0.78 if biome == "kingdom" else 0.9
+	e.tonemap_exposure = 0.92 if biome == "kingdom" else 0.9
 	e.adjustment_enabled = true
 	e.adjustment_brightness = 1.0
 	e.adjustment_contrast = 1.06
-	e.adjustment_saturation = 0.98 if biome == "kingdom" else 1.05
+	e.adjustment_saturation = 1.10 if biome == "kingdom" else 1.05
 	e.fog_enabled = true
 	e.fog_light_color = horizon
 	# Biome-specific aerial depth. GLES3 supports height fog, so the kingdom
@@ -448,7 +448,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	if biome == "kingdom":
 		e.fog_height = -0.4
 		# Keep atmospheric depth at the far ridges without veiling the playable basin.
-		e.fog_height_density = 0.012
+		e.fog_height_density = 0.006
 	e.glow_enabled = false
 	env.environment = e
 	parent.add_child(env)
@@ -457,7 +457,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 static func _fog_density(biome: String) -> float:
 	match biome:
 		"kingdom":
-			return 0.00135
+			return 0.00065
 		"forest":
 			return 0.012
 		"desert":
