@@ -27,7 +27,7 @@ const PROTECTED_BUILDING_NODES := [
 	# tests/runtime_tests.gd._scan_kingdom_art counts these three prefixes on the
 	# live developed castle (castle_corner_roofs, castle_arrow_slits and
 	# castle_tower_bands), so they stay as individual nodes too.
-	"castle_tower_roof", "castle_arrow_slit", "castle_tower_stone_band",
+	"castle_tower_roof", "castle_arrow_slit", "castle_wall_arrow_slit", "castle_tower_stone_band",
 	"barracks_stone_extension", "barracks_regiment_banner_large",
 	# Keep authored architectural contract pieces individually addressable.
 	"farm_barn_front_timber_post", "farm_barn_roof_ridge",
