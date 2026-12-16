@@ -110,7 +110,7 @@ var _site_bars: Dictionary = {}
 var _meter_tick := 0.0
 var _press_active := false
 var _press_timer := 0.0
-var _press_screen := Vector2.ZERO
+var _press_pos := Vector2.ZERO
 var _press_id := ""
 var _dragging := false
 var _drag_id := ""
@@ -1136,6 +1136,10 @@ func _on_harvest() -> void:
 	if hero_energy < GATHER_COST:
 		_toast(Loc.t("manual_gather_tired"))
 		return
+	if int(GameState.resources.get("food", 0)) >= int(GameState.storage_caps().get("food", 0)):
+		# A ripe crop waits in the field instead of being harvested into a full store.
+		_toast(Loc.t("storage_full"))
+		return
 	var level := maxi(1, GameState.building_level("farm"))
 	var amount := int(round(FARM_HARVEST_BASE * (1.0 + 0.12 * float(level))))
 	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
@@ -1294,7 +1298,8 @@ func _refresh_crop_patch() -> void:
 		_crop_overlay.cull_mode = BaseMaterial3D.CULL_DISABLED
 		for child in _crop_patch.get_children():
 			_apply_crop_overlay(child)
-	_crop_patch.position = slot_pos("farm") + Vector3(0, 0.03, 0)
+	# The field lies in front of the farm house so the two models never intersect.
+	_crop_patch.position = slot_pos("farm") + Vector3(0, 0.03, 1.55)
 	var phase := _farm_phase()
 	var share := 0.0
 	if phase == "growing":
@@ -1437,16 +1442,20 @@ func _begin_drag() -> void:
 func _cancel_press_if_moved(screen: Vector2) -> void:
 	if not _press_active:
 		return
-	if screen.distance_to(_press_screen) > DRAG_CANCEL_PX:
+	if screen.distance_to(_press_pos) > DRAG_CANCEL_PX:
 		_press_active = false
 		_press_id = ""
+
+
+func _snap_grid(point: Vector3) -> Vector3:
+	# Whole-metre grid so a dropped building lines up with its neighbours.
+	return Vector3(snappedf(point.x, DRAG_SNAP), 0.0, snappedf(point.z, DRAG_SNAP))
 
 
 func _update_drag(screen: Vector2) -> void:
 	if not _dragging or not is_instance_valid(_drag_ghost):
 		return
-	var ground := _screen_to_ground(screen)
-	_drag_pos = Vector3(snappedf(ground.x, DRAG_SNAP), 0.0, snappedf(ground.z, DRAG_SNAP))
+	_drag_pos = _snap_grid(_screen_to_ground(screen))
 	_drag_ghost.position = _drag_pos
 	var allowed := _layout_allowed(_drag_id, _drag_pos)
 	var tint := Color(0.98, 0.82, 0.30, 0.32) if allowed else Color(0.92, 0.26, 0.20, 0.32)
@@ -1482,6 +1491,9 @@ func _layout_allowed(id: String, target: Vector3) -> bool:
 func _drop_building() -> void:
 	var id := _drag_id
 	if id == "" or not SLOTS.has(id):
+		return
+	if slot_pos(id).distance_to(_drag_pos) < 0.2:
+		# A long press that never moved is not an arrangement; stay silent.
 		return
 	if not _layout_allowed(id, _drag_pos):
 		_toast(Loc.t("arrange_blocked"))
@@ -1545,7 +1557,7 @@ func _input(event: InputEvent) -> void:
 	# Long-press a built, unlocked building to drag it on the ground grid. Presses
 	# are only observed here; the drag itself consumes input once it starts so
 	# the camera neither pans nor emits a world tap on release.
-	var screen := Vector2.INF
+	var screen := Vector2.ZERO
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		screen = touch.position
@@ -1582,7 +1594,7 @@ func _input(event: InputEvent) -> void:
 func _begin_press(screen: Vector2) -> void:
 	if _dragging:
 		return
-	_press_screen = screen
+	_press_pos = screen
 	_press_timer = 0.0
 	_press_id = _draggable_at_screen(screen)
 	_press_active = _press_id != ""
