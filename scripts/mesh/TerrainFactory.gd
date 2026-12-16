@@ -655,8 +655,10 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 	root_mi.name = "water_surface"
 	var p := PlaneMesh.new()
 	p.size = size
-	p.subdivide_width = 4 if quality == "low" else 10
-	p.subdivide_depth = 4 if quality == "low" else 10
+	# A denser shoreline grid prevents the circular pond mask from reading as a
+	# coarse rectangle at the strategic camera distance.
+	p.subdivide_width = 8 if quality == "low" else (20 if quality == "med" else 28)
+	p.subdivide_depth = 8 if quality == "low" else (18 if quality == "med" else 26)
 	var water := ArtMaterials.water_material(0, quality)
 	p.material = water
 	root_mi.mesh = p
