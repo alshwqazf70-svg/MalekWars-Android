@@ -493,7 +493,10 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	if starter_mode:
 		return
 	# A single continuous ribbon follows the carved valley instead of a flat pond plane.
-	var segments := 18 if quality == "low" else (28 if quality == "med" else 40)
+	# Match the water ribbon's longitudinal sampling more closely to the terrain grid.
+	# The medium preset is the common Android target; extra segments reduce visible
+	# kinks where the stream bends around the eastern foothills.
+	var segments := 18 if quality == "low" else (40 if quality == "med" else 56)
 	var half_width := 1.48
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
