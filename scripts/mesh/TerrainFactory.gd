@@ -212,8 +212,11 @@ static func make_hills(size: Vector2, quality: String, biome: String, rng: Rando
 	elif quality == "high":
 		res = 48
 	if biome == "kingdom":
-		# Higher sampling keeps ridgelines and eroded slopes smooth at strategic camera distance.
-		res = 28 if quality == "low" else (54 if quality == "med" else 72)
+		# The kingdom terrain spans the full playable basin and distant ridge ring.
+		# Medium is the common Android preset, so give it enough samples to avoid
+		# visibly faceted valley walls and stair-stepped river banks. High adds
+		# further silhouette fidelity; low remains bounded for older devices.
+		res = 36 if quality == "low" else (68 if quality == "med" else 96)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var cols: Array = []
