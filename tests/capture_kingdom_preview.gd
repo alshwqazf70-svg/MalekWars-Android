@@ -163,8 +163,13 @@ func _capture() -> void:
 		return
 	var kingdom_pond := developed.find_child("kingdom_pond", true, false) as MeshInstance3D
 	var pond_mesh := kingdom_pond.mesh as PlaneMesh if kingdom_pond != null else null
-	if pond_mesh == null or pond_mesh.subdivide_width < 20 or pond_mesh.subdivide_depth < 18:
+	if pond_mesh == null or pond_mesh.subdivide_width < 30 or pond_mesh.subdivide_depth < 28:
 		push_error("Kingdom pond shoreline mesh is too coarse for a natural curved bank")
+		get_tree().quit(1)
+		return
+	var grass_probe := TerrainFactory._grass_clump_mesh()
+	if grass_probe == null or grass_probe.get_aabb().size.y > 0.37 or grass_probe.get_aabb().size.y < 0.30:
+		push_error("Kingdom grass clump silhouette is too tall or missing its blade mesh")
 		get_tree().quit(1)
 		return
 	var developed_camera := get_viewport().get_camera_3d()
