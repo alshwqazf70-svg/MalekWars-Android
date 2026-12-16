@@ -74,23 +74,30 @@ jobs:
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import.log 2>&1
           IMP=$?
           set -e
-          echo "----- import pass 1 -----"
+          echo "----- import pass 1 (writes the class cache) -----"
           cat import1.log
-          echo "----- import pass 2 (exit $IMP) -----"
+          echo "----- import pass 2 (exit $IMP, authoritative) -----"
           cat import.log
-          if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log import.log; then
-            grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log import.log | head -40 | while IFS= read -r line; do
-              echo "::error::$line"
+          # The first --import of a clean checkout writes global_script_class_cache;
+          # before that cache exists Godot cannot resolve project class_name symbols,
+          # so pass 1 always reports a cascade of parse errors in scripts that use
+          # them. Pass 2 runs against the written cache: a real error survives it, a
+          # cache artefact does not. Only pass 2 decides the result - the same rule
+          # the Android export job has always used - and pass-1 hits are reported as
+          # notices so a genuine cascade is still visible in the log.
+          if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log; then
+            grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log | head -40 | while IFS= read -r line; do
+              echo "::notice::import pass 1 (cold cache): $line"
             done
           fi
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" import1.log import.log; then
-            echo "Godot import reported script/parse errors"
+          if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import.log; then
+            grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import.log | head -40 | while IFS= read -r line; do
+              echo "::error::import pass 2: $line"
+            done
+            echo "Godot reported script/parse errors after the class cache was written"
             exit 1
           fi
-          if grep -E "Failed loading resource" import.log; then
-            echo "Godot second import still failed to load a resource"
-            exit 1
-          fi
+          echo "IMPORT_CLEAN"
       - name: Run unit tests
         run: |
           set -euo pipefail
