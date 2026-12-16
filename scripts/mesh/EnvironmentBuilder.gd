@@ -780,8 +780,13 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 	for i in clumps:
 		var center := Vector3(rng.randf_range(-half.x + 3.0, half.x - 3.0), 0, rng.randf_range(-half.y + 3.0, half.y - 3.0))
 		center.y = TerrainFactory.height_at(center.x, center.z, biome, half * 2.0)
-		if biome == "kingdom" and Vector2(center.x, center.z).length() < 19.0:
-			continue
+		if biome == "kingdom":
+			# Ground-cover clumps belong on the natural slopes, not on the keep
+			# approach, stream surface or reserved construction footprint.
+			if _kingdom_prop_blocked(center.x, center.z):
+				continue
+			if absf(center.x - TerrainFactory.kingdom_river_x(center.z)) < 4.8:
+				continue
 		if biome != "kingdom" and Vector2(center.x, center.z).length() < 6.5:
 			continue
 		var cluster := Node3D.new()
@@ -814,8 +819,12 @@ static func _add_biome_ground_cover(parent: Node3D, biome: String, half: Vector2
 	for i in rock_groups:
 		var center := Vector3(rng.randf_range(-half.x + 4.0, half.x - 4.0), 0, rng.randf_range(-half.y + 4.0, half.y - 4.0))
 		center.y = TerrainFactory.height_at(center.x, center.z, biome, half * 2.0)
-		if biome == "kingdom" and Vector2(center.x, center.z).length() < 19.0:
-			continue
+		if biome == "kingdom":
+			# Keep loose rock clusters off the playable core and out of the river.
+			if _kingdom_prop_blocked(center.x, center.z):
+				continue
+			if absf(center.x - TerrainFactory.kingdom_river_x(center.z)) < 4.8:
+				continue
 		var group := Node3D.new()
 		group.position = center
 		for j in range(2 + (1 if quality == "high" else 0)):
