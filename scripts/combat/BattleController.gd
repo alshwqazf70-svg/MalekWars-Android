@@ -11,6 +11,9 @@ var formation_style := "balanced"
 var player_units: Array = []
 var enemy_units: Array = []
 var brains: Array = []
+# Shared spatial index, rebuilt every tick from the same two arrays the brains
+# already hold so a lookup never sees a different set of soldiers.
+var unit_grid := UnitGrid.new()
 var rng := RandomNumberGenerator.new()
 var running := false
 var ended := false
@@ -489,14 +492,27 @@ func _process(delta: float) -> void:
 	# battle-scaled delta, so pausing or speeding up the fight matches the world.
 	WindSway.advance(d)
 	_tick_defense_towers(d)
+	_refresh_unit_grid()
 	var home_gate := _home_gate()
 	for b in brains:
 		if b.unit != null and is_instance_valid(b.unit) and b.unit.alive:
+			# One shared neighbour index for the whole field: brains no longer
+			# walk the allied array to find the two or three soldiers beside them.
+			if b.grid == null:
+				b.grid = unit_grid
 			# Raiders must breach the gate before rushing into the garrison.
 			if home_gate != null and b.unit.team == 1 and b.unit.global_position.x > -4.1:
 				b.unit.target = home_gate
 			b.tick(d)
 	_check_end()
+
+
+func _refresh_unit_grid() -> void:
+	unit_grid.clear()
+	for item in player_units:
+		unit_grid.add(item)
+	for item in enemy_units:
+		unit_grid.add(item)
 
 
 func _tick_defense_towers(delta: float) -> void:

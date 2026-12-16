@@ -25,6 +25,10 @@ static func advance(delta: float) -> void:
 	_phase += delta
 	if _registry.is_empty():
 		return
+	# The low preset freezes vegetation on purpose: skip the whole walk instead of
+	# paying a call per sway node to discover that it must not move.
+	if MeshFactory._quality == "low":
+		return
 	var write := 0
 	for read in range(_registry.size()):
 		var sway = _registry[read].get_ref()

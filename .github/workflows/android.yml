@@ -344,6 +344,21 @@ jobs:
           if [ -f harvest-anim-tests.log ]; then
             grep -E 'SCRIPT ERROR|ERROR:|Parse Error|HARVEST_ANIM_FAILED' harvest-anim-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test the phase 1 performance budget
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-perf-budget-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-perf-budget-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_performance_budget.gd 2>&1 | tee perf-budget-tests.log
+          grep -q "PERF_BUDGET_PASSED" perf-budget-tests.log
+          grep -E '^PERF_[A-Z_]+=' perf-budget-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          grep '^PERF_BUDGET_CHECKS=' perf-budget-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|PERF_BUDGET_FAILED" perf-budget-tests.log; then exit 1; fi
+      - name: Report phase 1 performance failures
+        if: failure()
+        run: |
+          if [ -f perf-budget-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|PERF_BUDGET_FAILED|^PERF_' perf-budget-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Install virtual display and software OpenGL
         run: |
           set -euo pipefail
@@ -640,7 +655,7 @@ jobs:
           set +e
           # Suite logs first: GitHub keeps a limited number of annotations per job,
           # and the cold-cache import noise would otherwise crowd out the real ones.
-          for log in unit-tests.log economy-tests.log phase3-progress.log world-gather.log ai-diplomacy.log resource-node-tests.log node-harvest-tests.log kingdom-nav-tests.log harvest-anim-tests.log; do
+          for log in unit-tests.log economy-tests.log phase3-progress.log world-gather.log ai-diplomacy.log resource-node-tests.log node-harvest-tests.log kingdom-nav-tests.log harvest-anim-tests.log perf-budget-tests.log; do
             [ -f "$log" ] || continue
             grep -nE "SCRIPT ERROR|Parse Error|^FAIL |_FAILED|TEST_FAILED=" "$log" | head -4 | while IFS= read -r line; do
               echo "::error::$log: $line"

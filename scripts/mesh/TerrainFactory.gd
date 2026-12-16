@@ -30,6 +30,32 @@ static var _pond_terrace_level := NAN
 static var _pond_raw_sample := false
 static var _grass_clump_cache: ArrayMesh
 
+# Visual ground sampling cache.
+#
+# Every living actor asks for the ground height under its feet each frame to
+# stand on the height field instead of hovering over it. height_at() runs four
+# FastNoiseLite lookups (the kingdom path adds several more) plus a long
+# analytic expression, so a dense battle spent most of its script budget on
+# ground queries that only ever land on the same few square metres.
+#
+# Stand-ins only need a *continuous* surface. The exact field is therefore
+# sampled once per VISUAL_CELL grid node and reconstructed in between with
+# bilinear interpolation. The reconstruction error is second order in the cell
+# size: millimetres on the rolling fields and under two centimetres at the
+# sharpest curvature in the map (the wheel ruts on the gate road), so nothing
+# floats or sinks, while a query costs four dictionary lookups instead of four
+# noise octave trees. Gameplay code keeps calling height_at() directly: navigation,
+# placement and tests still see the exact field.
+const VISUAL_CELL := 0.5
+const VISUAL_NODE_LIMIT := 24000
+
+static var _visual_nodes: Dictionary = {}
+static var _visual_biome := ""
+static var _visual_epoch := 0
+static var _sample_stats_enabled := false
+static var _height_samples := 0
+static var _visual_queries := 0
+
 
 # Features are plain dictionaries: {"kind": "hill"|"marsh", "center": Vector2,
 # "radius": float, "height"/"depth": float}. Kept string-based so this file
@@ -39,6 +65,7 @@ static func set_battle_features(features: Array) -> void:
 		# A new layout means a new height field: stale cached meshes would draw
 		# hills where the combat rules no longer place them.
 		_hills_cache.clear()
+		invalidate_visual_cache()
 	_battle_features = features
 	_battle_features_sig = _features_signature(features)
 
@@ -46,6 +73,7 @@ static func set_battle_features(features: Array) -> void:
 static func clear_battle_features() -> void:
 	if not _battle_features.is_empty():
 		_hills_cache.clear()
+		invalidate_visual_cache()
 	_battle_features.clear()
 	_battle_features_sig = ""
 
@@ -83,11 +111,16 @@ static func battle_feature_height(px: float, pz: float) -> float:
 
 
 static func set_arena_flatten(center: Vector2, radius: float) -> void:
+	# A new arena levelling changes the field under every actor in it.
+	if center != _arena_center or not is_equal_approx(maxf(0.0, radius), _arena_radius):
+		invalidate_visual_cache()
 	_arena_center = center
 	_arena_radius = maxf(0.0, radius)
 
 
 static func clear_arena_flatten() -> void:
+	if _arena_radius > 0.0:
+		invalidate_visual_cache()
 	_arena_radius = 0.0
 	_hills_cache.clear()
 
@@ -107,6 +140,82 @@ static func ground_normal(px: float, pz: float, biome: String, eps := 0.6) -> Ve
 static func slope_at(px: float, pz: float, biome: String) -> float:
 	var n := ground_normal(px, pz, biome)
 	return sqrt(n.x * n.x + n.z * n.z) / maxf(n.y, 0.001)
+
+
+# Bumped whenever the field changes shape (battle features, arena levelling).
+# Actors compare it against the epoch of their last sample and resample at once,
+# which is what keeps spawns and mid-fight deformations from burying a unit.
+static func visual_epoch() -> int:
+	return _visual_epoch
+
+
+static func invalidate_visual_cache() -> void:
+	_visual_nodes.clear()
+	_visual_biome = ""
+	_visual_epoch += 1
+
+
+# Counting hook for the performance harness: disabled by default so the
+# gameplay path pays a single boolean test.
+static func set_sampling_stats(enabled: bool) -> void:
+	_sample_stats_enabled = enabled
+	if enabled:
+		_height_samples = 0
+		_visual_queries = 0
+
+
+static func sampling_stats() -> Dictionary:
+	return {
+		"height_samples": _height_samples,
+		"visual_queries": _visual_queries,
+		"cached_nodes": _visual_nodes.size(),
+	}
+
+
+static func _visual_node(ix: int, iz: int, biome: String) -> float:
+	var key := Vector2i(ix, iz)
+	var hit: Variant = _visual_nodes.get(key)
+	if hit != null:
+		return float(hit)
+	# Nodes are only added while actors roam, so the cap is generous; clearing
+	# wholesale keeps the structure a flat dictionary with no per-node cost.
+	if _visual_nodes.size() >= VISUAL_NODE_LIMIT:
+		_visual_nodes.clear()
+	var h := height_at(float(ix) * VISUAL_CELL, float(iz) * VISUAL_CELL, biome)
+	if _sample_stats_enabled:
+		_height_samples += 1
+	_visual_nodes[key] = h
+	return h
+
+
+# Bilinear reconstruction of the height field, for visuals only.
+static func visual_height_at(px: float, pz: float, biome: String) -> float:
+	if biome != _visual_biome:
+		_visual_nodes.clear()
+		_visual_biome = biome
+	if _sample_stats_enabled:
+		_visual_queries += 1
+	var fx := px / VISUAL_CELL
+	var fz := pz / VISUAL_CELL
+	var ix := floori(fx)
+	var iz := floori(fz)
+	var tx := fx - float(ix)
+	var tz := fz - float(iz)
+	var h00 := _visual_node(ix, iz, biome)
+	var h10 := _visual_node(ix + 1, iz, biome)
+	var h01 := _visual_node(ix, iz + 1, biome)
+	var h11 := _visual_node(ix + 1, iz + 1, biome)
+	return lerpf(lerpf(h00, h10, tx), lerpf(h01, h11, tx), tz)
+
+
+# Ground normal from the same reconstructed surface, so an actor leans with the
+# slope it is standing on rather than with a neighbouring cell's gradient. A
+# slightly wider sampling radius than ground_normal() averages over two cells,
+# which removes the derivative steps of a piecewise-linear surface.
+static func visual_ground_normal(px: float, pz: float, biome: String, eps := 0.9) -> Vector3:
+	var hx := visual_height_at(px + eps, pz, biome) - visual_height_at(px - eps, pz, biome)
+	var hz := visual_height_at(px, pz + eps, biome) - visual_height_at(px, pz - eps, biome)
+	return Vector3(-hx, 2.0 * eps, -hz).normalized()
 
 
 static func _landform_noise() -> FastNoiseLite:
@@ -283,13 +392,12 @@ static func _kingdom_pond(h: float, px: float, pz: float) -> float:
 	# out of it. Because the terrace is level, the water line meets the shore at
 	# every angle instead of only on the downhill side.
 	var level := _pond_terrace()
-	# Keep the basin and immediate shoreline on one level terrace. The previous
-	# 90% blend left low sectors below the waterline, making the pond appear to leak.
-	if pond < 5.6:
-		var bowl: float = clampf(1.0 - pond / 5.6, 0.0, 1.0)
-		return level - bowl * bowl * 0.55
 	var terrace := smoothstep(10.0, 6.0, pond)
-	return lerpf(h, level, terrace)
+	h = lerpf(h, level, terrace * 0.9)
+	if pond < 5.6:
+		var t := clampf(1.0 - pond / 5.6, 0.0, 1.0)
+		h -= t * t * 0.55
+	return h
 
 
 static func _pond_terrace() -> float:

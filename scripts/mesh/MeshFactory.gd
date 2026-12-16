@@ -274,13 +274,31 @@ static func mat(color: Color, metallic: float = 0.05, roughness: float = 0.72, e
 	return m
 
 
+# Boxes are the workhorse of every building: a kingdom raises hundreds of them
+# from a handful of distinct sizes and colours. Caching the BoxMesh by size and
+# surface material means identical posts, beams and planks share one resource
+# instead of allocating a mesh each, which shortens the build and cuts resident
+# memory. The key carries the material, so a shared mesh can never display a
+# neighbour's colour; instances keep their own material_override for texturing.
+static var _box_meshes: Dictionary = {}
+
+
+static func _box_mesh(size: Vector3, surface_material: StandardMaterial3D) -> BoxMesh:
+	var key := "%.3f_%.3f_%.3f|%d" % [size.x, size.y, size.z, surface_material.get_instance_id()]
+	var hit: Variant = _box_meshes.get(key)
+	if hit != null:
+		return hit
+	var box := BoxMesh.new()
+	box.size = size
+	box.material = surface_material
+	_box_meshes[key] = box
+	return box
+
+
 static func add_box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rot := Vector3.ZERO, metallic := 0.05) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = size
 	var surface_material := mat(color, metallic)
-	b.material = surface_material
-	mi.mesh = b
+	mi.mesh = _box_mesh(size, surface_material)
 	mi.position = pos
 	mi.rotation_degrees = rot
 	mi.material_override = surface_material

@@ -1,10 +1,28 @@
 class_name UnitBrain
 extends RefCounted
 
+## Target acquisition runs a few times a second instead of every frame. The best
+## target for a standing soldier does not change between frames, and the scan is
+## the most expensive part of the tick once an army is on screen. The interval is
+## staggered per unit so the whole line never re-scans on the same frame.
+const RETARGET_INTERVAL := 0.14
+## Distant troops are drawn as impostor cards; their steering offsets can be
+## reused for a short while without any visible difference.
+const FAR_SEPARATION_INTERVAL := 0.10
+
 var unit: UnitActor
 var allies: Array
 var enemies: Array
 var controller: Node
+# Optional UnitGrid shared by every brain of the battle. When present, the
+# neighbour search visits a few cells instead of the whole army.
+var grid = null
+var _near_buf: Array = []
+var _guard_buf: Array = []
+var _sep_cache := Vector3.ZERO
+var _sep_timer := 0.0
+var _retarget_timer := 0.0
+var _stagger := 0.0
 
 
 func _init(u: UnitActor, a: Array, e: Array, c: Node) -> void:
@@ -12,16 +30,29 @@ func _init(u: UnitActor, a: Array, e: Array, c: Node) -> void:
 	allies = a
 	enemies = e
 	controller = c
+	if u != null:
+		_stagger = float(u.get_instance_id() % 11) / 11.0
 
 
 func tick(delta: float) -> void:
 	if unit == null or not unit.alive:
 		return
+	if _sep_timer > 0.0:
+		_sep_timer = maxf(0.0, _sep_timer - delta)
+	if _retarget_timer > 0.0:
+		_retarget_timer = maxf(0.0, _retarget_timer - delta)
 	if unit.target == null or not is_instance_valid(unit.target) or not unit.target.alive:
-		unit.target = _select_target()
+		if _retarget_timer <= 0.0:
+			_retarget_timer = RETARGET_INTERVAL * (0.75 + _stagger)
+			unit.target = _select_target()
+	# The scan is throttled, so a target that died or was freed between scans must
+	# be cleared here rather than dereferenced below.
+	if unit.target != null and (not is_instance_valid(unit.target) or not unit.target.alive):
+		unit.target = null
 	if unit.target == null:
 		var home := unit.formation_slot if unit.has_formation_slot else unit.rally
-		unit.state = UnitActor.ST_MOVE if unit.global_position.distance_to(home) > 0.6 else UnitActor.ST_IDLE
+		var home_distance := unit.global_position.distance_to(home)
+		unit.state = UnitActor.ST_MOVE if home_distance > 0.6 else UnitActor.ST_IDLE
 		_move_to(home, delta)
 		return
 
@@ -120,11 +151,42 @@ func _move_to(dest: Vector3, delta: float) -> void:
 	unit.move_towards_point(p, delta, scale)
 
 
+# The far-LOD reuse timer is advanced in tick(), which always runs before the
+# steering that reads this vector.
 func _separation_vector() -> Vector3:
 	if unit == null:
 		return Vector3.ZERO
 	var desired_gap: float = 1.18 if unit.role != "cavalry" else 1.72
+	# Impostor-range troops keep their last push for a few frames. The steering
+	# offset is cosmetic, and the unit is a few pixels tall at that distance.
+	if _sep_timer > 0.0:
+		return _sep_cache
+	if unit.has_method("is_lod_far") and bool(unit.call("is_lod_far")):
+		_sep_timer = FAR_SEPARATION_INTERVAL * (0.7 + _stagger)
+	var push := _push_from_neighbours(desired_gap)
+	_sep_cache = push
+	return push
+
+
+func _push_from_neighbours(desired_gap: float) -> Vector3:
 	var push := Vector3.ZERO
+	if grid != null:
+		# Only units inside the widest formation gap can push this one away.
+		grid.query_into(unit.global_position, desired_gap, _near_buf)
+		for ally_ref in _near_buf:
+			if ally_ref == null or not is_instance_valid(ally_ref):
+				continue
+			var ally := ally_ref as UnitActor
+			if ally == null or ally == unit or not ally.alive or ally.is_structure:
+				continue
+			# The shared grid holds both armies; allies push, enemies are handled
+			# by the engagement ring.
+			if ally.team != unit.team:
+				continue
+			push += _push_from(ally, desired_gap)
+		if push.length_squared() > 1.0:
+			push = push.normalized()
+		return push
 	for ally_ref in allies:
 		# Army arrays can briefly retain freed units after a death/removal.
 		# Validate the Variant before casting it to a typed object reference.
@@ -133,21 +195,25 @@ func _separation_vector() -> Vector3:
 		var ally := ally_ref as UnitActor
 		if ally == null or ally == unit or not ally.alive or ally.is_structure:
 			continue
-		var away: Vector3 = unit.global_position - ally.global_position
-		away.y = 0.0
-		var distance: float = away.length()
-		if distance >= desired_gap:
-			continue
-		if distance < 0.001:
-			# Stable tie-breaker for exact overlaps; avoids random frame-to-frame jitter.
-			var angle := TAU * float(unit.get_instance_id() % 16) / 16.0
-			away = Vector3(cos(angle), 0.0, sin(angle))
-		else:
-			away /= distance
-		push += away * (1.0 - distance / desired_gap)
+		push += _push_from(ally, desired_gap)
 	if push.length_squared() > 1.0:
 		push = push.normalized()
 	return push
+
+
+func _push_from(ally: UnitActor, desired_gap: float) -> Vector3:
+	var away: Vector3 = unit.global_position - ally.global_position
+	away.y = 0.0
+	var distance: float = away.length()
+	if distance >= desired_gap:
+		return Vector3.ZERO
+	if distance < 0.001:
+		# Stable tie-breaker for exact overlaps; avoids random frame-to-frame jitter.
+		var angle := TAU * float(unit.get_instance_id() % 16) / 16.0
+		away = Vector3(cos(angle), 0.0, sin(angle))
+	else:
+		away /= distance
+	return away * (1.0 - distance / desired_gap)
 
 
 func _select_target() -> UnitActor:
@@ -159,7 +225,8 @@ func _select_target() -> UnitActor:
 			continue
 		# Concealment: units hidden in forest are only spotted at close range,
 		# unless the attacker is standing in the trees itself.
-		if not TerrainRules.can_target(unit.global_position, candidate.global_position, _kind_at(candidate.global_position), attacker_kind):
+		var candidate_kind := _kind_at(candidate.global_position)
+		if not TerrainRules.can_target(unit.global_position, candidate.global_position, candidate_kind, attacker_kind):
 			continue
 		var distance_sq := unit.global_position.distance_squared_to(candidate.global_position)
 		var priority := 1.0
@@ -197,8 +264,15 @@ func _kind_at(pos: Vector3) -> int:
 func _guard_priority(candidate: UnitActor) -> float:
 	# Infantry and shield troops intercept enemies threatening nearby ranged allies.
 	var priority := 1.0
-	for ally in allies:
+	var pool: Array = allies
+	if grid != null:
+		# Only ranged allies within interception range matter, so ask the grid.
+		grid.query_into(candidate.global_position, 3.8, _guard_buf)
+		pool = _guard_buf
+	for ally in pool:
 		if ally == null or ally == unit or not is_instance_valid(ally) or not ally.alive:
+			continue
+		if ally.team != unit.team or ally.is_structure:
 			continue
 		if ally.attack_range <= 2.2 or ally.role not in ["archer", "magic", "siege"]:
 			continue

@@ -66,6 +66,31 @@ const LOD_FAR := 20.0
 const LOD_NEAR := 16.0
 var _lod_impostor: Node3D
 var _lod_far := false
+var _cam_distance := 999.0
+
+# Ground sampling. The height field is cached by TerrainFactory, but a squad of
+# sixty still does not need sixty full-precision samples every frame: the ground
+# under a soldier changes by millimetres between frames. Each unit therefore
+# resamples when it has travelled far enough for the change to matter, with a
+# time net for units that stand still on a slope. The height is then eased into
+# place as before, so the motion stays continuous instead of stepping.
+const GROUND_TRAVEL_NEAR := 0.0
+const GROUND_TRAVEL_MID := 0.18
+const GROUND_TRAVEL_FAR := 0.75
+const GROUND_TIMER_MID := 0.12
+const GROUND_TIMER_FAR := 0.32
+const GROUND_NEAR_DISTANCE := 6.0
+const GROUND_MID_DISTANCE := 14.0
+const GROUND_LEAN_TRAVEL := 0.22
+var _ground_y := 0.0
+var _ground_pitch := 0.0
+var _ground_roll := 0.0
+var _ground_ready := false
+var _ground_timer := 0.0
+var _ground_epoch := -1
+var _ground_ref := Vector2.ZERO
+var _lean_ref := Vector2.ZERO
+var _lean_ready := false
 
 signal died(unit: UnitActor)
 signal struck(unit: UnitActor, amount: float)
@@ -215,21 +240,28 @@ func _process(delta: float) -> void:
 		if buff_time <= 0.0:
 			buff_atk = 1.0
 	var moving := state == ST_MOVE
-	var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
-	bob += delta * (lerpf(2.2, 9.5, speed_ratio) if moving else 2.2)
-	_anim_limbs(moving)
+	if not _lod_far:
+		# Past the impostor threshold the skinned rig is hidden, so the walk bob
+		# and every limb write would be computed and then thrown away. Only that
+		# discarded visual work is skipped: movement, timers and combat run at
+		# full rate, and the ground resamples once the unit has walked far enough
+		# for the change to be visible.
+		var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
+		bob += delta * (lerpf(2.2, 9.5, speed_ratio) if moving else 2.2)
+		_ground_timer -= delta
+		_anim_limbs(moving)
 	_ground_to_terrain(delta)
 	_update_distance_lod()
 
 
 func _update_distance_lod() -> void:
+	_cam_distance = _camera_distance()
 	# Heroes and bosses stay fully modelled: they are the read the player needs.
 	if is_hero or is_boss or rig == null or not is_inside_tree():
 		return
-	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
-	if cam == null:
+	var dist := _cam_distance
+	if dist > 999.0:
 		return
-	var dist := global_position.distance_to(cam.global_position)
 	if not _lod_far and dist > LOD_FAR:
 		if _lod_impostor == null:
 			_lod_impostor = MeshFactory.make_unit_impostor(visual_kind, team)
@@ -244,6 +276,25 @@ func _update_distance_lod() -> void:
 		if _lod_impostor != null:
 			_lod_impostor.visible = false
 		rig.visible = true
+		# Limb work was skipped while the rig was hidden; refresh it now instead
+		# of waiting for the next state change.
+		_anim_limbs(state == ST_MOVE)
+
+
+func _camera_distance() -> float:
+	if not is_inside_tree():
+		return 999.0
+	var viewport := get_viewport()
+	if viewport == null:
+		return 999.0
+	var cam := viewport.get_camera_3d()
+	if cam == null:
+		return 999.0
+	return global_position.distance_to(cam.global_position)
+
+
+func is_lod_far() -> bool:
+	return _lod_far
 
 
 func _ground_to_terrain(delta: float) -> void:
@@ -259,16 +310,52 @@ func _ground_to_terrain(delta: float) -> void:
 	if biome_name == "":
 		return
 	var gp := global_position
-	var gh: float = battle.ground_height_at(gp.x, gp.z)
+	var travel_band := _ground_travel_threshold()
+	var moved := Vector2(gp.x - _ground_ref.x, gp.z - _ground_ref.y).length()
+	var epoch := TerrainFactory.visual_epoch()
+	var fresh_field := epoch != _ground_epoch
+	if not _ground_ready or fresh_field or moved >= travel_band or _ground_timer <= 0.0:
+		_ground_epoch = epoch
+		_ground_ref = Vector2(gp.x, gp.z)
+		_ground_timer = _ground_timer_limit()
+		_ground_y = TerrainFactory.visual_height_at(gp.x, gp.z, biome_name)
+		_ground_ready = true
+		# A respawn, a teleport or a freshly deformed field can move the ground
+		# by more than a body height. Easing over that would sink the unit
+		# through the surface, so land on it in one step instead.
+		if absf(_ground_y - gp.y) > 1.1:
+			global_position.y = _ground_y
+	if not _lod_far:
+		# The lean is a slow, cosmetic value: it is resampled on its own, wider
+		# travel threshold than the height, so a soldier crossing a hillside
+		# keeps a steady tilt instead of chasing per-frame gradient noise.
+		var lean_moved := Vector2(gp.x - _lean_ref.x, gp.z - _lean_ref.y).length()
+		if not _lean_ready or fresh_field or lean_moved >= GROUND_LEAN_TRAVEL:
+			_lean_ready = true
+			_lean_ref = Vector2(gp.x, gp.z)
+			var n := TerrainFactory.visual_ground_normal(gp.x, gp.z, biome_name)
+			var fwd := -global_transform.basis.z
+			var right := global_transform.basis.x
+			_ground_pitch = clampf(atan2(-n.dot(fwd), n.y), -0.28, 0.28)
+			_ground_roll = clampf(atan2(n.dot(right), n.y), -0.28, 0.28)
 	var k := 1.0 - exp(-14.0 * delta)
-	global_position.y = lerpf(gp.y, gh, k)
-	var n := TerrainFactory.ground_normal(gp.x, gp.z, biome_name)
-	var fwd := -global_transform.basis.z
-	var right := global_transform.basis.x
-	var pitch := clampf(atan2(-n.dot(fwd), n.y), -0.28, 0.28)
-	var roll := clampf(atan2(n.dot(right), n.y), -0.28, 0.28)
-	rotation.x = lerpf(rotation.x, pitch, k)
-	rotation.z = lerpf(rotation.z, roll, k)
+	if not is_equal_approx(global_position.y, _ground_y):
+		global_position.y = lerpf(global_position.y, _ground_y, k)
+	if not _lod_far:
+		rotation.x = lerpf(rotation.x, _ground_pitch, k)
+		rotation.z = lerpf(rotation.z, _ground_roll, k)
+
+
+func _ground_travel_threshold() -> float:
+	if _lod_far or _cam_distance > GROUND_MID_DISTANCE:
+		return GROUND_TRAVEL_FAR
+	if _cam_distance > GROUND_NEAR_DISTANCE:
+		return GROUND_TRAVEL_MID
+	return GROUND_TRAVEL_NEAR
+
+
+func _ground_timer_limit() -> float:
+	return GROUND_TIMER_FAR if _ground_travel_threshold() > GROUND_TRAVEL_MID else GROUND_TIMER_MID
 
 
 func _locomotion_clip() -> String:
@@ -285,11 +372,17 @@ func _locomotion_clip() -> String:
 
 
 func _anim_limbs(moving: bool) -> void:
+	# Hidden rigs (impostor LOD, or a body whose visual was switched off) do not
+	# need a single bone write or a playback-speed change.
+	if _lod_far or (rig != null and not rig.visible):
+		return
 	var speed_ratio := clampf(move_velocity.length() / maxf(0.1, move_speed), 0.0, 1.0)
 	var playback_scale := lerpf(0.82, 1.28, speed_ratio) if moving else 1.0
-	if anim:
+	# Only touch the mixer when the gait actually changed: writing speed_scale
+	# every frame forces the animation player to re-evaluate its blend.
+	if anim and not is_equal_approx(anim.speed_scale, playback_scale):
 		anim.speed_scale = playback_scale
-	if rider_anim:
+	if rider_anim and not is_equal_approx(rider_anim.speed_scale, playback_scale):
 		rider_anim.speed_scale = playback_scale
 	var want := "walk" if is_climbing else "idle"
 	if not alive:
