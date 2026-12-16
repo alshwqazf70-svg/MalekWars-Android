@@ -172,6 +172,14 @@ func _capture() -> void:
 		push_error("Kingdom grass clump silhouette is too tall or missing its blade mesh")
 		get_tree().quit(1)
 		return
+	var road_height := TerrainFactory.height_at(0.0, 18.0, "kingdom")
+	var road_weights := TerrainFactory.splat_weights_at(0.0, 18.0, "kingdom", road_height, 0.0, 0.0)
+	var verge_height := TerrainFactory.height_at(8.0, 18.0, "kingdom")
+	var verge_weights := TerrainFactory.splat_weights_at(8.0, 18.0, "kingdom", verge_height, 0.0, 0.0)
+	if road_weights.x < 0.68 or verge_weights.y < verge_weights.x:
+		push_error("Kingdom road must retain packed earth and a grass-dominant natural verge")
+		get_tree().quit(1)
+		return
 	var developed_camera := get_viewport().get_camera_3d()
 	if developed_camera == null or not developed_camera.is_current():
 		push_error("Developed kingdom capture is missing its active camera")
