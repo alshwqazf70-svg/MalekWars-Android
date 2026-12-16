@@ -407,7 +407,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	# and a level 10 building no longer share a silhouette (B6). At the cap the
 	# vertical factor (1.30-1.48) sits in the same range as the horizontal one
 	# (1.25-1.30) instead of trailing it by 40 percent.
-	var height_scale := (1.0 + 0.02 * float(mini(level, 10))) * (1.0 + 0.04 * float(tier - 1))
+	var height_scale := (1.0 + 0.024 * float(mini(level, 10))) * (1.0 + 0.045 * float(tier - 1))
 	if id == "castle":
 		height_scale *= 1.06
 	root.scale = Vector3(lv_scale, height_scale, lv_scale)

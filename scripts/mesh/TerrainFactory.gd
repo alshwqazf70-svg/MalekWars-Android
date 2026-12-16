@@ -637,13 +637,13 @@ static func _build_hills_mesh(size: Vector2, quality: String, biome: String) -> 
 
 static func _tri(st: SurfaceTool, pts: Array, cols: Array, a: int, b: int, c: int) -> void:
 	st.set_color(cols[a])
-	st.set_uv(Vector2(pts[a].x * 0.16, pts[a].z * 0.16))
+	st.set_uv(Vector2(pts[a].x * 0.20, pts[a].z * 0.20))
 	st.add_vertex(pts[a])
 	st.set_color(cols[b])
-	st.set_uv(Vector2(pts[b].x * 0.16, pts[b].z * 0.16))
+	st.set_uv(Vector2(pts[b].x * 0.20, pts[b].z * 0.20))
 	st.add_vertex(pts[b])
 	st.set_color(cols[c])
-	st.set_uv(Vector2(pts[c].x * 0.16, pts[c].z * 0.16))
+	st.set_uv(Vector2(pts[c].x * 0.20, pts[c].z * 0.20))
 	st.add_vertex(pts[c])
 
 

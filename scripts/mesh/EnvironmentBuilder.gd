@@ -448,7 +448,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	if biome == "kingdom":
 		e.fog_height = -0.4
 		# Keep atmospheric depth at the far ridges without veiling the playable basin.
-		e.fog_height_density = 0.025
+		e.fog_height_density = 0.012
 	e.glow_enabled = false
 	env.environment = e
 	parent.add_child(env)
@@ -457,7 +457,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 static func _fog_density(biome: String) -> float:
 	match biome:
 		"kingdom":
-			return 0.0026
+			return 0.00135
 		"forest":
 			return 0.012
 		"desert":
@@ -851,7 +851,7 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 		Vector2(23.0, -2.0),
 		Vector2(-22.0, -1.0)
 	]
-	var tree_count := 14 if quality == "low" else (32 if quality == "med" else 48)
+	var tree_count := 14 if quality == "low" else (40 if quality == "med" else 56)
 	for i in tree_count:
 		var grove_index := i % anchors.size()
 		var anchor_pos: Vector2 = anchors[grove_index]
@@ -870,7 +870,7 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 		grove_root.add_child(tree)
 	# Low vegetation and leaf litter visually blend each grove into the sloping
 	# terrain; these remain simple meshes and never cast expensive mobile shadows.
-	var floor_count := 12 if quality == "low" else (24 if quality == "med" else 36)
+	var floor_count := 12 if quality == "low" else (30 if quality == "med" else 44)
 	for i in floor_count:
 		var anchor_pos: Vector2 = anchors[i % anchors.size()]
 		var angle := rng.randf() * TAU

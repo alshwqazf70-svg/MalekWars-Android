@@ -52,8 +52,8 @@ void fragment() {
 	vec3 rk = sample_land(rock_tex, UV * 0.78) * rock_tint;
 	vec3 land = g * w.g + d * w.r + rk * w.b;
 	// Broad, irregular albedo drift avoids the repeated sine bands of the old ground.
-	float macro_noise = noise21(UV * 0.22);
-	float micro_noise = noise21(UV * 1.7 + vec2(17.0, 9.0));
+	float macro_noise = noise21(UV * 0.14);
+	float micro_noise = noise21(UV * 2.35 + vec2(17.0, 9.0));
 	land *= 1.0 + (macro_noise - 0.5) * 0.11 + (micro_noise - 0.5) * 0.045;
 	// Steep faces get real triplanar rock instead of stretched top-down grass.
 	float steep = 1.0 - clamp(w_norm.y, 0.0, 1.0);
