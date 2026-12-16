@@ -623,7 +623,7 @@ jobs:
           grep -q "KINGDOM_VISUAL_PREVIEW_CAPTURED" kingdom-preview.log
           for building in castle barracks farm warehouse; do
             for level in 1 3 6 10; do
-              test -s "build/building-${building}-level-${level}.png"
+              test -s "build/building-${building}-level-$(printf '%02d' "$level").png"
             done
           done
           awk '
