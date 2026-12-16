@@ -226,7 +226,10 @@ static func _face(head: Node3D, skin: Color, kit: Dictionary) -> void:
 	MeshFactory.add_box(head, Vector3(0.055, 0.012, 0.138), Vector3(0.068, 0.014, 0.010), skin.darkened(0.10))
 	MeshFactory.add_box(head, Vector3(-0.048, 0.042, 0.168), Vector3(0.012, 0.01, 0.01), Color(1, 1, 1))
 	MeshFactory.add_box(head, Vector3(0.062, 0.042, 0.168), Vector3(0.012, 0.01, 0.01), Color(1, 1, 1))
-	_box(head, Vector3(0, -0.01, 0.155), Vector3(0.032, 0.055, 0.045), skin.darkened(0.08), "skin")
+	# Shape the bridge and tip separately so the face reads as a human profile,
+	# not a single rectangular protrusion at isometric gameplay distance.
+	_capsule(head, Vector3(0, 0.005, 0.145), 0.018, 0.072, skin.darkened(0.06), "skin")
+	_sphere(head, Vector3(0, -0.025, 0.174), 0.027, skin.darkened(0.045), "skin")
 	MeshFactory.add_box(head, Vector3(0, -0.065, 0.148), Vector3(0.055, 0.016, 0.028), Color(0.42, 0.18, 0.16))
 	MeshFactory.add_box(head, Vector3(0, -0.082, 0.146), Vector3(0.062, 0.018, 0.030), Color(0.38, 0.14, 0.13))
 	MeshFactory.add_box(head, Vector3(-0.055, 0.078, 0.13), Vector3(0.07, 0.016, 0.03), kit.get("brow", Color(0.12, 0.08, 0.06)))

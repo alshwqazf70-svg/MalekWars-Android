@@ -85,7 +85,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	if biome == "forest":
 		tree_n *= 2
 	if biome == "kingdom":
-		tree_n = 4 if starter_mode else (10 if quality == "low" else (30 if quality == "med" else 42))
+		tree_n = 4 if starter_mode else (10 if quality == "low" else (36 if quality == "med" else 48))
 	if biome in ["desert", "cave", "fortress"]:
 		tree_n = mini(tree_n, 6)
 	var unique := 4 if biome == "kingdom" and starter_mode else (2 if quality == "low" else 4)
@@ -119,7 +119,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		placed += 1
 	if mm_xforms.size() > 0:
 		MeshFactory.scatter_tree_multimesh(parent, mm_xforms, biome if biome != "kingdom" else "meadow", "scattered_trees", true)
-	var rocks := 10 if quality != "low" else 4
+	var rocks := 4 if quality == "low" else (12 if quality == "med" else 16)
 	var rock_placed := 0
 	var rock_tries := rocks * 4
 	while rock_placed < rocks and rock_tries > 0:
@@ -162,7 +162,7 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)
 	if biome == "kingdom":
-		shrub_count = (10 if quality == "low" else (18 if quality == "med" else 26)) if starter_mode else (12 if quality == "low" else (28 if quality == "med" else 40))
+		shrub_count = (10 if quality == "low" else (18 if quality == "med" else 26)) if starter_mode else (12 if quality == "low" else (32 if quality == "med" else 44))
 	# Distant shrub clusters are static scenery: batch them into two MultiMeshes
 	# rather than instantiating dozens of imported tree scenes and their scripts.
 	# This preserves the varied silhouettes while reducing node count and draw calls.

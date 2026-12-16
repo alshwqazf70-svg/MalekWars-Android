@@ -198,18 +198,18 @@ static func make(path: String, albedo: Color, metallic := 0.04, roughness := 0.8
 static func stone(tint: Color, quality := "med") -> StandardMaterial3D:
 	# Weathered limestone should read as porous stone, not chalk-white plastic.
 	# A restrained warm absorption keeps sunlit facades from clipping to white.
-	var weathered_tint := tint * Color(0.86, 0.83, 0.77, 1.0)
+	var weathered_tint := tint * Color(0.84, 0.81, 0.75, 1.0)
 	# A slightly tighter texel scale keeps ashlar seams legible on tall facades;
 	# the restrained tint variation avoids the flat chalk-white look in sun.
-	return make(STONE_TEX, weathered_tint, 0.015, 0.91, 2.8, quality)
+	return make(STONE_TEX, weathered_tint, 0.015, 0.89, 3.0, quality)
 
 
 static func roof(tint: Color, quality := "med") -> StandardMaterial3D:
-	return make(ROOF_TEX, tint, 0.04, 0.62, 2.8, quality)
+	return make(ROOF_TEX, tint, 0.04, 0.62, 3.0, quality)
 
 
 static func wood(tint: Color, quality := "med") -> StandardMaterial3D:
-	return make(WOOD_TEX, tint, 0.0, 0.9, 2.2, quality)
+	return make(WOOD_TEX, tint, 0.0, 0.88, 2.5, quality)
 
 
 static func grass(tint: Color, quality := "med") -> StandardMaterial3D:
