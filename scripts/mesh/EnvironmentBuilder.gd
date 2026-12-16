@@ -1007,9 +1007,14 @@ static func _add_kingdom_village_paths(parent: Node3D, quality: String, rng: Ran
 		var angle := atan2(delta.x, delta.z)
 		for step in stones_per_path:
 			var t := (float(step) + 0.5) / float(stones_per_path)
-			var sway := sin(t * PI) * rng.randf_range(-0.22, 0.22)
+			# Two low-frequency bends create a worn footpath rather than a ruler-straight row.
+			var sway := sin(t * PI * 2.0 + float(route_index) * 0.71) * 0.48
+			sway += sin(t * PI * 4.0 + float(route_index) * 1.13) * 0.15
+			sway += rng.randf_range(-0.10, 0.10)
 			var point := roadheads[route_index].lerp(homes[route_index], t) + perpendicular * sway
-			var paver := MeshFactory.add_box(paths_root, Vector3(point.x, TerrainFactory.height_at(point.x, point.z, "kingdom") + 0.055, point.z), Vector3(rng.randf_range(0.72, 0.92), 0.10, rng.randf_range(0.78, 1.08)), Color(0.58, 0.53, 0.45), Vector3(0, angle + rng.randf_range(-0.12, 0.12), 0))
+			var stone_width := rng.randf_range(0.62, 0.94)
+			var stone_length := rng.randf_range(0.68, 1.12)
+			var paver := MeshFactory.add_box(paths_root, Vector3(point.x, TerrainFactory.height_at(point.x, point.z, "kingdom") + 0.055, point.z), Vector3(stone_width, rng.randf_range(0.075, 0.12), stone_length), Color(0.58, 0.53, 0.45), Vector3(0, angle + rng.randf_range(-0.20, 0.20), rng.randf_range(-0.025, 0.025)))
 			paver.name = "kingdom_hamlet_path_stone"
 			paver.material_override = ArtMaterials.stone(Color(0.68 + rng.randf_range(-0.05, 0.04), 0.63 + rng.randf_range(-0.05, 0.04), 0.54 + rng.randf_range(-0.04, 0.04)), quality)
 
