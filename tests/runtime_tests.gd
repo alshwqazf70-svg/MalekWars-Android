@@ -2258,9 +2258,22 @@ func _run() -> void:
 	GameState.reset_new_game()
 	SaveSystem.save_game()
 
-	# Drain all queued rendered fixtures before the harness exits. The CI
-	# gate intentionally treats any remaining material/RID diagnostics as errors.
+	# Release every test-owned scene child before dropping shared caches. The
+	# earlier mid-suite cleanup is not sufficient: later tests create more
+	# imported character materials and faction-dyed meshes.
+	for child in get_children():
+		child.queue_free()
 	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await get_tree().process_frame
+	ModelLibrary._cache.clear()
+	ModelLibrary._surface_mat_cache.clear()
+	ModelLibrary._dyed_cache.clear()
+	ModelLibrary._grime_cache.clear()
+	ModelLibrary._prestige_cache.clear()
+	ArtMaterials._cache.clear()
+	MeshFactory._mats.clear()
+	# Let GLES3 retire the resources whose final references were just released.
 	await RenderingServer.frame_post_draw
 	await get_tree().process_frame
 	if failures == 0:
