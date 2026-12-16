@@ -74,7 +74,7 @@ func configure(
 	set_meta("building_id", id)
 	var vis := Node3D.new()
 	vis.name = "vis"
-	_instantiate_template(vis, id, lv, starter_mode and id == "castle")
+	_instantiate_template(vis, id, lv, starter_mode)
 	add_child(vis)
 	var lv_scale := ModelLibrary.building_scale(id, maxi(lv, 1))
 	if busy:
@@ -206,11 +206,14 @@ func _unique_name(used: Dictionary, wanted: String) -> String:
 
 static func _template(id: String, level: int, starter_mode: bool) -> Array:
 	var quality := GameState.quality()
-	var key := "%s|%d|%s|%d" % [id, level, quality, 1 if starter_mode else 0]
+	# The handcrafted keep only replaces the model at level 1; a castle upgraded
+	# during the tutorial has to show its real tier.
+	var handcrafted := starter_mode and id == "castle" and level <= 1
+	var key := "%s|%d|%s|%d" % [id, level, quality, 1 if handcrafted else 0]
 	if _template_cache.has(key):
 		return _template_cache[key]
 	var model: Node3D
-	if starter_mode:
+	if handcrafted:
 		model = ModelLibrary.starter_keep()
 	elif id in ["castle", "barracks"] and level > 0:
 		model = ModelLibrary.building(id, level, quality)
@@ -534,7 +537,7 @@ func _building_top_y(vis: Node3D, id: String, lv: int, starter_mode: bool) -> fl
 	# a fixed 3.15 m plate used to end up buried inside warehouses, hero halls and
 	# the academy. Measure the built model and fall back to a per-id estimate only
 	# if it has no readable meshes.
-	if id == "castle" and starter_mode:
+	if id == "castle" and starter_mode and lv <= 1:
 		return 2.25
 	var top := -INF
 	for child in vis.get_children():
