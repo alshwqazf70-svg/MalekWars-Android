@@ -1225,11 +1225,13 @@ func _make_progress_bar(meter: String) -> Node3D:
 	# No textures, no lights, no particles - safe on the GL compatibility path.
 	var root := Node3D.new()
 	root.name = "Meter_%s" % meter
+	# The bar is turned to face the camera, so its local +Z is the side the player
+	# sees: the fill must sit in front of the track or it is hidden by it.
 	var size := Vector3(PROGRESS_BAR_WIDTH, 0.14, 0.05)
-	var track := MeshFactory.add_box(root, Vector3(0, 0, 0.02), size, Color(0.10, 0.10, 0.12))
+	var track := MeshFactory.add_box(root, Vector3(0, 0, 0.0), size, Color(0.10, 0.10, 0.12))
 	track.name = "track"
 	var fill_size := Vector3(PROGRESS_BAR_WIDTH, 0.10, 0.05)
-	var fill := MeshFactory.add_box(root, Vector3(0, 0, -0.02), fill_size, Color(0.95, 0.78, 0.26))
+	var fill := MeshFactory.add_box(root, Vector3(0, 0, 0.06), fill_size, Color(0.95, 0.78, 0.26))
 	fill.name = "fill"
 	return root
 
