@@ -25,8 +25,10 @@ var _count := 0
 
 
 func clear() -> void:
-	for value in _cells.values():
-		var bucket: Array = value
+	# Iterate the dictionary directly; Dictionary.values() would allocate a
+	# temporary Array every tick and defeat part of the bucket-reuse benefit.
+	for key in _cells:
+		var bucket: Array = _cells[key]
 		bucket.clear()
 		_free_buckets.append(bucket)
 	_cells.clear()
