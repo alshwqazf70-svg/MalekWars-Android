@@ -6,8 +6,8 @@ import struct
 import zlib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from gen_malek_glb import (KITS, JOINTS_HUMAN, HL, HR, build_human_meshes,
-                           horse_meshes, human_bones)
+from gen_malek_glb import (KITS, JOINTS_HUMAN, HL, HR, CAPE1, CAPE2, CAPE3,
+                           build_human_meshes, horse_meshes, human_bones)
 from malek_geom import build_atlas, tile_uv
 
 
@@ -21,7 +21,10 @@ class CharacterGeometryTests(unittest.TestCase):
         self.assertIn(HR, skin.joints)
         self.assertNotIn(HL, arms.joints)
         self.assertNotIn(HR, arms.joints)
-        self.assertEqual(len(JOINTS_HUMAN), 17)
+        # 17 body joints plus the three appended cape bones. The body indices
+        # 0..17 are frozen; cape_1..3 must stay at the end of the list.
+        self.assertEqual(len(JOINTS_HUMAN), 20)
+        self.assertEqual(JOINTS_HUMAN[17:], ['cape_1', 'cape_2', 'cape_3'])
 
     def test_sculpt_preserves_normalized_skin_weights_and_valid_uvs(self):
         for name in ('worker', 'swordsman', 'hero_malik'):
@@ -100,6 +103,60 @@ class CharacterGeometryTests(unittest.TestCase):
                 if pants.pos[i + 1] < -0.017]
         self.assertGreater(len(sole), 10)
         self.assertTrue(all(abs(y + 0.018) < 1e-6 for y in sole))
+
+    def test_cape_hangs_from_the_three_cape_bones(self):
+        # A rigid cape bound to one torso bone was the visible "cardboard" tell.
+        # The sheet must span cape_1..cape_3 with the hem on the last bone.
+        for name in ('hero_malik', 'mage'):
+            meshes = build_human_meshes(KITS[name], human_bones())
+            cape = next(mesh for mesh in meshes if mesh.name == 'cape')
+            used = set(cape.joints)
+            self.assertIn(CAPE1, used, name)
+            self.assertIn(CAPE2, used, name)
+            self.assertIn(CAPE3, used, name)
+            # Per vertex, the dominant influence must move down the chain.
+            top, hem = None, None
+            for v in range(len(cape.pos) // 3):
+                y = cape.pos[v * 3 + 1]
+                quad = cape.joints[v * 4:v * 4 + 4]
+                wts = cape.weights[v * 4:v * 4 + 4]
+                dom = quad[max(range(4), key=lambda k: wts[k])]
+                if top is None or y > top[0]:
+                    top = (y, dom)
+                if hem is None or y < hem[0]:
+                    hem = (y, dom)
+            self.assertIn(top[1], (CAPE1,), name)
+            self.assertIn(hem[1], (CAPE2, CAPE3), name)
+            self.assertLess(hem[0], top[0], name)
+
+    def test_proportions_are_heroic_not_chibi(self):
+        # Head height used to be ~1/5.6 of the figure; the heroic-realistic
+        # target is roughly 1/7.5 with the boots still exactly on the ground.
+        for name in ('swordsman', 'knight' if 'knight' in KITS else 'spearman'):
+            meshes = build_human_meshes(KITS[name], human_bones())
+            ys = [mesh.pos[i + 1] for mesh in meshes for i in range(0, len(mesh.pos), 3)]
+            height = max(ys) - min(ys)
+            self.assertAlmostEqual(min(ys), -0.018, places=6, msg=name)
+            head = next(mesh for mesh in meshes if mesh.name == 'head')
+            # The head mesh also carries the hands, so measure the skull rows
+            # only: skin vertices above the neck bone.
+            neck_y = 0.50 + 0.40 + 0.16
+            skull = [head.pos[i + 1] for i in range(0, len(head.pos), 3)
+                     if head.pos[i + 1] > neck_y]
+            head_h = max(skull) - min(skull)
+            self.assertGreater(height / head_h, 6.6, name)
+            self.assertLess(height / head_h, 8.6, name)
+            self.assertGreater(height, 1.45, name)
+            self.assertLess(height, 1.85, name)
+
+    def test_mounted_riders_have_no_cape_influences(self):
+        # Mounts have 13 joints and no cape bones: the rider's cape must fold
+        # into the rider's spine instead of pointing at missing joints.
+        bones, meshes, joints = horse_meshes(True, KITS['hero_malik'])
+        self.assertEqual(len(joints), 13)
+        for mesh in meshes:
+            for joint in mesh.joints:
+                self.assertLess(joint, 14, mesh.name)
 
     def test_horse_barrel_is_a_continuous_ring_surface(self):
         bones, meshes, joints = horse_meshes(True, KITS['swordsman'])

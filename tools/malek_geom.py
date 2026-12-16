@@ -152,12 +152,64 @@ def build_atlas(size: int = 1024) -> bytes:
             rgb[i + 1] = max(0, min(255, int(g)))
             rgb[i + 2] = max(0, min(255, int(b)))
 
-    def fill_tile(tx, ty, fn):
+    # Per-tile finishing weights: (edge wear, grime, cavity pitting).
+    # Wear lifts the painted tile border, which is exactly where every loft
+    # ring seam, plate rim and strap edge samples, so chamfers read as scuffed
+    # metal or frayed cloth at ~100 px instead of as clean flat colour.
+    tile_finish = {
+        "skin": (0.00, 0.16, 0.14),
+        "steel": (1.00, 0.10, 0.30),
+        "gold": (0.55, 0.12, 0.18),
+        "leather": (0.35, 0.30, 0.30),
+        "cloth": (0.30, 0.34, 0.20),
+        "cloth2": (0.30, 0.34, 0.20),
+        "cloth3": (0.30, 0.34, 0.20),
+        "wood": (0.15, 0.26, 0.28),
+        "horse": (0.00, 0.24, 0.14),
+        "iron": (0.60, 0.22, 0.38),
+        "bronze": (0.55, 0.20, 0.26),
+        "mail": (0.80, 0.18, 0.32),
+        "scale": (0.45, 0.22, 0.22),
+        "white": (0.10, 0.20, 0.12),
+        "fur": (0.00, 0.18, 0.14),
+        "gem": (0.00, 0.05, 0.05),
+    }
+
+    def grime_field(u, v):
+        # Vertical streaking (rain run-off) over broad blotches of settled dirt.
+        streak = fbm(u * 22.0, v * 3.0)
+        blotch = fbm(u * 5.0, v * 5.0)
+        return min_safe(0.55 * streak + 0.45 * blotch)
+
+    def min_safe(x):
+        return max(0.0, min(1.0, x))
+
+    def finish(u, v, r, g, b, wear=0.0, grime=0.0, cavity=0.0):
+        # Cavity: fine pitting that darkens recesses without touching chroma.
+        k = 1.0 - cavity * 0.30 * fbm(u * 26.0, v * 26.0)
+        # Grime settles downward inside each tile (hem, boot, saddle cloth).
+        soil = grime * (0.14 + 0.50 * v) * (0.55 + 0.45 * grime_field(u, v))
+        # Edge wear stays on the tile border: the tile centre (u = v = 0.5) is
+        # untouched, so the atlas colour contracts still hold.
+        edge = min(u, v, 1.0 - u, 1.0 - v)
+        rim = max(0.0, 1.0 - edge * 9.0)
+        rim *= rim
+        lift = wear * 44.0 * rim * (0.55 + 0.45 * fbm(u * 30.0, v * 30.0))
+        return (
+            r * k * (1.0 - soil) + lift,
+            g * k * (1.0 - soil) + lift * 0.97,
+            b * k * (1.0 - soil) + lift * 0.90,
+        )
+
+    def fill_tile(tx, ty, fn, tile=None):
+        wear, grime, cavity = tile_finish.get(tile or "", (0.0, 0.0, 0.0))
         x0, y0 = tx * ts, (3 - ty) * ts
         for j in range(ts):
             for i in range(ts):
                 u, v = i / (ts - 1), j / (ts - 1)
                 r, g, b = fn(u, v, i, j)
+                if wear or grime or cavity:
+                    r, g, b = finish(u, v, r, g, b, wear, grime, cavity)
                 put(x0 + i, y0 + j, r, g, b)
 
     def ao_mul(u, v):
@@ -191,7 +243,18 @@ def build_atlas(size: int = 1024) -> bytes:
 
     def gold(u, v, i, j):
         n = fbm(u * 10, v * 10) * 50
-        return 210 + n, 170 + n * 0.6, 55 + n * 0.2
+        r, g, b = 210 + n, 170 + n * 0.6, 55 + n * 0.2
+        # Hero trim region: a woven heraldic braid occupies the upper band of
+        # the gold tile. Only prestige trim rings sample v in 0.58..0.84, so
+        # crowns and buckles keep a clean polished gold, while banners, cape
+        # filigree and elite plate edges pick up the braid.
+        if 0.58 <= v <= 0.84:
+            t = (v - 0.58) / 0.26
+            band = math.sin((u * 16.0 + t * 3.0) * math.tau) * 0.5 + 0.5
+            groove = 1.0 if (t < 0.09 or t > 0.91) else 0.0
+            braid = 26.0 * band - 34.0 * groove
+            r, g, b = r + braid, g + braid * 0.8, b + braid * 0.35
+        return r, g, b
 
     def leather(u, v, i, j):
         n = fbm(u * 14, v * 10, 5)
@@ -427,20 +490,28 @@ class Mesh:
             self.norm[i * 3 + 1] = ny / l
             self.norm[i * 3 + 2] = nz / l
 
-    def loft_rings(self, rings, segs, bone, parent=-1, cap_start=True, cap_end=True):
-        """rings: list of (cx,cy,cz, rx, rz, blend, u_v). Local XZ ellipse at each Y-up ring, optional z-forward bulge already in cz/rz."""
+    def loft_rings(self, rings, segs, bone, parent=-1, cap_start=True, cap_end=True, ring_bones=None):
+        """rings: list of (cx,cy,cz, rx, rz, blend, u_v). Local XZ ellipse at each Y-up ring, optional z-forward bulge already in cz/rz.
+
+        ring_bones optionally overrides (bone, parent) per ring, which is how a
+        hanging cape is weighted across its three secondary bones without
+        splitting the surface into separate lofts.
+        """
         if len(rings) < 2:
             return
         start = len(self.pos) // 3
         for ri, ring in enumerate(rings):
             cx, cy, cz, rx, rz, blend, v = ring
+            bone_i, parent_i = (bone, parent)
+            if ring_bones is not None and ri < len(ring_bones) and ring_bones[ri] is not None:
+                bone_i, parent_i = ring_bones[ri]
             for j in range(segs + 1):
                 t = j / segs
                 a = t * TAU
                 x = cx + rx * math.cos(a)
                 z = cz + rz * math.sin(a)
                 uv = tile_uv(self.tile, t, v)
-                self.vert((x, cy, z), (0, 1, 0), uv, bone, parent, blend)
+                self.vert((x, cy, z), (0, 1, 0), uv, bone_i, parent_i, blend)
         stride = segs + 1
         for ri in range(len(rings)):
             self._normal_seams.append((start + ri * stride, start + ri * stride + segs))
@@ -453,13 +524,19 @@ class Mesh:
                 self.quad(a, b, c, d)
         if cap_start:
             cx, cy, cz, rx, rz, blend, v = rings[0]
-            cidx = self.vert((cx, cy, cz), (0, -1, 0), tile_uv(self.tile, 0.5, v), bone, parent, blend)
+            cap_bone, cap_parent = (bone, parent)
+            if ring_bones is not None and len(ring_bones) > 0 and ring_bones[0] is not None:
+                cap_bone, cap_parent = ring_bones[0]
+            cidx = self.vert((cx, cy, cz), (0, -1, 0), tile_uv(self.tile, 0.5, v), cap_bone, cap_parent, blend)
             for j in range(segs):
                 self.tri(cidx, start + j + 1, start + j)
         if cap_end:
             cx, cy, cz, rx, rz, blend, v = rings[-1]
             base = start + (len(rings) - 1) * stride
-            cidx = self.vert((cx, cy, cz), (0, 1, 0), tile_uv(self.tile, 0.5, v), bone, parent, blend)
+            cap_bone, cap_parent = (bone, parent)
+            if ring_bones is not None and len(ring_bones) > 0 and ring_bones[-1] is not None:
+                cap_bone, cap_parent = ring_bones[-1]
+            cidx = self.vert((cx, cy, cz), (0, 1, 0), tile_uv(self.tile, 0.5, v), cap_bone, cap_parent, blend)
             for j in range(segs):
                 self.tri(cidx, base + j, base + j + 1)
 
@@ -909,7 +986,10 @@ def write_skinned_glb(path: Path, bones, meshes, animations, joint_names, image_
             pbr["baseColorTexture"] = {"index": tex_index}
         mat = {"name": f"{profile_name}_surface", "pbrMetallicRoughness": pbr}
         if normal_tex_index is not None:
-            normal_scale = {"organic": 0.24, "fabric": 0.62, "leather": 0.48, "forged": 0.32, "gold": 0.20, "gem": 0.10}.get(profile_name, 0.30)
+            # Weave and grain must survive the GLES3 screen door, so fabric and
+            # leather normals run stronger than the forged plates (whose specular
+            # is already busy and would shimmer at distance).
+            normal_scale = {"organic": 0.24, "fabric": 0.72, "leather": 0.58, "forged": 0.42, "gold": 0.20, "gem": 0.10}.get(profile_name, 0.30)
             mat["normalTexture"] = {"index": normal_tex_index, "scale": normal_scale}
         if need_double:
             mat["doubleSided"] = True

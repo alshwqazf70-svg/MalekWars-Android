@@ -30,23 +30,33 @@ def human_bones():
     # ankles. Keep the original core indices stable for existing mesh builders.
     return [
         {"name": "rig", "translation": [0, 0, 0], "parent": -1},
-        {"name": "hips", "translation": [0, 0.42, 0], "parent": 0},
-        {"name": "spine", "translation": [0, 0.36, 0], "parent": 1},
-        {"name": "head", "translation": [0, 0.18, 0], "parent": 9},
+        # Heroic-realistic proportions: the old hips/spine stack put a 1.48 m
+        # figure on a 1/5.6 head. Legs and spine are lengthened together so the
+        # boots stay exactly on the ground plane (see add_legs) while the head
+        # lands near 1/7.5 of total height.
+        {"name": "hips", "translation": [0, 0.50, 0], "parent": 0},
+        {"name": "spine", "translation": [0, 0.40, 0], "parent": 1},
+        {"name": "head", "translation": [0, 0.16, 0], "parent": 9},
         {"name": "arm_l", "translation": [-0.30, 0.14, 0], "parent": 2},
         {"name": "arm_r", "translation": [0.30, 0.14, 0], "parent": 2},
         {"name": "weapon", "translation": [0.0, -0.02, 0.04], "parent": 13},
         {"name": "leg_l", "translation": [-0.13, 0.0, 0], "parent": 1},
         {"name": "leg_r", "translation": [0.13, 0.0, 0], "parent": 1},
-        {"name": "neck", "translation": [0.0, 0.18, 0.0], "parent": 2},
+        {"name": "neck", "translation": [0.0, 0.16, 0.0], "parent": 2},
         {"name": "forearm_l", "translation": [0.0, -0.16, 0.02], "parent": 4},
         {"name": "hand_l", "translation": [0.0, -0.18, 0.02], "parent": 10},
         {"name": "forearm_r", "translation": [0.0, -0.16, 0.02], "parent": 5},
         {"name": "hand_r", "translation": [0.0, -0.18, 0.02], "parent": 12},
-        {"name": "knee_l", "translation": [0.0, -0.20, 0.02], "parent": 7},
-        {"name": "foot_l", "translation": [0.0, -0.18, 0.0], "parent": 14},
-        {"name": "knee_r", "translation": [0.0, -0.20, 0.02], "parent": 8},
-        {"name": "foot_r", "translation": [0.0, -0.18, 0.0], "parent": 16},
+        {"name": "knee_l", "translation": [0.0, -0.24, 0.02], "parent": 7},
+        {"name": "foot_l", "translation": [0.0, -0.22, 0.0], "parent": 14},
+        {"name": "knee_r", "translation": [0.0, -0.24, 0.02], "parent": 8},
+        {"name": "foot_r", "translation": [0.0, -0.22, 0.0], "parent": 16},
+        # Three secondary bones give the cape real follow-through instead of the
+        # single rigid plate bound to spine/hips. Appended last so every existing
+        # joint index (0..17) is untouched.
+        {"name": "cape_1", "translation": [0, 0.30, -0.16], "parent": 2},
+        {"name": "cape_2", "translation": [0, -0.30, -0.06], "parent": 18},
+        {"name": "cape_3", "translation": [0, -0.30, -0.04], "parent": 19},
     ]
 
 
@@ -54,9 +64,13 @@ JOINTS_HUMAN = [
     "hips", "spine", "head", "arm_l", "arm_r", "weapon", "leg_l", "leg_r",
     "neck", "forearm_l", "hand_l", "forearm_r", "hand_r", "knee_l", "foot_l",
     "knee_r", "foot_r",
+    # Cape chain: appended so the original 17 indices keep their meaning for
+    # animations, tools and the runtime skin lookup.
+    "cape_1", "cape_2", "cape_3",
 ]
 H, S, HD, AL, AR, WP, LL, LR = 1, 2, 3, 4, 5, 6, 7, 8
 NECK, FL, HL, FR, HR, KL, FTL, KR, FTR = 9, 10, 11, 12, 13, 14, 15, 16, 17
+CAPE1, CAPE2, CAPE3 = 18, 19, 20
 SEG = 36  # Higher tessellation reduces faceting on anatomy, cloth and forged armor.
 
 
@@ -81,7 +95,7 @@ def vec3_ch(node, path, keys):
 
 
 def human_anims():
-    hips_rest = (0.0, 0.42, 0.0)
+    hips_rest = (0.0, 0.50, 0.0)
     return [
         {
             "name": "idle",
@@ -94,6 +108,11 @@ def human_anims():
                 rot_ch(9, [(0, (0, 0, 0)), (0.8, (1, 2, 0)), (1.6, (0, 0, 0))]),
                 rot_ch(10, [(0, (2, 0, 0)), (0.8, (-2, 0, 0)), (1.6, (2, 0, 0))]),
                 rot_ch(12, [(0, (-2, 0, 0)), (0.8, (2, 0, 0)), (1.6, (-2, 0, 0))]),
+                # Cape chain: slow, delayed breath sway so the cloth never
+                # moves in lockstep with the shoulders.
+                rot_ch(CAPE1, [(0, (3.0, 0, 1.6)), (0.55, (4.6, 0, 2.6)), (1.05, (3.4, 0, 2.2)), (1.6, (3.0, 0, 1.6))]),
+                rot_ch(CAPE2, [(0, (2.0, 0, 0.8)), (0.62, (3.4, 0, 1.6)), (1.12, (2.6, 0, 1.2)), (1.6, (2.0, 0, 0.8))]),
+                rot_ch(CAPE3, [(0, (1.0, 0, 0.4)), (0.70, (2.6, 0, 1.0)), (1.20, (1.8, 0, 0.7)), (1.6, (1.0, 0, 0.4))]),
             ],
         },
         {
@@ -103,18 +122,29 @@ def human_anims():
                 rot_ch(8, [(0, (28, 0, 0)), (0.5, (-28, 0, 0)), (1.0, (28, 0, 0))]),
                 rot_ch(4, [(0, (20, 0, 8)), (0.5, (-20, 0, 8)), (1.0, (20, 0, 8))]),
                 rot_ch(5, [(0, (-20, 0, -8)), (0.5, (20, 0, -8)), (1.0, (-20, 0, -8))]),
-                rot_ch(1, [(0, (0, 0, 5)), (0.5, (0, 0, -5)), (1.0, (0, 0, 5))]),
+                # Contra-posto: pelvis rolls and twists into the stride, the
+                # chest counter-twists, and the head holds level so the soldier
+                # never looks like a stiff swinging plank.
+                rot_ch(1, [(0, (0, 4, 5)), (0.25, (0, 0, 0)), (0.5, (0, -4, -5)), (0.75, (0, 0, 0)), (1.0, (0, 4, 5))]),
+                rot_ch(2, [(0, (1.5, -3, -1)), (0.5, (1.5, 3, 1)), (1.0, (1.5, -3, -1))]),
+                rot_ch(3, [(0, (-1, 0, -2)), (0.25, (-1, 0, 0)), (0.5, (-1, 0, 2)), (0.75, (-1, 0, 0)), (1.0, (-1, 0, -2))]),
+                # Ankles: heel strike, flat stance, toe-off, then a lifted swing.
+                rot_ch(15, [(0, (7, 0, 0)), (0.25, (0, 0, 0)), (0.5, (-7, 0, 0)), (0.75, (4, 0, 0)), (1.0, (7, 0, 0))]),
+                rot_ch(17, [(0, (-7, 0, 0)), (0.25, (4, 0, 0)), (0.5, (7, 0, 0)), (0.75, (0, 0, 0)), (1.0, (-7, 0, 0))]),
                 vec3_ch(1, "translation", [
                     (0, hips_rest),
-                    (0.25, (0.0, 0.455, 0.0)),
+                    (0.25, (0.0, 0.535, 0.0)),
                     (0.5, hips_rest),
-                    (0.75, (0.0, 0.455, 0.0)),
+                    (0.75, (0.0, 0.535, 0.0)),
                     (1.0, hips_rest),
                 ]),
                 rot_ch(14, [(0, (4, 0, 0)), (0.5, (18, 0, 0)), (1.0, (4, 0, 0))]),
                 rot_ch(16, [(0, (18, 0, 0)), (0.5, (4, 0, 0)), (1.0, (18, 0, 0))]),
                 rot_ch(10, [(0, (8, 0, 0)), (0.5, (-8, 0, 0)), (1.0, (8, 0, 0))]),
                 rot_ch(12, [(0, (-8, 0, 0)), (0.5, (8, 0, 0)), (1.0, (-8, 0, 0))]),
+                rot_ch(CAPE1, [(0, (5, 0, 1.5)), (0.25, (7, 0, -1.5)), (0.5, (5, 0, 1.5)), (0.75, (7, 0, -1.5)), (1.0, (5, 0, 1.5))]),
+                rot_ch(CAPE2, [(0, (2, 0, 2.5)), (0.30, (6, 0, -2.5)), (0.55, (2, 0, 2.5)), (0.80, (6, 0, -2.5)), (1.0, (2, 0, 2.5))]),
+                rot_ch(CAPE3, [(0, (-1, 0, 3.5)), (0.35, (7, 0, -3.5)), (0.60, (-1, 0, 3.5)), (0.85, (7, 0, -3.5)), (1.0, (-1, 0, 3.5))]),
             ],
         },
         {
@@ -124,28 +154,46 @@ def human_anims():
                 rot_ch(8, [(0, (42, 0, 0)), (0.28, (-42, 0, 0)), (0.55, (42, 0, 0))]),
                 rot_ch(4, [(0, (30, 0, 8)), (0.28, (-30, 0, 8)), (0.55, (30, 0, 8))]),
                 rot_ch(5, [(0, (-30, 0, -8)), (0.28, (30, 0, -8)), (0.55, (-30, 0, -8))]),
-                rot_ch(1, [(0, (0, 0, 7)), (0.28, (0, 0, -7)), (0.55, (0, 0, 7))]),
+                rot_ch(1, [(0, (0, 6, 7)), (0.14, (0, 0, 0)), (0.28, (0, -6, -7)), (0.41, (0, 0, 0)), (0.55, (0, 6, 7))]),
+                rot_ch(2, [(0, (7, -5, 0)), (0.28, (7, 5, 0)), (0.55, (7, -5, 0))]),
+                rot_ch(3, [(0, (-5, 0, -2)), (0.28, (-5, 0, 2)), (0.55, (-5, 0, -2))]),
+                rot_ch(15, [(0, (12, 0, 0)), (0.14, (-2, 0, 0)), (0.28, (-12, 0, 0)), (0.41, (6, 0, 0)), (0.55, (12, 0, 0))]),
+                rot_ch(17, [(0, (-12, 0, 0)), (0.14, (6, 0, 0)), (0.28, (12, 0, 0)), (0.41, (-2, 0, 0)), (0.55, (-12, 0, 0))]),
                 vec3_ch(1, "translation", [
                     (0, hips_rest),
-                    (0.14, (0.0, 0.48, 0.0)),
+                    (0.14, (0.0, 0.56, 0.0)),
                     (0.28, hips_rest),
-                    (0.41, (0.0, 0.48, 0.0)),
+                    (0.41, (0.0, 0.56, 0.0)),
                     (0.55, hips_rest),
                 ]),
                 rot_ch(14, [(0, (8, 0, 0)), (0.28, (30, 0, 0)), (0.55, (8, 0, 0))]),
                 rot_ch(16, [(0, (30, 0, 0)), (0.28, (8, 0, 0)), (0.55, (30, 0, 0))]),
                 rot_ch(10, [(0, (12, 0, 0)), (0.28, (-12, 0, 0)), (0.55, (12, 0, 0))]),
                 rot_ch(12, [(0, (-12, 0, 0)), (0.28, (12, 0, 0)), (0.55, (-12, 0, 0))]),
+                rot_ch(CAPE1, [(0, (16, 0, 3)), (0.14, (21, 0, -3)), (0.28, (16, 0, 3)), (0.41, (21, 0, -3)), (0.55, (16, 0, 3))]),
+                rot_ch(CAPE2, [(0, (12, 0, 5)), (0.18, (19, 0, -5)), (0.32, (12, 0, 5)), (0.45, (19, 0, -5)), (0.55, (12, 0, 5))]),
+                rot_ch(CAPE3, [(0, (9, 0, 7)), (0.22, (17, 0, -7)), (0.36, (9, 0, 7)), (0.49, (17, 0, -7)), (0.55, (9, 0, 7))]),
             ],
         },
         {
             "name": "attack",
             "channels": [
                 rot_ch(5, [(0, (20, 0, -10)), (0.06, (42, 8, 6)), (0.16, (-95, 10, -20)), (0.28, (-110, 6, -16)), (0.45, (10, 0, -8))]),
-                rot_ch(6, [(0, (0, 0, 0)), (0.06, (12, 0, 0)), (0.16, (-40, 0, 0)), (0.28, (-48, 0, 0)), (0.45, (0, 0, 0))]),
+                # The blade trails the hand by ~3 frames and settles after the
+                # body has stopped, which is what sells the weight of the strike.
+                rot_ch(6, [(0, (0, 0, 0)), (0.09, (10, 0, 0)), (0.19, (-38, 0, 0)), (0.33, (-52, 0, 0)), (0.38, (-30, 0, 0)), (0.45, (0, 0, 0))]),
+                # Head counter-rotates against the torso twist and keeps facing
+                # forward instead of being dragged into the swing.
+                rot_ch(3, [(0, (0, 0, 0)), (0.09, (-3, -9, 0)), (0.19, (5, -13, 0)), (0.33, (6, -9, 0)), (0.45, (0, 0, 0))]),
+                # Feet brace: the lead toe digs in, the rear heel lifts.
+                rot_ch(15, [(0, (0, 0, 0)), (0.10, (-7, 0, 0)), (0.28, (-4, 0, 0)), (0.45, (0, 0, 0))]),
+                rot_ch(17, [(0, (0, 0, 0)), (0.10, (9, 0, 0)), (0.28, (5, 0, 0)), (0.45, (0, 0, 0))]),
                 rot_ch(2, [(0, (0, 0, 0)), (0.06, (-6, -8, 0)), (0.16, (12, 18, 0)), (0.28, (16, 14, 0)), (0.45, (0, 0, 0))]),
                 rot_ch(12, [(0, (0, 0, 0)), (0.06, (-18, 0, 0)), (0.16, (38, 0, 0)), (0.28, (44, 0, 0)), (0.45, (0, 0, 0))]),
                 rot_ch(13, [(0, (0, 0, 0)), (0.16, (-12, 0, 0)), (0.28, (-18, 0, 0)), (0.45, (0, 0, 0))]),
+                rot_ch(CAPE1, [(0, (4, 0, 0)), (0.10, (9, 0, 2)), (0.22, (2, 0, -3)), (0.34, (-6, 0, -2)), (0.45, (0, 0, 0))]),
+                rot_ch(CAPE2, [(0, (3, 0, 0)), (0.16, (8, 0, 3)), (0.28, (0, 0, -4)), (0.38, (-8, 0, -2)), (0.45, (0, 0, 0))]),
+                rot_ch(CAPE3, [(0, (2, 0, 0)), (0.20, (7, 0, 4)), (0.32, (-2, 0, -5)), (0.42, (-9, 0, -3)), (0.45, (0, 0, 0))]),
             ],
         },
         {
@@ -155,6 +203,9 @@ def human_anims():
                 rot_ch(3, [(0, (0, 0, 0)), (0.08, (-4, 0, 0)), (0.22, (8, 0, 0)), (0.36, (10, 0, 0)), (0.6, (4, 0, 0))]),
                 rot_ch(10, [(0, (0, 0, 0)), (0.08, (22, 0, 0)), (0.22, (-18, 0, 0)), (0.6, (0, 0, 0))]),
                 rot_ch(11, [(0, (0, 0, 0)), (0.22, (8, 0, 0)), (0.6, (0, 0, 0))]),
+                rot_ch(3, [(0, (0, 0, 0)), (0.08, (3, 0, 0)), (0.36, (6, 0, 0)), (0.6, (2, 0, 0))]),
+                rot_ch(15, [(0, (0, 0, 0)), (0.10, (-5, 0, 0)), (0.6, (0, 0, 0))]),
+                rot_ch(17, [(0, (0, 0, 0)), (0.10, (6, 0, 0)), (0.6, (0, 0, 0))]),
             ],
         },
         {
@@ -183,6 +234,13 @@ def human_anims():
                 rot_ch(3, [(0, (0, 0, 0)), (0.6, (-8, 12, 0)), (1.2, (0, 0, 0))]),
                 rot_ch(12, [(0, (0, 0, 0)), (0.4, (-24, 0, 0)), (0.8, (-14, 0, 0)), (1.2, (-24, 0, 0))]),
                 rot_ch(13, [(0, (0, 0, 0)), (0.4, (-10, 0, 0)), (0.8, (-6, 0, 0)), (1.2, (-10, 0, 0))]),
+                rot_ch(3, [(0, (0, 0, 0)), (0.35, (2, 0, 1)), (0.8, (0, 0, -1)), (1.2, (0, 0, 0))]),
+                rot_ch(2, [(0, (0, 0, 0)), (0.4, (-3, 2, 0)), (0.8, (-1, -1, 0)), (1.2, (0, 0, 0))]),
+                rot_ch(15, [(0, (0, 0, 0)), (0.3, (-4, 0, 0)), (0.8, (0, 0, 0)), (1.2, (0, 0, 0))]),
+                rot_ch(17, [(0, (0, 0, 0)), (0.3, (4, 0, 0)), (0.8, (0, 0, 0)), (1.2, (0, 0, 0))]),
+                rot_ch(CAPE1, [(0, (6, 0, 0)), (0.45, (14, 0, 3)), (0.85, (10, 0, -3)), (1.2, (8, 0, 0))]),
+                rot_ch(CAPE2, [(0, (4, 0, 0)), (0.52, (12, 0, 4)), (0.92, (7, 0, -4)), (1.2, (6, 0, 0))]),
+                rot_ch(CAPE3, [(0, (2, 0, 0)), (0.60, (10, 0, 5)), (1.00, (4, 0, -5)), (1.2, (4, 0, 0))]),
             ],
         },
     ]
@@ -196,10 +254,10 @@ def add_torso(mesh: Mesh, sx, sy, sz, kit, bone=S, parent=H):
     profile = [
         (-0.18, wx * 1.08, wx * 0.80, 0.00, 0.50, 0.00),
         (-0.10, wx * 1.02, wx * 0.76, 0.01, 0.58, 0.12),
-        (0.00, wx * 0.84, wx * 0.64, 0.02, 0.70, 0.28),
+        (0.00, wx * 0.773, wx * 0.59, 0.02, 0.70, 0.28),
         (0.10, wx * 0.90, wx * 0.70, 0.05, 0.82, 0.42),
         (0.20, wx * 1.08, wx * 0.82, 0.07, 0.90, 0.58),
-        (0.28, wx * 1.22, wx * 0.78, 0.05, 0.96, 0.72),
+        (0.28, wx * 1.293, wx * 0.80, 0.05, 0.96, 0.72),
         (0.34, wx * 1.16, wx * 0.62, 0.02, 0.98, 0.84),
         (0.40, wx * 0.42, wx * 0.38, 0.01, 1.00, 0.94),
         (0.48, wx * 0.28, wx * 0.26, 0.00, 1.00, 1.00),
@@ -211,7 +269,10 @@ def add_torso(mesh: Mesh, sx, sy, sz, kit, bone=S, parent=H):
 
 def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     slim = kit.get("slim", False)
-    rx, ry, rz = (0.09, 0.11, 0.10) if slim else (0.105, 0.125, 0.112)
+    # A 0.125 m tall skull on a 1.4 m body read as a chibi head (about 1/5.6).
+    # These radii put the skull at roughly 1/7.5 of the figure while keeping
+    # the face readable from the battle camera.
+    rx, ry, rz = (0.088, 0.094, 0.098) if slim else (0.098, 0.104, 0.106)
     cx, cy, cz = hdx, hdy + 0.10, hdz
     # Skull loft with a neck join, jaw, cheeks, orbital brow and round cranium.
     rings = [
@@ -272,7 +333,9 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     brow_c = kit.get("hair_c", (0.12, 0.09, 0.07))
     brow = Mesh("brow", brow_c, 0.0, 0.82, "fur")
     for side in (-1, 1):
-        ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 1.00
+        # +0.012 forward keeps min(eye z) > 0.095 now that the skull is smaller
+        # (test_character_geometry asserts the eyes clear the front surface).
+        ex, ey, ez = cx + side * rx * 0.40, cy + ry * 0.20, cz + rz * 1.00 + 0.012
         # Human-scale eyes: avoid the oversized glossy spheres that made faces read as cartoon figures.
         eye.ellipsoid((ex, ey, ez), 0.014, 0.012, 0.010, 8, 12, HD, NECK, 1.0)
         iris.ellipsoid((ex, ey, ez + 0.008), 0.0075, 0.0075, 0.0045, 6, 9, HD, NECK, 1.0)
@@ -618,24 +681,26 @@ def add_legs(pants: Mesh, metal: Mesh | None, ll, lr, kit):
         (ll, LL, KL, FTL), (lr, LR, KR, FTR)
     ):
         hip = (x, y + 0.02, z)
-        knee = (x, y - 0.20, z + 0.02)
-        ankle = (x, y - 0.38, z)
+        knee = (x, y - 0.24, z + 0.02)
+        ankle = (x, y - 0.46, z)
         extra = ((S, 0.10),)
         pants.capsule(hip, knee, r * 1.24, r * 0.94, 12, 7, upper_bone, H, 0.42, 0.90, 0.72, extra=extra)
         pants.capsule(knee, ankle, r * 0.92, r * 0.68, 12, 7, knee_bone, upper_bone, 0.28, 0.98, 0.70, extra=((S, 0.04),))
         boot_m = metal if kit.get("greaves") and metal is not None else pants
         # Sculpt the existing boot vertices into a flatter sole and lower toe.
         # Preserve topology, UVs and every skin influence; normals are rebuilt
-        # by write_skinned_glb after the deformation.
+        # by write_skinned_glb after the deformation. The offsets follow the
+        # lengthened leg chain, so the sole still lands exactly on y = -0.018
+        # (0.50 hips - 0.518) and the boots never float or sink.
         boot_start = len(boot_m.pos)
-        boot_m.ellipsoid((x, y - 0.42, z + 0.05), 0.052, 0.038, 0.11, 7, 10, foot_bone, knee_bone, 0.88)
-        sole_y = y - 0.438
+        boot_m.ellipsoid((x, y - 0.50, z + 0.05), 0.052, 0.038, 0.11, 7, 10, foot_bone, knee_bone, 0.88)
+        sole_y = y - 0.518
         for i in range(boot_start, len(boot_m.pos), 3):
             toe = max(0.0, min(1.0, (boot_m.pos[i + 2] - (z + 0.05)) / 0.11))
             boot_m.pos[i] = x + (boot_m.pos[i] - x) * (1.0 + 0.20 * toe)
             boot_m.pos[i + 1] = max(sole_y, boot_m.pos[i + 1] - 0.009 * toe)
         if kit.get("greaves") and metal is not None:
-            metal.capsule((x, y - 0.20, z), (x, y - 0.36, z), r * 1.04, r * 0.80, 12, 5, knee_bone, upper_bone, 0.32, 0.96, 0.75)
+            metal.capsule((x, y - 0.24, z), (x, y - 0.44, z), r * 1.04, r * 0.80, 12, 5, knee_bone, upper_bone, 0.32, 0.96, 0.75)
             metal.ellipsoid(knee, r * 0.96, r * 0.78, r * 0.92, 6, 9, knee_bone, upper_bone, 0.88)
 
 
@@ -643,20 +708,43 @@ def add_cape(sx, sy, sz, kit, cloth_c):
     cape = Mesh("cape", kit.get("cape_c", cloth_c), 0.0, 0.86, kit.get("cape_tile", "cloth"))
     royal = bool(kit.get("royal"))
     rings = []
+    ring_bones = []
     n = 10 if royal else 8
+    # Each vertical band follows the nearest secondary bone and blends into its
+    # neighbour, so the hem lags behind the shoulders instead of swinging as a
+    # single rigid plate.
+    bands = ((CAPE1, S), (CAPE2, CAPE1), (CAPE3, CAPE2))
     for i in range(n):
         t = i / (n - 1)
         y = sy + 0.32 - t * (1.05 if royal else 0.92)
         z = sz - 0.16 - t * (0.22 if royal else 0.18)
         rx = (0.18 if royal else 0.16) + t * (0.14 if royal else 0.10)
         rz = 0.014 + t * 0.022
-        rings.append((sx, y, z, rx, rz, 0.94 - t * 0.28, t))
-    cape.loft_rings(rings, 12 if royal else 10, S, H, True, True)
+        if t < 0.20:
+            band, local = 0, t / 0.20
+        elif t < 0.55:
+            band, local = 1, (t - 0.20) / 0.35
+        else:
+            band, local = 2, (t - 0.55) / 0.45
+        blend = 0.70 + 0.28 * local
+        rings.append((sx, y, z, rx, rz, blend, t))
+        ring_bones.append(bands[band])
+    cape.loft_rings(rings, 12 if royal else 10, CAPE1, S, True, True, ring_bones)
     if royal:
         clasp = Mesh("buckle", kit.get("metal", (0.92, 0.78, 0.28)), 0.82, 0.24, "gold")
         clasp.ellipsoid((sx, sy + 0.34, sz - 0.10), 0.04, 0.03, 0.02, 6, 8, S, H, 0.95)
+        # Prestige trim ring: its UVs sit inside the woven hero band of the
+        # gold tile (v 0.58..0.84), so the cape cord reads as heraldic braid
+        # instead of a flat yellow tube.
         trim = Mesh("armor_filigree", (0.94, 0.76, 0.28), 0.8, 0.26, "gold")
-        trim.capsule((sx - 0.12, sy + 0.30, sz - 0.14), (sx + 0.12, sy + 0.30, sz - 0.14), 0.01, 0.01, 8, 3, S, H, 0.95, 1)
+        trim.loft_rings(
+            [
+                (sx, sy + 0.335, sz - 0.10, 0.128, 0.020, 1.0, 0.60),
+                (sx, sy + 0.305, sz - 0.12, 0.138, 0.021, 1.0, 0.71),
+                (sx, sy + 0.275, sz - 0.14, 0.126, 0.019, 1.0, 0.82),
+            ],
+            14, S, H, False, True,
+        )
         ermine = Mesh("ermine", (0.90, 0.88, 0.82), 0.0, 0.84, "white")
         ermine.loft_rings(
             [
@@ -1955,11 +2043,16 @@ def horse_meshes(heavy: bool, rider_kit):
         hb = human_bones()
         hm = build_human_meshes(rider_kit, hb)
         seat = _wp(bones, 8)
-        remap_node = {1: 8, 2: 9, 3: 10, 4: 11, 5: 12, 6: 13, 7: 8, 8: 8}
+        # 0.50 is the human hips rest height; the rider mesh is re-seated around
+        # it so the shortening transform keeps the boots on the saddle flanks.
+        # The cape chain (18..20) folds into the rider's spine on mounts, which
+        # have no cape bones of their own.
+        remap_node = {1: 8, 2: 9, 3: 10, 4: 11, 5: 12, 6: 13, 7: 8, 8: 8,
+                      18: 9, 19: 9, 20: 9}
         for m in hm:
             for i in range(0, len(m.pos), 3):
                 m.pos[i] = seat[0] + m.pos[i] * 0.66
-                m.pos[i + 1] = seat[1] + (m.pos[i + 1] - 0.42) * 0.66 - 0.11
+                m.pos[i + 1] = seat[1] + (m.pos[i + 1] - 0.50) * 0.66 - 0.11
                 m.pos[i + 2] = seat[2] + m.pos[i + 2] * 0.66 + 0.02
             m.joints = [remap_node.get(j, 8) for j in m.joints]
             meshes.append(m)

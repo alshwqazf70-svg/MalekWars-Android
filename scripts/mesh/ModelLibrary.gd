@@ -1288,6 +1288,16 @@ static func _tuned_surface_material(active: Material, mesh: Mesh, surface_index:
 	return fallback
 
 
+static func _keep_normal_scale(mat: StandardMaterial3D, low: float, high: float) -> void:
+	# The generator bakes per-family normal strengths (fabric/leather run hot so
+	# weave and grain survive the screen door at ~100 px, forged plates run cool
+	# so highlights do not shimmer at distance). Only adjust when a normal map is
+	# actually bound; otherwise the value would be inert noise.
+	if mat.normal_texture == null:
+		return
+	mat.normal_scale = clampf(mat.normal_scale, low, high)
+
+
 static func _apply_surface_profile(mat: StandardMaterial3D, has_color: bool) -> void:
 	# Trust the generator calibration (malek_geom surface_profiles). The old code
 	# pushed forged armour to metallic 0.72 / roughness 0.36 and gold to 0.78 /
@@ -1298,21 +1308,27 @@ static func _apply_surface_profile(mat: StandardMaterial3D, has_color: bool) -> 
 	if "organic_surface" in key or "skin" in key or "flesh" in key:
 		mat.metallic = 0.0
 		mat.roughness = maxf(mat.roughness, 0.86)
+		_keep_normal_scale(mat, 0.24, 0.30)
 	elif "fabric_surface" in key or "cloth" in key or "fur" in key or "horse" in key:
 		mat.metallic = 0.0
 		mat.roughness = maxf(mat.roughness, 0.86)
+		_keep_normal_scale(mat, 0.72, 0.82)
 	elif "leather_surface" in key or "leather" in key:
 		mat.metallic = minf(mat.metallic, 0.02)
 		mat.roughness = maxf(mat.roughness, 0.78)
+		_keep_normal_scale(mat, 0.58, 0.66)
 	elif "gold_surface" in key or "gold" in key:
 		mat.metallic = minf(mat.metallic, 0.66)
 		mat.roughness = maxf(mat.roughness, 0.42)
+		_keep_normal_scale(mat, 0.20, 0.26)
 	elif "gem_surface" in key:
 		mat.metallic = minf(mat.metallic, 0.12)
 		mat.roughness = maxf(mat.roughness, 0.28)
+		_keep_normal_scale(mat, 0.10, 0.16)
 	elif "forged_surface" in key or "steel" in key or "mail" in key or "iron" in key or "bronze" in key or "scale" in key:
 		mat.metallic = minf(mat.metallic, 0.62)
 		mat.roughness = maxf(mat.roughness, 0.45)
+		_keep_normal_scale(mat, 0.42, 0.50)
 	else:
 		mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.42, 0.84)
 		mat.metallic = clampf(mat.metallic, 0.0, 0.62)
