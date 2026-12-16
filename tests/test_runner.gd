@@ -263,7 +263,7 @@ func _test_facade_joinery_and_roof_finish() -> int:
 	_release_for_test(farm)
 	_release_for_test(barracks)
 	_release_for_test(warehouse)
-	low__release_for_test(farm)
+	_release_for_test(low_farm)
 	return f
 
 
