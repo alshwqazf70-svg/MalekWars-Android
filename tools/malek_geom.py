@@ -330,7 +330,12 @@ def build_normal_atlas(size: int = 512) -> bytes:
 
 def tile_uv(tile: str, u: float, v: float) -> tuple[float, float]:
     tu, tv = TILE[tile]
-    return (tu + 0.02 + u * 0.96) / 4.0, (tv + 0.02 + v * 0.96) / 4.0
+    # Godot samples imported PNG textures with V increasing from the image's
+    # top edge. TILE uses logical rows counted from the bottom, while the PNG
+    # writer stores rows top-down; invert the atlas row here so each material
+    # samples its named tile (skin must not land on the scale/brick tile).
+    image_row = 3 - tv
+    return (tu + 0.02 + u * 0.96) / 4.0, (image_row + 0.02 + v * 0.96) / 4.0
 
 
 class Mesh:
