@@ -230,18 +230,18 @@ func _test_facade_joinery_and_roof_finish() -> int:
 	var farm := ModelLibrary.building("farm", 6, "med")
 	var barracks := ModelLibrary.building("barracks", 6, "med")
 	var warehouse := ModelLibrary.building("warehouse", 5, "med")
-	var farm_parts := farm.find_children("farm_barn_front_timber_post", "MeshInstance3D", true, false)
+	var farm_parts := farm.find_children("farm_barn_front_timber_post*", "MeshInstance3D", true, false)
 	var farm_ridge := farm.find_children("farm_barn_roof_ridge", "MeshInstance3D", true, false)
-	var barracks_posts := barracks.find_children("barracks_hall_front_timber_post", "MeshInstance3D", true, false)
+	var barracks_posts := barracks.find_children("barracks_hall_front_timber_post*", "MeshInstance3D", true, false)
 	var barracks_fascia := barracks.find_children("barracks_hall_roof_fascia", "MeshInstance3D", true, false)
 	var warehouse_plinth := warehouse.find_children("warehouse_stone_plinth", "MeshInstance3D", true, false)
 	var low_farm := ModelLibrary.building("farm", 6, "low")
-	var low_detail := low_farm.find_children("farm_barn_front_timber_post", "MeshInstance3D", true, false)
+	var low_detail := low_farm.find_children("farm_barn_front_timber_post*", "MeshInstance3D", true, false)
 	var f := 0
 	print("DIAG facades farm_exact=", farm_parts.size(), " farm_glob=",
-			farm.find_children("farm_barn_front_timber_post*", "MeshInstance3D", true, false).size(),
+			farm_parts.size(),
 			" ridge=", farm_ridge.size(), " barracks_exact=", barracks_posts.size(),
-			" barracks_glob=", barracks.find_children("barracks_hall_front_timber_post*", "MeshInstance3D", true, false).size(),
+			" barracks_glob=", barracks_posts.size(),
 			" fascia=", barracks_fascia.size(), " plinth=", warehouse_plinth.size(),
 			" low=", low_detail.size(), " names=", _child_names(farm))
 	f += _ok(farm_parts.size() == 2 and farm_ridge.size() == 1, "farm facade joinery and roof ridge")
