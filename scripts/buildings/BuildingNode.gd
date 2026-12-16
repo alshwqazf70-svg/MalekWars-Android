@@ -10,7 +10,7 @@ func configure(id: String, lv: int, busy: bool, starter_mode := false) -> void:
 	level = lv
 	set_meta("building_id", id)
 	var vis: Node3D
-	if starter_mode and id == "castle":
+	if starter_mode and id == "castle" and lv <= 1:
 		vis = ModelLibrary.starter_keep()
 	elif id in ["castle", "barracks"] and lv > 0:
 		# These progression models also work when optional Kenney assets are absent.

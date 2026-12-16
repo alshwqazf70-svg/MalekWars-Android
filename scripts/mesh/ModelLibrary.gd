@@ -332,6 +332,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	_add_kingdom_building_art(root, id, tier, quality)
 	_add_architectural_finish(root, id, tier, quality)
 	_tier_dress(root, id, tier, dense)
+	_add_resource_upgrade_silhouette(root, id, tier, quality)
 	_texturize_building(root, quality)
 	var lv_scale := 1.0 + 0.05 * float(mini(level, 10))
 	if id == "castle":
@@ -418,6 +419,88 @@ static func _tier_dress(root: Node3D, id: String, tier: int, dense: bool) -> voi
 		var hedge := MeshFactory.make_hedge()
 		hedge.position = Vector3(1.65, 0, -1.35)
 		root.add_child(hedge)
+
+
+
+static func _add_resource_upgrade_silhouette(root: Node3D, id: String, tier: int, quality: String) -> void:
+	# Resource buildings gain a distinct working silhouette at each major tier.
+	# These are visual-only props: no economy, collision, or progression values change.
+	var timber := ArtMaterials.wood(Color(0.34, 0.21, 0.12), quality)
+	var stone := ArtMaterials.stone(Color(0.66, 0.62, 0.54), quality)
+	var metal := ArtMaterials.metal(Color(0.52, 0.56, 0.60), quality)
+	if id == "quarry":
+		if tier >= 2:
+			for side in [-1.0, 1.0]:
+				var leg := MeshFactory.add_box(root, Vector3(1.25 * side, 1.05, -0.95), Vector3(0.13, 2.10, 0.13), Color(0.34, 0.22, 0.12))
+				leg.name = "quarry_tier2_crane_leg"
+				leg.material_override = timber
+			var cross := MeshFactory.add_box(root, Vector3(0, 2.12, -0.95), Vector3(2.70, 0.14, 0.16), Color(0.34, 0.22, 0.12))
+			cross.name = "quarry_tier2_crane_beam"
+			cross.material_override = timber
+			var pulley := MeshFactory.add_cyl(root, Vector3(0, 1.88, -0.95), 0.20, 0.18, Color(0.48, 0.38, 0.24), Vector3(90, 0, 0))
+			pulley.name = "quarry_tier2_hoist_pulley"
+			pulley.material_override = metal
+		if tier >= 3:
+			var platform := MeshFactory.add_box(root, Vector3(0, 0.62, -1.62), Vector3(2.95, 0.18, 0.62), Color(0.58, 0.56, 0.51))
+			platform.name = "quarry_tier3_cutting_platform"
+			platform.material_override = stone
+			for i in range(3):
+				var slab := MeshFactory.add_box(root, Vector3(-0.82 + float(i) * 0.82, 0.86, -1.62), Vector3(0.62, 0.24, 0.42), Color(0.72, 0.70, 0.64))
+				slab.name = "quarry_tier3_finished_slab"
+				slab.material_override = stone
+	elif id in ["iron_mine", "gold_mine"]:
+		var ore_color := Color(0.48, 0.56, 0.64) if id == "iron_mine" else Color(0.92, 0.68, 0.22)
+		if tier >= 2:
+			for side in [-1.0, 1.0]:
+				var brace := MeshFactory.add_box(root, Vector3(side * 1.45, 1.15, -1.38), Vector3(0.12, 2.25, 0.12), Color(0.30, 0.19, 0.11), Vector3(0, 0, side * 9.0))
+				brace.name = "mine_tier2_headframe_brace"
+				brace.material_override = timber
+			var cap := MeshFactory.add_prism(root, Vector3(0, 2.32, -1.38), Vector3(3.25, 0.38, 0.42), Color(0.34, 0.22, 0.12))
+			cap.name = "mine_tier2_headframe_cap"
+			cap.material_override = timber
+		if tier >= 3:
+			var furnace := MeshFactory.add_box(root, Vector3(-1.48, 0.62, -0.92), Vector3(0.72, 1.24, 0.72), Color(0.35, 0.30, 0.26))
+			furnace.name = "mine_tier3_smelter"
+			furnace.material_override = stone
+			var chimney := MeshFactory.add_cyl(root, Vector3(-1.48, 1.72, -0.92), 0.20, 1.05, Color(0.38, 0.34, 0.30))
+			chimney.name = "mine_tier3_smelter_chimney"
+			chimney.material_override = stone
+			for i in range(3):
+				var ore := MeshFactory.add_sphere(root, Vector3(0.88 + float(i) * 0.28, 0.22, -1.52 + float(i % 2) * 0.22), 0.18, ore_color, 0.32)
+				ore.name = "mine_tier3_refined_ore"
+	elif id == "lumber":
+		if tier >= 2:
+			var canopy := MeshFactory.add_prism(root, Vector3(-1.20, 1.85, -1.20), Vector3(1.55, 0.62, 1.65), Color(0.40, 0.22, 0.13))
+			canopy.name = "lumber_tier2_sawmill_canopy"
+			canopy.material_override = ArtMaterials.roof(Color(0.42, 0.24, 0.14), quality)
+			for side in [-1.0, 1.0]:
+				var post := MeshFactory.add_box(root, Vector3(-1.20 + side * 0.62, 0.88, -1.20), Vector3(0.11, 1.75, 0.11), Color(0.34, 0.21, 0.12))
+				post.name = "lumber_tier2_sawmill_post"
+				post.material_override = timber
+		if tier >= 3:
+			for row in range(2):
+				for i in range(3):
+					var log := MeshFactory.add_cyl(root, Vector3(1.18 + float(i) * 0.20, 0.18 + float(row) * 0.22, -1.35), 0.13, 0.92, Color(0.43, 0.27, 0.14), Vector3(0, 0, 90))
+					log.name = "lumber_tier3_stacked_timber"
+					log.material_override = timber
+	elif id == "farm":
+		if tier >= 2:
+			var silo := MeshFactory.add_cyl(root, Vector3(-1.35, 0.92, -1.30), 0.48, 1.84, Color(0.70, 0.58, 0.39))
+			silo.name = "farm_tier2_grain_silo"
+			silo.material_override = ArtMaterials.stone(Color(0.72, 0.62, 0.45), quality)
+			var silo_roof := MeshFactory.add_cone(root, Vector3(-1.35, 1.98, -1.30), 0.58, 0.46, Color(0.48, 0.25, 0.14))
+			silo_roof.name = "farm_tier2_silo_roof"
+			silo_roof.material_override = ArtMaterials.roof(Color(0.48, 0.25, 0.14), quality)
+		if tier >= 3:
+			var mill_tower := MeshFactory.add_cyl(root, Vector3(1.32, 1.10, -1.22), 0.28, 2.20, Color(0.72, 0.65, 0.52))
+			mill_tower.name = "farm_tier3_windmill_tower"
+			mill_tower.material_override = stone
+			var hub := MeshFactory.add_sphere(root, Vector3(1.32, 2.12, -1.22), 0.13, Color(0.42, 0.28, 0.16))
+			hub.name = "farm_tier3_windmill_hub"
+			for angle in [0.0, 90.0, 180.0, 270.0]:
+				var sail := MeshFactory.add_box(root, Vector3(1.32, 2.12, -1.22), Vector3(0.10, 1.18, 0.06), Color(0.78, 0.72, 0.60), Vector3(0, 0, angle))
+				sail.name = "farm_tier3_windmill_sail"
+				sail.material_override = ArtMaterials.wood(Color(0.78, 0.72, 0.60), quality)
 
 
 static func _stack(root: Node3D, parts: Array, tier: int) -> void:
