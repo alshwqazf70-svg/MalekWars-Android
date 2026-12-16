@@ -951,7 +951,8 @@ func _spawn_manual_cargo(actor: Dictionary, site: String) -> void:
 	)
 
 
-func _hero_gather_feedback(actor: Dictionary, site: String, resource: String, gained: int, message_key := "manual_gather_done") -> void:
+func _hero_gather_feedback(actor: Dictionary, site: String, resource: String, gained: int,
+		message_key := "") -> void:
 	var hero: Node3D = actor.get("n")
 	if not is_instance_valid(hero):
 		return
@@ -963,7 +964,8 @@ func _hero_gather_feedback(actor: Dictionary, site: String, resource: String, ga
 		CombatVfx.melee_hit(world, from, slot_pos(site), _resource_color(resource))
 	AudioManager.play_hit()
 	if gained > 0:
-		_toast(Loc.t(message_key) % gained)
+		var key := message_key if message_key != "" else "manual_gather_done"
+		_toast(Loc.t(key) % gained)
 
 
 func _on_manual_gather() -> void:
