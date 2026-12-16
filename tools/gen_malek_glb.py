@@ -57,7 +57,7 @@ JOINTS_HUMAN = [
 ]
 H, S, HD, AL, AR, WP, LL, LR = 1, 2, 3, 4, 5, 6, 7, 8
 NECK, FL, HL, FR, HR, KL, FTL, KR, FTR = 9, 10, 11, 12, 13, 14, 15, 16, 17
-SEG = 28  # Fine silhouette resolution for smoother anatomy, cloth and forged armor.
+SEG = 36  # Higher tessellation reduces faceting on anatomy, cloth and forged armor.
 
 
 def _wp(bones, idx):
@@ -228,7 +228,7 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
         (cx, cy + ry * 0.90, cz - 0.016, rx * 0.52, rz * 0.50, 1.00, 0.96),
         (cx, cy + ry * 1.04, cz - 0.010, rx * 0.26, rz * 0.24, 1.00, 1.00),
     ]
-    skin.loft_rings(rings, 32, HD, NECK, True, True)
+    skin.loft_rings(rings, 40, HD, NECK, True, True)
     # Cheeks sit in front of the skull loft so the face reads in three-quarter view.
     for side in (-1, 1):
         skin.ellipsoid((cx + side * rx * 0.62, cy - ry * 0.06, cz + rz * 0.84), 0.028, 0.034, 0.022, 5, 8, HD, NECK, 1.0)
