@@ -579,8 +579,11 @@ func _test_hills_cache_and_contracts() -> int:
 	f += _ok(splat.get_shader_parameter("override_mix") != null, "terrain splat exposes a biome override mix")
 	var low := TerrainFactory.make_hills(Vector2(20, 20), "low", "kingdom", rng_a)
 	f += _ok(med_a.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and low.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "terrain shadows stay on for med and off for low")
-	if med_a.mesh != null and med_a.mesh.get_surface_count() > 0:
-		var arrays := med_a.mesh.surface_get_arrays(0)
+	# Preserve the cached mesh references before freeing their owning instances.
+	var original_mesh: Mesh = med_a.mesh
+	var cached_mesh: Mesh = med_b.mesh
+	if original_mesh != null and original_mesh.get_surface_count() > 0:
+		var arrays := original_mesh.surface_get_arrays(0)
 		if arrays != null and arrays[Mesh.ARRAY_VERTEX] != null and not (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 			var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 			f += _ok(colors.size() > 0 and colors[0].a <= 1.0 and colors[0].a >= 0.55, "terrain vertex alpha carries ambient occlusion")
@@ -590,7 +593,7 @@ func _test_hills_cache_and_contracts() -> int:
 	# A different arena footprint must not reuse the old mesh.
 	TerrainFactory.set_arena_flatten(Vector2(1.5, 0.0), 13.5)
 	var arena := TerrainFactory.make_hills(Vector2(20, 20), "med", "kingdom", rng_a)
-	f += _ok(arena.mesh != med_b.mesh, "levelled arena builds its own terrain mesh")
+	f += _ok(arena.mesh != cached_mesh, "levelled arena builds its own terrain mesh")
 	arena.free()
 	TerrainFactory.clear_arena_flatten()
 	return f
