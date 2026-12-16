@@ -231,6 +231,16 @@ static func metal(tint: Color, quality := "med") -> StandardMaterial3D:
 	return m
 
 
+static func skin(tint: Color, quality := "med") -> StandardMaterial3D:
+	# Flesh is matte, warm and never metallic. The substrate is the dirt sheet on
+	# purpose: cloth_teal.jpg has a mean colour of (18, 65, 70), so tinting skin
+	# with it turned every fallback face green-black. dirt_path.jpg averages
+	# (157, 125, 87) and multiplies to a believable tan under the same tint.
+	var m := make(DIRT_TEX, tint, 0.0, 0.74, 2.4, quality)
+	m.resource_name = "character_skin"
+	return m
+
+
 static func cloth(tint: Color, quality := "med") -> StandardMaterial3D:
 	return make(CLOTH_TEX, tint, 0.0, 0.86, 1.8, quality)
 
@@ -240,13 +250,25 @@ static func leather(tint: Color, quality := "med") -> StandardMaterial3D:
 
 
 static func from_color(c: Color, quality := "med", metallic := 0.05) -> StandardMaterial3D:
-	# Map untextured procedural parts onto the authored albedo set.
+	# Map untextured procedural parts onto the authored albedo set. Flesh and
+	# dark leather now have their own branches: routing skin through stone() and
+	# leather through wood() made the procedural fallback kit look like carved
+	# statues wearing timber.
 	if metallic >= 0.28 or (c.r > 0.72 and c.g > 0.55 and c.b < 0.38):
 		return metal(c, quality)
-	if c.r > c.g + 0.12 and c.r > c.b + 0.14 and c.g < 0.48:
+	# Dark, warm, low-saturation browns are leather. Wood is lighter and yellower
+	# (higher green), roofs are far more red (lower green).
+	if c.r <= 0.45 and c.g >= c.r * 0.55 and c.g < 0.26 and c.b < 0.20 and c.g > c.b:
+		return leather(c, quality)
+	# Roof tiles are strongly red; requiring a low green keeps warm brown wood
+	# from being tiled over with terracotta.
+	if c.r > c.g + 0.12 and c.r > c.b + 0.14 and c.g < 0.48 and c.g < c.r * 0.55:
 		return roof(c, quality)
 	if c.g > c.r + 0.06 and c.g > c.b:
 		return grass(c, quality)
+	# Warm, bright reds with a mid green and a real blue channel are skin.
+	if c.r > 0.62 and c.g > 0.42 and c.g < 0.76 and c.b >= 0.24 and c.r > c.g and c.g > c.b:
+		return skin(c, quality)
 	if c.r > 0.28 and c.b < 0.24 and c.g > 0.12 and c.r >= c.g * 0.92:
 		return wood(c, quality)
 	return stone(c, quality)

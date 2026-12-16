@@ -32,6 +32,10 @@ const UNIT_FILE := {
 }
 
 static var _cache: Dictionary = {}
+# Tuned surface materials shared by every runtime instance of the same source
+# glTF material, and the faction-dyed meshes reused by later spawns.
+static var _surface_mat_cache: Dictionary = {}
+static var _dyed_cache: Dictionary = {}
 
 
 static func has_kenney(id: String) -> bool:
@@ -1232,61 +1236,92 @@ static func _tune_imported_materials(n: Node) -> void:
 	# Imported GLTF ArrayMesh resources are shared by PackedScene instances.
 	# Per-instance overrides alone leave the shared base surface material/RID
 	# attached to the imported resource. GLES3 can then query a stale/null RID
-	# during instance teardown. Give every runtime instance its own mesh AND
-	# surface material resources before changing any material state.
+	# during instance teardown, so every runtime instance gets its own mesh.
+	#
+	# The materials themselves are NOT per instance any more: the tuned surface
+	# materials are cached per source-material RID. Twenty identical soldiers
+	# therefore share six material resources (one per glTF surface family)
+	# instead of 120 duplicates, which is what made mass spawns hitch.
 	if n == null:
 		return
-	var meshes := _character_mesh_instances(n)
-	for item in meshes:
+	for item in _character_mesh_instances(n):
 		var mi := item as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
-		var isolated_mesh := mi.mesh.duplicate(true) as Mesh
+		var source_mesh := mi.mesh
+		var isolated_mesh := source_mesh.duplicate(true) as Mesh
 		if isolated_mesh == null:
 			push_error("ModelLibrary: failed to isolate imported mesh for " + str(mi.name))
 			continue
 		mi.mesh = isolated_mesh
-		var surface_count := isolated_mesh.get_surface_count()
-		for surface_index in range(surface_count):
-			var active := mi.get_active_material(surface_index)
-			var mat: StandardMaterial3D
-			if active is StandardMaterial3D:
-				mat = (active as StandardMaterial3D).duplicate(true) as StandardMaterial3D
-			else:
-				mat = _fallback_character_material()
-			var arrays := isolated_mesh.surface_get_arrays(surface_index)
-			var has_color := false
-			if arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] is PackedColorArray:
-				has_color = (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).size() > 0
-			mat.vertex_color_use_as_albedo = has_color
-			var surface_key := mat.resource_name.to_lower()
-			if "organic_surface" in surface_key or "skin" in surface_key or "flesh" in surface_key:
-				mat.metallic = 0.0
-				mat.roughness = 0.92
-			elif "fabric_surface" in surface_key or "cloth" in surface_key or "fur" in surface_key or "horse" in surface_key:
-				mat.metallic = 0.0
-				mat.roughness = 0.88
-			elif "leather_surface" in surface_key or "leather" in surface_key:
-				mat.metallic = 0.02
-				mat.roughness = 0.82
-			elif "gold_surface" in surface_key or "gold" in surface_key:
-				mat.metallic = 0.78
-				mat.roughness = 0.30
-			elif "gem_surface" in surface_key:
-				mat.metallic = 0.12
-				mat.roughness = 0.24
-			elif "forged_surface" in surface_key or "steel" in surface_key or "mail" in surface_key or "iron" in surface_key or "bronze" in surface_key or "scale" in surface_key:
-				mat.metallic = 0.72
-				mat.roughness = 0.36
-			else:
-				mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.42, 0.84)
-				mat.metallic = clampf(mat.metallic, 0.0, 0.68)
-			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-			# The base material on the isolated ArrayMesh is authoritative for
-			# GLES3 shadow/dependency queries; keep the instance override aligned.
+		for surface_index in range(isolated_mesh.get_surface_count()):
+			# Read the material from the *source* mesh: its RID is stable across
+			# every instance of the same PackedScene, so the cache hits.
+			var active: Material = source_mesh.surface_get_material(surface_index)
+			if active == null:
+				active = mi.get_active_material(surface_index)
+			var mat := _tuned_surface_material(active, isolated_mesh, surface_index)
 			isolated_mesh.surface_set_material(surface_index, mat)
 			mi.set_surface_override_material(surface_index, mat)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+static func _tuned_surface_material(active: Material, mesh: Mesh, surface_index: int) -> StandardMaterial3D:
+	var source := active as StandardMaterial3D
+	var cache_key := 0
+	var has_color := false
+	if mesh != null:
+		var arrays := mesh.surface_get_arrays(surface_index)
+		has_color = arrays.size() > Mesh.ARRAY_COLOR and arrays[Mesh.ARRAY_COLOR] is PackedColorArray \
+			and (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).size() > 0
+	if source != null:
+		cache_key = source.get_rid().get_id()
+		var full_key := "%d|%d" % [cache_key, 1 if has_color else 0]
+		if _surface_mat_cache.has(full_key):
+			return _surface_mat_cache[full_key]
+		var mat := source.duplicate(true) as StandardMaterial3D
+		_apply_surface_profile(mat, has_color)
+		_surface_mat_cache[full_key] = mat
+		return mat
+	var fallback := _fallback_character_material()
+	fallback.vertex_color_use_as_albedo = has_color
+	return fallback
+
+
+static func _apply_surface_profile(mat: StandardMaterial3D, has_color: bool) -> void:
+	# Trust the generator calibration (malek_geom surface_profiles). The old code
+	# pushed forged armour to metallic 0.72 / roughness 0.36 and gold to 0.78 /
+	# 0.30, which clips plate highlights to featureless white under the single
+	# GLES3 directional light. Clamp instead of overdriving.
+	mat.vertex_color_use_as_albedo = has_color
+	var key := mat.resource_name.to_lower()
+	if "organic_surface" in key or "skin" in key or "flesh" in key:
+		mat.metallic = 0.0
+		mat.roughness = maxf(mat.roughness, 0.86)
+	elif "fabric_surface" in key or "cloth" in key or "fur" in key or "horse" in key:
+		mat.metallic = 0.0
+		mat.roughness = maxf(mat.roughness, 0.86)
+	elif "leather_surface" in key or "leather" in key:
+		mat.metallic = minf(mat.metallic, 0.02)
+		mat.roughness = maxf(mat.roughness, 0.78)
+	elif "gold_surface" in key or "gold" in key:
+		mat.metallic = minf(mat.metallic, 0.66)
+		mat.roughness = maxf(mat.roughness, 0.42)
+	elif "gem_surface" in key:
+		mat.metallic = minf(mat.metallic, 0.12)
+		mat.roughness = maxf(mat.roughness, 0.28)
+	elif "forged_surface" in key or "steel" in key or "mail" in key or "iron" in key or "bronze" in key or "scale" in key:
+		mat.metallic = minf(mat.metallic, 0.62)
+		mat.roughness = maxf(mat.roughness, 0.45)
+	else:
+		mat.roughness = clampf(mat.roughness if mat.roughness > 0.05 else 0.55, 0.42, 0.84)
+		mat.metallic = clampf(mat.metallic, 0.0, 0.62)
+	# A tight rim keeps troops from merging into the ground without a second
+	# light (GLES3 drops a second DirectionalLight3D).
+	mat.rim_enabled = true
+	mat.rim = 0.32
+	mat.rim_tint = 0.6
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 
 
 static func apply_neutral_vertex_alpha(n: Node) -> void:

@@ -26,7 +26,53 @@ static func _rel_transform(mi: Node3D, ancestor: Node3D) -> Transform3D:
 	return t
 
 
+static func character_surface_family(col: Color, metallic: float) -> String:
+	# Three families keep the fallback kit inside its 20-MeshInstance budget
+	# (7 rig parts x 3 families at most) while giving each one the correct
+	# physical response. The authored GLBs carry the real atlas, so the
+	# procedural fallback only needs to stop reading as one plastic material.
+	if metallic >= 0.30:
+		return "metal"
+	var spread := maxf(col.r, maxf(col.g, col.b)) - minf(col.r, minf(col.g, col.b))
+	if spread < 0.12 and (col.r + col.g + col.b) / 3.0 > 0.42:
+		# Neutral greys at low metallic are still steel in the fallback kits.
+		return "metal"
+	if col.r > 0.62 and col.g > 0.42 and col.g < 0.78 and col.b >= 0.24 and col.r > col.g and col.g > col.b:
+		return "skin"
+	return "matte"
+
+
+static func character_family_material(family: String, quality: String) -> StandardMaterial3D:
+	var key := "character_family_%s_%s" % [family, quality]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.resource_name = "fallback_%s" % family
+	m.vertex_color_use_as_albedo = true
+	match family:
+		"metal":
+			m.metallic = 0.62
+			m.roughness = 0.40
+		"skin":
+			m.metallic = 0.0
+			m.roughness = 0.72
+		_:
+			m.metallic = 0.02
+			m.roughness = 0.82
+	# Same separation trick the imported surfaces use.
+	m.rim_enabled = true
+	m.rim = 0.28
+	m.rim_tint = 0.55
+	if quality == "low":
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	_mats[key] = m
+	return m
+
+
 static func merge_character_meshes(rig: Node3D) -> void:
+	# Merge each rig part into one mesh per physical surface family. The old
+	# single merged mesh carried vertex colours only, which flattened skin, mail
+	# and leather onto one plastic-looking material.
 	if rig == null:
 		return
 	var rig_names := ["spine", "leg_l", "leg_r", "arm_l", "arm_r", "head", "weapon"]
@@ -48,10 +94,7 @@ static func merge_character_meshes(rig: Node3D) -> void:
 					stack.append(ch)
 		if list.size() < 2:
 			continue
-		var verts := PackedVector3Array()
-		var norms := PackedVector3Array()
-		var colors := PackedColorArray()
-		var indices := PackedInt32Array()
+		var families := {}
 		var ok := true
 		for item in list:
 			var mi2 := item as MeshInstance3D
@@ -70,8 +113,24 @@ static func merge_character_meshes(rig: Node3D) -> void:
 			if arrays[Mesh.ARRAY_INDEX] != null:
 				src_i = PackedInt32Array(arrays[Mesh.ARRAY_INDEX])
 			var col := Color.WHITE
+			var metallic := 0.0
 			if mi2.material_override is StandardMaterial3D:
-				col = (mi2.material_override as StandardMaterial3D).albedo_color
+				var piece := mi2.material_override as StandardMaterial3D
+				col = piece.albedo_color
+				metallic = piece.metallic
+			var family := character_surface_family(col, metallic)
+			if not families.has(family):
+				families[family] = {
+					"verts": PackedVector3Array(),
+					"norms": PackedVector3Array(),
+					"colors": PackedColorArray(),
+					"indices": PackedInt32Array(),
+				}
+			var group: Dictionary = families[family]
+			var verts: PackedVector3Array = group["verts"]
+			var norms: PackedVector3Array = group["norms"]
+			var colors: PackedColorArray = group["colors"]
+			var indices: PackedInt32Array = group["indices"]
 			var xf := _rel_transform(mi2, node)
 			var basis := xf.basis
 			var base := verts.size()
@@ -90,25 +149,35 @@ static func merge_character_meshes(rig: Node3D) -> void:
 			else:
 				for j in range(src_v.size()):
 					indices.append(base + j)
-		if not ok or verts.size() < 3:
+			group["verts"] = verts
+			group["norms"] = norms
+			group["colors"] = colors
+			group["indices"] = indices
+		if not ok or families.is_empty():
 			continue
-		var out_arrays: Array = []
-		out_arrays.resize(Mesh.ARRAY_MAX)
-		out_arrays[Mesh.ARRAY_VERTEX] = verts
-		out_arrays[Mesh.ARRAY_NORMAL] = norms
-		out_arrays[Mesh.ARRAY_COLOR] = colors
-		out_arrays[Mesh.ARRAY_INDEX] = indices
-		var am := ArrayMesh.new()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
-		var baked := StandardMaterial3D.new()
-		baked.vertex_color_use_as_albedo = true
-		baked.roughness = 0.72
+		for family in families:
+			var group: Dictionary = families[family]
+			var verts: PackedVector3Array = group["verts"]
+			if verts.size() < 3:
+				continue
+			var out_arrays: Array = []
+			out_arrays.resize(Mesh.ARRAY_MAX)
+			out_arrays[Mesh.ARRAY_VERTEX] = verts
+			out_arrays[Mesh.ARRAY_NORMAL] = group["norms"]
+			out_arrays[Mesh.ARRAY_COLOR] = group["colors"]
+			out_arrays[Mesh.ARRAY_INDEX] = group["indices"]
+			var am := ArrayMesh.new()
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out_arrays)
+			var family_mat := character_family_material(str(family), _quality)
+			am.surface_set_material(0, family_mat)
+			var merged := MeshInstance3D.new()
+			merged.name = "merged_%s" % str(family)
+			merged.mesh = am
+			merged.material_override = family_mat
+			merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			node.add_child(merged)
 		for item in list:
 			(item as MeshInstance3D).queue_free()
-		var merged := MeshInstance3D.new()
-		merged.mesh = am
-		merged.material_override = baked
-		node.add_child(merged)
 
 
 static func _fonts_node() -> Node:

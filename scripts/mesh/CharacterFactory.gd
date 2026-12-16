@@ -74,7 +74,10 @@ static func build(kind: String, team_color: Color, scale := 1.0, is_hero := fals
 	var head := Node3D.new()
 	head.name = "head"
 	head.position = Vector3(0, 1.02, 0)
-	head.scale = Vector3(1.38, 1.38, 1.38) if is_hero else Vector3(1.28, 1.28, 1.28)
+	# 1.28/1.38 produced a chibi head (about 1/5.6 of the body). 1.06/1.12 lands
+	# the fallback near the 1/7.5 the authored GLBs target while keeping the
+	# heroic extra presence for champions.
+	head.scale = Vector3(1.12, 1.12, 1.12) if is_hero else Vector3(1.06, 1.06, 1.06)
 	root.add_child(head)
 	_face(head, skin, kit)
 	_helm(head, helm, metal, cloth)
@@ -143,13 +146,16 @@ static func _face(head: Node3D, skin: Color, kit: Dictionary) -> void:
 	MeshFactory.add_sphere(head, Vector3(0, -0.06, 0.04), 0.12, skin.darkened(0.04))
 	MeshFactory.add_sphere(head, Vector3(-0.07, 0.00, 0.08), 0.055, skin)
 	MeshFactory.add_sphere(head, Vector3(0.07, 0.00, 0.08), 0.055, skin)
-	MeshFactory.add_sphere(head, Vector3(-0.055, 0.03, 0.13), 0.034, Color(0.95, 0.95, 0.96))
-	MeshFactory.add_sphere(head, Vector3(0.055, 0.03, 0.13), 0.034, Color(0.95, 0.95, 0.96))
+	# Two 0.034 m glossy white scleras dominated the whole face. A single dark
+	# eyeball per socket plus a hair of catchlight reads as an eye at gameplay
+	# distance without the doll look.
 	var iris: Color = kit.get("eyes", Color(0.18, 0.28, 0.22))
-	MeshFactory.add_sphere(head, Vector3(-0.055, 0.03, 0.15), 0.018, iris)
-	MeshFactory.add_sphere(head, Vector3(0.055, 0.03, 0.15), 0.018, iris)
-	MeshFactory.add_sphere(head, Vector3(-0.055, 0.03, 0.162), 0.008, Color(0.06, 0.05, 0.05))
-	MeshFactory.add_sphere(head, Vector3(0.055, 0.03, 0.162), 0.008, Color(0.06, 0.05, 0.05))
+	for side in [-1.0, 1.0]:
+		var ex := float(side) * 0.055
+		var eyeball := iris.darkened(0.55)
+		MeshFactory.add_sphere(head, Vector3(ex, 0.03, 0.132), 0.019, eyeball, 0.05)
+		MeshFactory.add_sphere(head, Vector3(ex, 0.03, 0.148), 0.011, iris, 0.08)
+		MeshFactory.add_sphere(head, Vector3(ex - 0.005, 0.041, 0.155), 0.004, Color(0.96, 0.96, 0.94), 0.0)
 	MeshFactory.add_box(head, Vector3(-0.055, 0.048, 0.138), Vector3(0.072, 0.018, 0.012), skin.darkened(0.12))
 	MeshFactory.add_box(head, Vector3(0.055, 0.048, 0.138), Vector3(0.072, 0.018, 0.012), skin.darkened(0.12))
 	MeshFactory.add_box(head, Vector3(-0.055, 0.012, 0.138), Vector3(0.068, 0.014, 0.010), skin.darkened(0.10))
