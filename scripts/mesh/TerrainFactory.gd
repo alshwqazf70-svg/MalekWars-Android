@@ -108,11 +108,14 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		# natural landscape rather than a uniform circular ramp. The relief is
 		# fully faded out around the keep and tapers before the terrain boundary.
 		var relief_band := smoothstep(14.0, 22.0, dist) * (1.0 - smoothstep(43.0, 55.0, dist))
-		var folded_ridges := sin(px * 0.19 + pz * 0.11 + landform * 2.1) * 0.58
-		folded_ridges += sin(pz * 0.16 - px * 0.13 + macro * 1.7) * 0.34
-		folded_ridges += landform * 0.42
-		var shallow_gully := pow(1.0 - absf(_detail_noise().get_noise_2d(px * 0.52 + 29.0, pz * 0.52 - 17.0)), 4.0)
-		h += relief_band * (folded_ridges - shallow_gully * 0.24)
+		var folded_ridges := sin(px * 0.19 + pz * 0.11 + landform * 2.1) * 1.08
+		folded_ridges += sin(pz * 0.16 - px * 0.13 + macro * 1.7) * 0.66
+		folded_ridges += landform * 0.58
+		# Erosion channels cut through the shoulders, preventing the stronger
+		# ridges from reading as smooth parallel waves or a circular wall.
+		var erosion_noise := _detail_noise().get_noise_2d(px * 0.52 + 29.0, pz * 0.52 - 17.0)
+		var shallow_gully := pow(1.0 - absf(erosion_noise), 4.0)
+		h += relief_band * (folded_ridges - shallow_gully * 0.48)
 		var secondary_ridge := 1.0 - absf(macro_noise.get_noise_2d(px * 0.78 - 37.0, pz * 0.78 + 59.0))
 		h += pow(secondary_ridge, 2.0) * (0.34 * bowl + 0.92 * far)
 		h += pow(ridge_field, 2.15) * (1.0 * bowl + 2.05 * far)
