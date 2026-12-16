@@ -138,6 +138,18 @@ func _capture() -> void:
 		push_error("Developed kingdom capture is missing camera, woodland or castle wall")
 		get_tree().quit(1)
 		return
+	# Castle ground integration must stay rounded; square floating aprons regress the
+	# silhouette and are especially obvious from the strategic overview camera.
+	var castle_aprons := developed.find_children("castle_earth_apron", "MeshInstance3D", true, false)
+	if castle_aprons.size() != 3:
+		push_error("Castle must have three terrain-integration apron courses")
+		get_tree().quit(1)
+		return
+	for apron in castle_aprons:
+		if not (apron as MeshInstance3D).mesh is CylinderMesh:
+			push_error("Castle terrain apron must use a circular cylinder mesh")
+			get_tree().quit(1)
+			return
 	var developed_image := get_viewport().get_texture().get_image()
 	if not _has_rendered_3d_content(developed_image) or developed_image.save_png(output_dir.path_join("kingdom-developed-preview.png")) != OK:
 		push_error("Could not capture developed kingdom")
