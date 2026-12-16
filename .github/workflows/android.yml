@@ -115,6 +115,7 @@ jobs:
             echo "::error::FAILED_CHECKS=$(grep "^FAIL " unit-tests.log | head -20 | tr '\n' ';' | cut -c1-600)"
             echo "::error::LOG_HEAD=$(head -14 unit-tests.log | tr '\n' ';' | cut -c1-600)"
             echo "::error::LOG_TAIL=$(tail -14 unit-tests.log | tr '\n' ';' | cut -c1-600)"
+            echo "::error::DIAG=$(grep "^DIAG" unit-tests.log | tr '\n' ';' | cut -c1-1400)"
             exit 1
           fi
           if grep -E "SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log; then exit 1; fi

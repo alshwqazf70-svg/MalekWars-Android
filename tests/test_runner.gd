@@ -215,6 +215,17 @@ func _test_skinned_glb() -> int:
 
 
 
+func _child_names(root: Node, limit := 14) -> String:
+	var out := ""
+	var count := 0
+	for child in root.get_children():
+		if count >= limit:
+			break
+		out += str(child.name) + ","
+		count += 1
+	return out
+
+
 func _test_facade_joinery_and_roof_finish() -> int:
 	var farm := ModelLibrary.building("farm", 6, "med")
 	var barracks := ModelLibrary.building("barracks", 6, "med")
@@ -227,6 +238,12 @@ func _test_facade_joinery_and_roof_finish() -> int:
 	var low_farm := ModelLibrary.building("farm", 6, "low")
 	var low_detail := low_farm.find_children("farm_barn_front_timber_post", "MeshInstance3D", true, false)
 	var f := 0
+	print("DIAG facades farm_exact=", farm_parts.size(), " farm_glob=",
+			farm.find_children("farm_barn_front_timber_post*", "MeshInstance3D", true, false).size(),
+			" ridge=", farm_ridge.size(), " barracks_exact=", barracks_posts.size(),
+			" barracks_glob=", barracks.find_children("barracks_hall_front_timber_post*", "MeshInstance3D", true, false).size(),
+			" fascia=", barracks_fascia.size(), " plinth=", warehouse_plinth.size(),
+			" low=", low_detail.size(), " names=", _child_names(farm))
 	f += _ok(farm_parts.size() == 2 and farm_ridge.size() == 1, "farm facade joinery and roof ridge")
 	f += _ok(barracks_posts.size() == 2 and barracks_fascia.size() == 1, "barracks timber facade and roof fascia")
 	f += _ok(warehouse_plinth.size() == 1, "warehouse stone plinth finish")
@@ -417,6 +434,10 @@ func _test_terrain_rules() -> int:
 	TerrainFactory.set_arena_flatten(Vector2(60.0, 60.0), 6.0)
 	f += _ok(TerrainRules.kind_at(60.0, 60.0, "meadow", features) == TerrainRules.Kind.PLAIN, "open ground stays plain")
 	TerrainFactory.clear_arena_flatten()
+	print("DIAG terrain weather=", SkyWeather.weather, " vision=", SkyWeather.vision_mul(),
+			" rangedmul=", SkyWeather.ranged_mul(), " movemul=", SkyWeather.move_mul(),
+			" SPEED=", TerrainRules.SPEED, " TAKEN=", TerrainRules.TAKEN,
+			" RANGED=", TerrainRules.RANGED_TAKEN)
 	# A unit standing in forest takes ~18% less damage from melee.
 	var cover := TerrainRules.taken_mul(TerrainRules.Kind.FOREST, "infantry")
 	f += _ok(is_equal_approx(cover, 0.82), "forest cover cuts incoming damage by 18%")
@@ -534,6 +555,10 @@ func _test_kingdom_pond_water() -> int:
 			var pz := -8.6 + sin(a) * float(r)
 			if TerrainFactory.height_at(px, pz, "kingdom") > level:
 				dry += 1
+	print("DIAG pond level=", level, " bed=", TerrainFactory.height_at(12.8, -8.6, "kingdom"),
+			" wet=", wet, "/", wet_total, " dry=", dry, "/", dry_total,
+			" ring48=", TerrainFactory.height_at(12.8 + 4.8, -8.6, "kingdom"),
+			" ring52=", TerrainFactory.height_at(12.8 + 5.2, -8.6, "kingdom"))
 	f += _ok(dry >= dry_total - 6, "pond shoreline closes before the terrace rim")
 	f += _ok(absf(TerrainFactory.height_at(0.0, 0.0, "kingdom")) < 0.12, "pond terrace does not disturb the keep plaza")
 	return f
