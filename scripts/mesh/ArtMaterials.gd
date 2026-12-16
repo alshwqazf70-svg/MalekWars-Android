@@ -105,9 +105,9 @@ void fragment() {
 
 const WATER_SHADER := """shader_type spatial;
 render_mode blend_mix, cull_disabled, specular_schlick_ggx;
-uniform vec4 shallow_color : source_color = vec4(0.12, 0.34, 0.40, 0.58);
-uniform vec4 deep_color : source_color = vec4(0.035, 0.14, 0.21, 0.88);
-uniform vec4 foam_color : source_color = vec4(0.72, 0.83, 0.84, 1.0);
+uniform vec4 shallow_color : source_color = vec4(0.10, 0.27, 0.34, 0.58);
+uniform vec4 deep_color : source_color = vec4(0.025, 0.12, 0.18, 0.88);
+uniform vec4 foam_color : source_color = vec4(0.68, 0.78, 0.80, 1.0);
 uniform vec3 sun_dir = vec3(-0.5, 0.8, 0.3);
 uniform float flow_speed = 0.55;
 uniform int mode = 0;
@@ -149,15 +149,15 @@ void fragment() {
 	vec3 view_w = normalize(CAMERA_POSITION_WORLD - w_pos);
 	float fres = pow(1.0 - clamp(dot(n, view_w), 0.0, 1.0), 3.0);
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, shore);
-	col = mix(col, vec3(0.62, 0.78, 0.86), fres * 0.55);
+	col = mix(col, vec3(0.42, 0.57, 0.64), fres * 0.32);
 	float foam_band = (mode == 1) ? smoothstep(0.30, 0.05, shore) : smoothstep(0.16, 0.02, shore);
 	float foam_noise = step(0.55, vnoise(w_pos.xz * 7.0 + flow * 2.4));
 	col = mix(col, foam_color.rgb, foam_band * foam_noise * 0.85);
 	float glint = pow(max(dot(reflect(-normalize(sun_dir), n), view_w), 0.0), 90.0);
 	ALBEDO = col;
-	ROUGHNESS = mix(0.08, 0.22, fres);
-	SPECULAR = 0.6;
-	EMISSION = col * 0.04 + vec3(glint) * 0.35;
+	ROUGHNESS = mix(0.12, 0.30, fres);
+	SPECULAR = 0.36;
+	EMISSION = col * 0.02 + vec3(glint) * 0.18;
 	ALPHA = mix(shallow_color.a, deep_color.a, shore) * smoothstep(0.0, 0.08, shore);
 }
 """
