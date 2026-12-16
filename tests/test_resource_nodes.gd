@@ -221,7 +221,9 @@ func _test_version_six_migration() -> void:
 	state.resources["wood"] = 640
 	state.resources["gold"] = 91
 	state.buildings["castle"]["level"] = 5
-	state.buildings["farm"]["level"] = 3
+	# A fresh save only contains the castle until the player constructs a farm.
+	# Add the farm record explicitly before simulating its upgraded state.
+	state.buildings["farm"] = {"level": 3, "busy_until": 0, "pending_level": 0}
 	state.set_building_layout("quarry", Vector3(6.25, 0, -6.5))
 	state.army["swordsman"] = 12
 	state.settings["auto_workers"] = false
