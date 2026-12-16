@@ -143,7 +143,9 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 	var radial := Vector2(px, pz).length()
 	if biome == "kingdom":
 		rock_w = smoothstep(0.30, 0.92, slope) * smoothstep(0.55, 2.6, maxf(h, 0.0))
-		rock_w = maxf(rock_w, smoothstep(2.55, 4.6, h) * 0.62)
+		# Keep exposed rock on genuinely high ground; the previous threshold
+		# painted the whole outer rim pale and made it read like a chalk wall.
+		rock_w = maxf(rock_w, smoothstep(3.25, 5.45, h) * 0.40)
 		rock_w *= 0.58 + 0.42 * (0.5 + 0.5 * detail)
 		# Exposed scree and weathered soil follow the actual slope, with noise-broken edges.
 		# This keeps distant hills from reading as a single uninterrupted green carpet.
