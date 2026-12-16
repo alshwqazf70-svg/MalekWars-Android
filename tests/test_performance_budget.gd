@@ -45,6 +45,7 @@ func _run() -> void:
 	_test_castle_wall_contract_is_protected()
 	_test_far_lod_ground_timer_advances()
 	_test_actor_grounding_lod_thresholds()
+	_test_actor_animation_lod_cadence()
 	_test_brain_steers_the_same_with_a_grid()
 	_test_field_deformation_invalidates_the_surface()
 	_test_kingdom_build_cost()
@@ -301,6 +302,22 @@ func _test_actor_grounding_lod_thresholds() -> void:
 	check(is_equal_approx(actor._ground_travel_threshold(), UnitActor.GROUND_TRAVEL_FAR), "far actors use the 0.75 m terrain refresh threshold")
 	actor._lod_far = true
 	check(is_equal_approx(actor._ground_travel_threshold(), UnitActor.GROUND_TRAVEL_FAR), "impostor LOD keeps the far terrain refresh threshold")
+	actor.free()
+
+
+func _test_actor_animation_lod_cadence() -> void:
+	var actor := UnitActor.new()
+	actor._cam_distance = 4.0
+	check(is_zero_approx(actor._animation_update_interval()), "near procedural animation stays full rate")
+	actor._cam_distance = 10.0
+	check(is_equal_approx(actor._animation_update_interval(), 1.0 / 30.0), "midrange procedural animation updates at 30 Hz")
+	actor._cam_distance = 17.0
+	check(is_equal_approx(actor._animation_update_interval(), 1.0 / 20.0), "far visible procedural animation updates at 20 Hz")
+	actor.is_hero = true
+	check(is_zero_approx(actor._animation_update_interval()), "heroes retain full-rate animation at every camera distance")
+	actor.is_hero = false
+	actor.is_boss = true
+	check(is_zero_approx(actor._animation_update_interval()), "bosses retain full-rate animation at every camera distance")
 	actor.free()
 
 
