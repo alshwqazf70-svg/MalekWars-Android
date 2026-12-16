@@ -178,6 +178,46 @@ func _capture() -> void:
 	developed.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+	# Isolated Godot turntable captures make facade/roof progression judgeable
+	# without relying on the strategic camera's small building footprint.
+	var turntable := Node3D.new()
+	turntable.name = "building_progression_turntable"
+	add_child(turntable)
+	var floor := MeshFactory.make_ground(Vector2(34, 34), Color(0.30, 0.39, 0.24))
+	turntable.add_child(floor)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -32, 0)
+	sun.light_energy = 1.15
+	sun.shadow_enabled = true
+	turntable.add_child(sun)
+	var preview_camera := Camera3D.new()
+	preview_camera.current = true
+	preview_camera.fov = 42.0
+	turntable.add_child(preview_camera)
+	for building_id in ["castle", "barracks", "farm", "warehouse"]:
+		for building_level in [1, 3, 6, 10]:
+			var visual := ModelLibrary.building(building_id, building_level, "high")
+			visual.position = Vector3(0, 0.04, 0)
+			turntable.add_child(visual)
+			var distance := 16.0 if building_id == "castle" else (11.5 if building_id == "barracks" else 9.5)
+			if building_level >= 8 and building_id == "castle":
+				distance = 20.0
+			preview_camera.position = Vector3(distance * 0.72, distance * 0.62, distance)
+			preview_camera.look_at(Vector3(0, 1.0, 0), Vector3.UP)
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var building_image := get_viewport().get_texture().get_image()
+			var image_path := output_dir.path_join("building-%s-level-%02d.png" % [building_id, building_level])
+			if not _has_rendered_3d_content(building_image) or building_image.save_png(image_path) != OK:
+				push_error("Could not capture building progression: %s level %d" % [building_id, building_level])
+				get_tree().quit(1)
+				return
+			visual.queue_free()
+			await get_tree().process_frame
+	turntable.queue_free()
+	await get_tree().process_frame
+	print("BUILDING_PROGRESSION_TURNtables_CAPTURED")
 	print("KINGDOM_VISUAL_PREVIEW_CAPTURED")
 	ModelLibrary._cache.clear()
 	ArtMaterials._cache.clear()
