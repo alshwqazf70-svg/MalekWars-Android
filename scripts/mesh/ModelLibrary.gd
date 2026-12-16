@@ -31,6 +31,16 @@ const UNIT_FILE := {
 	"trebuchet": "trebuchet",
 }
 
+const MICRO_DETAIL_SPOTS := [
+	Vector3(1.60, 0, 0.10), Vector3(-1.60, 0, 0.10),
+	Vector3(0.15, 0, 1.60), Vector3(0.15, 0, -1.60),
+	Vector3(1.18, 0, 1.18), Vector3(-1.18, 0, 1.18),
+	Vector3(1.18, 0, -1.18), Vector3(-1.18, 0, -1.18),
+	Vector3(0.78, 0, 1.34), Vector3(-0.78, 0, 1.34),
+]
+
+
+
 static var _cache: Dictionary = {}
 # Tuned surface materials shared by every runtime instance of the same source
 # glTF material, and the faction-dyed meshes reused by later spawns.
@@ -273,7 +283,9 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		"farm":
 			_farm(root, tier, dense)
 			var crop_rng := RandomNumberGenerator.new()
-			crop_rng.randomize()
+			# Seeded per level, never randomized: a rebuilt farm must look identical
+			# to the one the player is looking at (B7).
+			crop_rng.seed = hash("farm_crop_%d" % level)
 			var crops := MeshFactory.make_crop_patch(crop_rng)
 			crops.position = Vector3(0.2, 0, 1.35)
 			root.add_child(crops)
@@ -367,11 +379,313 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	_tier_dress(root, id, tier, dense)
 	_add_resource_upgrade_silhouette(root, id, tier, quality)
 	_add_advanced_architectural_details(root, id, tier, level, quality)
+	_add_tier_architecture(root, id, tier, level, quality)
+	_add_level_micro_detail(root, id, level, quality)
 	_texturize_building(root, quality)
 	_add_facade_joinery_and_roof_finish(root, id, tier, level, quality)
 	var lv_scale := building_scale(id, level)
-	root.scale = Vector3(lv_scale, (1.0 + 0.06 * float(tier - 1)) * (1.18 if id == "castle" else 1.0), lv_scale)
+	# Height now grows on every level instead of only on tier breaks, so a level 6
+	# and a level 10 building no longer share a silhouette (B6). At the cap the
+	# vertical factor (1.30-1.48) sits in the same range as the horizontal one
+	# (1.25-1.30) instead of trailing it by 40 percent.
+	var height_scale := (1.0 + 0.02 * float(mini(level, 10))) * (1.0 + 0.04 * float(tier - 1))
+	if id == "castle":
+		height_scale *= 1.06
+	root.scale = Vector3(lv_scale, height_scale, lv_scale)
 	return root
+
+
+static func _add_level_micro_detail(root: Node3D, id: String, level: int, quality: String) -> void:
+	# One small prop per level, so progress reads from close up instead of only at
+	# the three tier breaks (B5). Purely visual: no gameplay value is touched.
+	if quality == "low" or level < 2:
+		return
+	if id == "castle":
+		# The keep is already the densest model in the game and its courtyard
+		# layout changes at every tier; loose props there would land inside a wing.
+		return
+	var spots := _micro_spot_candidates(root)
+	var kinds := ["crate", "barrel", "lantern", "banner", "planter", "bush", "crest", "pottery", "finial"]
+	for i in range(mini(level - 1, kinds.size())):
+		var spot := _free_micro_spot(root, spots)
+		if spot == Vector3.INF:
+			return
+		var prop := _micro_prop(str(kinds[i]), quality)
+		prop.position = spot
+		prop.name = "micro_detail_%s" % str(kinds[i])
+		root.add_child(prop)
+
+
+static func _micro_spot_candidates(root: Node3D) -> Array:
+	# Props sit just outside the model's *measured* ground footprint, so a crate
+	# cannot end up inside the wall panel of a wide building like the wall segment
+	# or the alliance arch. The fixed ring is only a fallback for models whose
+	# meshes report no bounds.
+	var radius := _building_footprint(root)
+	if radius <= 0.0:
+		return MICRO_DETAIL_SPOTS.duplicate()
+	var spots: Array = []
+	for i in 8:
+		var angle := TAU * float(i) / 8.0 + PI / 8.0
+		spots.append(Vector3(cos(angle) * (radius + 0.45), 0.0, sin(angle) * (radius + 0.45)))
+	return spots
+
+
+static func _building_footprint(root: Node3D) -> float:
+	# Half-width of everything that actually touches the ground, capped so props
+	# stay on the plot instead of drifting into a neighbour.
+	var radius := 0.0
+	for child in root.get_children():
+		if not child is Node3D:
+			continue
+		var node := child as Node3D
+		for entry in node.find_children("*", "MeshInstance3D", true, false):
+			var mesh_inst := entry as MeshInstance3D
+			if mesh_inst == null or mesh_inst.mesh == null:
+				continue
+			var aabb := mesh_inst.get_aabb()
+			if aabb.size == Vector3.ZERO:
+				continue
+			var base_y := node.position.y + mesh_inst.position.y + aabb.position.y
+			if base_y > 1.5:
+				continue
+			var centre := node.position + mesh_inst.position + aabb.get_center()
+			var extent := maxf(aabb.size.x, aabb.size.z) * 0.5
+			radius = maxf(radius, Vector2(centre.x, centre.z).length() + extent)
+	return minf(radius, 2.35)
+
+
+static func _free_micro_spot(root: Node3D, spots: Array) -> Vector3:
+	# Props never overlap each other or an existing ground prop: walk a ring of
+	# candidates and take the first one that is still empty.
+	for spot in spots:
+		var clear := true
+		for child in root.get_children():
+			if not child is Node3D:
+				continue
+			var other := child as Node3D
+			if other.position.y > 1.2:
+				continue
+			if Vector2(other.position.x - spot.x, other.position.z - spot.z).length() < 0.52:
+				clear = false
+				break
+		if clear:
+			return spot
+	return Vector3.INF
+
+
+static func _micro_prop(kind: String, quality: String) -> Node3D:
+	var root := Node3D.new()
+	match kind:
+		"crate":
+			var crate := MeshFactory.make_crate()
+			crate.scale = Vector3(0.52, 0.52, 0.52)
+			root.add_child(crate)
+		"barrel":
+			var barrel := MeshFactory.make_barrel()
+			barrel.scale = Vector3(0.58, 0.58, 0.58)
+			root.add_child(barrel)
+		"lantern":
+			var post := MeshFactory.add_box(root, Vector3(0, 0.54, 0), Vector3(0.07, 1.08, 0.07), Color(0.28, 0.20, 0.12))
+			post.material_override = ArtMaterials.wood(Color(0.30, 0.21, 0.13), quality)
+			var arm := MeshFactory.add_box(root, Vector3(0.10, 1.04, 0), Vector3(0.26, 0.05, 0.05), Color(0.28, 0.20, 0.12))
+			arm.material_override = post.material_override
+			var glass := MeshFactory.add_sphere(root, Vector3(0.20, 0.94, 0), 0.10, Color(1.0, 0.84, 0.52))
+			glass.material_override = MeshFactory.mat(Color(1.0, 0.86, 0.58), 0.0, 0.30, Color(1.0, 0.72, 0.36))
+			var cap := MeshFactory.add_cone(root, Vector3(0.20, 1.07, 0), 0.12, 0.09, Color(0.32, 0.28, 0.22))
+			cap.material_override = ArtMaterials.metal(Color(0.42, 0.38, 0.32), quality)
+		"banner":
+			var flag := MeshFactory.make_flag(Color(0.10, 0.34, 0.32))
+			flag.scale = Vector3(0.62, 0.62, 0.62)
+			root.add_child(flag)
+		"planter":
+			var pot := MeshFactory.add_cyl(root, Vector3(0, 0.20, 0), 0.23, 0.40, Color(0.60, 0.34, 0.22))
+			pot.material_override = ArtMaterials.stone(Color(0.62, 0.36, 0.24), quality)
+			var leaves := MeshFactory.add_sphere(root, Vector3(0, 0.50, 0), 0.23, Color(0.24, 0.42, 0.18))
+			leaves.material_override = ArtMaterials.grass(Color(0.26, 0.44, 0.20), quality)
+		"bush":
+			var hedge := MeshFactory.make_hedge()
+			hedge.scale = Vector3(0.60, 0.60, 0.60)
+			root.add_child(hedge)
+		"crest":
+			var plinth := MeshFactory.add_box(root, Vector3(0, 0.21, 0), Vector3(0.46, 0.42, 0.24), Color(0.60, 0.57, 0.50))
+			plinth.material_override = ArtMaterials.stone(Color(0.62, 0.58, 0.50), quality)
+			var shield := MeshFactory.add_prism(root, Vector3(0, 0.52, 0), Vector3(0.34, 0.40, 0.10), Color(0.52, 0.16, 0.14), Vector3(0, 0, 90))
+			shield.material_override = ArtMaterials.cloth(Color(0.52, 0.16, 0.14), quality)
+			var trim := MeshFactory.add_box(root, Vector3(0, 0.72, 0), Vector3(0.30, 0.05, 0.12), Color(0.82, 0.64, 0.18), Vector3.ZERO, 0.7)
+			trim.material_override = ArtMaterials.metal(Color(0.82, 0.64, 0.18), quality)
+		"pottery":
+			var clay := ArtMaterials.stone(Color(0.64, 0.38, 0.24), quality)
+			for i in range(3):
+				var jar := MeshFactory.add_sphere(root, Vector3(-0.20 + 0.20 * float(i), 0.15 + 0.04 * float(i % 2), 0.04 * float(i)), 0.13 + 0.02 * float(i), Color(0.64, 0.38, 0.24))
+				jar.name = "micro_jar_%d" % i
+				jar.material_override = clay
+		"finial":
+			var pole := MeshFactory.add_cyl(root, Vector3(0, 0.30, 0), 0.05, 0.60, Color(0.40, 0.32, 0.18))
+			pole.material_override = ArtMaterials.wood(Color(0.42, 0.32, 0.18), quality)
+			var orb := MeshFactory.add_sphere(root, Vector3(0, 0.66, 0), 0.13, Color(0.92, 0.76, 0.30), 0.7)
+			orb.material_override = ArtMaterials.metal(Color(0.90, 0.74, 0.28), quality)
+			var tip := MeshFactory.add_cone(root, Vector3(0, 0.85, 0), 0.07, 0.16, Color(0.92, 0.76, 0.30))
+			tip.material_override = orb.material_override
+	return root
+
+
+static func _add_tier_architecture(root: Node3D, id: String, tier: int, level: int, quality: String) -> void:
+	# Walls, training grounds, the alliance hall, the watchtower, the quarry and the
+	# mines used to change only cosmetically between tiers (B8/B9). Each of them now
+	# gains real mass: a foundation that grows out of the ground and one structural
+	# addition per tier.
+	if quality == "low" or tier < 2:
+		return
+	var stone := ArtMaterials.stone(Color(0.66, 0.61, 0.52), quality)
+	var timber := ArtMaterials.wood(Color(0.34, 0.22, 0.13), quality)
+	var iron := ArtMaterials.metal(Color(0.48, 0.52, 0.56), quality)
+	var cloth := ArtMaterials.cloth(Color(0.10, 0.34, 0.32), quality)
+	match id:
+		"quarry":
+			_add_quarry_foundation(root, tier, stone, timber, iron)
+		"iron_mine", "gold_mine":
+			_add_mine_foundation(root, id, tier, stone, timber, iron)
+		"walls":
+			for side in [-1.0, 1.0]:
+				var footing := MeshFactory.add_box(root, Vector3(side * 1.30, 0.10, 0.58), Vector3(1.05, 0.20, 0.46), Color(0.58, 0.55, 0.48))
+				footing.name = "walls_foundation_footing"
+				footing.material_override = stone
+				var buttress := MeshFactory.add_box(root, Vector3(side * 1.52, 0.56, -0.52), Vector3(0.24, 1.12, 0.58), Color(0.62, 0.58, 0.50), Vector3(0, 0.0, side * 4.0))
+				buttress.name = "walls_buttress"
+				buttress.material_override = stone
+			if tier >= 3:
+				for side in [-1.0, 1.0]:
+					var banner := MeshFactory.add_box(root, Vector3(side * 1.60, 1.02, 0.0), Vector3(0.06, 1.45, 0.34), Color(0.10, 0.34, 0.32))
+					banner.name = "walls_hanging_banner"
+					banner.material_override = cloth
+			if level >= 10:
+				for side in [-1.0, 1.0]:
+					var crown := MeshFactory.add_sphere(root, Vector3(side * 1.52, 1.14, -0.52), 0.09, Color(0.90, 0.74, 0.28), 0.7)
+					crown.name = "walls_gilded_cap"
+					crown.material_override = ArtMaterials.metal(Color(0.90, 0.74, 0.28), quality)
+		"training_grounds":
+			if tier >= 2:
+				var pell_post := MeshFactory.add_cyl(root, Vector3(-1.45, 0.62, 0.55), 0.08, 1.24, Color(0.38, 0.26, 0.15))
+				pell_post.name = "training_pell_post"
+				pell_post.material_override = timber
+				var pell_arms := MeshFactory.add_box(root, Vector3(-1.45, 1.02, 0.55), Vector3(0.86, 0.08, 0.08), Color(0.38, 0.26, 0.15))
+				pell_arms.name = "training_pell_arms"
+				pell_arms.material_override = timber
+				var pell_head := MeshFactory.add_sphere(root, Vector3(-1.45, 1.26, 0.55), 0.15, Color(0.72, 0.62, 0.38))
+				pell_head.name = "training_pell_head"
+				pell_head.material_override = ArtMaterials.cloth(Color(0.72, 0.62, 0.38), quality)
+			if tier >= 3:
+				# Targets stand in the open middle of the yard: the gate occupies
+				# z = -1.3 and the side walls sit at z = +1.2.
+				for i in range(3):
+					var target := MeshFactory.add_cyl(root, Vector3(-0.62 + 0.62 * float(i), 0.62, -0.55), 0.27, 0.10, Color(0.74, 0.66, 0.44), Vector3(90, 0, 0))
+					target.name = "training_archery_target"
+					target.material_override = ArtMaterials.cloth(Color(0.74, 0.66, 0.44), quality)
+					var bull := MeshFactory.add_sphere(root, Vector3(-0.62 + 0.62 * float(i), 0.62, -0.50), 0.09, Color(0.62, 0.16, 0.13))
+					bull.name = "training_target_bullseye"
+					bull.material_override = cloth
+				var rack := MeshFactory.add_box(root, Vector3(1.42, 0.72, 0.55), Vector3(0.70, 0.10, 0.16), Color(0.34, 0.22, 0.13))
+				rack.name = "training_weapon_rack"
+				rack.material_override = timber
+				for side in [-1.0, 1.0]:
+					var rack_leg := MeshFactory.add_box(root, Vector3(1.42 + side * 0.32, 0.36, 0.55), Vector3(0.08, 0.72, 0.08), Color(0.34, 0.22, 0.13))
+					rack_leg.name = "training_rack_leg"
+					rack_leg.material_override = timber
+		"alliance":
+			var plinth := MeshFactory.add_cyl(root, Vector3(0, 0.07, 0), 1.28, 0.14, Color(0.62, 0.58, 0.50))
+			plinth.name = "alliance_stone_plinth"
+			plinth.material_override = stone
+			for side in [-1.0, 1.0]:
+				var urn := MeshFactory.add_cyl(root, Vector3(side * 1.28, 0.26, 1.10), 0.20, 0.46, Color(0.68, 0.62, 0.52))
+				urn.name = "alliance_urn"
+				urn.material_override = stone
+				var urn_lip := MeshFactory.add_cyl(root, Vector3(side * 1.28, 0.50, 1.10), 0.24, 0.07, Color(0.72, 0.66, 0.56))
+				urn_lip.name = "alliance_urn_lip"
+				urn_lip.material_override = stone
+			if tier >= 3:
+				for side in [-1.0, 1.0]:
+					var bowl := MeshFactory.add_cyl(root, Vector3(side * 1.34, 0.72, -1.05), 0.22, 0.16, Color(0.36, 0.33, 0.28))
+					bowl.name = "alliance_brazier_bowl"
+					bowl.material_override = iron
+					var fire := MeshFactory.add_sphere(root, Vector3(side * 1.34, 0.86, -1.05), 0.15, Color(1.0, 0.66, 0.30))
+					fire.name = "alliance_brazier_fire"
+					fire.material_override = MeshFactory.mat(Color(1.0, 0.70, 0.34), 0.0, 0.32, Color(1.0, 0.54, 0.20))
+					var stem := MeshFactory.add_cyl(root, Vector3(side * 1.34, 0.36, -1.05), 0.07, 0.72, Color(0.36, 0.33, 0.28))
+					stem.name = "alliance_brazier_stem"
+					stem.material_override = iron
+		"watchtower":
+			var skirt := MeshFactory.add_cyl(root, Vector3(0, 0.18, 0), 1.06, 0.36, Color(0.62, 0.58, 0.50))
+			skirt.name = "watchtower_stone_skirt"
+			skirt.material_override = stone
+			var ladder := MeshFactory.make_ladder_watchtower()
+			ladder.position = Vector3(0.95, 0, 1.05)
+			ladder.rotation_degrees.y = -32.0
+			ladder.name = "watchtower_ladder"
+			root.add_child(ladder)
+			if tier >= 3:
+				for i in range(4):
+					var angle := 45.0 + 90.0 * float(i)
+					var bracket := MeshFactory.add_box(root, Vector3(cos(deg_to_rad(angle)) * 0.86, 1.55, sin(deg_to_rad(angle)) * 0.86), Vector3(0.46, 0.10, 0.12), Color(0.42, 0.30, 0.18), Vector3(0, -angle, 0))
+					bracket.name = "watchtower_balcony_bracket"
+					bracket.material_override = timber
+				var lantern := MeshFactory.add_sphere(root, Vector3(-0.98, 1.78, 0.42), 0.12, Color(1.0, 0.84, 0.52))
+				lantern.name = "watchtower_lantern"
+				lantern.material_override = MeshFactory.mat(Color(1.0, 0.86, 0.58), 0.0, 0.30, Color(1.0, 0.72, 0.36))
+
+
+static func _add_quarry_foundation(root: Node3D, tier: int, stone: Material, timber: Material, iron: Material) -> void:
+	# The quarry pit was the same at level 1 and level 10 (B8): it now gets a kerb
+	# at tier 2 and a retaining wall plus a winch at tier 3.
+	for side in [-1.0, 1.0]:
+		var kerb := MeshFactory.add_box(root, Vector3(side * 1.40, 0.14, 0.15), Vector3(0.20, 0.28, 2.45), Color(0.60, 0.57, 0.50))
+		kerb.name = "quarry_kerb"
+		kerb.material_override = stone
+	var gravel := MeshFactory.add_sphere(root, Vector3(-1.05, 0.16, 1.28), 0.30, Color(0.56, 0.54, 0.50))
+	gravel.name = "quarry_gravel_pile"
+	gravel.material_override = stone
+	if tier >= 3:
+		for side in [-1.0, 1.0]:
+			var wall := MeshFactory.add_box(root, Vector3(side * 1.42, 0.44, 1.35), Vector3(0.26, 0.88, 1.55), Color(0.58, 0.55, 0.48))
+			wall.name = "quarry_retaining_wall"
+			wall.material_override = stone
+		var drum := MeshFactory.add_cyl(root, Vector3(1.05, 0.52, 1.30), 0.16, 0.72, Color(0.38, 0.26, 0.15), Vector3(90, 0, 0))
+		drum.name = "quarry_winch_drum"
+		drum.material_override = timber
+		var cable := MeshFactory.add_cyl(root, Vector3(0.70, 0.52, 1.30), 0.03, 1.20, Color(0.34, 0.32, 0.30), Vector3(0, 0, 90))
+		cable.name = "quarry_winch_cable"
+		cable.material_override = iron
+
+
+static func _add_mine_foundation(root: Node3D, id: String, tier: int, stone: Material, timber: Material, iron: Material) -> void:
+	var ore_color := Color(0.48, 0.56, 0.64) if id == "iron_mine" else Color(0.92, 0.68, 0.22)
+	var sill := MeshFactory.add_box(root, Vector3(0, 0.09, 1.32), Vector3(2.55, 0.18, 0.42), Color(0.36, 0.24, 0.14))
+	sill.name = "mine_portal_sill"
+	sill.material_override = timber
+	var cart := MeshFactory.add_box(root, Vector3(1.30, 0.34, 1.28), Vector3(0.62, 0.34, 0.44), Color(0.42, 0.30, 0.18))
+	cart.name = "mine_ore_cart"
+	cart.material_override = timber
+	for i in range(2):
+		var chunk := MeshFactory.add_sphere(root, Vector3(1.18 + 0.24 * float(i), 0.50, 1.24 + 0.10 * float(i)), 0.11, ore_color, 0.34)
+		chunk.name = "mine_cart_ore"
+	if tier >= 3:
+		for side in [-1.0, 1.0]:
+			var plinth := MeshFactory.add_box(root, Vector3(side * 1.18, 0.11, 1.32), Vector3(0.34, 0.22, 0.40), Color(0.60, 0.57, 0.50))
+			plinth.name = "mine_portal_plinth"
+			plinth.material_override = stone
+			var post := MeshFactory.add_box(root, Vector3(side * 1.18, 0.85, 1.32), Vector3(0.18, 1.70, 0.26), Color(0.32, 0.21, 0.12))
+			post.name = "mine_portal_post"
+			post.material_override = timber
+		var lintel := MeshFactory.add_prism(root, Vector3(0, 1.78, 1.32), Vector3(2.62, 0.34, 0.34), Color(0.34, 0.22, 0.12))
+		lintel.name = "mine_portal_lintel"
+		lintel.material_override = timber
+		for side in [-1.0, 1.0]:
+			var rail := MeshFactory.add_box(root, Vector3(0, 0.10, 1.62 + 0.14 * side), Vector3(2.85, 0.06, 0.07), Color(0.44, 0.42, 0.40))
+			rail.name = "mine_cart_rail"
+			rail.material_override = iron
+		var winch := MeshFactory.add_cyl(root, Vector3(-1.05, 0.42, 1.28), 0.15, 0.62, Color(0.34, 0.22, 0.13), Vector3(0, 0, 90))
+		winch.name = "mine_winch"
+		winch.material_override = timber
 
 
 static func _tier_dress(root: Node3D, id: String, tier: int, dense: bool) -> void:
