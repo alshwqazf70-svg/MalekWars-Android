@@ -482,8 +482,8 @@ static func _building_footprint(root: Node3D) -> float:
 		var size := hi - lo
 		if lo.y > 1.5:
 			continue
-			# Flat ground plates - the 3 m pad, courtyard slabs, crop patches - are
-			# not part of the building footprint.
+		# Flat ground plates - the 3 m pad, courtyard slabs, crop patches - are
+		# not part of the building footprint.
 		if size.y < 0.10 and maxf(size.x, size.z) > 2.0:
 			continue
 		var centre := (lo + hi) * 0.5
