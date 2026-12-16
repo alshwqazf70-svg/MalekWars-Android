@@ -219,7 +219,7 @@ func validate_path(path: Array, target: Vector3, reach := 1.8) -> String:
 	for i in range(path.size()):
 		var point: Vector3 = path[i]
 		var state := cell_state(point)
-		if state == STATE_WATER or state == STATE_STEEP:
+		if state != STATE_OPEN:
 			return state
 		if i == 0:
 			continue
@@ -228,8 +228,11 @@ func validate_path(path: Array, target: Vector3, reach := 1.8) -> String:
 		for step in range(1, steps):
 			var sample := previous.lerp(point, float(step) / float(steps))
 			var mid := cell_state(sample)
-			if mid == STATE_WATER:
-				return STATE_WATER
+			# Validate every point between A* waypoints as well. A diagonal can
+			# graze a steep cell or a newly stamped obstacle even when both end
+			# cells are open; never let the king cut that corner.
+			if mid != STATE_OPEN:
+				return mid
 	return ""
 
 
