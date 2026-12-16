@@ -312,7 +312,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.ambient_light_color = sky_top.lightened(0.12)
 	e.ambient_light_energy = 0.46 if biome == "kingdom" else 0.48
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES if biome == "kingdom" else Environment.TONE_MAPPER_LINEAR
-	e.tonemap_exposure = 0.76 if biome == "kingdom" else 1.0
+	e.tonemap_exposure = 0.80 if biome == "kingdom" else 1.0
 
 	if biome == "kingdom":
 		e.adjustment_enabled = true
