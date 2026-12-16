@@ -34,6 +34,8 @@ func _run() -> void:
 	_test_actor_samples_reuse_nodes()
 	_test_ground_micro_cost()
 	_test_grid_matches_brute_force()
+	_test_grid_reuses_bucket_arrays()
+	_test_castle_wall_contract_is_protected()
 	_test_brain_steers_the_same_with_a_grid()
 	_test_field_deformation_invalidates_the_surface()
 	_test_kingdom_build_cost()
@@ -128,11 +130,10 @@ func _test_ground_micro_cost() -> void:
 	_test_squad_grounding_cost()
 
 
-# The before/after that decides the phase: sixty soldiers grounding themselves
-# for four seconds. Before, each one asked the exact field for its height and for
-# four samples of its slope, every frame. After, the height is a cached sample
-# taken every 6 cm of travel and the slope is resampled every 22 cm, which is
-# what UnitActor now does.
+# A controlled near-camera squad model for four seconds. It uses the exact
+# production travel thresholds from UnitActor so this benchmark cannot silently
+# drift away from the actor settings. It models the sampling policy, not the
+# complete Node3D _process/animation/AI cost of sixty live actors.
 func _test_squad_grounding_cost() -> void:
 	var units := 60
 	var frames := 240
@@ -167,11 +168,11 @@ func _time_squad_cached(units: int, frames: int) -> float:
 			var x := -9.0 + fmod(float(u) * 0.7 + float(f) * 0.03, 14.0)
 			var z := -6.0 + fmod(float(u) * 0.45 + float(f) * 0.016, 10.0)
 			var ref: Vector2 = last[u]
-			if Vector2(x - ref.x, z - ref.y).length() >= 0.06:
+			if Vector2(x - ref.x, z - ref.y).length() >= UnitActor.GROUND_TRAVEL_NEAR:
 				last[u] = Vector2(x, z)
 				_ground_sink += TerrainFactory.visual_height_at(x, z, "meadow")
 			var lean_ref: Vector2 = lean[u]
-			if Vector2(x - lean_ref.x, z - lean_ref.y).length() >= 0.22:
+			if Vector2(x - lean_ref.x, z - lean_ref.y).length() >= UnitActor.GROUND_LEAN_TRAVEL:
 				lean[u] = Vector2(x, z)
 				_ground_sink += TerrainFactory.visual_ground_normal(x, z, "meadow").y
 	return float(Time.get_ticks_usec() - start)
@@ -223,6 +224,34 @@ func _test_grid_matches_brute_force() -> void:
 			mismatch += 1
 	check(mismatch == 0, "grid neighbourhoods match a brute-force scan exactly")
 	root.queue_free()
+
+
+func _test_grid_reuses_bucket_arrays() -> void:
+	var root := Node3D.new()
+	root.name = "grid_pool_probe"
+	get_root().add_child(root)
+	var units: Array = []
+	for i in 60:
+		var unit := Node3D.new()
+		unit.position = Vector3(float(i) * 3.0, 0.0, 0.0)
+		root.add_child(unit)
+		units.append(unit)
+	var grid := UnitGrid.new()
+	grid.rebuild(units)
+	var first_allocations := grid.bucket_allocation_count()
+	check(first_allocations > 0, "the grid records its initial cell bucket allocations")
+	# Move every unit to a different row so the next rebuild must create new
+	# cell keys while reusing the old bucket arrays.
+	for unit in units:
+		unit.position.z += 8.0
+	grid.rebuild(units)
+	check(grid.bucket_allocation_count() == first_allocations, "rebuilding the grid reuses cell bucket arrays")
+	check(grid.size() == units.size(), "recycled buckets still index every unit")
+	root.queue_free()
+
+
+func _test_castle_wall_contract_is_protected() -> void:
+	check(StaticBatcher._is_protected_name("castle_wall_arrow_slit"), "castle wall arrow-slit nodes survive static batching")
 
 
 func _test_brain_steers_the_same_with_a_grid() -> void:
