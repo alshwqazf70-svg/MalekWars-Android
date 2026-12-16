@@ -75,7 +75,7 @@ void fragment() {
 # Per-biome splat tints: snow, desert, cave and fortress ground no longer use
 # the meadow palette.
 const BIOME_SPLAT := {
-	"kingdom": {"g": Vector3(0.52, 0.62, 0.40), "d": Vector3(0.78, 0.66, 0.49), "r": Vector3(0.70, 0.68, 0.62), "ov": Vector3(1, 1, 1), "om": 0.0},
+	"kingdom": {"g": Vector3(0.44, 0.54, 0.34), "d": Vector3(0.68, 0.56, 0.40), "r": Vector3(0.62, 0.60, 0.54), "ov": Vector3(1, 1, 1), "om": 0.0},
 	"meadow": {"g": Vector3(0.52, 0.62, 0.40), "d": Vector3(0.78, 0.66, 0.49), "r": Vector3(0.70, 0.68, 0.62), "ov": Vector3(1, 1, 1), "om": 0.0},
 	"forest": {"g": Vector3(0.30, 0.44, 0.26), "d": Vector3(0.55, 0.45, 0.32), "r": Vector3(0.55, 0.55, 0.52), "ov": Vector3(1, 1, 1), "om": 0.0},
 	"desert": {"g": Vector3(0.80, 0.70, 0.46), "d": Vector3(0.85, 0.72, 0.48), "r": Vector3(0.72, 0.62, 0.48), "ov": Vector3(0.86, 0.74, 0.50), "om": 0.45},
@@ -105,9 +105,9 @@ void fragment() {
 
 const WATER_SHADER := """shader_type spatial;
 render_mode blend_mix, cull_disabled, specular_schlick_ggx;
-uniform vec4 shallow_color : source_color = vec4(0.16, 0.44, 0.52, 0.62);
-uniform vec4 deep_color : source_color = vec4(0.05, 0.20, 0.28, 0.92);
-uniform vec4 foam_color : source_color = vec4(0.82, 0.92, 0.94, 1.0);
+uniform vec4 shallow_color : source_color = vec4(0.12, 0.34, 0.40, 0.58);
+uniform vec4 deep_color : source_color = vec4(0.035, 0.14, 0.21, 0.88);
+uniform vec4 foam_color : source_color = vec4(0.72, 0.83, 0.84, 1.0);
 uniform vec3 sun_dir = vec3(-0.5, 0.8, 0.3);
 uniform float flow_speed = 0.55;
 uniform int mode = 0;
