@@ -133,6 +133,28 @@ func _capture() -> void:
 	await get_tree().process_frame
 	await get_tree().create_timer(0.6).timeout
 	await RenderingServer.frame_post_draw
+	# Guard the kingdom's material response: bright limestone and grass must retain
+	# midtone detail on the Android GLES3 renderer instead of washing out.
+	var kingdom_environment := developed.find_child("*", "WorldEnvironment", true, false) as WorldEnvironment
+	if kingdom_environment == null or kingdom_environment.environment == null:
+		push_error("Developed kingdom is missing its world environment")
+		get_tree().quit(1)
+		return
+	if kingdom_environment.environment.tonemap_exposure > 0.82 or kingdom_environment.environment.ambient_light_energy > 0.40:
+		push_error("Kingdom lighting profile is too bright; material detail may clip")
+		get_tree().quit(1)
+		return
+	var kingdom_sun := developed.find_child("*", "DirectionalLight3D", true, false) as DirectionalLight3D
+	if kingdom_sun == null or kingdom_sun.light_energy > 0.74:
+		push_error("Kingdom directional light exceeds the calibrated mobile profile")
+		get_tree().quit(1)
+		return
+	var kingdom_hills := developed.find_child("hills", true, false) as MeshInstance3D
+	var terrain_material := kingdom_hills.material_override as ShaderMaterial if kingdom_hills != null else null
+	if terrain_material == null or terrain_material.get_shader_parameter("grass_tint").x > 0.50:
+		push_error("Kingdom terrain palette has reverted to an over-bright grass tint")
+		get_tree().quit(1)
+		return
 	var developed_camera := get_viewport().get_camera_3d()
 	if developed_camera == null or not developed_camera.is_current():
 		push_error("Developed kingdom capture is missing its active camera")
