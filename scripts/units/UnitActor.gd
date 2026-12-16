@@ -77,14 +77,14 @@ var _cam_distance := 999.0
 # Even the nearest troops only need a fresh sample every few centimetres of
 # travel; standing still they resample on the timer alone, because the field
 # under their boots is not going anywhere.
-const GROUND_TRAVEL_NEAR := 0.06
+const GROUND_TRAVEL_NEAR := 0.1
 const GROUND_TRAVEL_MID := 0.18
 const GROUND_TRAVEL_FAR := 0.75
 const GROUND_TIMER_MID := 0.12
 const GROUND_TIMER_FAR := 0.32
 const GROUND_NEAR_DISTANCE := 6.0
 const GROUND_MID_DISTANCE := 14.0
-const GROUND_LEAN_TRAVEL := 0.22
+const GROUND_LEAN_TRAVEL := 0.35
 var _ground_y := 0.0
 var _ground_pitch := 0.0
 var _ground_roll := 0.0

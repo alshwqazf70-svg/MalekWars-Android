@@ -236,7 +236,9 @@ static func visual_height_at(px: float, pz: float, biome: String) -> float:
 		# Outside the playable rectangle: answer exactly and cache nothing.
 		return height_at(px, pz, biome)
 	var base := gz * VISUAL_WIDTH + gx
-	if (_visual_valid[base] & _visual_valid[base + 1] & _visual_valid[base + VISUAL_WIDTH] & _visual_valid[base + VISUAL_WIDTH + 1]) == 0:
+	var ready := _visual_valid[base] & _visual_valid[base + 1]
+	ready &= _visual_valid[base + VISUAL_WIDTH] & _visual_valid[base + VISUAL_WIDTH + 1]
+	if ready == 0:
 		_visual_fill_cell(ix, iz, biome, base)
 	var h00 := _visual_heights[base]
 	var h10 := _visual_heights[base + 1]
@@ -252,9 +254,14 @@ static func visual_height_at(px: float, pz: float, biome: String) -> float:
 # slightly wider sampling radius than ground_normal() averages over two cells,
 # which removes the derivative steps of a piecewise-linear surface.
 static func visual_ground_normal(px: float, pz: float, biome: String, eps := 0.9) -> Vector3:
-	var hx := visual_height_at(px + eps, pz, biome) - visual_height_at(px - eps, pz, biome)
-	var hz := visual_height_at(px, pz + eps, biome) - visual_height_at(px, pz - eps, biome)
-	return Vector3(-hx, 2.0 * eps, -hz).normalized()
+	# Forward differences from one shared centre sample: three cached lookups
+	# instead of four. The lean is a cosmetic tilt clamped to 16 degrees, so the
+	# half-cell bias of an asymmetric stencil cannot be seen, and the cost of the
+	# slope now matters as much as the height itself.
+	var centre := visual_height_at(px, pz, biome)
+	var hx := visual_height_at(px + eps, pz, biome) - centre
+	var hz := visual_height_at(px, pz + eps, biome) - centre
+	return Vector3(-hx, eps, -hz).normalized()
 
 
 static func _landform_noise() -> FastNoiseLite:
