@@ -57,6 +57,12 @@ func _run() -> void:
 			tower = unit
 	check(tower != null and tower.team == 0 and absf(tower.max_hp - 460.0) < 0.01, "player watchtower is a real damageable defense scaled by its level")
 	if tower != null:
+		# Put the deterministic raid fixture inside the tower's documented 15 m
+		# acquisition radius. The ordinary deployment formation can start just
+		# outside it, which made this mechanics test depend on formation offsets.
+		if not battle.enemy_units.is_empty():
+			var fixture_enemy := battle.enemy_units[0] as UnitActor
+			fixture_enemy.global_position = tower.global_position + Vector3(7.0, 0.0, 0.0)
 		battle._tick_defense_towers(0.1)
 		check(float(battle.tower_cooldowns.get(str(tower.get_instance_id()), 0.0)) > 0.0, "player tower fires on nearby enemies")
 	var soldier = null
