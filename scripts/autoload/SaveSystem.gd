@@ -84,7 +84,7 @@ func _is_loadable_data(data: Variant) -> bool:
 	# Older saves can omit fields, but present collections must have the types
 	# expected by apply_save. A syntactically valid JSON object can still be
 	# damaged; reject it before replacing a known-good backup.
-	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed", "world_resource_stock", "world_bounty_next_at", "ai_diplomacy", "world_raid", "building_layout"]:
+	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed", "world_resource_stock", "world_bounty_next_at", "ai_diplomacy", "world_raid", "building_layout", "kingdom_nodes_state"]:
 		if data.has(key) and typeof(data[key]) != TYPE_DICTIONARY:
 			return false
 	for key in ["selected_heroes", "inventory", "marches"]:
@@ -102,6 +102,14 @@ func _is_loadable_data(data: Variant) -> bool:
 		for axis in ["x", "z"]:
 			if placed.has(axis) and typeof(placed[axis]) not in [TYPE_INT, TYPE_FLOAT]:
 				return false
+	# A harvested node is a {"state", "regrow_at"} pair with a real stamp.
+	for id in data.get("kingdom_nodes_state", {}):
+		var node: Variant = data["kingdom_nodes_state"][id]
+		if typeof(node) != TYPE_DICTIONARY:
+			return false
+		var stamp: Variant = (node as Dictionary).get("regrow_at", 0.0)
+		if typeof(stamp) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
 	for id in data.get("heroes_state", {}):
 		var hero: Dictionary = data["heroes_state"][id]
 		if hero.has("gear") and typeof(hero["gear"]) != TYPE_DICTIONARY:

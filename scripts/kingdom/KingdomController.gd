@@ -2309,7 +2309,7 @@ func _on_tap(point: Vector3) -> void:
 	# full nodes intercept the tap, so picking a hero who stands beside a stump
 	# still opens his card.
 	var tapped_node := resource_nodes.nearest_node(point, NODE_TAP_RANGE, true)
-	if tapped_node != "":
+	if tapped_node != "" and (not TutorialDirector.is_active() or TutorialDirector.allow_free_move()):
 		_command_hero_to_node(tapped_node)
 		return
 	var picked_actor: Dictionary = {}
