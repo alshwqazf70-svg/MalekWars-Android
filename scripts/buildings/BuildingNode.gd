@@ -300,7 +300,7 @@ func _start_reveal_tween() -> void:
 		if not is_instance_valid(node):
 			continue
 		var mi := node as MeshInstance3D
-		var aabb := mi.get_aabb()
+		var aabb := _safe_mesh_bounds(mi.mesh)
 		top = maxf(top, (mi.transform * (aabb.position + aabb.size)).y)
 	var tween := create_tween()
 	tween.tween_method(_set_reveal_height, 0.0, top + 0.4, 1.8)
@@ -554,6 +554,16 @@ func _update_night() -> void:
 # Measurement helpers
 # ----------------------------------------------------------------------------
 
+func _safe_mesh_bounds(mesh: Mesh) -> AABB:
+	if mesh == null:
+		return AABB()
+	# Headless Dummy has no surface storage for imported/primitive meshes;
+	# use authored primitive bounds or the conservative fallback from ModelLibrary.
+	if DisplayServer.get_name() == "headless" or RenderingServer.get_video_adapter_name().to_lower().contains("dummy"):
+		return ModelLibrary._mesh_local_bounds(mesh)
+	return mesh.get_aabb()
+
+
 func _measure_facade(entries: Array) -> float:
 	# Front wall plane: the furthest +z face of anything standing on the ground
 	# within the central half metre, so night windows sit on the facade instead of
@@ -566,7 +576,7 @@ func _measure_facade(entries: Array) -> float:
 		if mesh == null:
 			continue
 		var xf: Transform3D = entry["transform"]
-		var aabb := xf * mesh.get_aabb()
+		var aabb := xf * _safe_mesh_bounds(mesh)
 		if aabb.position.y > 1.5 or aabb.size.y < 0.12:
 			continue
 		if aabb.position.x > 0.3 or aabb.end.x < -0.3:
@@ -587,7 +597,7 @@ func _building_top_y(vis: Node3D, id: String, lv: int, starter_mode: bool) -> fl
 		var mi := child as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
-		var aabb := mi.get_aabb()
+		var aabb := _safe_mesh_bounds(mi.mesh)
 		var base := aabb.position
 		var size := aabb.size
 		for corner in 8:
