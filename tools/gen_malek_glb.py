@@ -235,11 +235,11 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     nz = cz + rz * 0.84
     skin.loft_rings(
         [
-            (cx, cy - 0.006, nz, 0.014, 0.012, 1, 0.15),
-            (cx, cy + 0.016, nz + 0.038, 0.022, 0.024, 1, 0.40),
-            (cx, cy + 0.042, nz + 0.052, 0.018, 0.020, 1, 0.62),
-            (cx, cy + 0.068, nz + 0.028, 0.012, 0.012, 1, 0.84),
-            (cx, cy + 0.090, nz + 0.004, 0.007, 0.007, 1, 1.00),
+            (cx, cy - 0.006, nz, 0.012, 0.010, 1, 0.15),
+            (cx, cy + 0.012, nz + 0.016, 0.017, 0.018, 1, 0.40),
+            (cx, cy + 0.032, nz + 0.024, 0.014, 0.015, 1, 0.62),
+            (cx, cy + 0.052, nz + 0.013, 0.010, 0.010, 1, 0.84),
+            (cx, cy + 0.068, nz + 0.002, 0.006, 0.006, 1, 1.00),
         ],
         10,
         HD,
@@ -249,10 +249,10 @@ def add_head(skin: Mesh, hdx, hdy, hdz, kit):
     )
     # Defined nostril wings and dark inset nostrils give the nose a readable underside.
     for side in (-1, 1):
-        skin.ellipsoid((cx + side * 0.014, cy + 0.002, nz + 0.030), 0.010, 0.007, 0.009, 5, 7, HD, NECK, 1.0)
+        skin.ellipsoid((cx + side * 0.012, cy + 0.002, nz + 0.014), 0.008, 0.0055, 0.006, 5, 7, HD, NECK, 1.0)
     nostrils = Mesh("nostrils", (0.22, 0.12, 0.10), 0.0, 0.9, "iron")
     for side in (-1, 1):
-        nostrils.ellipsoid((cx + side * 0.014, cy - 0.002, nz + 0.037), 0.0045, 0.0035, 0.0028, 4, 6, HD, NECK, 1.0)
+        nostrils.ellipsoid((cx + side * 0.012, cy - 0.002, nz + 0.019), 0.0035, 0.0025, 0.002, 4, 6, HD, NECK, 1.0)
     # A subtle philtrum and a shaped chin keep the lower face from reading as a sphere.
     skin.capsule((cx, cy - ry * 0.18, cz + rz * 0.94), (cx, cy - ry * 0.31, cz + rz * 0.92), 0.0035, 0.003, 5, 3, HD, NECK, 1.0, 1.0)
     skin.ellipsoid((cx, cy - ry * 0.73, cz + rz * 0.68), rx * 0.43, ry * 0.19, rz * 0.55, 6, 9, HD, NECK, 0.98)
