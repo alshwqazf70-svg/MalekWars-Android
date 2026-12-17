@@ -21,9 +21,15 @@ func _rebuild() -> void:
 	for c in get_children():
 		remove_child(c)
 		c.free()
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
 	var hb := UIKit.hbox(6)
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(hb)
+	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(hb)
 	var tabs := [
 		["kingdom", Loc.t("kingdom")],
 		["world", Loc.t("world")],
@@ -35,7 +41,9 @@ func _rebuild() -> void:
 	for t in tabs:
 		var id := str(t[0])
 		var b := UIKit.icon_button(str(t[1]))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(88, 64)
+		b.add_theme_font_size_override("font_size", 13)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		if id != "kingdom" and UnlockManager and not UnlockManager.is_open(id):
 			b.modulate = Color(1, 1, 1, 0.45)
 		UIKit.bind_tap(b, _emit.bind(id))

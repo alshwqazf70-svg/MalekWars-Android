@@ -10,10 +10,12 @@ func _ready() -> void:
 	add_child(layer)
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
 	var bg := ColorRect.new()
 	bg.color = Color(0.04, 0.10, 0.11, 1)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(bg)
 	Fonts.ensure()
 	UIKit.apply(root)
@@ -42,6 +44,11 @@ func _ready() -> void:
 	App.setup()
 	print("BOOT_APP_READY")
 	SaveSystem.load_game()
+	if SaveSystem.load_error != "":
+		status.text = SaveSystem.load_error
+		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bar.visible = false
+		return
 	print("BOOT_SAVE_READY named=", GameState.kingdom_named)
 	_route()
 

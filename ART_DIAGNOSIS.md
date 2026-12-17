@@ -17,7 +17,7 @@ Google Drive folder `مجلد بلا عنوان` holds seven Google Play Store s
 | World dress | `scripts/mesh/EnvironmentBuilder.gd` | Sky, 1 Directional + Omni fill/bounce, trees, rocks, flags, torches |
 | Buildings | `scripts/mesh/ModelLibrary.gd` + Kenney GLBs | Kit-bash walls/towers; authored castle keep |
 | Fallback boxes | `scripts/mesh/MeshFactory.gd` `_keep` / `_hall` | Safety net if Kenney missing |
-| Units | `assets/models/malek/*.glb` via `ModelLibrary.instance_unit` | Organic loft + atlas, 8 clips |
+| Units | `assets/models/malek/*.glb` via `ModelLibrary.instance_unit` | One primitive + COLOR_0 atlas, 8 clips |
 | Fallback humans | `CharacterFactory.gd` + `AnimFactory.gd` | Capsule/box kits when GLB missing |
 | Cavalry | Malek `rider`/`knight`/`hero_faris` primary; CC0 horse fallback | |
 | Camera | `scripts/camera/IsoCamera.gd` | Perspective FOV 42, pan/pinch/zoom, inertia, home recenter |
@@ -25,9 +25,11 @@ Google Drive folder `مجلد بلا عنوان` holds seven Google Play Store s
 | Kingdom | `KingdomController.gd` | Slots, wanderers, HUD |
 | Preview | `preview/kingdom3d.html`, `gallery3d.html` | Same GLBs as APK |
 
-Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. `App._apply_quality` sets FPS cap (30/45/60) + MeshFactory only — do not mutate root MSAA/3D scale at runtime on GLES (blank 3D). `project.godot` keeps anisotropic 2 and `msaa_3d=0`. Glow stays off (Compatibility). `show_fps` defaults on.
+Quality: `GameState.settings.quality` = `low` / `med` / `high`. Shadows off on low. `App._apply_quality` sets FPS cap (30/45/60) + MeshFactory only — do not mutate root MSAA/3D scale at runtime on GLES (blank 3D). `project.godot` keeps anisotropic 2 and `msaa_3d=0`. Glow stays off (Compatibility). `show_fps` defaults **off**.
 
-Last green CI: run `48827643595` (#292; asset validation, Godot import, unit/scene/runtime tests, main-scene boot, siege + kingdom screenshots, Pages deployment). Android APK export is intentionally skipped on this branch.
+Last green CI before this restyle: run `48992072792`. Character merge CI: `49003904196`. APKs **are** built in CI. Device FPS/touch remains unmeasured.
+
+Per-unit mesh draws: **before** 29–42 GLB primitives; **after** 1 mesh + ring + HP bar + blob shadow ≈ 4. Fallback humans **before** ~50 MeshInstance3D; **after** ≤ ~20 via per-bone merge. On-device visual/FPS/touch validation is STILL PENDING.
 
 ## Strengths
 
@@ -63,7 +65,7 @@ Last green CI: run `48827643595` (#292; asset validation, Godot import, unit/sce
 - Bone names: hips, spine, head, arm_l, arm_r, weapon, leg_l, leg_r (+ horse on mounts).
 - Clip names: idle, walk, run, attack, defend, hurt, death, victory.
 - `com.malekwars.android`, Arabic-only UI, save version 3.
-- No `git reset` / `git clean`. No commit/push unless asked.
+- No `git reset` / `git clean`. No commit/push unless explicitly authorized.
 - No commercial clone. Drive Play Store shots = density reference only.
 
 ## Priority plan
@@ -73,7 +75,7 @@ Last green CI: run `48827643595` (#292; asset validation, Godot import, unit/sce
 **C — characters (this pass):** denser faces (neck, cheeks, lids, brows, pupils, nostrils) plus gorget/faulds/mail coif, together with articulated bracers, elbow/knee cops and shin plates. 8-bone rig and clip names kept. Still procedural, not sculpted production art.  
 **D — combat VFX (reviewed + hardened):** `CombatVfx` drives layered skill bursts by kind (aoe pillars, heal wisps, shield dome, buff orbit, charge streak), melee slash arcs, hit sparks, death motes, magic/arrow/boulder bolts with trails, pooled projectiles, and a short camera punch. Follow-up audit verifies the cone's actual apex axis against Godot's generated mesh, aligns the projectile visual with its initial target heading, replaces per-spawn child scans/mesh/material creation in projectile trails with a bounded per-parent reusable trail pool (14 med / 28 high; none on low), and preserves a projectile's last heading if its target dies. Runtime tests cover quality budgets, trail reuse, arrow direction, lost targets, and the 28-projectile pool cap. Unshaded/emissive only — no extra lights. Device FPS still unmeasured.  
 **E — siege (this pass):** gate, north/south wall segments and watchtowers hide their intact structure mesh on the real `UnitActor._die()` path, then leave persistent named debris with bounded tween-based tumble, bounce, dust, shock ring and crater. Each wall flank has independent breach state; the open flank releases movement while an intact flank continues to block. Runtime tests exercise real damage/death signals, visual hiding, independent wall state and one-time wreckage. CI also captures post-collapse north wall, south wall and watchtower screenshots. Full rigid-body debris physics remains out of scope for GLES; device FPS and on-device visual review remain outstanding.  
-**F — camera/UI/quality (verified in CI run #292):** mouse/touch pan uses a shared clamped routine with inertia; native two-finger pinch is preserved by disabling mouse-from-touch emulation. Kingdom/world double-tap recenter defers the first tap to avoid triggering a building/node action, while battle taps remain army commands and recenter uses its HUD button. Kingdom top controls have 56px hit rectangles; bottom nav is 92px. The kingdom home pose is framed wider (distance 32, height ratio 1.0, FOV 38). Kingdom lighting is balanced separately (key 0.86, ambient 0.40, fill/bounce 0.11/0.07, exposure 0.88, reduced glow). Quality drives FPS cap (30/45/60) and MeshFactory only — never mutate root MSAA or 3D scale at runtime. The Arabic FPS/quality meter lives on the App overlay (`show_fps`, default on). CI verifies settings, native pinch, lighting limits and home framing. Device FPS remains unmeasured. APK export is skipped on this branch.
+**F — camera/UI/quality (verified in CI run #292):** mouse/touch pan uses a shared clamped routine with inertia; native two-finger pinch is preserved by disabling mouse-from-touch emulation. Kingdom/world double-tap recenter defers the first tap to avoid triggering a building/node action, while battle taps remain army commands and recenter uses its HUD button. Kingdom top controls have 56px hit rectangles; bottom nav is 92px. The kingdom home pose is framed wider (distance 32, height ratio 1.0, FOV 38). Kingdom lighting is balanced separately (key 0.86, ambient 0.40, fill/bounce 0.11/0.07, exposure 0.88, reduced glow). Quality drives FPS cap (30/45/60) and MeshFactory only — never mutate root MSAA or 3D scale at runtime. The Arabic FPS/quality meter lives on the App overlay (`show_fps`, default on). CI verifies settings, native pinch, lighting limits and home framing. Device FPS remains unmeasured. Android APK export is now part of the CI workflow; device FPS and on-device visual acceptance remain outstanding.
 
 ## What this diagnosis is not
 

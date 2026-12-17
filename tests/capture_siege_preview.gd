@@ -14,6 +14,7 @@ func _capture_siege_views() -> void:
 		return
 	battle.configure({
 		"stage_id": "c1s1",
+		"siege": true,
 		"march_id": "visual-preview",
 		"player": {"ram": 1, "cavalry": 2, "swordsman": 5, "archer": 2, "ballista": 1},
 		"enemy": {"bandit": 5, "archer": 2},

@@ -8,13 +8,15 @@ const TUTORIAL: Array = [
 	{"id": "build_farm", "text_key": "tut_build_farm", "target": "farm", "event": "level_ready", "min_level": 1},
 	{"id": "open_farm", "text_key": "tut_open_farm", "target": "farm", "event": "open_building"},
 	{"id": "build_barracks", "text_key": "tut_build_barracks", "target": "barracks", "event": "level_ready", "min_level": 1},
+	{"id": "train_first_army", "text_key": "tut_train_swords", "target": "barracks", "tab": "army", "event": "army_ready", "unit": "swordsman", "min_count": 6},
 	{"id": "open_campaign", "text_key": "tut_open_campaign", "tab": "campaign", "event": "tab"},
 	{"id": "win_first", "text_key": "tut_win_first", "event": "battle_win", "stage": "c1s1"},
 	{"id": "open_heroes", "text_key": "tut_open_heroes", "tab": "heroes", "event": "tab"},
-	{"id": "equip_gear", "text_key": "tut_equip_gear", "event": "equip"},
+	{"id": "equip_gear", "text_key": "tut_equip_gear", "tab": "heroes", "event": "equip"},
 	{"id": "upgrade_castle", "text_key": "tut_upgrade_castle", "target": "castle", "event": "level_ready", "min_level": 2},
+	{"id": "expand_academy_district", "text_key": "tut_expand_academy", "target": "castle", "event": "district_ready", "min_district": 4},
 	{"id": "build_academy", "text_key": "tut_build_academy", "target": "academy", "event": "level_ready", "min_level": 1},
-	{"id": "start_research", "text_key": "tut_start_research", "event": "research"},
+	{"id": "start_research", "text_key": "tut_start_research", "target": "academy", "tab": "research", "event": "research"},
 	{"id": "open_world", "text_key": "tut_open_world", "tab": "world", "event": "tab"},
 ]
 
@@ -24,6 +26,8 @@ const QUESTS: Array = [
 	{"id": "q_train", "text_key": "quest_train", "event": "train", "reward": {"gold": 30, "iron": 10}},
 	{"id": "q_c1s1", "text_key": "quest_c1s1", "event": "battle_win", "stage": "c1s1", "reward": {"wood": 80, "gold": 50, "xp": 20}},
 	{"id": "q_research", "text_key": "quest_research", "event": "research", "reward": {"gold": 45, "iron": 20, "xp": 15}},
+	{"id": "q_world_gather", "text_key": "quest_world_gather", "event": "gather", "reward": {"gold": 30, "food": 30}},
+	{"id": "q_manual_gather", "text_key": "quest_manual_gather", "event": "manual_gather", "need": 30, "reward": {"gold": 20, "wood": 40}},
 ]
 
 const DAILY: Array = [
@@ -31,6 +35,10 @@ const DAILY: Array = [
 	{"id": "d_upgrade", "text_key": "daily_upgrade", "event": "level_ready", "reward": {"wood": 40, "stone": 20}},
 	{"id": "d_battle", "text_key": "daily_battle", "event": "battle_win", "reward": {"gold": 35, "iron": 15}},
 	{"id": "d_research", "text_key": "daily_research", "event": "research", "reward": {"gold": 20, "stone": 20}},
+	{"id": "d_world_gather", "text_key": "daily_world_gather", "event": "gather", "reward": {"wood": 25}},
+	{"id": "d_manual_gather", "text_key": "daily_manual_gather", "event": "manual_gather", "need": 40, "reward": {"gold": 25}},
+	{"id": "d_harvest", "text_key": "daily_harvest", "event": "harvest", "need": 3, "reward": {"food": 60}},
+	{"id": "d_arrange", "text_key": "daily_arrange", "event": "build_move", "need": 1, "reward": {"stone": 40}},
 ]
 
 

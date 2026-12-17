@@ -60,9 +60,11 @@ func setup(c: BattleController) -> void:
 	skill_row.offset_bottom = -70
 	skill_row.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(skill_row)
-	var hero_list: Array = ctrl.deploy_heroes if ctrl.deploy_heroes.size() > 0 else GameState.selected_heroes
+	var hero_list: Array = ctrl.deploy_heroes
 	for hid_v in hero_list:
 		var hid := str(hid_v)
+		if not GameState.is_active_hero(hid):
+			continue
 		if not bool(GameState.heroes_state.get(hid, {}).get("unlocked", false)):
 			continue
 		var h: Dictionary = Catalog.heroes.get(hid, {})
@@ -221,6 +223,8 @@ func show_result(result: Dictionary) -> void:
 	var lines := Loc.t("rewards") + "\n"
 	for k in rw.keys():
 		lines += "%s: %s\n" % [Loc.t(str(k)) if str(k) != "hero" else Loc.hero_name(str(rw[k])), str(rw[k]) if str(k) != "hero" else Loc.t("heroes")]
+	if App.pending_battle.has("march_id"):
+		lines += "تعـود القوات والموارد المحمولة بعد رحلة العودة.\n"
 	var losses: Dictionary = result.get("losses", {})
 	lines += Loc.t("losses") + "\n"
 	if losses.is_empty():
@@ -241,10 +245,34 @@ func show_result(result: Dictionary) -> void:
 		var retry := UIKit.gold_button(Loc.t("retry"))
 		retry.pressed.connect(func():
 			AudioManager.play_click()
-			if App.pending_battle.is_empty():
+			if App.pending_battle.has("raid_id"):
+				App.go_world()
+			elif App.pending_battle.has("march_id"):
+				# The completed march has returned; the player must dispatch again.
+				App.go_world()
+			elif _retry_needs_army_selection(App.pending_battle):
+				# Casualties may make the old deployment invalid. Return to the
+				# campaign instead of silently rejecting the retry.
 				App.go_campaign()
 			else:
 				App.go_battle(App.pending_battle)
 		)
 		footer.add_child(retry)
 
+
+func _retry_needs_army_selection(cfg: Dictionary) -> bool:
+	var stage_id := str(cfg.get("stage_id", ""))
+	if not GameState.can_launch_campaign(stage_id):
+		return true
+	if not cfg.has("player"):
+		return false
+	var selected: Dictionary = cfg["player"]
+	var minimum: Dictionary = (Catalog.stages.get(stage_id, {}) as Dictionary).get("player", {})
+	for unit_id in minimum:
+		if int(selected.get(unit_id, 0)) < int(minimum[unit_id]):
+			return true
+	for unit_id in selected:
+		var count := int(selected[unit_id])
+		if count < 0 or count > GameState.available_army(str(unit_id)):
+			return true
+	return false

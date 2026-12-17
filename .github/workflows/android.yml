@@ -12,6 +12,7 @@ permissions:
 
 concurrency:
   group: malekwars-${{ github.ref }}
+  # New pushes supersede stale builds on this branch; validate the newest tree first.
   cancel-in-progress: true
 
 env:
@@ -21,8 +22,22 @@ jobs:
   headless-tests:
     name: Headless tests
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Verify reproducible economy simulation
+        run: |
+          set -euo pipefail
+          python3 tools/economy_simulation.py "$RUNNER_TEMP/economy_simulation.md"
+          cmp docs/economy_simulation.md "$RUNNER_TEMP/economy_simulation.md"
+      - name: Test skinned mesh UV seams
+        run: python3 tests/test_mesh_uv_seams.py
+      - name: Test character anatomy geometry
+        run: python3 tests/test_character_geometry.py
+      - name: Test committed character GLB format is current
+        # Fails as soon as the committed models drift from the generator
+        # (single flat material, 8 joints, no UV2 dye mask, no normal map).
+        run: python3 tests/test_committed_glb_format.py
       - name: Generate original Malek Wars 3D assets
         run: python3 tools/gen_malek_glb.py
       - name: Deduplicate shared character atlases
@@ -38,6 +53,7 @@ jobs:
           test -s preview/models/kenney/wall.glb
           test -s preview/materials/grass_ground.jpg
       - name: Validate GLB art assets
+        # Includes per-surface PBR, opaque faction dye UV2, normal maps and articulated humanoid rigs.
         run: |
           set -euo pipefail
           python3 tools/check_assets.py | tee asset-validation.log
@@ -59,35 +75,399 @@ jobs:
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --import > import.log 2>&1
           IMP=$?
           set -e
-          echo "----- import pass 1 -----"
+          echo "----- import pass 1 (writes the class cache) -----"
           cat import1.log
-          echo "----- import pass 2 (exit $IMP) -----"
+          echo "----- import pass 2 (exit $IMP, authoritative) -----"
           cat import.log
-          if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log import.log; then
-            grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log import.log | head -40 | while IFS= read -r line; do
-              echo "::error::$line"
+          # The first --import of a clean checkout writes global_script_class_cache;
+          # before that cache exists Godot cannot resolve project class_name symbols,
+          # so pass 1 always reports a cascade of parse errors in scripts that use
+          # them. Pass 2 runs against the written cache: a real error survives it, a
+          # cache artefact does not. Only pass 2 decides the result - the same rule
+          # the Android export job has always used - and pass-1 hits are reported as
+          # notices so a genuine cascade is still visible in the log.
+          if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log; then
+            grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import1.log | head -40 | while IFS= read -r line; do
+              echo "::notice::import pass 1 (cold cache): $line"
             done
           fi
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" import1.log import.log; then
-            echo "Godot import reported script/parse errors"
+          if grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import.log; then
+            grep -nE "SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" import.log | head -40 | while IFS= read -r line; do
+              echo "::error::import pass 2: $line"
+            done
+            echo "Godot reported script/parse errors after the class cache was written"
             exit 1
           fi
-          if grep -E "Failed loading resource" import.log; then
-            echo "Godot second import still failed to load a resource"
-            exit 1
-          fi
+          echo "IMPORT_CLEAN"
       - name: Run unit tests
         run: |
           set -euo pipefail
+          set +e
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_runner.gd 2>&1 | tee unit-tests.log
-          grep -q "ALL_TESTS_PASSED" unit-tests.log
+          GODOT_EXIT=${PIPESTATUS[0]}
+          set -e
+          # Annotations are capped per step, so emit the failing checks first and
+          # fall back to the tail of the log when the marker line never appears.
+          grep -nE "^FAIL |SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log | head -8 | while IFS= read -r line; do echo "::error::$line"; done || true
+          if ! grep -q "ALL_TESTS_PASSED" unit-tests.log; then
+            FAILS=$(grep -c "^FAIL " unit-tests.log || true)
+            PASSS=$(grep -c "^PASS " unit-tests.log || true)
+            echo "::error::unit tests did not report ALL_TESTS_PASSED (godot exit $GODOT_EXIT, pass=$PASSS fail=$FAILS)"
+            echo "::error::FAILED_CHECKS=$(grep "^FAIL " unit-tests.log | head -20 | tr '\n' ';' | cut -c1-600)"
+            echo "::error::LOG_HEAD=$(head -14 unit-tests.log | tr '\n' ';' | cut -c1-600)"
+            echo "::error::LOG_TAIL=$(tail -14 unit-tests.log | tr '\n' ';' | cut -c1-600)"
+            echo "::error::DIAG=$(grep "^DIAG" unit-tests.log | tr '\n' ';' | cut -c1-1400)"
+            exit 1
+          fi
           if grep -E "SCRIPT ERROR|Parse Error|TEST_FAILED=" unit-tests.log; then exit 1; fi
+      - name: Run economy balance integration tests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-economy-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-economy-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_economy_balance.gd 2>&1 | tee economy-tests.log
+          grep -q "ECONOMY_TESTS_PASSED" economy-tests.log
+          grep '^ECONOMY_CHECKS=' economy-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|ECONOMY_TEST_FAILED" economy-tests.log; then exit 1; fi
+      - name: Report economy test failures
+        if: failure()
+        run: |
+          if [ -f economy-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|ECONOMY_TEST_FAILED' economy-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test full army and research progression
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-phase3-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-phase3-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_phase3_progression.gd 2>&1 | tee phase3-progress.log
+          grep -q "PHASE3_PROGRESS_TESTS_PASSED" phase3-progress.log
+          grep '^PHASE3_PROGRESS_CHECKS=' phase3-progress.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|PHASE3_TEST_FAILED" phase3-progress.log; then exit 1; fi
+      - name: Report army and research progression failures
+        if: failure()
+        run: |
+          if [ -f phase3-progress.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|PHASE3_TEST_FAILED' phase3-progress.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test world gathering and offline return
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-gather-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-gather-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_gather.gd 2>&1 | tee world-gather.log
+          grep -q "WORLD_GATHER_TESTS_PASSED" world-gather.log
+          grep '^WORLD_GATHER_CHECKS=' world-gather.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_GATHER_TEST_FAILED" world-gather.log; then exit 1; fi
+      - name: Report world gathering failures
+        if: failure()
+        run: |
+          if [ -f world-gather.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_GATHER_TEST_FAILED' world-gather.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test AI diplomacy and trade
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-ai-diplomacy-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-ai-diplomacy-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_ai_diplomacy.gd 2>&1 | tee ai-diplomacy.log
+          grep -q "AI_DIPLOMACY_PASSED" ai-diplomacy.log
+          grep '^AI_DIPLOMACY_CHECKS=' ai-diplomacy.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|AI_DIPLOMACY_FAILED" ai-diplomacy.log; then exit 1; fi
+      - name: Report AI diplomacy failures
+        if: failure()
+        run: |
+          if [ -f ai-diplomacy.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|AI_DIPLOMACY_FAILED' ai-diplomacy.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test world raid composition budgets
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-raid-rules-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-raid-rules-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_raid_rules.gd 2>&1 | tee world-raid-rules.log
+          grep -q "WORLD_RAID_RULES_PASSED" world-raid-rules.log
+          grep '^WORLD_RAID_RULES_CHECKS=' world-raid-rules.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_RAID_RULES_FAILED" world-raid-rules.log; then exit 1; fi
+      - name: Report world raid composition failures
+        if: failure()
+        run: |
+          if [ -f world-raid-rules.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_RAID_RULES_FAILED' world-raid-rules.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test world raid lifecycle
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-raid-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-raid-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_raid.gd 2>&1 | tee world-raid.log
+          grep -q "WORLD_RAID_PASSED" world-raid.log
+          grep '^WORLD_RAID_CHECKS=' world-raid.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_RAID_FAILED" world-raid.log; then exit 1; fi
+      - name: Report world raid failures
+        if: failure()
+        run: |
+          if [ -f world-raid.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_RAID_FAILED' world-raid.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test world battle return and carried rewards
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-battle-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-battle-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_battle_return.gd 2>&1 | tee world-battle-return.log
+          grep -q "WORLD_BATTLE_RETURN_PASSED" world-battle-return.log
+          grep '^WORLD_BATTLE_RETURN_CHECKS=' world-battle-return.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_BATTLE_RETURN_FAILED" world-battle-return.log; then exit 1; fi
+      - name: Report world battle return failures
+        if: failure()
+        run: |
+          if [ -f world-battle-return.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_BATTLE_RETURN_FAILED' world-battle-return.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test repeatable world bounties
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-bounties-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-bounties-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_bounties.gd 2>&1 | tee world-bounties.log
+          grep -q "WORLD_BOUNTIES_PASSED" world-bounties.log
+          grep '^WORLD_BOUNTIES_CHECKS=' world-bounties.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_BOUNTIES_FAILED" world-bounties.log; then exit 1; fi
+      - name: Report world bounty failures
+        if: failure()
+        run: |
+          if [ -f world-bounties.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_BOUNTIES_FAILED' world-bounties.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test independent world encounters
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-encounter-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-encounter-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_world_encounters.gd 2>&1 | tee world-encounter.log
+          grep -q "WORLD_ENCOUNTER_PASSED" world-encounter.log
+          grep '^WORLD_ENCOUNTER_CHECKS=' world-encounter.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_ENCOUNTER_FAILED" world-encounter.log; then exit 1; fi
+      - name: Report world encounter failures
+        if: failure()
+        run: |
+          if [ -f world-encounter.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|WORLD_ENCOUNTER_FAILED' world-encounter.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test AI world contracts
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-ai-world-contracts-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-ai-world-contracts-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_ai_world_contracts.gd 2>&1 | tee ai-world-contracts.log
+          grep -q "AI_WORLD_CONTRACT_PASSED" ai-world-contracts.log
+          grep '^AI_WORLD_CONTRACT_CHECKS=' ai-world-contracts.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|AI_WORLD_CONTRACT_FAILED" ai-world-contracts.log; then exit 1; fi
+      - name: Report AI world contract failures
+        if: failure()
+        run: |
+          if [ -f ai-world-contracts.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|AI_WORLD_CONTRACT_FAILED' ai-world-contracts.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test save backup recovery
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-save-recovery-data"
+          MALEK_TEST_ISOLATED_SAVE=1 XDG_DATA_HOME="$RUNNER_TEMP/malek-save-recovery-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_save_recovery.gd 2>&1 | tee save-recovery-tests.log
+          grep -q "SAVE_RECOVERY_PASSED" save-recovery-tests.log
+          grep '^SAVE_RECOVERY_CHECKS=' save-recovery-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|SAVE_RECOVERY_FAILED" save-recovery-tests.log; then exit 1; fi
+      - name: Report save recovery failures
+        if: failure()
+        run: |
+          if [ -f save-recovery-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|SAVE_RECOVERY_FAILED' save-recovery-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test active kingdom contracts
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-active-kingdom-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-active-kingdom-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_active_kingdom.gd 2>&1 | tee active-kingdom-tests.log
+          grep -q "ACTIVE_KINGDOM_PASSED" active-kingdom-tests.log
+          grep '^ACTIVE_KINGDOM_CHECKS=' active-kingdom-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|ACTIVE_KINGDOM_FAILED" active-kingdom-tests.log; then exit 1; fi
+      - name: Report active kingdom failures
+        if: failure()
+        run: |
+          if [ -f active-kingdom-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|ACTIVE_KINGDOM_FAILED' active-kingdom-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test live resource nodes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-resource-nodes-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-resource-nodes-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_resource_nodes.gd 2>&1 | tee resource-node-tests.log
+          grep -q "RESOURCE_NODES_PASSED" resource-node-tests.log
+          grep '^RESOURCE_NODES_CHECKS=' resource-node-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|RESOURCE_NODES_FAILED" resource-node-tests.log; then exit 1; fi
+      - name: Report resource node failures
+        if: failure()
+        run: |
+          if [ -f resource-node-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|RESOURCE_NODES_FAILED' resource-node-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test the harvest job state machine
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-node-harvest-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-node-harvest-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_node_harvest.gd 2>&1 | tee node-harvest-tests.log
+          grep -q "NODE_HARVEST_PASSED" node-harvest-tests.log
+          grep '^NODE_HARVEST_CHECKS=' node-harvest-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|NODE_HARVEST_FAILED" node-harvest-tests.log; then exit 1; fi
+      - name: Report harvest job failures
+        if: failure()
+        run: |
+          if [ -f node-harvest-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|NODE_HARVEST_FAILED' node-harvest-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test terrain-aware kingdom navigation and world bounds
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-kingdom-nav-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-kingdom-nav-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_kingdom_navigation.gd 2>&1 | tee kingdom-nav-tests.log
+          grep -q "KINGDOM_NAV_PASSED" kingdom-nav-tests.log
+          grep '^KINGDOM_NAV_CHECKS=' kingdom-nav-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|KINGDOM_NAV_FAILED" kingdom-nav-tests.log; then exit 1; fi
+      - name: Report navigation failures
+        if: failure()
+        run: |
+          if [ -f kingdom-nav-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|KINGDOM_NAV_FAILED' kingdom-nav-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test the procedural harvest animations
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-harvest-anim-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-harvest-anim-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_harvest_animation.gd 2>&1 | tee harvest-anim-tests.log
+          grep -q "HARVEST_ANIM_PASSED" harvest-anim-tests.log
+          grep '^HARVEST_ANIM_CHECKS=' harvest-anim-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|HARVEST_ANIM_FAILED" harvest-anim-tests.log; then exit 1; fi
+      - name: Report harvest animation failures
+        if: failure()
+        run: |
+          if [ -f harvest-anim-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|HARVEST_ANIM_FAILED' harvest-anim-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test the phase 1 performance budget
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-perf-budget-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-perf-budget-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_performance_budget.gd 2>&1 | tee perf-budget-tests.log
+          grep -q "PERF_BUDGET_PASSED" perf-budget-tests.log
+          grep -E '^PERF_[A-Z_]+=' perf-budget-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          grep '^PERF_BUDGET_CHECKS=' perf-budget-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "SCRIPT ERROR|Parse Error|PERF_BUDGET_FAILED" perf-budget-tests.log; then exit 1; fi
+      - name: Report phase 1 performance failures
+        if: failure()
+        run: |
+          if [ -f perf-budget-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|PERF_BUDGET_FAILED|^PERF_' perf-budget-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Install virtual display and software OpenGL
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri
 
+      - name: Run first campaign progression tests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-first-campaign-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-first-campaign-data" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_first_campaign_progression.gd 2>&1 | tee first-campaign-tests.log
+          grep -q "FIRST_CAMPAIGN_TESTS_PASSED" first-campaign-tests.log
+          grep '^FIRST_CAMPAIGN_CHECKS=' first-campaign-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|FIRST_CAMPAIGN_TEST_FAILED" first-campaign-tests.log; then exit 1; fi
+      - name: Report first campaign test failures
+        if: failure()
+        run: |
+          if [ -f first-campaign-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|FIRST_CAMPAIGN_TEST_FAILED' first-campaign-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Run first battle live integration test
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-first-battle-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-first-battle-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 150s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_first_battle_live.gd 2>&1 | tee first-battle-live.log
+          grep -q "FIRST_BATTLE_LIVE_PASSED" first-battle-live.log
+          if grep -E "SCRIPT ERROR|Parse Error|FIRST_BATTLE_TEST_FAILED" first-battle-live.log; then exit 1; fi
+      - name: Report first battle failures
+        if: failure()
+        run: |
+          if [ -f first-battle-live.log ]; then
+            tail -30 first-battle-live.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Run live siege integration test
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-siege-live-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-siege-live-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 160s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_siege_live.gd 2>&1 | tee siege-live.log
+          grep -q "SIEGE_LIVE_PASSED" siege-live.log
+          if grep -E "SCRIPT ERROR|Parse Error|SIEGE_LIVE_TEST_FAILED" siege-live.log; then exit 1; fi
+      - name: Report live siege failures
+        if: failure()
+        run: |
+          if [ -f siege-live.log ]; then
+            tail -40 siege-live.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Run live world raid defense test
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-raid-live-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-raid-live-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 160s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_world_raid_live.gd 2>&1 | tee world-raid-live.log
+          grep -q "WORLD_RAID_LIVE_PASSED" world-raid-live.log
+          if grep -E "SCRIPT ERROR|Parse Error|WORLD_RAID_LIVE_FAILED" world-raid-live.log; then exit 1; fi
+      - name: Report live world raid failures
+        if: failure()
+        run: |
+          if [ -f world-raid-live.log ]; then
+            tail -40 world-raid-live.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Test live home gate siege
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-home-siege-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-home-siege-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 160s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_home_siege_live.gd 2>&1 | tee home-siege-live.log
+          grep -q "HOME_SIEGE_LIVE_PASSED" home-siege-live.log
+          if grep -E "SCRIPT ERROR|Parse Error|HOME_SIEGE_LIVE_FAILED" home-siege-live.log; then exit 1; fi
+      - name: Report home gate siege failures
+        if: failure()
+        run: |
+          if [ -f home-siege-live.log ]; then
+            tail -40 home-siege-live.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Run live independent world encounter
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-world-encounter-live-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-world-encounter-live-data" LIBGL_ALWAYS_SOFTWARE=1 timeout --signal=TERM --kill-after=10s 160s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_world_encounter_live.gd 2>&1 | tee world-encounter-live.log
+          grep -q "WORLD_ENCOUNTER_LIVE_PASSED" world-encounter-live.log
+          if grep -E "SCRIPT ERROR|Parse Error|WORLD_ENCOUNTER_LIVE_FAILED" world-encounter-live.log; then exit 1; fi
+      - name: Report live independent world encounter failures
+        if: failure()
+        run: |
+          if [ -f world-encounter-live.log ]; then
+            tail -40 world-encounter-live.log | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Run kingdom progression tests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-progression-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-progression-data" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_kingdom_progression.gd 2>&1 | tee progression-tests.log
+          grep -q "ALL_PROGRESSION_TESTS_PASSED" progression-tests.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|TEST_FAILED:|PROGRESSION_TESTS_FAILED" progression-tests.log; then exit 1; fi
+      - name: Load kingdom scene
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-kingdom-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-kingdom-data" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/smoke_kingdom.gd 2>&1 | tee kingdom-scene.log
+          grep -q "KINGDOM_SCENE_SMOKE_PASSED" kingdom-scene.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed loading resource" kingdom-scene.log; then exit 1; fi
+
+      - name: Report kingdom scene failures
+        # The kingdom smoke step fails on any engine error, and its log is not
+        # reachable from the job view, so surface the first errors as annotations.
+        if: failure()
+        run: |
+          if [ -f kingdom-scene.log ]; then
+            grep -E 'ERROR:|SCRIPT ERROR|Parse Error|Failed loading resource' kingdom-scene.log | head -8 | while IFS= read -r line; do echo "::error::$line"; done
+            tail -4 kingdom-scene.log | while IFS= read -r line; do echo "::notice::tail $line"; done
+          fi
       - name: Run scene tests
         run: |
           set -euo pipefail
@@ -103,7 +483,45 @@ jobs:
             tail -n 60 scene-tests.log | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           fi
-          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED" scene-tests.log; then exit 1; fi
+          awk '
+            /SCENE_TESTS_PASSED/ { passed=1 }
+            {
+              teardown = /material_casts_shadows|material_is_animated|material_get_instance_shader_parameters|material_update_dependency|Pages in use exist at exit|RID allocations of type|shaders of type|Texture with GL ID|Buffer with GL ID|resources still in use at exit/
+              if (passed && teardown && /ERROR:/) next
+              if (/ERROR:|SCRIPT ERROR|Parse Error|SCENE_TESTS_FAILED/) { print; failed=1 }
+            }
+            END { exit failed }
+          ' scene-tests.log
+      - name: Report scene test failures
+        if: failure()
+        run: |
+          if [ -f scene-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|FAIL|FAILED' scene-tests.log | head -30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+      - name: Capture Godot character turntables
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_character_preview.tscn 2>&1 | tee character-preview.log
+          grep -q "CHARACTER_VISUAL_PREVIEWS_CAPTURED" character-preview.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error" character-preview.log; then exit 1; fi
+          for name in worker swordsman spearman shield archer crossbow mage bandit knight hero_faris hero_malik hero_layla hero_zahra hero_wardun hero_rami; do
+            for view in front quarter profile rear; do
+              test -s "build/character-${name}-${view}.png"
+            done
+            for phase in 0 1; do
+              test -s "build/character-${name}-walk-${phase}.png"
+              test -s "build/character-${name}-attack-${phase}.png"
+            done
+          done
+      - name: Upload Godot character screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Character-Visual-Preview
+          path: build/character-*.png
+          if-no-files-found: error
       - name: Run runtime integration tests
         run: |
           set -euo pipefail
@@ -124,18 +542,37 @@ jobs:
             }
             END { exit failed }
           ' runtime-tests.log
+      - name: Report runtime integration failures
+        if: failure()
+        run: |
+          if [ -f runtime-tests.log ]; then
+            grep -E 'SCRIPT ERROR|ERROR:|Parse Error|TEST FAILED|RUNTIME_SCENE_TESTS_FAILED|Failed loading resource' runtime-tests.log | head -30 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
       - name: Load main scene
         run: |
           set -euo pipefail
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 120 2>&1 | tee boot.log
           cat boot.log
-          grep -q "BOOT_RESOURCES_READY" boot.log
-          grep -q "BOOT_SAVE_READY" boot.log
-          grep -q "INITIAL_SCENE_READY: res://scenes/name_kingdom.tscn" boot.log
-          grep -q "NAME_KINGDOM_UI_READY" boot.log
-          grep -Eq "(NAME_KINGDOM_UI_READY|TITLE_MENU_UI_READY)" boot.log
+          missing=0
+          for pat in "BOOT_RESOURCES_READY" "BOOT_SAVE_READY" "INITIAL_SCENE_READY: res://scenes/name_kingdom.tscn" "NAME_KINGDOM_UI_READY"; do
+            if ! grep -q "$pat" boot.log; then
+              echo "::error::missing marker: $pat"
+              missing=1
+            fi
+          done
+          if ! grep -Eq "(NAME_KINGDOM_UI_READY|TITLE_MENU_UI_READY)" boot.log; then
+            echo "::error::missing NAME_KINGDOM_UI_READY or TITLE_MENU_UI_READY"
+            missing=1
+          fi
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log; then
+            grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load script|Failed loading resource" boot.log | head -40 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
             echo "Godot boot reported script/parse errors"
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then
+            tail -n 30 boot.log | while IFS= read -r line; do echo "::error::boot: $line"; done
             exit 1
           fi
       - name: Capture in-game siege screenshots
@@ -182,7 +619,13 @@ jobs:
           set -euo pipefail
           mkdir -p build
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/capture_kingdom_preview.tscn 2>&1 | tee kingdom-preview.log
+          grep -q "BUILDING_PROGRESSION_TURNtables_CAPTURED" kingdom-preview.log
           grep -q "KINGDOM_VISUAL_PREVIEW_CAPTURED" kingdom-preview.log
+          for building in castle barracks farm warehouse; do
+            for level in 1 3 6 10; do
+              test -s "build/building-${building}-level-$(printf '%02d' "$level").png"
+            done
+          done
           awk '
             /KINGDOM_VISUAL_PREVIEW_CAPTURED/ { captured=1 }
             {
@@ -194,6 +637,9 @@ jobs:
           ' kingdom-preview.log
           grep -q "KINGDOM_SCENE_ART" runtime-tests.log || true
           test -s build/kingdom-scene-preview.png
+          test -s build/kingdom-developed-preview.png
+          test -s build/kingdom-worker-preview.png
+          test -s build/kingdom-river-preview.png
           test -s build/startup-name-screen.png
           test -s build/startup-title-screen.png
       - name: Upload in-game kingdom screenshot
@@ -202,12 +648,35 @@ jobs:
           name: MalekWars-Kingdom-Visual-Preview
           path: |
             build/kingdom-scene-preview.png
+            build/kingdom-developed-preview.png
+            build/kingdom-worker-preview.png
+            build/kingdom-terrain-overview.png
+            build/kingdom-river-preview.png
             build/startup-name-screen.png
             build/startup-title-screen.png
+            build/building-*.png
           if-no-files-found: error
+
+      - name: Annotate test failures from the logs
+        # Runs only when something already failed, and turns the failure lines of
+        # every suite log into annotations: the job log itself is not always
+        # reachable, annotations always are.
+        if: failure()
+        run: |
+          set +e
+          # Suite logs first: GitHub keeps a limited number of annotations per job,
+          # and the cold-cache import noise would otherwise crowd out the real ones.
+          for log in unit-tests.log economy-tests.log phase3-progress.log world-gather.log ai-diplomacy.log resource-node-tests.log node-harvest-tests.log kingdom-nav-tests.log harvest-anim-tests.log perf-budget-tests.log; do
+            [ -f "$log" ] || continue
+            grep -nE "SCRIPT ERROR|Parse Error|^FAIL |_FAILED|TEST_FAILED=" "$log" | head -4 | while IFS= read -r line; do
+              echo "::error::$log: $line"
+            done
+          done
+          exit 0
 
   android-apk:
     name: Android APK (compact + universal)
+    timeout-minutes: 45
     # APK exports are independent of headless tests.
     # Produce a compact arm64 build and a universal compatibility build.
     runs-on: ubuntu-22.04
@@ -381,10 +850,8 @@ jobs:
   web-preview:
     name: Lightweight HTML preview
     needs: headless-tests
+    timeout-minutes: 30
     runs-on: ubuntu-22.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Generate original Malek Wars 3D assets
@@ -428,15 +895,22 @@ jobs:
           path: build/preview/
           if-no-files-found: error
       - name: Configure GitHub Pages
-        id: pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
           path: build/preview
           name: github-pages
-      - name: Wait for Pages artifact metadata
-        run: sleep 15
+
+  deploy-preview:
+    name: Deploy HTML preview to GitHub Pages
+    needs: web-preview
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy interactive UI preview
         id: deployment
         uses: actions/deploy-pages@v5

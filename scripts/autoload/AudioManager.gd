@@ -3,25 +3,39 @@ extends Node
 var sfx: AudioStreamPlayer
 var sfx2: AudioStreamPlayer
 var music: AudioStreamPlayer
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _sfx_cursor := 0
 var click_stream: AudioStreamWAV
 var hit_stream: AudioStreamWAV
 var win_stream: AudioStreamWAV
 var lose_stream: AudioStreamWAV
 var skill_stream: AudioStreamWAV
+var chop_stream: AudioStreamWAV
+var mine_stream: AudioStreamWAV
+var gather_stream: AudioStreamWAV
 var _ready_ok := false
 
 
 func ensure() -> void:
 	if _ready_ok:
 		return
+	_sfx_players.clear()
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "Master"
+	sfx.max_polyphony = 1
 	add_child(sfx)
-	sfx.max_polyphony = 8
+	_sfx_players.append(sfx)
 	sfx2 = AudioStreamPlayer.new()
 	sfx2.bus = "Master"
+	sfx2.max_polyphony = 1
 	add_child(sfx2)
-	sfx2.max_polyphony = 4
+	_sfx_players.append(sfx2)
+	for i in range(6):
+		var channel := AudioStreamPlayer.new()
+		channel.bus = "Master"
+		channel.max_polyphony = 1
+		add_child(channel)
+		_sfx_players.append(channel)
 	music = AudioStreamPlayer.new()
 	music.bus = "Master"
 	music.volume_db = -18
@@ -31,6 +45,12 @@ func ensure() -> void:
 	win_stream = _tone(523, 220)
 	lose_stream = _tone(110, 280)
 	skill_stream = _tone(698, 160)
+	# Gathered effects: a short woody knock, a dull stone strike and a bright
+	# collection chime. Procedural like every other cue in this build, so no
+	# audio asset can go missing on the device.
+	chop_stream = _tone(320, 80)
+	mine_stream = _tone(140, 110)
+	gather_stream = _tone(1046, 130)
 	music.stream = _drone()
 	_ready_ok = true
 	apply_music()
@@ -68,40 +88,65 @@ func _drone() -> AudioStreamWAV:
 	return stream
 
 
-func play_click() -> void:
-	if not bool(GameState.settings.get("sfx", true)):
+func _play_sfx(stream: AudioStream) -> void:
+	ensure()
+	if stream == null or _sfx_players.is_empty():
 		return
-	sfx.stream = click_stream
-	sfx.play()
+	var channel: AudioStreamPlayer = null
+	for player in _sfx_players:
+		if is_instance_valid(player) and not player.playing:
+			channel = player
+			break
+	if channel == null:
+		# Saturation is rare; steal one rotating channel rather than resetting
+		# every active sound whenever a new effect arrives.
+		_sfx_cursor = (_sfx_cursor + 1) % _sfx_players.size()
+		channel = _sfx_players[_sfx_cursor]
+		channel.stop()
+	channel.stream = stream
+	var amount := clampf(float(GameState.settings.get("sfx_volume", 75.0)) / 100.0, 0.0, 1.0)
+	channel.volume_db = linear_to_db(maxf(amount, 0.001))
+	channel.play()
+
+
+func play_click() -> void:
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(click_stream)
 
 
 func play_hit() -> void:
-	if not bool(GameState.settings.get("sfx", true)):
-		return
-	sfx.stream = hit_stream
-	sfx.play()
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(hit_stream)
 
 
 func play_win() -> void:
-	if not bool(GameState.settings.get("sfx", true)):
-		return
-	sfx.stream = win_stream
-	sfx.play()
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(win_stream)
 
 
 func play_lose() -> void:
-	if not bool(GameState.settings.get("sfx", true)):
-		return
-	sfx.stream = lose_stream
-	sfx.play()
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(lose_stream)
 
 
 func play_skill() -> void:
-	if not bool(GameState.settings.get("sfx", true)):
-		return
-	ensure()
-	sfx2.stream = skill_stream
-	sfx2.play()
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(skill_stream)
+
+
+func play_chop() -> void:
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(chop_stream)
+
+
+func play_mine() -> void:
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(mine_stream)
+
+
+func play_gather() -> void:
+	if bool(GameState.settings.get("sfx", true)):
+		_play_sfx(gather_stream)
 
 
 func _tone(freq: float, ms: int) -> AudioStreamWAV:

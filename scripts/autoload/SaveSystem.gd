@@ -4,9 +4,13 @@ const PATH := "user://malek_wars_save.json"
 const PATH_TMP := "user://malek_wars_save.tmp"
 const PATH_BAK := "user://malek_wars_save.bak"
 var _autosave_acc := 0.0
+# Non-empty only when loading would destroy unreadable or newer progress.
+var load_error := ""
 
 
 func _process(delta: float) -> void:
+	if load_error != "":
+		return
 	GameState.tick(delta)
 	_autosave_acc += delta
 	if _autosave_acc >= 30.0:
@@ -15,14 +19,28 @@ func _process(delta: float) -> void:
 
 
 func load_game() -> void:
+	load_error = ""
 	var data: Variant = _read_json(PATH)
 	var recovered_from_backup := false
-	if typeof(data) != TYPE_DICTIONARY:
+	# A newer release may legitimately have a schema this build cannot parse.
+	# Detect its version before structural validation or backup recovery could
+	# replace the newer primary with an older (but otherwise valid) backup.
+	if _is_newer_save(data):
+		_block_newer_save()
+		return
+	if not _is_loadable_data(data):
 		data = _read_json(PATH_BAK)
-		if typeof(data) == TYPE_DICTIONARY:
+		if _is_newer_save(data):
+			_block_newer_save()
+			return
+		if _is_loadable_data(data):
 			recovered_from_backup = true
 			push_warning("ملف الحفظ الأساسي غير صالح؛ جارٍ الاستعادة من النسخة الاحتياطية.")
 		else:
+			if FileAccess.file_exists(PATH) or FileAccess.file_exists(PATH_BAK):
+				load_error = "تعذر قراءة الحفظ والنسخة الاحتياطية. حُفظت الملفات دون تغيير؛ استعد نسخة سليمة ثم أعد تشغيل اللعبة."
+				push_warning(load_error)
+				return
 			GameState.reset_new_game()
 			save_game()
 			return
@@ -33,6 +51,18 @@ func load_game() -> void:
 		if remove_error != OK:
 			push_warning("تعذر إزالة ملف الحفظ التالف قبل الاستعادة (رمز الخطأ %d)." % remove_error)
 	save_game()
+
+
+func _is_newer_save(data: Variant) -> bool:
+	if typeof(data) != TYPE_DICTIONARY:
+		return false
+	var version: Variant = data.get("version", 1)
+	return typeof(version) in [TYPE_INT, TYPE_FLOAT] and float(version) > float(GameState.SAVE_VERSION)
+
+
+func _block_newer_save() -> void:
+	load_error = "هذا الحفظ من إصدار أحدث. لم تُغيّر ملفاته؛ حدّث اللعبة قبل المتابعة."
+	push_warning(load_error)
 
 
 func _read_json(p: String) -> Variant:
@@ -48,8 +78,92 @@ func _read_json(p: String) -> Variant:
 	return parser.data
 
 
+func _is_loadable_data(data: Variant) -> bool:
+	if typeof(data) != TYPE_DICTIONARY:
+		return false
+	# Older saves can omit fields, but present collections must have the types
+	# expected by apply_save. A syntactically valid JSON object can still be
+	# damaged; reject it before replacing a known-good backup.
+	for key in ["resources", "buildings", "army", "wounded", "training", "heroes_state", "research_lv", "researching", "campaign_stars", "occupied", "army_away", "settings", "prod_frac", "quest_claimed", "daily_claimed", "world_resource_stock", "world_bounty_next_at", "ai_diplomacy", "world_raid", "building_layout", "kingdom_nodes_state"]:
+		if data.has(key) and typeof(data[key]) != TYPE_DICTIONARY:
+			return false
+	for key in ["selected_heroes", "inventory", "marches"]:
+		if data.has(key) and typeof(data[key]) != TYPE_ARRAY:
+			return false
+	for key in ["buildings", "heroes_state"]:
+		for id in data.get(key, {}):
+			if typeof(data[key][id]) != TYPE_DICTIONARY:
+				return false
+	# A moved building is a plain {"x", "z"} pair; anything else is corruption.
+	for id in data.get("building_layout", {}):
+		var placed: Variant = data["building_layout"][id]
+		if typeof(placed) != TYPE_DICTIONARY:
+			return false
+		for axis in ["x", "z"]:
+			if placed.has(axis) and typeof(placed[axis]) not in [TYPE_INT, TYPE_FLOAT]:
+				return false
+	# A harvested node is a {"state", "regrow_at"} pair with a real stamp.
+	for id in data.get("kingdom_nodes_state", {}):
+		var node: Variant = data["kingdom_nodes_state"][id]
+		if typeof(node) != TYPE_DICTIONARY:
+			return false
+		var stamp: Variant = (node as Dictionary).get("regrow_at", 0.0)
+		if typeof(stamp) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+	for id in data.get("heroes_state", {}):
+		var hero: Dictionary = data["heroes_state"][id]
+		if hero.has("gear") and typeof(hero["gear"]) != TYPE_DICTIONARY:
+			return false
+	if data.has("world_raid_next_at") and typeof(data["world_raid_next_at"]) not in [TYPE_INT, TYPE_FLOAT]:
+		return false
+	if data.has("world_raid_sequence") and (typeof(data["world_raid_sequence"]) not in [TYPE_INT, TYPE_FLOAT] or float(data["world_raid_sequence"]) < 0.0 or float(data["world_raid_sequence"]) != floor(float(data["world_raid_sequence"]))):
+		return false
+	for deadline in data.get("world_bounty_next_at", {}).values():
+		if typeof(deadline) not in [TYPE_INT, TYPE_FLOAT] or float(deadline) < 0.0:
+			return false
+	var raid: Dictionary = data.get("world_raid", {})
+	for key in ["enemy", "reward"]:
+		if raid.has(key) and typeof(raid[key]) != TYPE_DICTIONARY:
+			return false
+	for key in ["arrive"]:
+		if raid.has(key) and typeof(raid[key]) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+	var diplomacy: Dictionary = data.get("ai_diplomacy", {})
+	if diplomacy.has("partner") and typeof(diplomacy["partner"]) != TYPE_STRING:
+		return false
+	if diplomacy.has("next_trade") and typeof(diplomacy["next_trade"]) not in [TYPE_INT, TYPE_FLOAT]:
+		return false
+	if diplomacy.has("trust"):
+		if typeof(diplomacy["trust"]) != TYPE_DICTIONARY:
+			return false
+		for value in diplomacy["trust"].values():
+			if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or float(value) < 0.0 or float(value) > 6.0:
+				return false
+	for stock in data.get("world_resource_stock", {}).values():
+		if typeof(stock) != TYPE_DICTIONARY or (stock.has("remaining") and typeof(stock["remaining"]) != TYPE_DICTIONARY):
+			return false
+	for march in data.get("marches", []):
+		if typeof(march) != TYPE_DICTIONARY:
+			return false
+		for key in ["army", "cargo"]:
+			if march.has(key) and typeof(march[key]) != TYPE_DICTIONARY:
+				return false
+		if march.has("heroes") and typeof(march["heroes"]) != TYPE_ARRAY:
+			return false
+		var status := str(march.get("status", ""))
+		if status in ["gathering", "returning"]:
+			if not march.has("cargo") or typeof(march["cargo"]) != TYPE_DICTIONARY:
+				return false
+			for key in ["return_depart", "return_arrive"]:
+				if not march.has(key) or typeof(march[key]) not in [TYPE_INT, TYPE_FLOAT]:
+					return false
+			if status == "gathering" and (not march.has("gather_finish") or typeof(march["gather_finish"]) not in [TYPE_INT, TYPE_FLOAT]):
+				return false
+	return true
+
+
 func _is_valid_save_file(p: String) -> bool:
-	return typeof(_read_json(p)) == TYPE_DICTIONARY
+	return _is_loadable_data(_read_json(p))
 
 
 func _remove_if_exists(p: String) -> bool:
@@ -63,6 +177,10 @@ func _remove_if_exists(p: String) -> bool:
 
 
 func save_game() -> void:
+	# load_game saves once offline progress and its signals are fully applied.
+	# A quest/tutorial callback must not write a partially processed window.
+	if load_error != "" or GameState._offline_processing:
+		return
 	GameState.last_tick_unix = GameState.now()
 	GameState.settings["lang"] = "ar"
 	var txt := JSON.stringify(GameState.to_save())
@@ -142,5 +260,6 @@ func wipe() -> void:
 	if not removed:
 		push_error("تعذر مسح جميع ملفات الحفظ؛ أُلغي إنشاء حفظ جديد لتجنب استعادة بيانات قديمة.")
 		return
+	load_error = ""
 	GameState.reset_new_game()
 	save_game()

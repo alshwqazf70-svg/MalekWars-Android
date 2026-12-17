@@ -7,6 +7,7 @@ var arrow: Control
 var panel: PanelContainer
 var text_lbl: Label
 var kingdom: Node
+var hand: Node3D
 
 
 func _ready() -> void:
@@ -38,10 +39,20 @@ func allow_building(id: String) -> bool:
 	if not is_active():
 		return true
 	var st := current()
+	if str(st.get("id", "")) in ["upgrade_castle", "expand_academy_district"] and id in ["castle", "farm", "lumber", "quarry", "iron_mine", "gold_mine"]:
+		return true
 	var target := str(st.get("target", ""))
 	if target == "":
 		return true
 	return id == target
+
+
+func allow_free_move() -> bool:
+	# Walking the king around never blocks a tutorial step. Only the opening
+	# "tap the castle" beat keeps him in place, because the arrow points at it.
+	if not is_active():
+		return true
+	return str(current().get("id", "")) != "tap_castle"
 
 
 func allow_tab(id: String) -> bool:
@@ -50,6 +61,10 @@ func allow_tab(id: String) -> bool:
 	if id == "kingdom":
 		return true
 	var st := current()
+	# The player may return from a defeat (or leave the campaign screen)
+	# before this step completes. Allow rebuilding and retrying the army.
+	if str(st.get("id", "")) == "win_first" and id in ["army", "campaign"]:
+		return true
 	var tab := str(st.get("tab", ""))
 	if tab == "":
 		return false
@@ -89,18 +104,17 @@ func notify_battle(win: bool, stage_id: String) -> void:
 
 func skip() -> void:
 	AudioManager.play_click()
+	# Grant one production farm and minimum supplies, not a garrison or other buildings.
 	GameState.tutorial_done = true
 	GameState.tutorial_step = ProgressRules.step_count()
 	if GameState.building_level("farm") <= 0:
 		GameState.buildings["farm"] = {"level": 1, "busy_until": 0, "pending_level": 0}
-	if GameState.building_level("barracks") <= 0:
-		GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
-	if GameState.building_level("lumber") <= 0:
-		GameState.buildings["lumber"] = {"level": 1, "busy_until": 0, "pending_level": 0}
-	if GameState.army_count("swordsman") < 8:
-		GameState.army["swordsman"] = 8
+	var minimums := {"food": 500, "wood": 500, "stone": 300, "gold": 200}
+	for resource in minimums:
+		GameState.resources[resource] = maxi(int(GameState.resources.get(resource, 0)), int(minimums[resource]))
 	GameState.buildings_changed.emit()
 	GameState.army_changed.emit()
+	GameState.resources_changed.emit()
 	SaveSystem.save_game()
 	UnlockManager.refresh()
 	_refresh()
@@ -114,7 +128,7 @@ func _on_buildings() -> void:
 
 
 func _on_army() -> void:
-	pass
+	_sync_satisfied()
 
 
 func _on_campaign() -> void:
@@ -122,6 +136,7 @@ func _on_campaign() -> void:
 
 
 func _sync_satisfied() -> void:
+	_ensure_tutorial_equipment()
 	var guard := 0
 	while is_active() and _satisfied(current()) and guard < 20:
 		guard += 1
@@ -133,6 +148,10 @@ func _satisfied(st: Dictionary) -> bool:
 		return false
 	var ev := str(st.get("event", ""))
 	match ev:
+		"army_ready":
+			return GameState.army_count(str(st.get("unit", ""))) >= int(st.get("min_count", 1))
+		"district_ready":
+			return GameState.districts_unlocked >= int(st.get("min_district", 1))
 		"level_ready":
 			return GameState.building_level(str(st.get("target", ""))) >= int(st.get("min_level", 1))
 		"battle_win":
@@ -172,8 +191,17 @@ func _try_event(ev: String, payload: Dictionary) -> void:
 	_advance()
 
 
+func _ensure_tutorial_equipment() -> void:
+	# A one-star first victory has no random drop. Also repair older saves that
+	# reached this lesson without equipment; never duplicate an existing item.
+	if is_active() and str(current().get("id", "")) == "equip_gear" and int(GameState.campaign_stars.get("c1s1", 0)) > 0 and GameState.inventory.is_empty() and not _satisfied(current()):
+		GameState._add_item("iron_sword", 1)
+		SaveSystem.save_game()
+
+
 func _advance() -> void:
 	GameState.tutorial_step = ProgressRules.clamp_step(GameState.tutorial_step + 1)
+	_ensure_tutorial_equipment()
 	if GameState.tutorial_step >= ProgressRules.step_count():
 		GameState.tutorial_done = true
 	SaveSystem.save_game()
@@ -216,6 +244,9 @@ func _on_host_exiting() -> void:
 	text_lbl = null
 	arrow = null
 	kingdom = null
+	if is_instance_valid(hand):
+		hand.queue_free()
+	hand = null
 
 
 func _refresh() -> void:
@@ -225,12 +256,35 @@ func _refresh() -> void:
 		panel.visible = false
 		if arrow and is_instance_valid(arrow):
 			arrow.visible = false
+		_sync_point_hand()
 		return
 	panel.visible = true
 	var st := current()
 	if text_lbl and is_instance_valid(text_lbl):
 		text_lbl.text = Loc.t(str(st.get("text_key", "")))
 	if arrow and is_instance_valid(arrow):
-		# TODO: position the arrow above the current target (building / nav tab).
-		# Until implemented, keep it hidden instead of floating at the corner.
 		arrow.visible = false
+	_sync_point_hand()
+
+
+func _sync_point_hand() -> void:
+	if kingdom == null or not is_instance_valid(kingdom):
+		if is_instance_valid(hand):
+			hand.visible = false
+		return
+	if hand == null or not is_instance_valid(hand):
+		hand = MeshFactory.make_point_hand()
+		kingdom.add_child(hand)
+	if not is_active():
+		hand.visible = false
+		return
+	var target := str(current().get("target", ""))
+	if target == "" or not kingdom.has_method("slot_pos"):
+		hand.visible = false
+		return
+	var pos: Vector3 = kingdom.slot_pos(target)
+	if pos == Vector3.ZERO and target != "castle":
+		hand.visible = false
+		return
+	hand.visible = true
+	hand.position = pos + Vector3(0.0, 2.45, 0.6)

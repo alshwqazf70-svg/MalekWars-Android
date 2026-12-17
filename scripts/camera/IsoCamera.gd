@@ -9,12 +9,19 @@ extends Camera3D
 @export var yaw := 28.0
 @export var bounds := Rect2(-36, -36, 72, 72)
 @export var pan_scale := 0.028
+# When set, taps are resolved against the procedural terrain height field
+# instead of the y = 0 plane, so orders land on slopes exactly where the
+# player aimed. Empty keeps the legacy flat-plane behaviour.
+@export var terrain_biome: String = ""
 
 var _dragging := false
 var _last := Vector2.ZERO
 var _moved := 0.0
 var _pinch := 0.0
 var _touches: Dictionary = {}
+var _touch_tokens: Dictionary = {}
+var _touch_serial := 0
+var _mouse_generation := 0
 var consume_taps := true
 var double_tap_recenter := false
 var _shake := 0.0
@@ -114,6 +121,55 @@ func _gui_blocks(_screen: Vector2) -> bool:
 	return false
 
 
+func _input(event: InputEvent) -> void:
+	# GUI controls may consume a release after a gesture began in the world.
+	# Defer cleanup so normal unhandled releases can still generate a tap;
+	# if the GUI consumed the event, only the stale gesture is cancelled.
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if not touch.pressed and _touches.has(touch.index):
+			call_deferred("_finish_touch_if_current", touch.index, int(_touch_tokens.get(touch.index, 0)))
+	elif event is InputEventMouseButton and event.device != InputEvent.DEVICE_ID_EMULATION:
+		var mouse := event as InputEventMouseButton
+		if mouse.button_index == MOUSE_BUTTON_LEFT and not mouse.pressed:
+			call_deferred("_finish_mouse_if_current", _mouse_generation)
+
+
+func _finish_touch_if_current(index: int, token: int) -> void:
+	if _touches.has(index) and int(_touch_tokens.get(index, 0)) == token:
+		_finish_touch(index)
+
+
+func _finish_mouse_if_current(generation: int) -> void:
+	if generation == _mouse_generation:
+		_finish_mouse_drag()
+
+
+func _finish_touch(index: int) -> void:
+	if not _touches.has(index):
+		return
+	_touches.erase(index)
+	_touch_tokens.erase(index)
+	if _touches.size() >= 2:
+		_pinch = _touch_dist()
+		_moved = 18.0
+		_dragging = true
+	elif _touches.size() == 1:
+		var remaining: Array = _touches.values()
+		_last = remaining[0]
+		_moved = 18.0
+		_dragging = true
+		_pinch = 0.0
+	elif _touches.is_empty():
+		_dragging = false
+		_pinch = 0.0
+
+
+func _finish_mouse_drag() -> void:
+	if _touches.is_empty():
+		_dragging = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	var emu := bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", true))
 	# Keep native touch events for pinch/drag. GUI controls consume their own touches;
@@ -121,11 +177,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if emu and event.device == InputEvent.DEVICE_ID_EMULATION and (event is InputEventMouseButton or event is InputEventMouseMotion):
 		return
 	if event is InputEventScreenTouch:
-		var st0 := event as InputEventScreenTouch
-		if _gui_blocks(st0.position):
-			return
 		var st := event as InputEventScreenTouch
 		if st.pressed:
+			if _gui_blocks(st.position):
+				return
+			_touch_serial += 1
+			_touch_tokens[st.index] = _touch_serial
 			_touches[st.index] = st.position
 			if _touches.size() == 1:
 				_dragging = true
@@ -134,22 +191,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif _touches.size() == 2:
 				_pinch = _touch_dist()
 		else:
-			if _touches.size() == 1 and _moved < 18.0 and consume_taps:
+			if not _touches.has(st.index):
+				return
+			if _touches.size() == 1 and _moved < 18.0 and consume_taps and not _gui_blocks(st.position):
 				_emit_tap(st.position)
-			_touches.erase(st.index)
-			if _touches.size() == 1:
-				var remaining: Array = _touches.values()
-				_last = remaining[0]
-				_moved = 18.0
-				_dragging = true
-				_pinch = 0.0
-			elif _touches.is_empty():
-				_dragging = false
-				_pinch = 0.0
+			_finish_touch(st.index)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
-		if _gui_blocks(sd.position):
+		if not _touches.has(sd.index):
 			return
 		_touches[sd.index] = sd.position
 		if _touches.size() >= 2:
@@ -170,6 +220,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if _gui_blocks(mb.position):
+			if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+				_finish_mouse_drag()
 			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_recenter_t = 0.0
@@ -181,10 +233,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			_apply()
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
+				_mouse_generation += 1
 				_dragging = true
 				_last = mb.position
 				_moved = 0.0
 			else:
+				if not _dragging:
+					return
 				if _moved < 18.0 and consume_taps:
 					_emit_tap(mb.position)
 				_dragging = false
@@ -251,12 +306,50 @@ func _emit_delayed_tap(screen: Vector2, generation: int) -> void:
 func _emit_world_tap(screen: Vector2) -> void:
 	var origin := project_ray_origin(screen)
 	var dir := project_ray_normal(screen)
+	if terrain_biome != "":
+		var hit := _raycast_terrain(origin, dir)
+		if hit > 0.0:
+			world_tapped.emit(origin + dir * hit)
+			return
 	if absf(dir.y) < 0.001:
 		return
 	var dist := -origin.y / dir.y
 	if dist < 0.0:
 		return
 	world_tapped.emit(origin + dir * dist)
+
+
+func _raycast_terrain(origin: Vector3, dir: Vector3) -> float:
+	# Coarse march with an adaptive step, then a bisection refine. Cheap enough
+	# for a tap handler and free of physics bodies on the terrain mesh.
+	var t_prev := 0.0
+	var f_prev := origin.y - TerrainFactory.height_at(origin.x, origin.z, terrain_biome)
+	if f_prev <= 0.0:
+		# The camera may start inside a hill cut; treat the first sample as the hit.
+		return 0.0
+	var t := 0.0
+	var step := 1.5
+	for i in 96:
+		t += step
+		var p := origin + dir * t
+		var f := p.y - TerrainFactory.height_at(p.x, p.z, terrain_biome)
+		if f <= 0.0 and f_prev > 0.0:
+			var a := t_prev
+			var b := t
+			for j in 8:
+				var m := (a + b) * 0.5
+				var pm := origin + dir * m
+				if pm.y - TerrainFactory.height_at(pm.x, pm.z, terrain_biome) > 0.0:
+					a = m
+				else:
+					b = m
+			return (a + b) * 0.5
+		t_prev = t
+		f_prev = f
+		step = clampf(f * 0.5, 0.75, 6.0)
+		if t > 240.0:
+			break
+	return -1.0
 
 
 func rotate_by(deg: float) -> void:

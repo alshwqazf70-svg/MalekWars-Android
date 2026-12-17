@@ -50,7 +50,7 @@ static func _clip_idle() -> Animation:
 	_rot_track(a, "arm_l", [[0.0, Vector3(8, 0, 6)], [0.8, Vector3(4, 0, 8)], [1.6, Vector3(8, 0, 6)]])
 	_rot_track(a, "arm_r", [[0.0, Vector3(6, 0, -6)], [0.8, Vector3(10, 0, -4)], [1.6, Vector3(6, 0, -6)]])
 	_rot_track(a, "head", [[0.0, Vector3(0, 0, 0)], [0.8, Vector3(3, 6, 0)], [1.6, Vector3(0, 0, 0)]])
-	_scale_track(a, "spine", [[0.0, Vector3.ONE], [0.8, Vector3(1.02, 1.035, 1.02)], [1.6, Vector3.ONE]])
+	_scale_track(a, "spine", [[0.0, Vector3(1, 0.88, 1)], [0.8, Vector3(1.02, 0.911, 1.02)], [1.6, Vector3(1, 0.88, 1)]])
 	return a
 
 
@@ -64,11 +64,18 @@ static func _clip_walk(length: float, swing: float) -> Animation:
 	_rot_track(a, "arm_r", [[0.0, Vector3(-swing * 0.7, 0, -8)], [length * 0.5, Vector3(swing * 0.7, 0, -8)], [length, Vector3(-swing * 0.7, 0, -8)]])
 	var bob := 0.025 if length > 0.7 else 0.045
 	_pos_track(a, "spine", [
-		[0.0, Vector3(0, 0.78, 0)],
-		[length * 0.25, Vector3(0, 0.78 + bob, 0)],
-		[length * 0.5, Vector3(0, 0.78, 0)],
-		[length * 0.75, Vector3(0, 0.78 + bob, 0)],
-		[length, Vector3(0, 0.78, 0)]
+		[0.0, Vector3(0, 0.70, 0)],
+		[length * 0.25, Vector3(0, 0.70 + bob, 0)],
+		[length * 0.5, Vector3(0, 0.70, 0)],
+		[length * 0.75, Vector3(0, 0.70 + bob, 0)],
+		[length, Vector3(0, 0.70, 0)]
+	])
+	_pos_track(a, "head", [
+		[0.0, Vector3(0, 1.02, 0)],
+		[length * 0.25, Vector3(0, 1.02 + bob, 0)],
+		[length * 0.5, Vector3(0, 1.02, 0)],
+		[length * 0.75, Vector3(0, 1.02 + bob, 0)],
+		[length, Vector3(0, 1.02, 0)]
 	])
 	_rot_track(a, "spine", [[0.0, Vector3(0, 0, 4)], [length * 0.5, Vector3(0, 0, -4)], [length, Vector3(0, 0, 4)]])
 	return a

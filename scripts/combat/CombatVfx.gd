@@ -46,7 +46,7 @@ static func _mesh(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> Me
 	return mi
 
 
-static func _fade(parent: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, sec: float, scale_to: Vector3, rise := Vector3.ZERO) -> void:
+static func _fade(parent: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, sec: float, scale_to: Vector3, rise := Vector3.ZERO, recycle := false) -> void:
 	if parent == null or mi == null:
 		return
 	var tw := parent.create_tween()
@@ -59,8 +59,41 @@ static func _fade(parent: Node3D, mi: MeshInstance3D, mat: StandardMaterial3D, s
 	tw.set_parallel(false)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(mi):
-			mi.queue_free()
+			if recycle:
+				mi.visible = false
+				mi.set_meta("fx_busy", false)
+			else:
+				mi.queue_free()
 	)
+
+
+static func _acquire_pool(parent: Node3D, key: String, cap: int, mesh: Mesh, mat: Material) -> MeshInstance3D:
+	if parent == null:
+		return null
+	var pool: Array = parent.get_meta(key, [])
+	for i in range(pool.size() - 1, -1, -1):
+		if not is_instance_valid(pool[i]):
+			pool.remove_at(i)
+	var mi: MeshInstance3D = null
+	for candidate in pool:
+		var item := candidate as MeshInstance3D
+		if is_instance_valid(item) and not bool(item.get_meta("fx_busy", false)):
+			mi = item
+			break
+	if mi == null:
+		if pool.size() >= cap:
+			return null
+		mi = _mesh(parent, mesh, Vector3.ZERO, mat)
+		mi.set_meta("fx_busy", false)
+		pool.append(mi)
+		parent.set_meta(key, pool)
+	else:
+		mi.mesh = mesh
+		mi.material_override = mat
+	mi.visible = true
+	mi.scale = Vector3.ONE
+	mi.set_meta("fx_busy", true)
+	return mi
 
 
 static func skill_burst(parent: Node3D, pos: Vector3, color: Color, kind := "aoe", direction := Vector3.RIGHT) -> void:
@@ -140,19 +173,18 @@ static func melee_hit(parent: Node3D, from: Vector3, to: Vector3, color: Color) 
 	if parent == null:
 		return
 	var mid := from.lerp(to, 0.62) + Vector3(0, 0.98, 0)
-	var slash := MeshInstance3D.new()
-	slash.mesh = _make_slash_arc(1.12, 0.14, 20)
+	var sm := _fx_mat(Color(color.r, color.g, color.b, 0.94), 2.8)
+	var slash := _acquire_pool(parent, "combat_vfx_slash_pool", 6, _make_slash_arc(1.12, 0.14, 20), sm)
+	if slash == null:
+		_spray(parent, to + Vector3(0, 0.9, 0), color, maxi(4, _budget() - 2))
+		return
 	slash.position = mid
-	parent.add_child(slash)
 	var facing := to - from
 	facing.y = 0.0
 	if facing.length() > 0.04:
 		slash.look_at(mid + facing, Vector3.UP)
 	slash.rotation_degrees.z = 22.0
-	var sm := _fx_mat(Color(color.r, color.g, color.b, 0.94), 2.8)
-	slash.material_override = sm
-	slash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_fade(parent, slash, sm, 0.2, Vector3(1.3, 1.3, 1.0))
+	_fade(parent, slash, sm, 0.2, Vector3(1.3, 1.3, 1.0), Vector3.ZERO, true)
 	_spray(parent, to + Vector3(0, 0.9, 0), color, maxi(4, _budget() - 2))
 
 
@@ -187,17 +219,15 @@ static func unit_hit(unit: Node3D) -> void:
 	if unit is UnitActor and (unit as UnitActor).team != 0:
 		col = Color(0.95, 0.28, 0.18, 0.9)
 	_spray(parent as Node3D, unit.global_position + Vector3(0, 0.95, 0), col, maxi(3, _budget() - 4))
-	var flash := MeshInstance3D.new()
 	var sph := SphereMesh.new()
 	sph.radius = 0.22
 	sph.height = 0.44
-	flash.mesh = sph
-	flash.position = unit.global_position + Vector3(0, 1.0, 0)
 	var fm := _fx_mat(Color(1.0, 0.92, 0.75, 0.55), 2.8)
-	flash.material_override = fm
-	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	(parent as Node3D).add_child(flash)
-	_fade(parent as Node3D, flash, fm, 0.16, Vector3(2.2, 2.2, 2.2))
+	var flash := _acquire_pool(parent as Node3D, "combat_vfx_flash_pool", 8, sph, fm)
+	if flash == null:
+		return
+	flash.position = unit.global_position + Vector3(0, 1.0, 0)
+	_fade(parent as Node3D, flash, fm, 0.16, Vector3(2.2, 2.2, 2.2), Vector3.ZERO, true)
 
 
 static func death_burst(parent: Node3D, pos: Vector3, team: int) -> void:
@@ -287,8 +317,20 @@ static func projectile_impact(parent: Node3D, pos: Vector3, kind: String) -> voi
 		_shock_ring(parent, pos, Color(0.45, 0.75, 1.0), 3.8)
 		_core_flash(parent, pos + Vector3(0, 0.7, 0), Color(0.55, 0.82, 1.0))
 		_spray(parent, pos + Vector3(0, 0.8, 0), Color(0.5, 0.8, 1.0, 0.95), _budget())
+		_soft_dome(parent, pos, Color(0.42, 0.72, 1.0, 0.55), 0.85)
 		return
 	_spray(parent, pos + Vector3(0, 0.85, 0), Color(0.95, 0.82, 0.35, 0.9), maxi(3, _budget() - 3))
+	var dust := MeshInstance3D.new()
+	var puff := SphereMesh.new()
+	puff.radius = 0.22
+	puff.height = 0.36
+	dust.mesh = puff
+	dust.position = pos + Vector3(0, 0.18, 0)
+	var dust_mat := _fx_mat(Color(0.48, 0.40, 0.28, 0.55), 0.0)
+	dust.material_override = dust_mat
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(dust)
+	_fade(parent, dust, dust_mat, 0.55, Vector3(2.2, 1.4, 2.2), Vector3(0, 0.35, 0))
 	var spark := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(0.05, 0.05, 0.42)
@@ -356,28 +398,72 @@ static func _crater(parent: Node3D, pos: Vector3) -> void:
 	)
 
 
+static func _pooled_sphere(parent: Node3D, pos: Vector3, color: Color, duration: float, end_scale: Vector3, rise: Vector3, energy: float) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var pool: Array = parent.get_meta("combat_vfx_particle_pool", [])
+	for i in range(pool.size() - 1, -1, -1):
+		if not is_instance_valid(pool[i]):
+			pool.remove_at(i)
+	var mi: MeshInstance3D = null
+	for candidate in pool:
+		var pooled := candidate as MeshInstance3D
+		if is_instance_valid(pooled) and not bool(pooled.get_meta("combat_vfx_busy", false)):
+			mi = pooled
+			break
+	var cap := 48 if _quality() == "high" else 28
+	if mi == null:
+		if pool.size() >= cap:
+			return
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.07
+		sphere.height = 0.14
+		var material := _fx_mat(Color.WHITE, energy)
+		mi = _mesh(parent, sphere, pos, material)
+		pool.append(mi)
+		parent.set_meta("combat_vfx_particle_pool", pool)
+	var mat := mi.material_override as StandardMaterial3D
+	var active_color := color
+	mat.albedo_color = active_color
+	mat.emission = Color(active_color.r, active_color.g, active_color.b)
+	mat.emission_energy_multiplier = energy
+	mi.position = pos
+	mi.scale = Vector3.ONE
+	mi.visible = true
+	mi.set_meta("combat_vfx_busy", true)
+	var tw := mi.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(mi, "scale", end_scale, duration)
+	if rise != Vector3.ZERO:
+		tw.tween_property(mi, "position", pos + rise, duration)
+	var faded := Color(active_color.r, active_color.g, active_color.b, 0.0)
+	tw.tween_property(mat, "albedo_color", faded, duration)
+	tw.set_parallel(false)
+	tw.tween_callback(func() -> void:
+		if not is_instance_valid(mi):
+			return
+		mi.visible = false
+		mi.scale = Vector3.ONE
+		mi.set_meta("combat_vfx_busy", false)
+	)
+
+
 static func _spray(parent: Node3D, pos: Vector3, color: Color, count: int) -> void:
+	var cap := 24 if _quality() == "high" else (16 if _quality() == "med" else 8)
 	for i in range(count):
 		var a := TAU * float(i) / float(maxi(1, count)) + float(i) * 0.17
-		var sph := SphereMesh.new()
-		sph.radius = 0.055
-		sph.height = 0.11
-		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.92), 2.0)
-		var mi := _mesh(parent, sph, pos, mat)
+		if i >= cap:
+			break
 		var fly := Vector3(cos(a) * 0.85, 0.35 + float(i % 3) * 0.18, sin(a) * 0.85)
-		_fade(parent, mi, mat, 0.34, Vector3(0.15, 0.15, 0.15), fly)
+		_pooled_sphere(parent, pos, Color(color.r, color.g, color.b, 0.92), 0.34, Vector3(0.15, 0.15, 0.15), fly, 2.0)
 
 
 static func _rising_wisps(parent: Node3D, pos: Vector3, color: Color) -> void:
 	var n := _budget()
 	for i in range(n):
 		var a := TAU * float(i) / float(n)
-		var sph := SphereMesh.new()
-		sph.radius = 0.07
-		sph.height = 0.14
-		var mat := _fx_mat(Color(color.r, color.g, color.b, 0.8), 1.8)
-		var mi := _mesh(parent, sph, pos + Vector3(cos(a) * 0.45, 0.2, sin(a) * 0.45), mat)
-		_fade(parent, mi, mat, 0.85, Vector3(0.2, 1.6, 0.2), Vector3(0, 1.8, 0))
+		var offset := Vector3(cos(a) * 0.45, 0.2, sin(a) * 0.45)
+		_pooled_sphere(parent, pos + offset, Color(color.r, color.g, color.b, 0.8), 0.85, Vector3(0.2, 1.6, 0.2), Vector3(0, 1.8, 0), 1.8)
 
 
 static func _soft_dome(parent: Node3D, pos: Vector3, color: Color, size: float) -> void:

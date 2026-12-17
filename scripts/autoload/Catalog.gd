@@ -67,6 +67,24 @@ func _init_units() -> void:
 	_u("giant", "عملاق الحجر", "Stone Giant", "monster", 420, 34, 18, 2.1, 2.0, 0.0, {}, "giant")
 	_u("dragon", "تنين الجمر", "Ember Drake", "monster", 520, 40, 16, 3.0, 6.0, 0.0, {}, "dragon")
 	_u("bandit", "قاطع طريق", "Bandit", "infantry", 100, 15, 8, 3.4, 1.2, 0.0, {}, "bandit")
+	_u("ghost", "شبح أبيض", "White Ghost", "monster", 70, 12, 4, 3.6, 1.1, 0.0, {}, "ghost")
+	# Recruitment grades are explicit progression, not just cosmetic labels.
+	# Keep the first campaign's swordsmen/archers/spearmen at grade one.
+	var grade_two := ["shieldguard", "crossbow", "rider", "ballista", "ram"]
+	var grade_three := ["knight", "mage", "trebuchet"]
+	for unit_id in units:
+		var definition: Dictionary = units[unit_id]
+		if float(definition.get("train_time", 0.0)) <= 0.0:
+			continue
+		var tier := 3 if unit_id in grade_three else (2 if unit_id in grade_two else 1)
+		var requirements := {"barracks": tier}
+		if str(definition.get("role", "")) == "siege":
+			requirements["workshop"] = maxi(1, tier - 1)
+		if unit_id == "mage":
+			requirements["academy"] = 1
+		definition["tier"] = tier
+		definition["training_requires"] = requirements
+		units[unit_id] = definition
 	# Boss abilities are data-driven so large monsters use distinct combat patterns.
 	units["giant"]["skill"] = {"id": "stone_slam", "name_ar": "ضربة العملاق", "kind": "aoe", "power": 1.55, "cooldown": 10.0, "radius": 4.2}
 	units["dragon"]["skill"] = {"id": "ember_breath", "name_ar": "نَفَس الجمر", "kind": "aoe", "power": 1.85, "cooldown": 11.0, "radius": 5.0}
@@ -134,7 +152,7 @@ func _init_buildings() -> void:
 	_b("castle", "القلعة", "Keep", "core", {"wood": 80, "stone": 120, "gold": 40}, "ترفع حد المباني الأخرى.", "Raises the cap of other buildings.")
 	_b("barracks", "الثكنات", "Barracks", "army", {"wood": 60, "food": 40}, "تدريب المشاة والرماة.", "Train infantry and archers.")
 	_b("training_grounds", "ساحة التدريب", "Training Yard", "army", {"wood": 50, "iron": 20}, "تعزيز قدرات الجنود.", "Boosts trained troop stats.")
-	_b("hero_hall", "قاعة الأبطال", "Hero Hall", "army", {"stone": 70, "gold": 40}, "إدارة الأبطال ومعداتهم.", "Manage heroes and gear.")
+	_b("hero_hall", "قاعة الأبطال", "Hero Hall", "army", {"stone": 70, "gold": 40}, "إدارة الأبطال ومعداتهم؛ تزيد الخبرة المكتسبة 5٪ لكل مستوى.", "Manage heroes and gear; +5% experience per level.")
 	_b("academy", "الأكاديمية", "Academy", "tech", {"wood": 40, "stone": 80, "gold": 30}, "شجرة الأبحاث.", "Research tree.")
 	_b("farm", "المزرعة", "Farm", "res", {"wood": 30}, "إنتاج الطعام.", "Produces food.")
 	_b("lumber", "المنشرة", "Lumber Mill", "res", {"wood": 20, "stone": 15}, "إنتاج الخشب.", "Produces wood.")
@@ -146,7 +164,7 @@ func _init_buildings() -> void:
 	_b("workshop", "ورشة السلاح", "Workshop", "tech", {"wood": 45, "iron": 25, "gold": 25}, "تصنيع المعدات.", "Crafts equipment.")
 	_b("walls", "الأسوار", "Walls", "def", {"stone": 90, "iron": 20}, "دفاع المملكة.", "Kingdom defense.")
 	_b("watchtower", "برج المراقبة", "Watchtower", "def", {"wood": 40, "stone": 50}, "يسرّع المسيرات.", "Speeds world marches.")
-	_b("alliance", "دار التحالف", "Alliance Hall", "social", {"stone": 100, "gold": 80}, "للمرحلة الجماعية لاحقاً.", "Reserved for a later multiplayer phase.")
+	_b("alliance", "دار التحالف", "Alliance Hall", "social", {"stone": 100, "gold": 80}, "اتفاقيات وتجارة مع إمارات يتحكم بها الذكاء الاصطناعي فقط.", "Pacts and trade with computer-controlled factions only.")
 	buildings["barracks"]["requires"] = {"farm": 1}
 	buildings["training_grounds"]["requires"] = {"barracks": 1}
 	buildings["hero_hall"]["requires"] = {"castle": 2}
@@ -230,11 +248,18 @@ func _init_world() -> void:
 		{"id": "home", "kind": "castle", "name_ar": "مملكة المالك", "name_en": "Malek Hold", "pos": Vector2(0, 0)},
 		{"id": "village_a", "kind": "village", "name_ar": "قرية السهل", "name_en": "Plain Village", "pos": Vector2(18, -6), "stage": "c2s1"},
 		{"id": "mine_a", "kind": "resource", "name_ar": "منجم الحديد", "name_en": "Iron Vein", "pos": Vector2(-16, 12), "stage": "c2s3"},
-		{"id": "camp_a", "kind": "enemy", "name_ar": "معسكر قطاع الطرق", "name_en": "Bandit Camp", "pos": Vector2(22, 14), "stage": "c2s2"},
-		{"id": "woods", "kind": "monster", "name_ar": "الغابة المظلمة", "name_en": "Dark Woods", "pos": Vector2(-8, -20), "stage": "c3s1"},
+		{"id": "camp_a", "kind": "enemy", "name_ar": "معسكر قطاع الطرق", "name_en": "Bandit Camp", "pos": Vector2(22, 14), "stage": "c2s2", "bounty": {"food": 60, "wood": 40}, "bounty_seconds": 21600.0},
+		{"id": "woods", "kind": "monster", "name_ar": "الغابة المظلمة", "name_en": "Dark Woods", "pos": Vector2(-8, -20), "stage": "c3s1", "bounty": {"wood": 70, "gold": 20}, "bounty_seconds": 21600.0},
 		{"id": "fort", "kind": "fort", "name_ar": "حصن الغرب", "name_en": "West Fort", "pos": Vector2(30, -18), "stage": "c4s1"},
-		{"id": "drake", "kind": "boss", "name_ar": "وكر الجمر", "name_en": "Ember Lair", "pos": Vector2(-28, -8), "stage": "c5s1"},
-		{"id": "oasis", "kind": "resource", "name_ar": "واحة الذهب", "name_en": "Gold Oasis", "pos": Vector2(8, 22), "reward": {"gold": 80}},
+		{"id": "drake", "kind": "boss", "name_ar": "وكر الجمر", "name_en": "Ember Lair", "pos": Vector2(-28, -8), "stage": "c5s1", "bounty": {"gold": 90, "iron": 40}, "bounty_seconds": 43200.0},
+		{"id": "oasis", "kind": "resource", "name_ar": "واحة الذهب", "name_en": "Gold Oasis", "pos": Vector2(8, 22), "visual": "gold_mine", "reward": {"gold": 80}},
+		{"id": "wild_fields", "kind": "resource", "name_ar": "حقول السهل", "name_en": "Wild Fields", "pos": Vector2(16, 5), "visual": "farm", "reward": {"food": 120}},
+		{"id": "cedar_grove", "kind": "resource", "name_ar": "غابة الأرز", "name_en": "Cedar Grove", "pos": Vector2(-12, -11), "visual": "lumber", "reward": {"wood": 120}},
+		{"id": "stone_ridge", "kind": "resource", "name_ar": "حافة الحجر", "name_en": "Stone Ridge", "pos": Vector2(5, -15), "visual": "quarry", "reward": {"stone": 100}},
+		{"id": "iron_outcrop", "kind": "resource", "name_ar": "عرق الحديد", "name_en": "Iron Outcrop", "pos": Vector2(-27, 5), "visual": "iron_mine", "reward": {"iron": 80}},
+		{"id": "moonpack", "kind": "monster", "name_ar": "عرين الذئاب", "name_en": "Moonpack Den", "pos": Vector2(-20, -25), "encounter": true, "unlock_stage": "c2s1", "biome": "forest", "enemy": {"wolf": 8, "spider": 3}, "bounty": {"food": 90, "wood": 60}, "bounty_seconds": 14400.0},
+		{"id": "ember_camp", "kind": "enemy", "name_ar": "معسكر الرماد", "name_en": "Ash Camp", "pos": Vector2(30, 23), "encounter": true, "unlock_stage": "c3s1", "biome": "desert", "enemy": {"bandit": 12, "archer": 5, "rider": 2}, "bounty": {"gold": 65, "iron": 35}, "bounty_seconds": 21600.0},
+		{"id": "ancient_giant", "kind": "boss", "visual": "giant", "name_ar": "وادي العملاق", "name_en": "Giant Hollow", "pos": Vector2(-36, 17), "encounter": true, "unlock_stage": "c4s1", "biome": "forest", "enemy": {"giant": 1, "wolf": 10}, "bounty": {"stone": 150, "gold": 80}, "bounty_seconds": 43200.0},
 	]
 
 

@@ -18,3 +18,6 @@ godot-bin/
 .arena/
 google_drive/
 assets/ui/icon_source.png
+# Assembled transiently by CI and tools/check_assets.py preview parity checks.
+preview/models/
+preview/materials/
