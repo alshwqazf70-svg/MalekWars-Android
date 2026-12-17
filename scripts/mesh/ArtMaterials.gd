@@ -47,6 +47,17 @@ void fragment() {
 	vec3 w = max(COLOR.rgb, vec3(0.0));
 	float sum = max(w.r + w.g + w.b, 0.001);
 	w /= sum;
+	// Break up interpolated biome borders only where two or more ground layers meet.
+	// Low-frequency world-space variation avoids visible grid-aligned splat edges
+	// without adding geometry, texture samples, or per-pixel loops.
+	float transition = 1.0 - max(max(w.r, w.g), w.b);
+	float border_noise = (noise21(w_pos.xz * 0.24 + vec2(13.0, 37.0)) - 0.5) * 0.12;
+	float border_mix = border_noise * clamp(transition * 2.8, 0.0, 1.0);
+	w.g = max(w.g + border_mix, 0.0);
+	w.r = max(w.r - border_mix * 0.65, 0.0);
+	w.b = max(w.b - border_mix * 0.35, 0.0);
+	float varied_sum = max(w.r + w.g + w.b, 0.001);
+	w /= varied_sum;
 	vec3 g = sample_land(grass_tex, UV) * grass_tint;
 	vec3 d = sample_land(dirt_tex, UV * 1.12) * dirt_tint;
 	vec3 rk = sample_land(rock_tex, UV * 0.78) * rock_tint;
