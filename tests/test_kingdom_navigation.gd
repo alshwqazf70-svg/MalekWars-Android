@@ -187,10 +187,21 @@ func _test_farm_palisade_is_a_path_obstacle() -> void:
 	var inside := center + Vector3(0.0, 0.0, -0.2)
 	var from_gate := center + Vector3(0.0, 0.0, 4.5)
 	var from_side := center + Vector3(4.5, 0.0, 0.0)
-	check(planner.route(from_gate, inside).is_empty() == false,
+	var gate_route: Array[Vector3] = planner.route(from_gate, inside)
+	check(not gate_route.is_empty(),
 			"workers can enter the farm through its open gate facing positive Z")
-	check(planner.route(from_side, inside).is_empty(),
-			"workers cannot cut through the farm palisade rails")
+	var side_route: Array[Vector3] = planner.route(from_side, inside)
+	check(not side_route.is_empty(),
+			"workers can route around the farm perimeter instead of becoming trapped")
+	var uses_gate := false
+	var invalid_side_steps := 0
+	for point in side_route:
+		if absf(point.x - center.x) < 1.5 and point.z > center.z + 1.5:
+			uses_gate = true
+		if planner.cell_state(point) != KingdomPathPlanner.STATE_OPEN:
+			invalid_side_steps += 1
+	check(uses_gate, "a worker approaching from the side is routed through the real gate")
+	check(invalid_side_steps == 0, "the side route never cuts through a palisade rail")
 
 
 func _test_bounds_are_one_truth() -> void:
