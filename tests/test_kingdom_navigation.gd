@@ -24,6 +24,7 @@ func _run() -> void:
 	_test_river_is_a_border()
 	_test_paths_never_cross_water()
 	_test_nodes_are_reachable_over_valid_ground()
+	_test_farm_palisade_is_a_path_obstacle()
 	_test_bounds_are_one_truth()
 	print("KINGDOM_NAV_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
@@ -164,6 +165,32 @@ func _test_nodes_are_reachable_over_valid_ground() -> void:
 		if Vector2(stand.x - at.x, stand.z - at.z).length() < 0.9:
 			standing_on_node += 1
 	check(standing_on_node == 0, "the king can never be parked on the node's own trunk")
+
+
+func _test_farm_palisade_is_a_path_obstacle() -> void:
+	# Match the authored 14-post, 2.4 m farm ring. Its south gate remains open;
+	# all other rail spans are obstacles for worker navigation.
+	var center := Vector3(-9.8, 0.0, -9.0)
+	var obstacles: Array = []
+	var posts := 14
+	for i in posts:
+		var a0 := TAU * float(i) / float(posts)
+		var a1 := TAU * float(i + 1) / float(posts)
+		var mid := wrapf((a0 + a1) * 0.5, -PI, PI)
+		if absf(wrapf(mid - PI * 0.5, -PI, PI)) < 0.24:
+			continue
+		var p0 := Vector3(cos(a0) * 2.4, 0.0, sin(a0) * 2.4)
+		var p1 := Vector3(cos(a1) * 2.4, 0.0, sin(a1) * 2.4)
+		obstacles.append({"position": center + (p0 + p1) * 0.5, "radius": 0.59})
+	var planner := KingdomPathPlanner.new()
+	planner.configure(obstacles)
+	var inside := center + Vector3(0.0, 0.0, -0.2)
+	var from_gate := center + Vector3(0.0, 0.0, 4.5)
+	var from_side := center + Vector3(4.5, 0.0, 0.0)
+	check(planner.route(from_gate, inside).is_empty() == false,
+			"workers can enter the farm through its open gate")
+	check(planner.route(from_side, inside).is_empty(),
+			"workers cannot cut through the farm palisade rails")
 
 
 func _test_bounds_are_one_truth() -> void:

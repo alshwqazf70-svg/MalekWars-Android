@@ -679,6 +679,26 @@ func _refresh_worker_navigation() -> void:
 		obstacles.append({"position": at, "radius": radius})
 	# Every resource node is solid ground: the king stands beside the trunk, never
 	# inside it, and the workers walk around the grove instead of through it.
+	# The farm palisade is real geometry, not a circular building footprint.
+	# Stamp its timber rail segments as narrow obstacles so workers route around
+	# the fence and use the deliberately open south gate instead of clipping it.
+	if GameState.building_level("farm") > 0:
+		var farm_center: Vector3 = slot_pos("farm")
+		var fence_rx := 2.4
+		var fence_rz := 2.4
+		var fence_posts := 14
+		for fence_index in fence_posts:
+			var angle0 := TAU * float(fence_index) / float(fence_posts)
+			var angle1 := TAU * float(fence_index + 1) / float(fence_posts)
+			var mid_angle := wrapf((angle0 + angle1) * 0.5, -PI, PI)
+			# make_palisade_ring leaves this gate opening clear.
+			if absf(wrapf(mid_angle - PI * 0.5, -PI, PI)) < 0.24:
+				continue
+			var p0 := Vector3(cos(angle0) * fence_rx, 0.0, sin(angle0) * fence_rz)
+			var p1 := Vector3(cos(angle1) * fence_rx, 0.0, sin(angle1) * fence_rz)
+			var midpoint := farm_center + (p0 + p1) * 0.5
+			# Half the rail span plus its thickness keeps adjacent stamps joined.
+			obstacles.append({"position": midpoint, "radius": 0.59})
 	var trunks: Array = resource_nodes.nodes if resource_nodes != null else []
 	for node in trunks:
 		signature_parts.append(str(node["id"]))
