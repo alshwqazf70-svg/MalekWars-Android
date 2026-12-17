@@ -168,9 +168,9 @@ func _test_nodes_are_reachable_over_valid_ground() -> void:
 
 
 func _test_farm_palisade_is_a_path_obstacle() -> void:
-	# Match the authored 14-post, 2.4 m farm ring. Its south gate remains open;
+	# Match the authored 14-post, 2.4 m farm ring. Its gate facing positive Z remains open;
 	# all other rail spans are obstacles for worker navigation.
-	var center := Vector3(-9.8, 0.0, -9.0)
+	var center := Vector3(-9.8, 0.0, -3.4)
 	var obstacles: Array = []
 	var posts := 14
 	for i in posts:
@@ -188,7 +188,7 @@ func _test_farm_palisade_is_a_path_obstacle() -> void:
 	var from_gate := center + Vector3(0.0, 0.0, 4.5)
 	var from_side := center + Vector3(4.5, 0.0, 0.0)
 	check(planner.route(from_gate, inside).is_empty() == false,
-			"workers can enter the farm through its open gate")
+			"workers can enter the farm through its open gate facing positive Z")
 	check(planner.route(from_side, inside).is_empty(),
 			"workers cannot cut through the farm palisade rails")
 
