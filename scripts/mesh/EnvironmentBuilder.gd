@@ -434,7 +434,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
 	# Keep the sky fill below the direct sun so facades retain readable shadow shape.
-	e.ambient_light_energy = 0.40 if biome == "kingdom" else 0.48
+	e.ambient_light_energy = 0.38 if biome == "kingdom" else 0.48
 	# One filmic response for every biome: linear tonemapping on the other
 	# biomes made them look like a different game next to the kingdom.
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
@@ -443,7 +443,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.adjustment_enabled = true
 	e.adjustment_brightness = 1.0
 	e.adjustment_contrast = 1.08
-	e.adjustment_saturation = 1.12 if biome == "kingdom" else 1.05
+	e.adjustment_saturation = 1.0 if biome == "kingdom" else 1.05
 	e.fog_enabled = true
 	e.fog_light_color = horizon
 	# Biome-specific aerial depth. GLES3 supports height fog, so the kingdom
@@ -713,6 +713,30 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 		stone.position = Vector3(bx, by - 0.05, z)
 		stone.scale *= rng.randf_range(0.30, 0.62)
 		parent.add_child(stone)
+	# Dark, flattened soil ovals blend the hard water edge into the bank.
+	# They are cheap static meshes, follow the terrain height and never overlap the channel.
+	var damp_count := 4 if quality == "low" else (8 if quality == "med" else 12)
+	for i in damp_count:
+		var z: float = rng.randf_range(-36.0, 36.0)
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(2.05, 2.85)
+		var patch := MeshFactory.add_sphere(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.018, z), 0.48, Color(0.34, 0.25, 0.17))
+		patch.name = "kingdom_river_damp_patch_%02d" % i
+		patch.scale = Vector3(rng.randf_range(0.95, 1.65), 0.035, rng.randf_range(0.65, 1.25))
+		patch.material_override = ArtMaterials.dirt(Color(0.48, 0.36, 0.25), quality)
+		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A few short grass accents sit farther back from the water than the reeds.
+	var bank_grass_count := 3 if quality == "low" else (5 if quality == "med" else 8)
+	for i in bank_grass_count:
+		var z: float = rng.randf_range(-35.0, 35.0)
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(2.75, 3.55)
+		var tuft := MeshFactory.make_grass_tuft(Color(0.30, 0.52, 0.22))
+		tuft.name = "kingdom_riverbank_grass_%02d" % i
+		tuft.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.018, z)
+		tuft.scale = Vector3.ONE * rng.randf_range(0.48, 0.76)
+		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		parent.add_child(tuft)
 	if quality != "low":
 		var reeds := 5 if quality == "med" else 9
 		for i in reeds:
