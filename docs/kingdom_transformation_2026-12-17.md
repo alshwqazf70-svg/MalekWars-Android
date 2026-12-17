@@ -8,10 +8,11 @@ Before editing, the successful Android workflow
 and all 28 images in its Kingdom Visual Preview artifact were downloaded and
 inspected. The contact sheets below preserve that actual game output:
 
-- [Baseline world, crops and HUD](evidence/transformation-before-world.jpg)
+- [Baseline world and HUD](evidence/transformation-before-world.jpg)
 - [Baseline building levels](evidence/transformation-before-architecture.jpg)
 - [Updated world](evidence/transformation-after-world.jpg)
 - [Updated building levels](evidence/transformation-after-architecture.jpg)
+- [Actual movement, gathering and crop interactions](evidence/transformation-after-touch.jpg)
 
 No reference-game screenshots were supplied or found in the workspace. Comparison
 is against those Malek Wars captures and the requested design goals. No outside
@@ -156,8 +157,58 @@ ambition or physical-device validation is complete.
 
 ## Android delivery record
 
-The implementation commit is exported by the Android workflow after normal push
-to `main`. APK archive integrity, signing schemes, embedded native architectures,
-package metadata and checksums will be recorded after downloading that run's
-actual artifacts. Local desktop rendering and passing tests alone do not verify
-an Android APK or physical device operation.
+[Implementation `fe309e3`](https://github.com/alshwqazf70-svg/MalekWars-Android/commit/fe309e3ae3312ac69cf85520a7d3fe803a335418)
+was committed and pushed normally to `main`.
+[Android run 50133846826](https://github.com/alshwqazf70-svg/MalekWars-Android/actions/runs/50133846826)
+completed successfully on 2026-12-17. All four jobs passed: headless/live tests,
+Android exports, HTML preview and Pages deployment. The CI log independently
+confirms **40 touch checks**, **35 live worker checks**, the full runtime PASS
+marker and successful kingdom/building captures. No test/error filters were
+weakened for delivery.
+
+The actual APK artifacts were downloaded and independently checked locally:
+every ZIP entry passes CRC validation; `apksigner verify --verbose --print-certs`
+accepts v1/v2/v3 signing; native library ELF machine types match the advertised
+ABIs; package metadata was cross-checked with a second binary XML parser. All
+three APKs contain the compiled `KingdomJoystick.gdc` and exclude test, report
+and HTML-preview assets.
+
+| Download | APK size | Native ABIs | Version name/code |
+| --- | --- | --- | --- |
+| [Debug](https://github.com/alshwqazf70-svg/MalekWars-Android/actions/runs/50133846826/artifacts/17153253266) | 61.02 MiB | arm64-v8a, armeabi-v7a | 0.8.0 / 10 |
+| [Compact release](https://github.com/alshwqazf70-svg/MalekWars-Android/actions/runs/50133846826/artifacts/17154440186) | 36.90 MiB | arm64-v8a | 0.7.0 / 10 |
+| [Universal release](https://github.com/alshwqazf70-svg/MalekWars-Android/actions/runs/50133846826/artifacts/17151499970) | 58.51 MiB | arm64-v8a, armeabi-v7a | 0.7.0 / 10 |
+
+All use package `com.malekwars.android`, min SDK **21**, target SDK **34**. This
+retains Android 10+ compatibility; it does not raise the existing minimum to
+Android 10. The differing debug/release version names are inherited export
+metadata, not different gameplay source revisions.
+
+APK SHA-256 checksums (the extracted APK files, not their artifact ZIP wrappers):
+
+```text
+8233cd48851b91a486f56d787cf633fddc59ebb89fc7683c84008655aeb2d134  MalekWars-debug.apk
+dc828cffce8f93236a0b85cd3e535deb92b58d6a506a07f143417a85411a3eb4  MalekWars-release.apk
+292682d1ca7c3f9503d73f00ac5fd8cf9c908e0ca3c5791042e8ab0813fd452a  MalekWars-universal-release.apk
+```
+
+The two release APKs share certificate SHA-256
+`f2d4964d374cfa11231b49244e58370d6bb1562e783610879dbbb014b9a6e723`
+(`CN=MalekWars CI`). This run used the existing **temporary CI signing key**
+fallback; it is not evidence of stable production signing or upgrade continuity.
+Debug uses the separate Android Debug certificate
+`db81c2c5b7a8079a6b46483033718d3fb00349d394dd8df4db5641d5ba589400`.
+An APK cannot update an installed copy signed with a different key. No device
+installation, save upgrade across these signing identities, or hardware playtest
+was performed.
+
+The delivered [Kingdom Visual Preview artifact](https://github.com/alshwqazf70-svg/MalekWars-Android/actions/runs/50133846826/artifacts/17154440609)
+was also downloaded: **49 visual files**, including all required interaction,
+worker, expansion and architecture captures plus before/after/contact sheets.
+Its actual world/building/touch sheets and worker work/delivery captures were
+inspected after CI. The head/foliage limitation above remains visible there.
+
+Local source logs, verification JSON, certificate logs and downloaded APKs are
+retained under `/tmp/opencode/transformation/`. This report's follow-up commit
+changes documentation only; the verified application/export/workflow source is
+the implementation commit identified above.
