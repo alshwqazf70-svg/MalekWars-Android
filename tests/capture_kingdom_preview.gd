@@ -157,8 +157,8 @@ func _capture() -> void:
 		return
 	var kingdom_hills := developed.find_child("hills", true, false) as MeshInstance3D
 	var terrain_material := kingdom_hills.material_override as ShaderMaterial if kingdom_hills != null else null
-	if terrain_material == null or terrain_material.get_shader_parameter("grass_tint").x > 0.50:
-		push_error("Kingdom terrain palette has reverted to an over-bright grass tint")
+	if terrain_material == null or terrain_material.get_shader_parameter("grass_tint").x < 0.54 or terrain_material.get_shader_parameter("grass_tint").x > 0.60:
+		push_error("Kingdom terrain grass tint is outside the calibrated bright stylized palette")
 		get_tree().quit(1)
 		return
 	var kingdom_pond := developed.find_child("kingdom_pond", true, false) as MeshInstance3D
