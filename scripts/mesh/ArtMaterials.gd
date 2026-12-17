@@ -12,9 +12,9 @@ const LEATHER_TEX := "res://assets/materials/leather.jpg"
 
 const GROUND_SPLAT_SHADER := """shader_type spatial;
 render_mode specular_schlick_ggx, cull_back;
-uniform sampler2D grass_tex : source_color;
-uniform sampler2D dirt_tex : source_color;
-uniform sampler2D rock_tex : source_color;
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D dirt_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec3 grass_tint : source_color = vec3(0.52, 0.62, 0.40);
 uniform vec3 dirt_tint : source_color = vec3(0.78, 0.66, 0.49);
 uniform vec3 rock_tint : source_color = vec3(0.70, 0.68, 0.62);
@@ -80,8 +80,8 @@ void fragment() {
 	ALBEDO = land;
 	ROUGHNESS = mix(0.96, 0.74, w.b);
 	// Baked per-vertex ambient occlusion (Color.a) keeps ravines readable.
-	AO = COLOR.a;
-	AO_LIGHT_AFFECT = 0.6;
+	AO = mix(0.72, 1.0, COLOR.a);
+	AO_LIGHT_AFFECT = 0.35;
 }
 """
 
@@ -202,7 +202,7 @@ static func make(path: String, albedo: Color, metallic := 0.04, roughness := 0.8
 	m.albedo_color = albedo
 	m.metallic = metallic
 	m.roughness = roughness
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var tex := texture(path)
 	if tex:
 		m.albedo_texture = tex
@@ -304,7 +304,9 @@ static func ground_splat(quality := "med", biome := "meadow") -> Material:
 		fallback.vertex_color_use_as_albedo = true
 		_cache[key] = fallback
 		return fallback
-	var stone_tex := texture(STONE_TEX)
+	# Natural slopes must not inherit the masonry joints of the facade sheet.
+	# Neutral soil grain supplies non-directional weathering; tint supplies stone.
+	var stone_tex := texture(DIRT_TEX)
 	var sh := Shader.new()
 	sh.code = GROUND_SPLAT_SHADER
 	var sm := ShaderMaterial.new()
@@ -320,6 +322,28 @@ static func ground_splat(quality := "med", biome := "meadow") -> Material:
 	sm.set_shader_parameter("override_mix", float(palette["om"]))
 	_cache[key] = sm
 	return sm
+
+
+static func path_material() -> ShaderMaterial:
+	if _cache.has("land_path"):
+		return _cache["land_path"]
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D soil : source_color, filter_linear_mipmap, repeat_enable;
+void fragment() {
+	vec3 grain = texture(soil, UV * vec2(1.0, 8.0)).rgb;
+	ALBEDO = grain * vec3(0.84, 0.72, 0.52);
+	ROUGHNESS = 1.0;
+	ALPHA = smoothstep(0.0, 0.23, UV.x) * smoothstep(0.0, 0.23, 1.0 - UV.x)
+		* smoothstep(0.0, 0.08, UV.y) * smoothstep(0.0, 0.08, 1.0 - UV.y) * 0.88;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("soil", texture(DIRT_TEX))
+	_cache["land_path"] = material
+	return material
 
 
 static func grass_clump_material(tint: Color, quality := "med") -> ShaderMaterial:
@@ -352,9 +376,9 @@ static func water_material(mode: int, quality: String) -> ShaderMaterial:
 	sm.set_shader_parameter("flow_speed", 0.35 if quality == "low" else 0.55)
 	# Clear, saturated fantasy-blue water with restrained opacity so the shoreline
 	# remains readable over the carved riverbed on GLES3 mobile devices.
-	sm.set_shader_parameter("shallow_color", Color(0.22, 0.78, 0.91, 0.86))
-	sm.set_shader_parameter("deep_color", Color(0.035, 0.34, 0.72, 0.96))
-	sm.set_shader_parameter("foam_color", Color(0.92, 0.99, 1.0, 1.0))
+	sm.set_shader_parameter("shallow_color", Color(0.14, 0.46, 0.48, 0.88))
+	sm.set_shader_parameter("deep_color", Color(0.035, 0.20, 0.29, 0.96))
+	sm.set_shader_parameter("foam_color", Color(0.72, 0.84, 0.79, 1.0))
 	_cache[key] = sm
 	return sm
 

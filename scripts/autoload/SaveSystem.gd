@@ -90,7 +90,7 @@ func _is_loadable_data(data: Variant) -> bool:
 	for key in ["selected_heroes", "inventory", "marches"]:
 		if data.has(key) and typeof(data[key]) != TYPE_ARRAY:
 			return false
-	for key in ["farm_state", "mine_progress"]:
+	for key in ["farm_state", "mine_progress", "worker_stock", "worker_cargo"]:
 		if data.has(key) and typeof(data[key]) != TYPE_DICTIONARY:
 			return false
 	for key in ["planted_at", "grow_seconds"]:
@@ -99,6 +99,10 @@ func _is_loadable_data(data: Variant) -> bool:
 	for value in data.get("mine_progress", {}).values():
 		if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
 			return false
+	for key in ["worker_stock", "worker_cargo"]:
+		for value in data.get(key, {}).values():
+			if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)) or float(value) < 0:
+				return false
 	for key in ["buildings", "heroes_state"]:
 		for id in data.get(key, {}):
 			if typeof(data[key][id]) != TYPE_DICTIONARY:
@@ -108,7 +112,7 @@ func _is_loadable_data(data: Variant) -> bool:
 		var placed: Variant = data["building_layout"][id]
 		if typeof(placed) != TYPE_DICTIONARY:
 			return false
-		for axis in ["x", "z"]:
+		for axis in ["x", "z", "yaw"]:
 			if placed.has(axis) and typeof(placed[axis]) not in [TYPE_INT, TYPE_FLOAT]:
 				return false
 	# A harvested node is a {"state", "regrow_at"} pair with a real stamp.
@@ -119,6 +123,9 @@ func _is_loadable_data(data: Variant) -> bool:
 		var stamp: Variant = (node as Dictionary).get("regrow_at", 0.0)
 		if typeof(stamp) not in [TYPE_INT, TYPE_FLOAT]:
 			return false
+		for axis in ["x", "z", "cycle"]:
+			if node.has(axis) and (typeof(node[axis]) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(node[axis]))):
+				return false
 	for id in data.get("heroes_state", {}):
 		var hero: Dictionary = data["heroes_state"][id]
 		if hero.has("gear") and typeof(hero["gear"]) != TYPE_DICTIONARY:

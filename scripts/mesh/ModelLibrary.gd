@@ -159,10 +159,11 @@ static func add_piece(parent: Node3D, id: String, pos: Vector3, rot_y := 0.0, sc
 
 
 static func starter_keep() -> Node3D:
-	# A modest timber headquarters: clearly a first-stage keep, but crafted
-	# with readable joinery, warm windows and a finished roof silhouette.
+	# Original fortified hall: light plaster inside a timber frame and a raised
+	# rear lookout establish the royal landmark from the first minute.
 	var root := Node3D.new()
 	root.name = "starter_keep"
+	root.scale = Vector3(1.42, 1.35, 1.42)
 	var foundation := MeshFactory.add_box(root, Vector3(0, 0.10, 0), Vector3(3.2, 0.20, 3.0), Color(0.55, 0.50, 0.42))
 	foundation.name = "starter_keep_foundation"
 	foundation.material_override = ArtMaterials.stone(Color(0.66, 0.59, 0.47), "med")
@@ -171,7 +172,7 @@ static func starter_keep() -> Node3D:
 	var body := Node3D.new()
 	body.name = "starter_keep_body"
 	root.add_child(body)
-	var wall_material := ArtMaterials.wood(Color(0.48, 0.31, 0.17), "med")
+	var wall_material := MeshFactory.mat(Color(0.72, 0.63, 0.44), 0.0, 0.95)
 	for side in [-1.0, 1.0]:
 		var side_wall := MeshFactory.add_box(body, Vector3(side * 1.21, 0.75, 0), Vector3(0.18, 1.10, 2.4), Color(0.42, 0.28, 0.16))
 		side_wall.name = "starter_keep_side_wall"
@@ -251,6 +252,24 @@ static func starter_keep() -> Node3D:
 	var chimney_cap := MeshFactory.add_box(root, Vector3(-0.88, 2.23, -0.58), Vector3(0.52, 0.12, 0.54), Color(0.34, 0.30, 0.25))
 	chimney_cap.name = "starter_keep_chimney_cap"
 	chimney_cap.material_override = ArtMaterials.stone(Color(0.40, 0.35, 0.29), "med")
+	var lookout := Node3D.new()
+	lookout.name = "starter_keep_lookout"
+	root.add_child(lookout)
+	var stone := ArtMaterials.stone(Color(0.86, 0.79, 0.63), "med")
+	var shaft := MeshFactory.add_box(lookout, Vector3(0.55, 1.45, -0.58), Vector3(1.18, 2.9, 1.18), Color(0.72, 0.66, 0.52))
+	shaft.material_override = stone
+	var crown := MeshFactory.add_box(lookout, Vector3(0.55, 2.94, -0.58), Vector3(1.40, 0.20, 1.40), Color(0.76, 0.70, 0.56))
+	crown.material_override = stone
+	for side in [-1.0, 1.0]:
+		for edge in [-1.0, 1.0]:
+			var merlon := MeshFactory.add_box(lookout, Vector3(0.55 + side * 0.55, 3.20, -0.58 + edge * 0.55), Vector3(0.30, 0.38, 0.30), Color(0.76, 0.70, 0.56))
+			merlon.material_override = stone
+	var slit := MeshFactory.add_box(lookout, Vector3(0.55, 2.45, 0.02), Vector3(0.13, 0.40, 0.03), Color(0.13, 0.18, 0.17))
+	slit.material_override = MeshFactory.mat(Color(0.13, 0.18, 0.17), 0.0, 1.0)
+	var pennant := MeshFactory.make_flag(Color(0.12, 0.47, 0.43))
+	pennant.position = Vector3(0.55, 3.06, -0.58)
+	pennant.scale = Vector3.ONE * 0.55
+	lookout.add_child(pennant)
 	return root
 
 
@@ -300,13 +319,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 			_barracks(root, tier, dense, level, quality)
 		"farm":
 			_farm(root, tier, dense)
-			var crop_rng := RandomNumberGenerator.new()
-			# Seeded per level, never randomized: a rebuilt farm must look identical
-			# to the one the player is looking at (B7).
-			crop_rng.seed = hash("farm_crop_%d" % level)
-			var crops := MeshFactory.make_crop_patch(crop_rng)
-			crops.position = Vector3(0.2, 0, 1.35)
-			root.add_child(crops)
+			# The controller renders the saved crop phase; no permanent ripe plants.
 		"lumber":
 			_lumber(root, tier, dense)
 		"quarry":
@@ -850,12 +863,6 @@ static func _tier_dress(root: Node3D, id: String, tier: int, dense: bool) -> voi
 	# Silhouette extras that are not "one more identical floor".
 	if id == "farm":
 		if tier >= 3:
-			var extra_rng := RandomNumberGenerator.new()
-			extra_rng.seed = 17
-			var extra := MeshFactory.make_crop_patch(extra_rng)
-			extra.position = Vector3(-1.35, 0, -1.45)
-			extra.scale = Vector3(0.72, 0.72, 0.72)
-			root.add_child(extra)
 			var crate := MeshFactory.make_crate()
 			crate.position = Vector3(1.35, 0, 1.15)
 			root.add_child(crate)
@@ -1576,8 +1583,8 @@ static func _barracks(root: Node3D, tier: int, dense: bool, level := 1, quality 
 
 
 static func _farm(root: Node3D, tier: int, dense: bool) -> void:
-	add_piece(root, "wall-narrow-wood", Vector3(-1.2, 0, 1.0), 0)
-	add_piece(root, "wall-narrow-wood", Vector3(1.2, 0, 1.0), 0)
+	# The front is the working field. Its low perimeter fence belongs to the
+	# controller; a second wall here ran directly through the growing plants.
 	add_piece(root, "wall-narrow-wood", Vector3(-1.2, 0, -1.0), 180)
 	add_piece(root, "wall-narrow-wood", Vector3(1.2, 0, -1.0), 180)
 	add_piece(root, "tree-small", Vector3(0.9, 0, 0.2))

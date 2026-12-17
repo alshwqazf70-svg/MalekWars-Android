@@ -42,12 +42,14 @@ const GROVES: Array[Vector2] = [
 var nodes: Array = []          # {id, kind, pos, state, regrow_at}
 var last_regrown: Array = []
 var _by_id: Dictionary = {}
+var reservations: Dictionary = {}
 
 
 func generate() -> void:
 	nodes.clear()
 	_by_id.clear()
 	last_regrown.clear()
+	reservations.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(hash(SEED_TEXT))
 	for kind in KINDS.keys():
@@ -153,6 +155,7 @@ func _add_node(kind: String, point: Vector2, ordinal: int) -> void:
 		"id": id,
 		"kind": kind,
 		"pos": Vector3(point.x, TerrainFactory.height_at(point.x, point.y, BIOME), point.y),
+		"origin": Vector3(point.x, TerrainFactory.height_at(point.x, point.y, BIOME), point.y),
 		"state": "full",
 		"regrow_at": 0.0,
 	}
@@ -191,17 +194,68 @@ func seconds_left(id: String, now: float) -> float:
 	return maxf(0.0, float(node.get("regrow_at", 0.0)) - now)
 
 
-func complete_harvest(id: String, now: float) -> Dictionary:
+func claim(id: String, owner: String) -> bool:
+	if owner == "" or not can_harvest(id) or (reservations.has(id) and str(reservations[id]) != owner):
+		return false
+	reservations[id] = owner
+	return true
+
+
+func release(owner: String) -> void:
+	for id in reservations.keys():
+		if str(reservations[id]) == owner:
+			reservations.erase(id)
+
+
+func available(id: String, owner := "") -> bool:
+	return can_harvest(id) and (not reservations.has(id) or str(reservations[id]) == owner)
+
+
+func complete_harvest(id: String, now: float, owner := "") -> Dictionary:
 	var node := node_by_id(id)
-	if node.is_empty() or str(node.get("state", "")) != "full":
+	if node.is_empty() or not available(id, owner):
 		return {}
 	var entry: Dictionary = KINDS.get(str(node["kind"]), {})
 	if entry.is_empty():
 		return {}
 	node["state"] = "depleted"
 	node["regrow_at"] = now + float(entry.get("regrow", 40.0))
+	reservations.erase(id)
 	var kind := str(node["kind"])
 	return {"res": str(entry.get("res", "wood")), "amount": int(entry.get("yield", 10)), "kind": kind}
+
+
+func relocate_regrown(id: String, obstacles: Array, occupants: Array, planner) -> bool:
+	var node := node_by_id(id)
+	if node.is_empty() or str(node.get("kind", "")) not in ["tree", "berry"] or reservations.has(id):
+		return false
+	var rng := RandomNumberGenerator.new()
+	var cycle := int(node.get("cycle", 0)) + 1
+	rng.seed = absi(hash(id + ":%d" % cycle))
+	for attempt in 32:
+		var p := _candidate(str(node["kind"]), attempt, rng)
+		if _blocked(p) or TerrainFactory.slope_at(p.x, p.y, BIOME) > 0.48:
+			continue
+		var clear := true
+		for other in nodes:
+			var at: Vector3 = other["pos"]
+			if str(other["id"]) != id and p.distance_to(Vector2(at.x, at.z)) < MIN_SPACING:
+				clear = false
+		for obstacle in obstacles:
+			var at: Vector3 = obstacle["position"]
+			if p.distance_to(Vector2(at.x, at.z)) < float(obstacle.get("radius", 2.0)) + 1.8:
+				clear = false
+		for at in occupants:
+			if p.distance_to(Vector2(at.x, at.z)) < 2.6:
+				clear = false
+		var target := Vector3(p.x, 0, p.y)
+		if not clear or not planner.is_walkable(target) or planner.route(Vector3(0, 0, 8), target, 1.0).is_empty():
+			continue
+		node["pos"] = Vector3(p.x, TerrainFactory.height_at(p.x, p.y, BIOME), p.y)
+		node["cycle"] = cycle
+		return true
+	# No safe candidate: keep the original site rather than force an overlap.
+	return false
 
 
 func update_regrowth(now: float) -> bool:
@@ -228,19 +282,26 @@ func to_save(now := 0.0) -> Dictionary:
 	# surviving harvest state.
 	var out := {}
 	for node in nodes:
-		if str(node.get("state", "full")) == "full":
+		var moved := int(node.get("cycle", 0)) > 0
+		if str(node.get("state", "full")) == "full" and not moved:
 			continue
 		var stamp := float(node.get("regrow_at", 0.0))
-		if now > 0.0 and stamp > 0.0 and stamp <= now:
+		if now > 0.0 and stamp > 0.0 and stamp <= now and not moved:
 			continue
 		out[str(node["id"])] = {"state": "depleted", "regrow_at": stamp}
+		if moved:
+			var at: Vector3 = node["pos"]
+			out[str(node["id"])] = {"state": str(node["state"]), "regrow_at": stamp, "x": at.x, "z": at.z, "cycle": int(node["cycle"])}
 	return out
 
 
 func from_save(states: Variant, now := 0.0) -> void:
+	reservations.clear()
 	for node in nodes:
 		node["state"] = "full"
 		node["regrow_at"] = 0.0
+		node["pos"] = node.get("origin", node["pos"])
+		node.erase("cycle")
 	if typeof(states) != TYPE_DICTIONARY:
 		return
 	var saved: Dictionary = states
@@ -249,7 +310,18 @@ func from_save(states: Variant, now := 0.0) -> void:
 		var entry: Variant = saved.get(id, null)
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
-		var stamp := float((entry as Dictionary).get("regrow_at", 0.0))
+		if typeof(entry.get("x")) in [TYPE_INT, TYPE_FLOAT] and typeof(entry.get("z")) in [TYPE_INT, TYPE_FLOAT]:
+			var p := Vector2(float(entry["x"]), float(entry["z"]))
+			# Load all proposed locations before checking spacing: another tree
+			# may legitimately have moved into this one's vacated original site.
+			if is_finite(p.x) and is_finite(p.y) and not _blocked(p) and TerrainFactory.slope_at(p.x, p.y, BIOME) <= 0.48:
+				node["pos"] = Vector3(p.x, TerrainFactory.height_at(p.x, p.y, BIOME), p.y)
+				var cycle: Variant = entry.get("cycle", 1)
+				node["cycle"] = clampi(int(cycle), 1, 1000000) if typeof(cycle) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(cycle)) else 1
+		var raw_stamp: Variant = entry.get("regrow_at", 0.0)
+		if typeof(raw_stamp) not in [TYPE_INT, TYPE_FLOAT]:
+			continue
+		var stamp := float(raw_stamp)
 		if not is_finite(stamp) or stamp <= 0.0:
 			continue
 		# A stamp in the past means the grove finished regrowing while the game was
@@ -258,6 +330,25 @@ func from_save(states: Variant, now := 0.0) -> void:
 			continue
 		node["state"] = "depleted"
 		node["regrow_at"] = stamp
+	# Invalid saves fall back to the deterministic, non-overlapping generation.
+	# Reverting one proposal may obstruct another, so resolve to a fixed point.
+	for pass_index in nodes.size():
+		var rejected := {}
+		for i in nodes.size():
+			for j in range(i + 1, nodes.size()):
+				var a: Vector3 = nodes[i]["pos"]
+				var b: Vector3 = nodes[j]["pos"]
+				if Vector2(a.x - b.x, a.z - b.z).length() >= MIN_SPACING:
+					continue
+				if nodes[i].has("cycle"):
+					rejected[i] = true
+				if nodes[j].has("cycle"):
+					rejected[j] = true
+		if rejected.is_empty():
+			break
+		for index in rejected:
+			nodes[index]["pos"] = nodes[index]["origin"]
+			nodes[index].erase("cycle")
 	# Unknown ids are ignored on purpose: loading may only restore the world the
 	# generator placed, never fabricate nodes that were never there.
 

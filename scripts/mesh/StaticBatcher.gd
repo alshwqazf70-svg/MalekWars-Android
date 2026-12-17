@@ -22,6 +22,7 @@ const PROTECTED_BUILDING_NODES := [
 	"starter_keep_roof_ridge", "starter_keep_roof_eave", "starter_keep_timber_brace",
 	"starter_keep_corner_stone", "starter_keep_chimney", "starter_keep_corner_tower",
 	"starter_keep_body", "starter_keep_roof", "starter_keep_banner", "castle_tower_roof",
+	"starter_keep_lookout",
 	"castle_outer_tower", "castle_keep_upper_storey", "castle_royal_banner",
 	"castle_golden_dome", "castle_marble_column",
 	# tests/runtime_tests.gd._scan_kingdom_art counts these three prefixes on the

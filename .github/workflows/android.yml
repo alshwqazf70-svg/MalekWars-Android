@@ -156,6 +156,13 @@ jobs:
           grep -q "WORLD_GATHER_TESTS_PASSED" world-gather.log
           grep '^WORLD_GATHER_CHECKS=' world-gather.log | while IFS= read -r line; do echo "::notice::$line"; done
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|WORLD_GATHER_TEST_FAILED" world-gather.log; then exit 1; fi
+      - name: Test living kingdom logistics and land contracts
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-living-kingdom-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-living-kingdom-data" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_living_kingdom.gd 2>&1 | tee living-kingdom.log
+          grep -q "LIVING_KINGDOM_PASSED" living-kingdom.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|LIVING_KINGDOM_FAILED" living-kingdom.log; then exit 1; fi
       - name: Report world gathering failures
         if: failure()
         run: |
@@ -462,6 +469,13 @@ jobs:
             }
             END { exit failed }
           ' manual-production.log
+      - name: Run live kingdom logistics and placement tests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-living-live-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-living-live-data" LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_living_kingdom_live.gd 2>&1 | tee living-live.log
+          grep -q "LIVING_LIVE_PASSED" living-live.log
+          awk '/LIVING_LIVE_PASSED/ {passed=1} {if (passed && /Texture with GL ID/ && /ERROR:/) next; if (/ERROR:|SCRIPT ERROR|Parse Error|LIVING_LIVE_FAILED|Failed loading resource/) failed=1} END {exit failed}' living-live.log
       - name: Run kingdom progression tests
         run: |
           set -euo pipefail
@@ -667,6 +681,8 @@ jobs:
           path: |
             build/kingdom-scene-preview.png
             build/kingdom-developed-preview.png
+            build/kingdom-developed-terrain-overview.png
+            build/living-*.png
             build/kingdom-worker-preview.png
             build/kingdom-terrain-overview.png
             build/kingdom-river-preview.png

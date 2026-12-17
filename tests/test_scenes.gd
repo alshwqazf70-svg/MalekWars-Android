@@ -143,7 +143,7 @@ func _initialize() -> void:
 	failed += _ok(starter_keep.find_child("starter_keep_timber_post", true, false) != null, "starter keep has timber framing")
 	failed += _ok(starter_keep.find_child("starter_keep_warm_window", true, false) != null, "starter keep has warm windows")
 	failed += _ok(starter_keep.find_child("starter_keep_roof_ridge", true, false) != null, "starter keep has roof ridge detailing")
-	failed += _ok(starter_keep.find_child("starter_keep_corner_tower", true, false) == null, "starter keep has no towers")
+	failed += _ok(starter_keep.find_child("starter_keep_lookout", true, false) != null, "starter keep has its original stone lookout")
 	failed += _ok(starter_keep.find_child("starter_keep_banner", true, false) == null, "starter keep has no banner")
 	starter_keep.free()
 	var castle_l1 := ModelLibrary.building("castle", 1, "med")

@@ -65,11 +65,8 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 		inner.name = "plaza_inner"
 		inner.position = Vector3(0, 0.036, 0)
 		parent.add_child(inner)
-		for i in (4 if quality == "low" else 8):
-			var patch := MeshFactory.make_ground(Vector2(2.4, 1.6), Color(0.22, 0.46, 0.16))
-			var ang := float(i) * 0.85
-			patch.position = Vector3(cos(ang) * 11.0, 0.02, sin(ang) * 9.5)
-			parent.add_child(patch)
+		# Grass variation lives in the continuous terrain splat, not rectangular
+		# coplanar sheets that obscure planted crops and create z-fighting.
 	# Roads live in the height-mesh dirt splat, so no flat road or water sheet is
 	# laid over the hills: floating planes were the main "floating plate" defect.
 	if biome == "fortress":

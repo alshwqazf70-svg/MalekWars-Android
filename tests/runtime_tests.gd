@@ -166,6 +166,8 @@ func _scan_kingdom_art(root: Node) -> Dictionary:
 			art["crate"] = int(art["crate"]) + 1
 		if node is MeshInstance3D:
 			var mesh_instance := node as MeshInstance3D
+			if node_name.begins_with("KingdomRoad_") and mesh_instance.mesh is ArrayMesh:
+				art["building_roads"] = int(art["building_roads"]) + 1
 			if node_name == "plaza" or node_name == "plaza_inner":
 				var mat := mesh_instance.material_override
 				if mat is StandardMaterial3D:
@@ -855,7 +857,7 @@ func _run() -> void:
 	var malik_label := malik_node.find_child("HeroNameplate", true, false) as Label3D if malik_node else null
 	_check(malik_label != null and malik_node != null and is_equal_approx(malik_label.scale.x * malik_node.scale.x, 1.0), "King Malik nameplate counter-scales to avoid oversized text")
 	var starter_castle := kingdom_scene.find_child("KingdomBuilding_castle", true, false)
-	_check(starter_castle != null and starter_castle.find_child("starter_keep_body", true, false) != null and starter_castle.find_child("starter_keep_corner_tower", true, false) == null, "Opening headquarters is timber without towers")
+	_check(starter_castle != null and starter_castle.find_child("starter_keep_body", true, false) != null and starter_castle.find_child("starter_keep_lookout", true, false) != null, "Opening royal hall has a timber body and a raised stone lookout")
 	_check(starter_castle != null and starter_castle.find_child("starter_keep_roof", true, false) != null and starter_castle.find_child("starter_keep_banner", true, false) == null, "Opening headquarters has a roof but no banner")
 	_check(starter_castle != null and starter_castle.find_child("castle_tower_roof", true, false) == null, "Opening keep has no finished fortress corner towers")
 	_check(kingdom_scene.find_child("KingdomGateGuardLeft", true, false) == null, "No gate guards are spawned in the opening camp")
@@ -892,7 +894,11 @@ func _run() -> void:
 	var developed_art := _scan_kingdom_art(developed_kingdom)
 	_check(int(developed_art.get("village_houses", 0)) >= 2, "Village hamlets appear only at the developed settlement stage")
 	print("DEVELOPED_KINGDOM_ART ", developed_art)
-	_check(int(developed_art.get("building_roads", 0)) >= 8, "Developed kingdom has plaza-to-building roads")
+	var expected_roads := 0
+	for id in developed_kingdom.get_script().get_script_constant_map()["SLOTS"]:
+		if id != "castle" and GameState.is_district_open(str(id)) and (GameState.building_level(str(id)) > 0 or GameState.building_busy(str(id))):
+			expected_roads += 1
+	_check(expected_roads > 0 and int(developed_art.get("building_roads", 0)) == expected_roads, "Developed kingdom has terrain-following roads only to built or busy sites")
 	_check(int(developed_art.get("castle_corner_roofs", 0)) >= 2, "Level-one developed keep has two uniquely named front corner tower roofs")
 	_check(int(developed_art.get("gate_torches", 0)) == 2, "Developed kingdom has two torch-lit gate posts")
 	_check(int(developed_art.get("village_houses", 0)) >= 2, "Developed kingdom grows village cottages")
@@ -957,7 +963,7 @@ func _run() -> void:
 		resource_worker["phase"] = "work"
 		resource_worker["phase_time"] = 0.0
 		developed_kingdom.call("_tick_resource_worker", resource_worker, 0.1)
-		_check(str(resource_worker["phase"]) == "to_store" and cargo.visible, "Working worker carries cargo toward storage")
+		_check(str(resource_worker["phase"]) == "to_store" and not cargo.visible and int(resource_worker.get("carried", 0)) == 0, "Worker without earned stock travels without displaying fictional cargo")
 		_check(not (resource_worker.get("route", []) as Array).is_empty(), "Worker plans a bounded path to its drop-off")
 		worker_node.position = resource_worker["trip_target"]
 		resource_worker["route_index"] = (resource_worker["route"] as Array).size() - 1
@@ -1295,7 +1301,7 @@ func _run() -> void:
 	GameState.apply_save(snapshot)
 	_check(absf(GameState.heal_frac - 0.42) < 0.001, "Healing fraction survives save and restore")
 	_check(absf(float(GameState.prod_frac.get("food", 0.0)) - 0.37) < 0.001, "Production fraction survives save and restore")
-	_check(int(snapshot.get("version", 0)) == 8, "Save version is 8")
+	_check(int(snapshot.get("version", 0)) == 9, "Save version is 9")
 
 	GameState.reset_new_game()
 	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}
@@ -1720,7 +1726,7 @@ func _run() -> void:
 	_check(Engine.max_fps == 30, "Low quality caps FPS at 30")
 	GameState.settings["quality"] = "med"
 	App._apply_quality()
-	_check(Engine.max_fps == 45, "Medium quality caps FPS at 45")
+	_check(Engine.max_fps == 30, "Medium quality uses a refresh-compatible 30 FPS thermal budget")
 	GameState.settings["quality"] = "high"
 	App._apply_quality()
 	_check(Engine.max_fps == 60, "High quality allows 60 FPS")
@@ -1907,6 +1913,12 @@ func _run() -> void:
 	await get_tree().create_timer(0.08).timeout
 	_check(flash_mesh.material_override != flash_base, "older flash tween cannot restore a newer flash early")
 	await get_tree().create_timer(0.12).timeout
+	# Timers and tween callbacks run in different phases. Allow the restoration
+	# callback to complete under software rendering before inspecting material.
+	for frame in 24:
+		if flash_mesh.material_override == flash_base:
+			break
+		await get_tree().process_frame
 	_check(flash_mesh.material_override == flash_base, "overlapping flashes restore the original per-unit material")
 	_release_test_node(flash_unit)
 

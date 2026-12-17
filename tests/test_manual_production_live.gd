@@ -71,6 +71,12 @@ func _run() -> void:
 	scene.call("_on_harvest")
 	check(scene.call("_farm_phase") == "ready", "full storage leaves the ripe crop intact")
 	state.resources["food"] = cap - 7
+	state.worker_cargo["food"] = 7
+	var energy := float(scene.get("hero_energy"))
+	scene.call("_on_harvest")
+	check(scene.call("_farm_phase") == "ready" and float(scene.get("hero_energy")) == energy, "in-transit food reserves capacity without consuming crop or king energy")
+	state.worker_cargo.clear()
+	state.resources["food"] = cap - 7
 	scene.call("_on_harvest")
 	check(int(state.resources["food"]) == cap and scene.call("_farm_phase") == "empty", "harvest credits only storage space and consumes crop")
 	scene.set("_gather_cooldown", 0.0)

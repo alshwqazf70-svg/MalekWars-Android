@@ -68,11 +68,10 @@ const DRAG_SPACING := 4.5
 const DRAG_CANCEL_PX := 22.0
 const DRAG_HIT_RADIUS := 2.4
 
-# Visual workers do not own resources. GameState remains the sole producer.
+# GameState produces income; workers deliver bounded saved shipments.
 const WORKER_RESOURCE := {"farm": "food", "lumber": "wood", "quarry": "stone", "iron_mine": "iron", "gold_mine": "gold"}
 const ResourceNodesScript = preload("res://scripts/kingdom/ResourceNodes.gd")
-# Live nodes outside the walls. The king is the only harvester: the workers and
-# the hourly economy never look at these numbers.
+# Worker visits to live nodes service existing production without bonus income.
 const NODE_TAP_RANGE := 1.8
 const NODE_REACH := 2.8
 const NODE_ACTION_RANGE := 2.6
@@ -157,12 +156,18 @@ var _regrow_tick := 0.0
 var _node_lod_tick := 0.0
 var _node_save_dirty := false
 var _node_save_tick := 0.0
+var _intelligence_tick := 0.0
+var _next_task: Button
+var _kingdom_cue: Label
+var _footprint_cache: Dictionary = {}
 
 
 func _ready() -> void:
-	rng.randomize()
+	rng.seed = hash("malek_kingdom_scenery_v2")
+	GameState.kingdom_sim_active = true
 	MeshFactory.set_quality(GameState.quality())
 	starter_visuals_active = _is_starter_mode()
+	GameState.kingdom_sim_active = not starter_visuals_active
 	world = Node3D.new()
 	world.name = "KingdomWorld"
 	add_child(world)
@@ -219,6 +224,12 @@ func _with_ground(point: Vector3) -> Vector3:
 	return Vector3(point.x, TerrainFactory.height_at(point.x, point.z, "kingdom"), point.z)
 
 
+func _exit_tree() -> void:
+	GameState.kingdom_sim_active = false
+	GameState.settle_worker_stock()
+	SaveSystem.save_game()
+
+
 func _flat_distance(a: Vector3, b: Vector3) -> float:
 	# Arrival is a ground-plane question: the king walking uphill must still be
 	# counted as arrived even though his feet are three metres higher.
@@ -264,13 +275,17 @@ func _build_environment() -> void:
 	environment_root = Node3D.new()
 	environment_root.name = "KingdomEnvironment"
 	world.add_child(environment_root)
-	EnvironmentBuilder.build(environment_root, "kingdom", Vector2(32, 28), GameState.quality(), rng, starter_visuals_active, GameState.districts_unlocked >= 4)
+	# Stable scenery through scene returns and the tutorial's environment rebuild.
+	var landscape_rng := RandomNumberGenerator.new()
+	landscape_rng.seed = hash("malek_kingdom_scenery_v2")
+	EnvironmentBuilder.build(environment_root, "kingdom", Vector2(32, 28), GameState.quality(), landscape_rng, starter_visuals_active, GameState.districts_unlocked >= 4)
 
 
 func _on_tutorial_step_changed() -> void:
 	var was_starter := starter_visuals_active
 	var now_starter := _is_starter_mode()
 	starter_visuals_active = now_starter
+	GameState.kingdom_sim_active = not now_starter
 	if was_starter != now_starter:
 		_build_environment()
 		_building_sigs.clear()
@@ -292,6 +307,8 @@ func _build_city_frame() -> void:
 	city_frame_root = Node3D.new()
 	city_frame_root.name = "KingdomCityFrame"
 	world.add_child(city_frame_root)
+	if not starter_visuals_active:
+		KingdomLand.add_boundary(city_frame_root, GameState.districts_unlocked)
 	if _is_starter_mode():
 		# One well and cart, without walls or decorative guard towers.
 		var well := MeshFactory.make_well()
@@ -327,28 +344,23 @@ func _build_city_frame() -> void:
 	if GameState.building_level("farm") > 0:
 		# 2.4 m keeps the fence inside the farm's 3.0 m plate instead of
 		# reaching into the neighbouring lumber yard.
-		var farm_pen := MeshFactory.make_palisade_ring(2.4, 2.4, 14, 1.05)
+		var farm_pen := MeshFactory.make_palisade_ring(2.4, 2.4, 14, 0.72)
 		farm_pen.name = "farm_pen"
 		farm_pen.position = slot_pos("farm")
+		farm_pen.rotation_degrees.y = float(GameState.building_layout.get("farm", {}).get("yaw", 0.0))
 		city_frame_root.add_child(farm_pen)
 
 	# Build only roads that lead to structures the player has actually built.
-	var has_roads := false
 	for id in SLOTS.keys():
 		if id == "castle" or not GameState.is_district_open(id):
 			continue
+		if GameState.building_level(str(id)) <= 0 and not GameState.building_busy(str(id)):
+			continue
 		var dest: Vector3 = slot_pos(str(id))
-		var mid := dest * 0.5
-		var road := MeshFactory.make_road(dest.length() + 0.5, 1.15)
+		var road := TerrainFactory.make_land_path(Vector3.ZERO, dest, 1.15, GameState.quality())
 		road.name = "KingdomRoad_%s" % id
-		road.position = Vector3(mid.x, 0.025, mid.z)
-		road.rotation.y = atan2(dest.x, dest.z)
 		city_frame_root.add_child(road)
-		has_roads = true
-	if has_roads:
-		var lane := MeshFactory.make_curved_lane(30.0, 1.45)
-		lane.position = Vector3(0, 0.02, 0)
-		city_frame_root.add_child(lane)
+	# The main north/south lane is already blended into the terrain splat.
 
 	if wall_lv > 0 or GameState.districts_unlocked >= 4:
 		var marker := MeshFactory.make_knight_head_marker()
@@ -443,6 +455,7 @@ func _spawn_building(id: String) -> void:
 	vis.name = "KingdomBuilding_%s" % id
 	vis.configure(id, lv, busy, starter_visuals_active and id == "castle", just_finished)
 	vis.position = slot_pos(id)
+	vis.rotation_degrees.y = float(GameState.building_layout.get(id, {}).get("yaw", 0.0))
 	world.add_child(vis)
 	visuals[id] = vis
 	_building_sigs[id] = "%d_%s" % [lv, busy]
@@ -460,10 +473,10 @@ func _rebuild_buildings() -> void:
 		var sig := "%d_%s" % [GameState.building_level(id), GameState.building_busy(id)]
 		if vis_now and str(_building_sigs.get(id, "")) == sig and visuals.has(id) and is_instance_valid(visuals[id]):
 			continue
-		if vis_now:
-			_building_sigs[id] = sig
-		else:
+		if not vis_now:
 			_building_sigs.erase(id)
+		# _spawn_building needs the PREVIOUS busy signature to recognize the
+		# completion and play its existing upgrade burst exactly once.
 		_spawn_building(id)
 	_spawn_locked_plots()
 
@@ -539,7 +552,7 @@ func _spawn_wanderers() -> void:
 		hero_root.name = "KingdomHero_%s" % str(hero_id)
 		hero_root.add_child(hero_model)
 		if str(hero_id) == "malik":
-			hero_root.position = Vector3(2.8, 0, 3.2)
+			hero_root.position = Vector3(2.8, 0, 3.2) if starter_visuals_active else _worker_paths.nearest_open(Vector3(2.8, 0, 5.5))
 			hero_root.rotation_degrees.y = -35.0
 			hero_root.scale = Vector3(1.72, 1.72, 1.72) if starter_visuals_active else Vector3(1.55, 1.55, 1.55)
 		else:
@@ -639,6 +652,9 @@ func _spawn_wanderers() -> void:
 	# Removed sites are freed; route versioning sends survivors around new
 	# obstacles. Continuing actors avoided allocating replacement models.
 	for retired in continuing_workers.values():
+		resource_nodes.release("worker:" + str(retired.get("site", "")))
+		if int(retired.get("carried", 0)) > 0:
+			GameState.deliver_worker_stock(str(WORKER_RESOURCE.get(str(retired.get("site", "")), "")))
 		var retired_node: Node = retired.get("n")
 		if is_instance_valid(retired_node):
 			retired_node.queue_free()
@@ -681,7 +697,14 @@ func _refresh_worker_navigation() -> void:
 		# Dragging a building must rebuild the grid, so its position is part of
 		# the signature just like its radius.
 		signature_parts.append("%d:%d" % [int(round(at.x * 10.0)), int(round(at.z * 10.0))])
-		obstacles.append({"position": at, "radius": radius})
+		# Hollow courtyards and the farm gate stay usable; stamp their walls
+		# separately instead of filling the entire measured placement rectangle.
+		if id == "castle" and not starter_visuals_active:
+			obstacles.append_array(_castle_obstacles())
+		elif id == "farm":
+			obstacles.append({"position": at, "radius": radius})
+		else:
+			obstacles.append({"position": at, "radius": radius, "rect": _building_rect(str(id), at)})
 	# Every resource node is solid ground: the king stands beside the trunk, never
 	# inside it, and the workers walk around the grove instead of through it.
 	# The farm palisade is real geometry, not a circular building footprint.
@@ -689,6 +712,8 @@ func _refresh_worker_navigation() -> void:
 	# the fence and use the deliberately open south gate instead of clipping it.
 	if GameState.building_level("farm") > 0:
 		var farm_center: Vector3 = slot_pos("farm")
+		var farm_yaw := deg_to_rad(float(GameState.building_layout.get("farm", {}).get("yaw", 0.0)))
+		signature_parts.append("farm_yaw:%f" % farm_yaw)
 		var fence_rx := 2.4
 		var fence_rz := 2.4
 		var fence_posts := 14
@@ -701,12 +726,13 @@ func _refresh_worker_navigation() -> void:
 				continue
 			var p0 := Vector3(cos(angle0) * fence_rx, 0.0, sin(angle0) * fence_rz)
 			var p1 := Vector3(cos(angle1) * fence_rx, 0.0, sin(angle1) * fence_rz)
-			var midpoint := farm_center + (p0 + p1) * 0.5
+			var midpoint := farm_center + ((p0 + p1) * 0.5).rotated(Vector3.UP, farm_yaw)
 			# Half the rail span plus its thickness keeps adjacent stamps joined.
 			obstacles.append({"position": midpoint, "radius": 0.59})
 	var trunks: Array = resource_nodes.nodes if resource_nodes != null else []
 	for node in trunks:
-		signature_parts.append(str(node["id"]))
+		var at: Vector3 = node["pos"]
+		signature_parts.append("%s:%.2f:%.2f" % [node["id"], at.x, at.z])
 	_construction_sites = busy_sites
 	var signature := ",".join(signature_parts)
 	if signature == _worker_path_sig:
@@ -714,6 +740,38 @@ func _refresh_worker_navigation() -> void:
 	_worker_path_sig = signature
 	_worker_paths.configure(obstacles, trunks)
 	_worker_path_version += 1
+	GameState.kingdom_sim_active = not starter_visuals_active
+
+
+func _castle_obstacles() -> Array:
+	var level := clampi(GameState.building_level("castle"), 1, 10)
+	var scale := ModelLibrary.building_scale("castle", level)
+	var half := (3.25 + 0.85 * float(level - 1) / 9.0) * scale
+	var width := 0.65 * scale
+	var blocks: Array = []
+	blocks.append({"rect": Rect2(-half - width * 0.5, -half, width, half * 2)})
+	blocks.append({"rect": Rect2(half - width * 0.5, -half, width, half * 2)})
+	# The south/front curtain is two sections with a real gate opening at x=0.
+	blocks.append({"rect": Rect2(-half, half - width * 0.5, half - 1.1, width)})
+	blocks.append({"rect": Rect2(1.1, half - width * 0.5, half - 1.1, width)})
+	for side in [-1.0, 1.0]:
+		blocks.append({"position": Vector3(side * half, 0, half), "radius": 1.1 * scale})
+		if level >= 3:
+			blocks.append({"position": Vector3(side * half, 0, -half), "radius": 1.1 * scale})
+		if level >= 6:
+			blocks.append({"position": Vector3(side * half, 0, 0), "radius": 1.1 * scale})
+	blocks.append({"rect": Rect2(-half, -half - width * 0.5, half * 2, width)})
+	var keep_w := (2.45 + 0.10 * float(level - 1)) * scale
+	var keep_d := (2.05 + 0.085 * float(level - 1)) * scale
+	blocks.append({"rect": Rect2(-keep_w * 0.5, -0.55 * scale - keep_d * 0.5, keep_w, keep_d)})
+	return blocks
+
+
+func _storage_destination(actor: Dictionary) -> Vector3:
+	var lane := float(int(actor.get("index", 0)) % 5)
+	if GameState.building_level("warehouse") > 0:
+		return slot_pos("warehouse") + Vector3(-3.3, 0, -2.0 + lane * 1.3)
+	return slot_pos("castle") + Vector3(-3.0 + lane * 1.5, 0, 9.5)
 
 
 func _send_worker(actor: Dictionary, destination: Vector3) -> void:
@@ -824,9 +882,29 @@ func _tick_resource_worker(actor: Dictionary, delta: float, caps: Dictionary = {
 	var cargo: Node3D = actor.get("cargo")
 	if not is_instance_valid(worker) or not is_instance_valid(cargo):
 		return
+	if _tick_crop_job(actor, delta):
+		return
+	if _tick_field_job(actor, delta):
+		return
 	_advance_worker_route(actor, delta)
 	var phase := str(actor.get("phase", "work"))
 	var home: Vector3 = actor.get("home", worker.position)
+	# Recover already-earned cargo if a layout edit blocks its return route.
+	if phase in ["to_store", "to_site"]:
+		actor["trip_age"] = float(actor.get("trip_age", 0.0)) + delta
+		if float(actor["trip_age"]) >= 75.0:
+			if int(actor.get("carried", 0)) > 0:
+				GameState.deliver_worker_stock(str(WORKER_RESOURCE.get(site, "food")))
+				actor["carried"] = 0
+				SaveSystem.save_game()
+			actor["trip_age"] = 0.0
+			actor["job_blocked"] = true
+			actor["phase"] = "to_site"
+			cargo.visible = false
+			_send_worker(actor, home)
+			return
+	else:
+		actor["trip_age"] = 0.0
 	if phase == "parked":
 		# Automatic workers were re-enabled: walk back to the site and resume.
 		actor["phase"] = "to_site"
@@ -853,16 +931,25 @@ func _tick_resource_worker(actor: Dictionary, delta: float, caps: Dictionary = {
 	elif phase == "work":
 		actor["phase_time"] = maxf(0.0, float(actor.get("phase_time", 0.0)) - delta)
 		if float(actor["phase_time"]) <= 0.0:
-			var destination := slot_pos("castle") + Vector3(3.7, 0, -1.5)
-			if GameState.building_level("warehouse") > 0:
-				destination = slot_pos("warehouse") + Vector3(-2.3, 0, 1.6)
+			if site == "farm" and _assign_crop_job(actor):
+				return
+			if _assign_field_job(actor):
+				return
+			var resource := str(WORKER_RESOURCE.get(site, "food"))
+			actor["carried"] = GameState.take_worker_stock(resource)
+			var destination := _storage_destination(actor)
 			_send_worker(actor, destination)
 			actor["phase"] = "to_store"
-			cargo.visible = true
+			cargo.visible = int(actor.get("carried", 0)) > 0
 	elif phase == "to_store":
 		var target: Vector3 = actor.get("trip_target", worker.position)
 		if not (actor.get("route", []) as Array).is_empty() and int(actor.get("route_index", 0)) >= (actor.get("route", []) as Array).size() and worker.position.distance_to(target) < 0.2:
 			actor["phase"] = "unload"
+			var resource := str(WORKER_RESOURCE.get(site, "food"))
+			if int(actor.get("carried", 0)) > 0:
+				GameState.deliver_worker_stock(resource)
+				actor["carried"] = 0
+				SaveSystem.save_game()
 			actor["phase_time"] = 1.2
 			cargo.visible = false
 	elif phase == "unload":
@@ -870,6 +957,51 @@ func _tick_resource_worker(actor: Dictionary, delta: float, caps: Dictionary = {
 		if float(actor["phase_time"]) <= 0.0:
 			actor["phase"] = "to_site"
 			_send_worker(actor, home)
+
+
+func _assign_crop_job(actor: Dictionary) -> bool:
+	if _farm_phase() != "ready" or GameState.resource_room("food") <= 0 or int(GameState.worker_cargo.get("food", 0)) > 0:
+		return false
+	var worker: Node3D = actor.get("n")
+	var yaw := deg_to_rad(float(GameState.building_layout.get("farm", {}).get("yaw", 0.0)))
+	var gate := slot_pos("farm") + Vector3(0, 0, 2.4).rotated(Vector3.UP, yaw)
+	var route: Array = _worker_paths.route(worker.position, gate, 1.0)
+	if route.is_empty() or _flat_distance(route.back(), slot_pos("farm")) >= GATHER_RANGE:
+		actor["job_blocked"] = true
+		return false
+	actor["crop_stamp"] = float(farm_state.get("planted_at", 0.0))
+	actor["crop_timeout"] = 60.0
+	actor["phase"] = "to_crop"
+	actor["phase_time"] = 2.0
+	_send_worker(actor, route.back())
+	return true
+
+
+func _tick_crop_job(actor: Dictionary, delta: float) -> bool:
+	if not actor.has("crop_stamp"):
+		return false
+	var worker: Node3D = actor.get("n")
+	actor["crop_timeout"] = float(actor.get("crop_timeout", 0.0)) - delta
+	var valid := _farm_phase() == "ready" and float(actor["crop_stamp"]) == float(farm_state.get("planted_at", 0.0)) and GameState.resource_room("food") > 0
+	if not valid or float(actor["crop_timeout"]) <= 0.0:
+		actor.erase("crop_stamp")
+		actor["phase"] = "to_site"
+		_send_worker(actor, actor["home"])
+		return true
+	_advance_worker_route(actor, delta)
+	if _flat_distance(worker.position, slot_pos("farm")) >= GATHER_RANGE:
+		return true
+	actor["phase"] = "field_work"
+	actor["phase_time"] = maxf(0.0, float(actor["phase_time"]) - delta)
+	if float(actor["phase_time"]) > 0.0:
+		return true
+	actor.erase("crop_stamp")
+	actor["carried"] = _claim_crop_reward(true)
+	actor["phase"] = "to_store"
+	actor["job_blocked"] = false
+	(actor["cargo"] as Node3D).visible = int(actor["carried"]) > 0
+	_send_worker(actor, _storage_destination(actor))
+	return true
 
 
 func _make_worker(index: int) -> Node3D:
@@ -883,6 +1015,184 @@ func _make_worker(index: int) -> Node3D:
 	plate.position = Vector3(0, 2.15, 0)
 	root.add_child(plate)
 	return root
+
+
+func _assign_field_job(actor: Dictionary) -> bool:
+	var site := str(actor.get("site", ""))
+	var resource := str(WORKER_RESOURCE.get(site, ""))
+	if int(GameState.worker_stock.get(resource, 0)) <= 0 or int(GameState.worker_cargo.get(resource, 0)) > 0:
+		return false
+	var worker: Node3D = actor.get("n")
+	var owner := "worker:" + site
+	var candidates: Array = []
+	for node in resource_nodes.nodes:
+		if str(ResourceNodes.KINDS[str(node["kind"])]["res"]) == resource and resource_nodes.available(str(node["id"]), owner):
+			candidates.append(node)
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _flat_distance(worker.position, a["pos"]) < _flat_distance(worker.position, b["pos"]))
+	for i in mini(4, candidates.size()):
+		var node: Dictionary = candidates[i]
+		var at: Vector3 = node["pos"]
+		var route: Array = _worker_paths.route(worker.position, _approach_point(at, worker.position), 1.0)
+		if route.is_empty() or _flat_distance(route.back(), at) > NODE_ACTION_RANGE:
+			continue
+		if not resource_nodes.claim(str(node["id"]), owner):
+			continue
+		actor["field_node"] = str(node["id"])
+		actor["phase"] = "to_node"
+		actor["job_timeout"] = 75.0
+		_send_worker(actor, route.back())
+		return true
+	actor["job_blocked"] = not candidates.is_empty()
+	return false
+
+
+func _tick_field_job(actor: Dictionary, delta: float) -> bool:
+	var id := str(actor.get("field_node", ""))
+	if id == "":
+		return false
+	var owner := "worker:" + str(actor.get("site", ""))
+	var worker: Node3D = actor.get("n")
+	var node := resource_nodes.node_by_id(id)
+	actor["job_timeout"] = float(actor.get("job_timeout", 75.0)) - delta
+	if node.is_empty() or not resource_nodes.available(id, owner) or float(actor["job_timeout"]) <= 0.0:
+		resource_nodes.release(owner)
+		actor.erase("field_node")
+		actor["phase"] = "to_site"
+		actor["job_blocked"] = true
+		_send_worker(actor, actor["home"])
+		return true
+	_advance_worker_route(actor, delta)
+	if str(actor.get("phase", "")) == "to_node":
+		var route: Array = actor.get("route", [])
+		if not route.is_empty() and int(actor.get("route_index", 0)) >= route.size() and _flat_distance(worker.position, node["pos"]) <= NODE_ACTION_RANGE:
+			actor["phase"] = "field_work"
+			actor["phase_time"] = float(resource_nodes.spec(id).get("work", 2.0))
+			actor["job_blocked"] = false
+		return true
+	if str(actor.get("phase", "")) != "field_work":
+		return true
+	if _flat_distance(worker.position, node["pos"]) > NODE_ACTION_RANGE:
+		actor["job_timeout"] = 0.0
+		return true
+	actor["phase_time"] = maxf(0.0, float(actor.get("phase_time", 0.0)) - delta)
+	if float(actor["phase_time"]) > 0.0:
+		return true
+	var resource := str(resource_nodes.spec(id).get("res", "wood"))
+	if int(GameState.worker_stock.get(resource, 0)) <= 0:
+		resource_nodes.release(owner)
+	else:
+		var paid := resource_nodes.complete_harvest(id, GameState.now(), owner)
+		if not paid.is_empty():
+			# Service existing production, never add the manual yield a second time.
+			actor["carried"] = GameState.take_worker_stock(resource)
+			_save_nodes()
+			SaveSystem.save_game()
+			_swap_node_visual(id)
+	actor.erase("field_node")
+	actor["phase"] = "to_store"
+	var cargo: Node3D = actor.get("cargo")
+	cargo.visible = int(actor.get("carried", 0)) > 0
+	var destination := _storage_destination(actor)
+	_send_worker(actor, destination)
+	return true
+
+
+func _rotate_building(id: String) -> void:
+	if id == "castle" or GameState.building_busy(id) or GameState.building_level(id) <= 0:
+		return
+	var placed: Dictionary = GameState.building_layout.get(id, {}).duplicate()
+	var at := slot_pos(id)
+	placed["x"] = at.x
+	placed["z"] = at.z
+	placed["yaw"] = fposmod(float(placed.get("yaw", 0.0)) + 90.0, 360.0)
+	var footprint := _building_rect(id, at, float(placed["yaw"]))
+	for other in SLOTS:
+		if other != id and GameState.building_level(str(other)) > 0 and footprint.grow(0.1).intersects(_building_rect(str(other), slot_pos(str(other)))):
+			_toast(Loc.t("arrange_blocked"))
+			return
+	for corner in [footprint.position, footprint.end, Vector2(footprint.position.x, footprint.end.y), Vector2(footprint.end.x, footprint.position.y)]:
+		var point := Vector3(corner.x, 0, corner.y)
+		if not KingdomLand.owns(point, GameState.districts_unlocked) or not KingdomLand.suitable(point, 0.0):
+			_toast(Loc.t("arrange_blocked"))
+			return
+	GameState.building_layout[id] = placed
+	_rebuild_after_layout(id)
+	SaveSystem.save_game()
+	_show_command_marker(at)
+	_clear_modal()
+
+
+func _task_choice(validate_route := true) -> Dictionary:
+	if GameState.building_level("farm") > 0 and _farm_phase() == "ready" and GameState.resource_room("food") > 0:
+		return {"kind": "farm", "text": Loc.t("harvest_ready")}
+	if GameState.can_expand_district():
+		return {"kind": "expand", "text": Loc.t("expansion_ready")}
+	var hero: Node3D = _hero_actor("malik").get("n")
+	if is_instance_valid(hero):
+		var candidates: Array = []
+		for node in resource_nodes.nodes:
+			var id := str(node["id"])
+			var res := str(resource_nodes.spec(id).get("res", "wood"))
+			if not resource_nodes.available(id, "king") or GameState.resource_room(res) <= 0:
+				continue
+			candidates.append(node)
+		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _flat_distance(hero.position, a["pos"]) < _flat_distance(hero.position, b["pos"]))
+		# Bound expensive searches even in a developed kingdom.
+		for i in mini(4, candidates.size()):
+			var node: Dictionary = candidates[i]
+			if not validate_route:
+				return {"kind": "node", "id": str(node["id"]), "text": Loc.t("next_resource")}
+			var route: Array = _worker_paths.route(hero.position, _approach_point(node["pos"], hero.position), 1.0)
+			if not route.is_empty() and _flat_distance(route.back(), node["pos"]) <= NODE_ACTION_RANGE:
+				return {"kind": "node", "id": str(node["id"]), "text": Loc.t("next_resource")}
+	return {"kind": "castle", "text": Loc.t("review_castle")}
+
+
+func _refresh_kingdom_cues() -> void:
+	if not is_instance_valid(_next_task):
+		return
+	var show := not TutorialDirector.is_active() and modal != null and not modal.visible
+	_next_task.visible = show
+	_kingdom_cue.visible = show
+	if not show:
+		return
+	# Cues never run A* periodically. A tap validates the live destination.
+	_next_task.text = str(_task_choice(false)["text"])
+	var blocked := 0
+	var active := 0
+	for actor in wanderers:
+		if bool(actor.get("job_blocked", false)):
+			blocked += 1
+		elif str(actor.get("kind", "")) == "resource_worker" and str(actor.get("phase", "")) not in ["rest", "parked"]:
+			active += 1
+	_kingdom_cue.text = Loc.t("workers_blocked") % blocked if blocked > 0 else (Loc.t("kingdom_working") if active > 0 else Loc.t("workers_idle"))
+	var full: PackedStringArray = []
+	for key in ["food", "wood", "stone", "iron", "gold"]:
+		if GameState.resource_room(key) <= 0:
+			full.append(Loc.t(key))
+	if not full.is_empty():
+		_kingdom_cue.text = Loc.t("storage_full_resources") % "، ".join(full)
+
+
+func _on_next_task() -> void:
+	if TutorialDirector.is_active() or modal.visible:
+		return
+	var task := _task_choice()
+	match str(task["kind"]):
+		"expand":
+			_open_expand()
+		"farm":
+			_cancel_node_action()
+			var yaw := deg_to_rad(float(GameState.building_layout.get("farm", {}).get("yaw", 0.0)))
+			var at := slot_pos("farm") + Vector3(0, 0, 2.4).rotated(Vector3.UP, yaw)
+			_command_hero(at)
+			camera.set_focus_clamped(at)
+		"node":
+			var id := str(task["id"])
+			_command_hero_to_node(id)
+			camera.set_focus_clamped(resource_nodes.node_by_id(id)["pos"])
+		_:
+			_open_building("castle")
 
 
 func _move_wanderer(actor: Dictionary, delta: float) -> bool:
@@ -906,6 +1216,24 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 	# Walk on the ground plane, then follow the same analytic height field the
 	# terrain mesh was built from: the king no longer floats over a ridge.
 	var step := minf(remaining, speed * dt)
+	# Avoid actor overlap using a small, walkable side step at crossing paths.
+	var proposed := node.position + Vector3(offset.x / remaining, 0, offset.y / remaining) * step
+	for other in wanderers:
+		var peer: Node3D = other.get("n")
+		if not is_instance_valid(peer) or peer == node or str(other.get("kind", "")) == "troop_group":
+			continue
+		var gap := _flat_distance(node.position, peer.position)
+		if gap < 0.65 and _flat_distance(proposed, peer.position) < gap - 0.001:
+			var side := Vector2(-offset.y, offset.x)
+			var candidate := node.position + Vector3(side.x / remaining, 0, side.y / remaining) * step
+			if not _worker_paths.is_walkable(candidate) or _flat_distance(candidate, peer.position) <= gap:
+				side = -side
+				candidate = node.position + Vector3(side.x / remaining, 0, side.y / remaining) * step
+			if _worker_paths.is_walkable(candidate) and _flat_distance(candidate, peer.position) > gap:
+				offset = side
+			else:
+				step = 0.0
+			break
 	node.position.x += offset.x / remaining * step
 	node.position.z += offset.y / remaining * step
 	# The keep bowl is level, so the height sample is only paid for actors that are
@@ -999,6 +1327,8 @@ func _tick_commanded_hero(actor: Dictionary, _delta: float) -> void:
 	var route: Array = actor.get("route", [])
 	if route.is_empty():
 		# Nothing walkable: stand down instead of holding a stale order forever.
+		if _target_node != "":
+			_cancel_node_action(NodeHarvestJob.REASON_LEFT_SITE)
 		actor["commanded"] = false
 		actor["still"] = true
 		actor["t"] = hero.position
@@ -1116,7 +1446,7 @@ func _on_manual_gather() -> void:
 	if hero_energy < GATHER_COST:
 		_toast(Loc.t("manual_gather_tired"))
 		return
-	if int(GameState.resources.get(resource, 0)) >= int(GameState.storage_caps().get(resource, 0)):
+	if GameState.resource_room(resource) <= 0:
 		_toast(Loc.t("storage_full"))
 		return
 	var level := GameState.building_level(site)
@@ -1265,26 +1595,15 @@ func _on_harvest() -> void:
 	if hero_energy < GATHER_COST:
 		_toast(Loc.t("manual_gather_tired"))
 		return
-	if int(GameState.resources.get("food", 0)) >= int(GameState.storage_caps().get("food", 0)):
+	if GameState.resource_room("food") <= 0:
 		# A ripe crop waits in the field instead of being harvested into a full store.
 		_toast(Loc.t("storage_full"))
 		return
-	var level := maxi(1, GameState.building_level("farm"))
-	var amount := int(round(FARM_HARVEST_BASE * (1.0 + 0.12 * float(level))))
 	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
 	_gather_cooldown = GATHER_COOLDOWN
-	var before := int(GameState.resources.get("food", 0))
-	# Consume before emitting gain signals so a re-entrant callback cannot
-	# harvest the same field twice. Save depletion and reward together below.
-	farm_state["phase"] = "empty"
-	farm_state["planted_at"] = 0.0
-	# The harvest is a manual gain like any other: caps and signals apply.
-	GameState.add_resources({"food": amount}, "manual_gather")
-	var gained := int(GameState.resources.get("food", 0)) - before
+	var gained := _claim_crop_reward()
 	if gained > 0 and QuestManager != null:
 		QuestManager.notify_manual_gather(gained)
-	if QuestManager != null:
-		QuestManager.notify_harvest()
 	_save_manual_production()
 	var actor := _hero_actor("malik")
 	if not actor.is_empty():
@@ -1292,6 +1611,28 @@ func _on_harvest() -> void:
 	else:
 		AudioManager.play_hit()
 		_toast(Loc.t("harvest_done") % gained)
+
+
+func _claim_crop_reward(into_cargo := false) -> int:
+	# King and farmer share one consume-before-signal transaction. A late worker
+	# arrival cannot collect a crop already harvested or replanted by the king.
+	if _farm_phase() != "ready" or GameState.resource_room("food") <= 0:
+		return 0
+	if into_cargo and int(GameState.worker_cargo.get("food", 0)) > 0:
+		return 0
+	var level := maxi(1, GameState.building_level("farm"))
+	var amount := mini(GameState.resource_room("food"), int(round(FARM_HARVEST_BASE * (1.0 + 0.12 * float(level)))))
+	farm_state["phase"] = "empty"
+	farm_state["planted_at"] = 0.0
+	if into_cargo:
+		GameState.worker_cargo["food"] = amount
+		GameState.resources_changed.emit()
+	else:
+		GameState.add_resources({"food": amount}, "manual_gather")
+	if QuestManager != null:
+		QuestManager.notify_harvest()
+	_save_manual_production()
+	return amount
 
 
 func _on_mine_swing(site: String) -> void:
@@ -1306,7 +1647,7 @@ func _on_mine_swing(site: String) -> void:
 	if hero_energy < GATHER_COST:
 		_toast(Loc.t("manual_gather_tired"))
 		return
-	if int(GameState.resources.get(resource, 0)) >= int(GameState.storage_caps().get(resource, 0)):
+	if GameState.resource_room(resource) <= 0:
 		_toast(Loc.t("storage_full"))
 		return
 	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
@@ -1442,8 +1783,8 @@ func _refresh_site_meters() -> void:
 
 
 func _refresh_crop_patch() -> void:
-	# The plot grows with the crop: a scale ramp while growing, a golden overlay
-	# when ready, nothing when the field is empty.
+	# Soil/furrows keep their footprint. Only the two plant batches grow, and
+	# grain heads appear late; an empty field must not look like flattened wheat.
 	var built := GameState.building_level("farm") > 0 and GameState.is_district_open("farm")
 	if not built:
 		if is_instance_valid(_crop_patch):
@@ -1465,7 +1806,11 @@ func _refresh_crop_patch() -> void:
 		for child in _crop_patch.get_children():
 			_apply_crop_overlay(child)
 	# The field lies in front of the farm house so the two models never intersect.
-	_crop_patch.position = slot_pos("farm") + Vector3(0, 0.03, 1.55)
+	var farm_yaw := deg_to_rad(float(GameState.building_layout.get("farm", {}).get("yaw", 0.0)))
+	_crop_patch.position = slot_pos("farm") + Vector3(0, 0.03, 1.55).rotated(Vector3.UP, farm_yaw)
+	_crop_patch.rotation.y = farm_yaw
+	# Fit the complete field between the barn and its fence, including ripe heads.
+	_crop_patch.scale = Vector3(0.8, 1.0, 0.65)
 	var phase := _farm_phase()
 	var share := 0.0
 	if phase == "growing":
@@ -1473,18 +1818,18 @@ func _refresh_crop_patch() -> void:
 		share = clampf(1.0 - _farm_remaining() / total, 0.0, 1.0)
 	elif phase == "ready":
 		share = 1.0
-	var target := Vector3(0.28, 0.06, 0.28)
-	if phase != "empty":
-		target = Vector3(0.35 + 0.65 * share, 0.25 + 0.75 * share, 0.35 + 0.65 * share)
-	var grown := _crop_patch.scale.lerp(target, 0.12)
-	_crop_patch.scale = grown
+	for part in ["crop_stems", "crop_heads"]:
+		var plants := _crop_patch.find_child(part, true, false) as Node3D
+		if plants != null:
+			plants.visible = phase != "empty" and (part == "crop_stems" or share >= 0.65)
+			plants.scale.y = 0.18 + 0.82 * share
 	if _crop_overlay != null:
 		_crop_overlay.albedo_color.a = 0.42 if phase == "ready" else 0.0
 
 
 func _apply_crop_overlay(node: Node) -> void:
-	if node is MeshInstance3D and _crop_overlay != null:
-		(node as MeshInstance3D).material_overlay = _crop_overlay
+	if node is GeometryInstance3D and str(node.name).begins_with("crop_") and _crop_overlay != null:
+		(node as GeometryInstance3D).material_overlay = _crop_overlay
 	for child in node.get_children():
 		_apply_crop_overlay(child)
 
@@ -1715,6 +2060,9 @@ func _command_hero_to_node(id: String) -> void:
 	# Register the trip before the route is built: the state machine knows which
 	# node the walk is for, and a newer order bumps the version that payout
 	# re-checks at the very end.
+	if not resource_nodes.claim(id, "king"):
+		_toast(Loc.t("workers_blocked") % 1)
+		return
 	_node_order_version += 1
 	_node_job.order_to(id, _node_order_version)
 	_target_node = id
@@ -1744,6 +2092,7 @@ func _cancel_node_action(reason := NodeHarvestJob.REASON_RETARGET) -> void:
 	# captured version no longer matches, so it can never pay out afterwards.
 	_node_order_version += 1
 	_node_job.cancel(reason)
+	resource_nodes.release("king")
 	_target_node = ""
 	_near_node = ""
 	for id in _node_bars.keys():
@@ -1851,10 +2200,12 @@ func _begin_node_harvest() -> void:
 	if info.is_empty():
 		return
 	var resource := str(info.get("res", "wood"))
-	if int(GameState.resources.get(resource, 0)) >= int(GameState.storage_caps().get(resource, 0)):
+	if GameState.resource_room(resource) <= 0:
 		_toast(Loc.t("storage_full"))
 		return
 	var work := maxf(0.2, float(info.get("work", 1.6)))
+	if not resource_nodes.claim(id, "king"):
+		return
 	var at: Vector3 = node["pos"]
 	# The swing is a job, not a click: the node stays full until the work time
 	# elapses, so an interrupted order can never mint resources.
@@ -1899,7 +2250,7 @@ func _finish_node_harvest() -> void:
 		"adjacent": _king_at_node(id),
 		"newer_order": (not actor.is_empty()) and (bool(actor.get("commanded", false)) or not route.is_empty()),
 		"energy_ok": hero_energy >= GATHER_COST,
-		"storage_ok": int(GameState.resources.get(resource, 0)) < int(GameState.storage_caps().get(resource, 0)),
+		"storage_ok": GameState.resource_room(resource) > 0,
 	}
 	# The job validates every condition and leaves HARVESTING before any
 	# resource is touched, so the same tick can never pay twice.
@@ -1909,7 +2260,7 @@ func _finish_node_harvest() -> void:
 		_cancel_node_action(reason)
 		_node_cancel_toast(reason)
 		return
-	var paid := resource_nodes.complete_harvest(id, now)
+	var paid := resource_nodes.complete_harvest(id, now, "king")
 	_free_node_bar(id)
 	if paid.is_empty():
 		# Nothing was produced, so nothing is spent: energy is only charged for a
@@ -1920,6 +2271,8 @@ func _finish_node_harvest() -> void:
 	resource = str(paid.get("res", resource))
 	var amount := int(round(float(paid.get("amount", 10)) * (1.0 + NODE_LEVEL_BONUS * float(GameState.building_level("castle")))))
 	var before := int(GameState.resources.get(resource, 0))
+	# Resource signals may save immediately: publish depletion before payout.
+	_save_nodes()
 	GameState.add_resources({resource: amount}, "manual_gather")
 	var gained := int(GameState.resources.get(resource, 0)) - before
 	if gained > 0 and QuestManager != null:
@@ -1937,6 +2290,7 @@ func _finish_node_harvest() -> void:
 	else:
 		_toast(Loc.t("storage_full"))
 	_save_nodes()
+	SaveSystem.save_game()
 
 
 func _make_node_bar(id: String) -> void:
@@ -1992,6 +2346,19 @@ func _tick_node_world(delta: float) -> void:
 		_regrow_tick = NODE_REGROW_TICK
 		if resource_nodes.update_regrowth(GameState.now()):
 			for id in resource_nodes.last_regrown:
+				var obstacles: Array = []
+				for key in SLOTS:
+					obstacles.append({"position": slot_pos(str(key)), "radius": KingdomLand.radius(str(key), GameState.building_level(str(key)))})
+				var occupants: Array = []
+				for actor in wanderers:
+					var actor_node: Node3D = actor.get("n")
+					if is_instance_valid(actor_node):
+						occupants.append(actor_node.position)
+				if resource_nodes.relocate_regrown(str(id), obstacles, occupants, _worker_paths):
+					var node_root: Node3D = _node_visuals.get(str(id), {}).get("root")
+					if is_instance_valid(node_root):
+						node_root.position = resource_nodes.node_by_id(str(id))["pos"]
+					_refresh_worker_navigation()
 				_restore_node_visual(str(id))
 			_save_nodes()
 	_node_lod_tick = maxf(0.0, _node_lod_tick - delta)
@@ -2050,6 +2417,13 @@ func _park_auto_worker(actor: Dictionary) -> void:
 	# Automatic workers switched off: the crew walks home once and waits for a
 	# manual order. Hourly production in GameState is untouched either way.
 	var cargo: Node3D = actor.get("cargo")
+	resource_nodes.release("worker:" + str(actor.get("site", "")))
+	actor.erase("field_node")
+	actor.erase("crop_stamp")
+	if int(actor.get("carried", 0)) > 0:
+		GameState.deliver_worker_stock(str(WORKER_RESOURCE.get(str(actor.get("site", "")), "food")))
+		actor["carried"] = 0
+		SaveSystem.save_game()
 	if is_instance_valid(cargo):
 		cargo.visible = false
 	if str(actor.get("phase", "work")) == "parked":
@@ -2178,6 +2552,52 @@ func _update_drag(screen: Vector2) -> void:
 		_drag_overlay.albedo_color = tint
 
 
+func _building_rect(id: String, at: Vector3, yaw := INF) -> Rect2:
+	# Cache measured, scaled model bounds; quarter turns use the same geometry
+	# for placement and navigation, including roof overhangs and the farm fence.
+	var key := "%s:%d:%s" % [id, GameState.building_level(id), starter_visuals_active]
+	if not _footprint_cache.has(key):
+		var half := KingdomLand.radius(id, GameState.building_level(id))
+		var bounds := Rect2(-half, -half, half * 2, half * 2)
+		var building: Node3D = visuals.get(id)
+		if is_instance_valid(building):
+			var model: Node3D = building.get_node_or_null("vis")
+			if is_instance_valid(model):
+				var lo := Vector2(INF, INF)
+				var hi := Vector2(-INF, -INF)
+				for mesh_node in model.find_children("*", "MeshInstance3D", true, false):
+					var mi := mesh_node as MeshInstance3D
+					if mi.mesh == null:
+						continue
+					var box := ModelLibrary._mesh_local_bounds(mi.mesh)
+					var xf := mi.transform
+					var ancestor := mi.get_parent()
+					while ancestor != building and ancestor is Node3D:
+						xf = ancestor.transform * xf
+						ancestor = ancestor.get_parent()
+					for corner in 8:
+						var p: Vector3 = xf * (box.position + box.size * Vector3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1))
+						lo = lo.min(Vector2(p.x, p.z))
+						hi = hi.max(Vector2(p.x, p.z))
+				if lo.is_finite() and hi.is_finite():
+					bounds = Rect2(lo, hi - lo)
+			if id == "farm":
+				bounds = bounds.merge(Rect2(-2.55, -2.55, 5.1, 5.1))
+			_footprint_cache[key] = bounds
+		else:
+			return Rect2(bounds.position + Vector2(at.x, at.z), bounds.size)
+	var local: Rect2 = _footprint_cache[key]
+	if is_inf(yaw):
+		yaw = float(GameState.building_layout.get(id, {}).get("yaw", 0.0))
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for corner in [local.position, local.end, Vector2(local.position.x, local.end.y), Vector2(local.end.x, local.position.y)]:
+		var rotated: Vector2 = corner.rotated(-deg_to_rad(yaw))
+		lo = lo.min(rotated)
+		hi = hi.max(rotated)
+	return Rect2(lo + Vector2(at.x, at.z), hi - lo)
+
+
 func _layout_allowed(id: String, target: Vector3) -> bool:
 	# Bounded by the navigation region, clear of every other plot (a wider ring
 	# around the keep, which is 15.2 m across at level 10) and never on a locked
@@ -2186,6 +2606,22 @@ func _layout_allowed(id: String, target: Vector3) -> bool:
 	var region := Rect2(Vector2(nav_region.position), Vector2(nav_region.size))
 	if not region.grow(-2.0).has_point(Vector2(target.x, target.z)):
 		return false
+	if id == "castle" or not SLOTS.has(id) or not GameState.is_district_open(id):
+		return false
+	var extent := KingdomLand.radius(id, GameState.building_level(id))
+	var footprint := _building_rect(id, target)
+	var center := Vector2(target.x, target.z)
+	for corner in [footprint.position, footprint.end, Vector2(footprint.position.x, footprint.end.y), Vector2(footprint.end.x, footprint.position.y)]:
+		var offset: Vector2 = corner - center
+		extent = maxf(extent, maxf(absf(offset.x), absf(offset.y)))
+	if not KingdomLand.owns(target, GameState.districts_unlocked, extent) or not KingdomLand.suitable(target, extent):
+		return false
+	# Keep the north/south public road usable and reserve standing wild nodes.
+	if absf(target.x) < extent + 2.0:
+		return false
+	for node in resource_nodes.nodes:
+		if _flat_distance(target, node["pos"]) < extent + ResourceNodes.TRUNK_RADIUS + 0.8:
+			return false
 	for key in SLOTS.keys():
 		var other := str(key)
 		if other == id:
@@ -2198,7 +2634,38 @@ func _layout_allowed(id: String, target: Vector3) -> bool:
 			var keep_scale := ModelLibrary.building_scale("castle", keep_level)
 			need = DRAG_SPACING + 3.0 * keep_scale
 		var at := slot_pos(other)
+		if GameState.building_level(other) > 0 and footprint.grow(0.3).intersects(_building_rect(other, at)):
+			return false
+		if _building_visible(other) and GameState.building_level(other) > 0:
+			need = maxf(need, extent + KingdomLand.radius(other, GameState.building_level(other)) + 0.35)
 		if Vector2(at.x - target.x, at.z - target.z).length() < need:
+			return false
+		# Each built site's road runs from the keep to its plot. Preserve the
+		# visible access corridor when placing a different building across it.
+		if other != "castle" and GameState.building_level(other) > 0:
+			var closest := Geometry2D.get_closest_point_to_segment(Vector2(target.x, target.z), Vector2.ZERO, Vector2(at.x, at.z))
+			if closest.distance_to(Vector2(target.x, target.z)) < extent + 0.65:
+				return false
+	# Doorstep must remain connected to the keep, including after adding the
+	# proposed footprint. Reject a placement that seals another entrance.
+	var obstacles: Array = []
+	for key in SLOTS:
+		if key == id or GameState.building_level(str(key)) <= 0:
+			continue
+		obstacles.append({"position": slot_pos(str(key)), "rect": _building_rect(str(key), slot_pos(str(key)))})
+	obstacles.append({"position": target, "rect": footprint})
+	var probe := KingdomPathPlannerScript.new()
+	probe.configure(obstacles, resource_nodes.nodes)
+	var yaw := deg_to_rad(float(GameState.building_layout.get(id, {}).get("yaw", 0.0)))
+	var doorstep := target + Vector3(0, 0, extent + 1.0).rotated(Vector3.UP, yaw)
+	if probe.route(Vector3(0, 0, 8), doorstep, 1.0).is_empty():
+		return false
+	for key in SLOTS:
+		if key == id or key == "castle" or GameState.building_level(str(key)) <= 0:
+			continue
+		var entry_yaw := deg_to_rad(float(GameState.building_layout.get(key, {}).get("yaw", 0.0)))
+		var entry := slot_pos(str(key)) + Vector3(0, 0, KingdomLand.radius(str(key), GameState.building_level(str(key))) + 1.0).rotated(Vector3.UP, entry_yaw)
+		if probe.route(Vector3(0, 0, 8), entry, 1.0).is_empty():
 			return false
 	return true
 
@@ -2247,8 +2714,14 @@ func _rebuild_after_layout(_moved_id: String) -> void:
 				continue
 			var home := _worker_paths.nearest_open(slot_pos(site) + Vector3(2.0, 0, 1.1))
 			actor["home"] = home
-			actor["phase"] = "to_site"
-			_send_worker(actor, home)
+			actor.erase("crop_stamp")
+			if str(actor.get("field_node", "")) == "":
+				if int(actor.get("carried", 0)) > 0:
+					actor["phase"] = "to_store"
+					_send_worker(actor, _storage_destination(actor))
+				else:
+					actor["phase"] = "to_site"
+					_send_worker(actor, home)
 		elif str(actor.get("kind", "")) == "builder":
 			# Clearing the cached job makes the builder re-derive its build point.
 			actor["job"] = ""
@@ -2338,6 +2811,10 @@ func _process(delta: float) -> void:
 		_refresh_site_meters()
 		_refresh_crop_patch()
 	_tick_node_world(delta)
+	_intelligence_tick -= delta
+	if _intelligence_tick <= 0.0:
+		_intelligence_tick = 0.75
+		_refresh_kingdom_cues()
 	if _press_active and not _dragging:
 		_press_timer += delta
 		if _press_timer >= DRAG_HOLD:
@@ -2348,6 +2825,10 @@ func _process(delta: float) -> void:
 		_drop_building()
 		_finish_drag()
 	var worker_caps: Dictionary = {}
+	if not bool(GameState.settings.get("auto_workers", true)) and (not GameState.worker_stock.is_empty() or not GameState.worker_cargo.is_empty()):
+		GameState.settle_worker_stock()
+		GameState.resources_changed.emit()
+		SaveSystem.save_game()
 	for w in wanderers:
 		var n: Node3D = w["n"]
 		if not is_instance_valid(n):
@@ -2477,6 +2958,23 @@ func _build_hud() -> void:
 			camera.recenter()
 	)
 	root.add_child(home)
+	_next_task = UIKit.gold_button(Loc.t("next_task"), 156)
+	_next_task.name = "KingdomNextTask"
+	_next_task.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_next_task.offset_left = 12
+	_next_task.offset_right = 204
+	_next_task.offset_top = -164
+	_next_task.offset_bottom = -108
+	_next_task.pressed.connect(_on_next_task)
+	root.add_child(_next_task)
+	_kingdom_cue = UIKit.label("", 14, UIKit.CREAM)
+	_kingdom_cue.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_kingdom_cue.offset_left = 12
+	_kingdom_cue.offset_right = 360
+	_kingdom_cue.offset_top = -202
+	_kingdom_cue.offset_bottom = -170
+	_kingdom_cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_kingdom_cue)
 	modal = Control.new()
 	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal.visible = false
@@ -2653,6 +3151,10 @@ func _on_expand() -> void:
 		if resource_bar:
 			resource_bar.refresh()
 		_toast(Loc.t("expand_done"))
+		var land: Rect2 = KingdomLand.SHELVES[clampi(GameState.districts_unlocked - 1, 0, 3)]
+		var new_land := _with_ground(Vector3(land.position.x + 3.0, 0, 0))
+		_show_command_marker(new_land)
+		camera.set_focus_clamped(new_land)
 		_clear_modal()
 	elif GameState.building_level("castle") < GameState.districts_unlocked:
 		_toast(Loc.t("expand_need_castle"))
@@ -2666,6 +3168,10 @@ func _open_building(id: String) -> void:
 	var v := _open_shell("%s  %s %d" % [Loc.building_name(id), Loc.t("level"), lv])
 	v.add_child(UIKit.label(str(def.get("desc_ar", "")), 16, UIKit.CREAM, true))
 	_add_building_status(v, id, lv)
+	if lv > 0 and id != "castle" and not GameState.building_busy(id):
+		var turn := UIKit.gold_button(Loc.t("rotate_building"))
+		turn.pressed.connect(_rotate_building.bind(id))
+		v.add_child(turn)
 	if id == "alliance" and lv > 0:
 		_add_ai_diplomacy(v)
 	var hint_key := "hint_%s" % id

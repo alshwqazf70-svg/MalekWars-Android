@@ -64,10 +64,22 @@ func configure(obstacles: Array, trunks: Array = []) -> void:
 	for id in _terrain.keys():
 		grid.set_point_solid(id, true)
 	for obstacle in obstacles:
-		_stamp(Vector3(obstacle.get("position", Vector3.ZERO)), float(obstacle.get("radius", 1.5)))
+		if obstacle.has("rect"):
+			_stamp_rect(obstacle["rect"])
+		else:
+			_stamp(Vector3(obstacle.get("position", Vector3.ZERO)), float(obstacle.get("radius", 1.5)))
 	for node in trunks:
 		var at: Vector3 = node.get("pos", Vector3.ZERO)
 		_stamp(Vector3(at.x, 0.0, at.z), maxf(ResourceNodes.TRUNK_RADIUS, KING_NODE_CLEARANCE))
+
+
+func _stamp_rect(rect: Rect2) -> void:
+	var padded := rect.grow(0.25)
+	for x in range(floori(padded.position.x), ceili(padded.end.x) + 1):
+		for z in range(floori(padded.position.y), ceili(padded.end.y) + 1):
+			var cell := Vector2i(x, z)
+			if REGION.has_point(cell) and padded.has_point(Vector2(x, z)):
+				grid.set_point_solid(cell, true)
 
 
 func _stamp(center: Vector3, radius: float) -> void:

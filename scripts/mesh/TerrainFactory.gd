@@ -402,6 +402,11 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		h += _kingdom_wheel_ruts(px, pz)
 		# Outer ridges keep extra undulation; the keep bowl stays walkable.
 		h += macro_noise.get_noise_2d(px * 0.62 + 11.0, pz * 0.62 - 7.0) * 0.42 * far * far
+		# The western meadow is the physical land opened by the four districts.
+		# Feather its outer shoulder into the hills; ownership changes permission,
+		# never the terrain under an existing building or a saved grove.
+		var shelf_edge := maxf(absf(px + 3.0) - 21.0, absf(pz) - 17.0)
+		h *= smoothstep(-2.0, 3.0, shelf_edge)
 		# A meandering eastern stream cuts a shallow valley through the outer slopes.
 		# The broad shoulders rise gently, while the narrow channel sits below grade.
 		var river_distance := absf(px - kingdom_river_x(pz))
@@ -472,7 +477,7 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 	var grass_cover := 1.0
 	var radial := Vector2(px, pz).length()
 	if biome == "kingdom":
-		rock_w = smoothstep(0.30, 0.92, slope) * smoothstep(0.55, 2.6, maxf(h, 0.0))
+		rock_w = smoothstep(0.62, 1.20, slope) * smoothstep(1.8, 4.6, maxf(h, 0.0))
 		# Keep exposed rock on genuinely high ground; the previous threshold
 		# painted the whole outer rim pale and made it read like a chalk wall.
 		# Let grass and weathered soil climb farther up the rolling foothills;
@@ -485,9 +490,9 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 		var scree := smoothstep(0.38, 0.88, slope) * smoothstep(0.85, 3.2, maxf(h, 0.0))
 		scree *= 0.16 + 0.14 * (0.5 + 0.5 * detail)
 		rock_w = maxf(rock_w, scree)
-		dirt_w = smoothstep(1.25, 2.65, h) * (1.0 - rock_w) * 0.27
+		dirt_w = smoothstep(2.8, 5.2, h) * (1.0 - rock_w) * 0.18
 		var weathered_soil := smoothstep(0.18, 0.58, slope) * smoothstep(0.65, 2.65, maxf(h, 0.0))
-		weathered_soil *= 0.10 + 0.16 * (0.5 + 0.5 * detail)
+		weathered_soil *= 0.06 + 0.10 * (0.5 + 0.5 * detail)
 		dirt_w = maxf(dirt_w, weathered_soil * (1.0 - rock_w))
 		# Irregular grass cover leaves subtle earth windows on exposed shoulders,
 		# rather than painting every walkable patch the same uninterrupted green.
@@ -545,6 +550,29 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 	if sum < 0.001:
 		return Vector3(0.0, 1.0, 0.0)
 	return Vector3(dirt_w / sum, grass_w / sum, rock_w / sum)
+
+
+static func make_land_path(start: Vector3, finish: Vector3, width: float, quality: String) -> MeshInstance3D:
+	# A terrain-following ribbon with a feathered verge; unlike a flat rectangle
+	# it neither floats over relief nor hides the grass with a hard brown plate.
+	var along := Vector2(finish.x - start.x, finish.z - start.z)
+	var side := Vector3(-along.y, 0, along.x).normalized() * width * 0.5
+	var segments := maxi(2, ceili(along.length()))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in segments:
+		for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var t: float = (float(i) + corner.y) / float(segments)
+			var p: Vector3 = start.lerp(finish, t) + side * (corner.x * 2.0 - 1.0)
+			p.y = rendered_mesh_height_at(p.x, p.z, Vector2(108.8, 95.2), quality, "kingdom") + 0.035
+			st.set_uv(Vector2(corner.x, t))
+			st.add_vertex(p)
+	st.generate_normals()
+	var road := MeshInstance3D.new()
+	road.mesh = st.commit()
+	road.material_override = ArtMaterials.path_material()
+	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return road
 
 
 static func _hills_res(quality: String, biome: String) -> int:
@@ -815,6 +843,14 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 			var local_slope := sqrt(dx * dx + dz * dz)
 			var cover := splat_weights_at(gx, gz, biome, ground_height, local_slope, _detail_noise().get_noise_2d(gx, gz))
 			if cover.y < 0.50:
+				continue
+			# The continuous field also drives terrain material classification.
+			# Require both classifications near a triangulated shoulder or verge.
+			var analytic_h := height_at(gx, gz, biome)
+			var analytic_dx := height_at(gx + 0.9, gz, biome) - height_at(gx - 0.9, gz, biome)
+			var analytic_dz := height_at(gx, gz + 0.9, biome) - height_at(gx, gz - 0.9, biome)
+			var analytic_cover := splat_weights_at(gx, gz, biome, analytic_h, sqrt(analytic_dx * analytic_dx + analytic_dz * analytic_dz), _detail_noise().get_noise_2d(gx, gz))
+			if analytic_cover.y < 0.50:
 				continue
 		var xf := Transform3D.IDENTITY
 		xf.origin = Vector3(gx, ground_height + 0.02, gz)

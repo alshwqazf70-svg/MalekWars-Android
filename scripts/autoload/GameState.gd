@@ -1,6 +1,6 @@
 extends Node
 
-const SAVE_VERSION := 8
+const SAVE_VERSION := 9
 const FARM_GROW_SECONDS := 20.0
 const _WorldRaidRules := preload("res://scripts/world/WorldRaidRules.gd")
 # Computer-controlled partners only; no network or simulated player presence.
@@ -33,6 +33,11 @@ var building_layout: Dictionary = {}
 var kingdom_nodes_state: Dictionary = {}
 var farm_state: Dictionary = {}
 var mine_progress: Dictionary = {}
+# Up to twelve units of live production wait for an actual worker delivery. No bonus
+# income: escrow + cargo + stored stock always equals the old economy total.
+var worker_stock: Dictionary = {}
+var worker_cargo: Dictionary = {}
+var kingdom_sim_active := false
 var army: Dictionary = {}
 var wounded: Dictionary = {}
 var training: Dictionary = {}
@@ -91,6 +96,9 @@ func reset_new_game() -> void:
 	kingdom_nodes_state = {}
 	farm_state = {"phase": "empty", "planted_at": 0.0, "grow_seconds": FARM_GROW_SECONDS}
 	mine_progress = {"quarry": 0.0, "iron_mine": 0.0, "gold_mine": 0.0}
+	worker_stock = {}
+	worker_cargo = {}
+	kingdom_sim_active = false
 	army = {}
 	wounded = {}
 	training = {}
@@ -139,6 +147,8 @@ func to_save() -> Dictionary:
 		"kingdom_nodes_state": kingdom_nodes_state,
 		"farm_state": farm_state,
 		"mine_progress": mine_progress,
+		"worker_stock": worker_stock,
+		"worker_cargo": worker_cargo,
 		"army": army,
 		"wounded": wounded,
 		"training": training,
@@ -258,6 +268,11 @@ func apply_save(data: Dictionary) -> void:
 	quest_claimed = data.get("quest_claimed", {})
 	daily_day = str(data.get("daily_day", ""))
 	daily_claimed = data.get("daily_claimed", {})
+	# Restore storage research first; settle interrupted shipments once before
+	# offline production starts without scene actors.
+	worker_stock = _clean_worker_stock(data.get("worker_stock", {}))
+	worker_cargo = _clean_worker_stock(data.get("worker_cargo", {}))
+	settle_worker_stock()
 	Loc.lang = "ar"
 	_normalize_inventory()
 	_normalize_heroes()
@@ -400,13 +415,30 @@ func _produce(seconds: float) -> void:
 		var whole := int(prod_frac[k])
 		if whole != 0:
 			var old_amount := int(resources.get(k, 0))
-			resources[k] = clampi(old_amount + whole, 0, int(cap.get(k, 999999)))
+			if whole < 0 and old_amount + whole < 0:
+				# Upkeep consumes saved food in transit too; hiding food in a
+				# worker's hands must never avoid the existing army upkeep.
+				var missing := -(old_amount + whole)
+				for ledger in [worker_stock, worker_cargo]:
+					var used := mini(missing, int(ledger.get(k, 0)))
+					ledger[k] = int(ledger.get(k, 0)) - used
+					missing -= used
+					changed = changed or used > 0
+			var reserved := int(worker_stock.get(k, 0)) + int(worker_cargo.get(k, 0))
+			var delivered := clampi(old_amount + whole, 0, maxi(old_amount, int(cap.get(k, 999999)) - reserved))
+			var held := 0
+			var site := str({"food": "farm", "wood": "lumber", "stone": "quarry", "iron": "iron_mine", "gold": "gold_mine"}.get(k, ""))
+			if kingdom_sim_active and bool(settings.get("auto_workers", true)) and building_level(site) > 0 and delivered > old_amount:
+				# At most one small shipment waits at a site; excess flows normally.
+				# This bounds disruption if navigation is temporarily unavailable.
+				held = mini(delivered - old_amount, maxi(0, 12 - int(worker_stock.get(k, 0))))
+				worker_stock[k] = int(worker_stock.get(k, 0)) + held
+			resources[k] = delivered - held
 			prod_frac[k] = float(prod_frac[k]) - float(whole)
-			changed = changed or int(resources[k]) != old_amount
-		if k == "food" and int(resources.get(k, 0)) == 0 and float(prod_frac[k]) < 0.0:
+			changed = changed or int(resources[k]) != old_amount or held > 0
+		if k == "food" and int(resources.get(k, 0)) + int(worker_stock.get(k, 0)) + int(worker_cargo.get(k, 0)) == 0 and float(prod_frac[k]) < 0.0:
 			prod_frac[k] = 0.0
 	if changed:
-		EconomyMath.clamp_res(resources, cap)
 		resources_changed.emit()
 
 
@@ -444,7 +476,7 @@ func layout_pos(id: String, fallback: Vector3) -> Vector3:
 func set_building_layout(id: String, pos: Vector3) -> void:
 	if id == "" or id == "castle":
 		return
-	building_layout[id] = {"x": snappedf(pos.x, 0.01), "z": snappedf(pos.z, 0.01)}
+	building_layout[id] = {"x": snappedf(pos.x, 0.01), "z": snappedf(pos.z, 0.01), "yaw": float(building_layout.get(id, {}).get("yaw", 0.0))}
 	# Layout edits are committed immediately: a crash mid-drag must not lose the
 	# settlement the player just arranged.
 	var saver := get_node_or_null("/root/SaveSystem")
@@ -457,6 +489,49 @@ func clear_building_layout(id: String) -> void:
 		var saver := get_node_or_null("/root/SaveSystem")
 		if saver != null:
 			saver.save_game()
+
+
+func _clean_worker_stock(raw: Variant) -> Dictionary:
+	var out := {}
+	if typeof(raw) == TYPE_DICTIONARY:
+		for key in ["food", "wood", "stone", "iron", "gold"]:
+			var amount: Variant = raw.get(key, 0)
+			if typeof(amount) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(amount)) and float(amount) > 0:
+				out[key] = mini(int(amount), int(storage_caps().get(key, 0)))
+	return out
+
+
+func take_worker_stock(resource: String) -> int:
+	if int(worker_cargo.get(resource, 0)) > 0:
+		return 0
+	var amount := mini(12, int(worker_stock.get(resource, 0)))
+	worker_stock[resource] = int(worker_stock.get(resource, 0)) - amount
+	worker_cargo[resource] = amount
+	return amount
+
+
+func resource_room(resource: String) -> int:
+	# Earned shipments reserve space even before their delivery animation ends.
+	return maxi(0, int(storage_caps().get(resource, 0)) - int(resources.get(resource, 0)) - int(worker_stock.get(resource, 0)) - int(worker_cargo.get(resource, 0)))
+
+
+func deliver_worker_stock(resource: String) -> int:
+	var amount := int(worker_cargo.get(resource, 0))
+	# Consume before any signals; repeated/re-entrant delivery cannot pay again.
+	worker_cargo.erase(resource)
+	add_resources({resource: amount}, "worker_delivery")
+	return amount
+
+
+func settle_worker_stock() -> void:
+	var held := worker_stock.duplicate()
+	for key in worker_cargo:
+		held[key] = int(held.get(key, 0)) + int(worker_cargo[key])
+	worker_stock.clear()
+	worker_cargo.clear()
+	for key in held:
+		var old := int(resources.get(key, 0))
+		resources[key] = maxi(old, mini(int(storage_caps().get(key, 0)), old + int(held[key])))
 
 
 func _clean_farm_state(raw: Variant) -> Dictionary:
@@ -493,9 +568,15 @@ func _clean_nodes_state(raw: Variant) -> Dictionary:
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
 		var stamp := float((entry as Dictionary).get("regrow_at", 0.0))
-		if not is_finite(stamp) or stamp <= 0.0:
+		if not is_finite(stamp) or stamp < 0.0:
 			continue
-		out[str(key)] = {"state": "depleted", "regrow_at": stamp}
+		if stamp == 0.0 and not (entry as Dictionary).has("cycle"):
+			continue
+		out[str(key)] = {"state": "depleted" if stamp > 0 else "full", "regrow_at": stamp}
+		for axis in ["x", "z", "cycle"]:
+			var value: Variant = entry.get(axis)
+			if typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value)):
+				out[str(key)][axis] = value
 	return out
 
 
@@ -515,9 +596,13 @@ func _clean_layout(raw: Variant) -> Dictionary:
 		var z := float(pos["z"])
 		if not is_finite(x) or not is_finite(z):
 			continue
-		if absf(x) > 20.0 or absf(z) > 20.0:
+		if not KingdomLand.owns(Vector3(x, 0, z), 4) and (absf(x) > 20.0 or absf(z) > 20.0):
 			continue
-		out[str(key)] = {"x": x, "z": z}
+		var angle: Variant = pos.get("yaw", 0.0)
+		var yaw := 0.0
+		if typeof(angle) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(angle)):
+			yaw = fposmod(snappedf(float(angle), 90.0), 360.0)
+		out[str(key)] = {"x": x, "z": z, "yaw": yaw}
 	return out
 
 
@@ -531,7 +616,7 @@ func add_resources(deltas: Dictionary, source: String) -> void:
 		var resource := str(key)
 		if not resources.has(resource):
 			continue
-		var cap := int(caps.get(resource, 999999))
+		var cap := int(caps.get(resource, 999999)) - int(worker_stock.get(resource, 0)) - int(worker_cargo.get(resource, 0))
 		var add := mini(maxi(0, int(deltas[key])), maxi(0, cap - int(resources[resource])))
 		if add <= 0:
 			continue

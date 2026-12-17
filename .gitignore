@@ -1,5 +1,12 @@
 .godot/
 .import/
+# Generated Godot sidecars; pin only the authored ground/material import policy.
+*.import
+!assets/materials/*.jpg.import
+# Textures extracted automatically from embedded GLBs by the editor importer.
+assets/models/malek/*_albedo_atlas.png
+assets/models/malek/*_surface_normal_atlas.png
+assets/models/external/horse_animations_color-palette.png
 *.translation
 export.cfg
 *.apk

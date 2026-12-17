@@ -5,6 +5,17 @@ extends Node
 var lang: String = "ar"
 
 var _t: Dictionary = {
+	"next_task": "المهمة التالية",
+	"harvest_ready": "احصد المزرعة",
+	"expansion_ready": "وسّع أرض المملكة",
+	"next_resource": "إلى أقرب مورد",
+	"review_castle": "إدارة القلعة",
+	"rotate_building": "تدوير المبنى ٩٠°",
+	"workers_blocked": "عمّال ينتظرون طريقاً آمناً: %d",
+	"kingdom_working": "العمّال يجمعون وينقلون الموارد",
+	"workers_idle": "العمّال بانتظار عمل متاح",
+	"storage_full_resources": "المخزن ممتلئ: %s",
+	"owned_land": "أرض المملكة: %d × %d م",
 	"app_title": "مالك وورز",
 	"subtitle": "مملكة. جيش. مجد.",
 	"play": "ادخل المملكة",

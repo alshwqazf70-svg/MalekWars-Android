@@ -90,7 +90,9 @@ func _apply_quality() -> void:
 		"high":
 			Engine.max_fps = 60
 		_:
-			Engine.max_fps = 45
+			# 30 divides common 60/90/120 Hz panels. A 45 FPS software cap on
+			# 60 Hz alternates presentation intervals and performs extra work.
+			Engine.max_fps = 30
 	MeshFactory.set_quality(q)
 
 

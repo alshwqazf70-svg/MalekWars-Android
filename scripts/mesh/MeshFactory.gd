@@ -1578,10 +1578,42 @@ static func make_crop_patch(rng: RandomNumberGenerator) -> Node3D:
 	n.name = "crops"
 	var soil := add_box(n, Vector3(0, 0.03, 0), Vector3(2.4, 0.06, 2.2), Color(0.36, 0.26, 0.14))
 	soil.material_override = ArtMaterials.dirt(Color(0.62, 0.48, 0.28), _quality)
+	var stems := MultiMesh.new()
+	stems.transform_format = MultiMesh.TRANSFORM_3D
+	var stalk := CylinderMesh.new()
+	stalk.top_radius = 0.013
+	stalk.bottom_radius = 0.025
+	stalk.height = 1.0
+	stalk.radial_segments = 5
+	stalk.material = mat(Color(0.37, 0.47, 0.16))
+	stems.mesh = stalk
+	stems.instance_count = 36
+	var heads := MultiMesh.new()
+	heads.transform_format = MultiMesh.TRANSFORM_3D
+	var grain := SphereMesh.new()
+	grain.radius = 0.075
+	grain.height = 0.24
+	grain.radial_segments = 6
+	grain.rings = 3
+	grain.material = mat(Color(0.72, 0.57, 0.23))
+	heads.mesh = grain
+	heads.instance_count = 36
 	for row in 4:
-		for col in 3:
-			var g := Color(0.18 + rng.randf() * 0.10, 0.48 + rng.randf() * 0.12, 0.14)
-			add_box(n, Vector3(-0.7 + float(col) * 0.7, 0.16, -0.75 + float(row) * 0.5), Vector3(0.42, 0.28, 0.28), g)
+		var furrow := add_box(n, Vector3(0, 0.065, -0.8 + float(row) * 0.52), Vector3(2.1, 0.035, 0.12), Color(0.26, 0.18, 0.10))
+		furrow.material_override = ArtMaterials.dirt(Color(0.40, 0.30, 0.18), _quality)
+		for col in 9:
+			var index := row * 9 + col
+			var h := rng.randf_range(0.48, 0.79)
+			var p := Vector3(-0.96 + float(col) * 0.24, 0.08, -0.8 + float(row) * 0.52 + rng.randf_range(-0.07, 0.07))
+			var lean := Basis.from_euler(Vector3(rng.randf_range(-0.13, 0.13), 0, rng.randf_range(-0.15, 0.15)))
+			stems.set_instance_transform(index, Transform3D(lean.scaled(Vector3(1, h, 1)), p + Vector3(0, h * 0.5, 0)))
+			heads.set_instance_transform(index, Transform3D(lean, p + Vector3(0, h, 0)))
+	for batch in [stems, heads]:
+		var plants := MultiMeshInstance3D.new()
+		plants.name = "crop_stems" if batch == stems else "crop_heads"
+		plants.multimesh = batch
+		plants.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(plants)
 	return n
 
 
@@ -2006,7 +2038,7 @@ static func make_curved_lane(length: float, width := 1.35) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var steps := 16
-	var col := Color(0.20, 0.62, 0.85)
+	var col := Color(0.58, 0.46, 0.30)
 	for i in range(steps):
 		var t0 := float(i) / float(steps)
 		var t1 := float(i + 1) / float(steps)
@@ -2034,10 +2066,7 @@ static func make_curved_lane(length: float, width := 1.35) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "curved_lane"
 	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.vertex_color_use_as_albedo = true
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var m := ArtMaterials.dirt(Color(0.78, 0.67, 0.50), _quality)
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
