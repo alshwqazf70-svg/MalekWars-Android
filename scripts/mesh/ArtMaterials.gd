@@ -153,8 +153,9 @@ void fragment() {
 	vec3 col = mix(shallow_color.rgb, deep_color.rgb, shore);
 	col = mix(col, vec3(0.42, 0.57, 0.64), fres * 0.32);
 	float foam_band = (mode == 1) ? 1.0 - smoothstep(0.05, 0.30, shore) : 1.0 - smoothstep(0.02, 0.16, shore);
-	float foam_noise = step(0.55, vnoise(w_pos.xz * 7.0 + flow * 2.4));
-	col = mix(col, foam_color.rgb, foam_band * foam_noise * 0.85);
+	// Soft thresholding gives the shoreline foam broken, rounded flecks instead of hard pixel-like specks.
+	float foam_noise = smoothstep(0.48, 0.72, vnoise(w_pos.xz * 7.0 + flow * 2.4));
+	col = mix(col, foam_color.rgb, foam_band * foam_noise * 0.72);
 	float glint = pow(max(dot(reflect(-normalize(sun_dir), n), view_w), 0.0), 90.0);
 	ALBEDO = col;
 	ROUGHNESS = mix(0.12, 0.30, fres);
