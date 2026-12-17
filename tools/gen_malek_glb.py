@@ -614,7 +614,7 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             tall = 0.34 if i % 2 == 0 else 0.27
             metal.capsule((px, cy + 0.18, pz), (px, cy + tall, pz), 0.016, 0.007, 8, 4, HD, NECK, 1, 1)
             metal.ellipsoid((px, cy + tall + 0.012, pz), 0.014, 0.016, 0.014, 6, 8, HD, NECK, 1)
-        gem = Mesh("gem", (0.72, 0.08, 0.10), 0.15, 0.18, "gem")
+        gem = Mesh("gem", (0.18, 0.42, 0.88), 0.18, 0.16, "gem")
         gem.ellipsoid((cx, cy + 0.22, cz + 0.13), 0.022, 0.026, 0.016, 6, 8, HD, NECK, 1)
         out.append(gem)
         side_gems = Mesh("gem", (0.18, 0.42, 0.78), 0.16, 0.18, "gem")
@@ -883,7 +883,7 @@ def add_weapon(wp, kit, metal_c):
             metal.tile = "gold"
             metal.capsule((wx - 0.04, wy + 0.03, wz + 0.12), (wx + 0.04, wy - 0.03, wz + 0.12), 0.012, 0.012, 6, 3, WP, AR, 1, 1)
             metal.ellipsoid((wx, wy, wz + 0.12), 0.022, 0.018, 0.018, 6, 8, WP, AR, 1)
-            pommel = Mesh("gem", (0.72, 0.10, 0.10), 0.12, 0.2, "gem")
+            pommel = Mesh("gem", (0.18, 0.42, 0.88), 0.18, 0.16, "gem")
             pommel.ellipsoid((wx, wy, wz - 0.04), 0.032, 0.032, 0.032, 6, 8, WP, AR, 1)
             fuller = Mesh("weapon", (0.94, 0.82, 0.32), 0.78, 0.22, "gold")
             fuller.capsule((wx, wy, wz + 0.18), (wx, wy, wz + 0.72), 0.008, 0.006, 6, 3, WP, AR, 1, 1)
@@ -1253,6 +1253,25 @@ def add_hero_signature(sx, sy, sz, hdx, hdy, hdz, kit):
         clasp.ellipsoid((sx, sy + 0.27, sz + 0.205), 0.052, 0.062, 0.022, 8, 10, S, H, 0.98)
         clasp.torus((sx, sy + 0.27, sz + 0.224), (0, 0, 1), 0.045, 0.008, 12, 5, S, H, 0.96)
         out.append(clasp)
+        # A soft ermine collar frames the king's face and separates the red
+        # mantle from the blue-and-gold plate at the normal isometric camera.
+        fur_collar = Mesh("hero_king_ermine_collar", (0.92, 0.90, 0.84), 0.0, 0.88, "fur")
+        fur_collar.torus((sx, sy + 0.30, sz + 0.015), (0, 1, 0), 0.178, 0.034, 18, 8, S, H, 0.96)
+        for i in range(9):
+            angle = i / 9.0 * math.tau
+            fur_collar.ellipsoid(
+                (sx + math.cos(angle) * 0.178, sy + 0.30, sz + 0.015 + math.sin(angle) * 0.178),
+                0.018, 0.018, 0.018, 5, 6, S, H, 0.94,
+            )
+        out.append(fur_collar)
+        # Raised gold lion-head heraldry gives Malik a unique royal breastplate.
+        lion = Mesh("hero_king_lion_heraldry", (0.96, 0.76, 0.28), 0.82, 0.22, "gold")
+        lion.torus((sx, sy + 0.075, sz + 0.205), (0, 0, 1), 0.060, 0.009, 14, 6, S, H, 0.97)
+        lion.ellipsoid((sx, sy + 0.075, sz + 0.218), 0.034, 0.040, 0.014, 8, 10, S, H, 0.98)
+        for side in (-1, 1):
+            lion.ellipsoid((sx + side * 0.033, sy + 0.108, sz + 0.215), 0.018, 0.020, 0.012, 6, 8, S, H, 0.96)
+            lion.ellipsoid((sx + side * 0.014, sy + 0.065, sz + 0.231), 0.006, 0.006, 0.006, 5, 6, S, H, 0.96)
+        out.append(lion)
     elif style == "ranger":
         # Layered shoulder mantle and a visible clasp make the scout distinct from infantry.
         mantle = Mesh("hero_ranger_mantle", cloth_c, 0.02, 0.86, kit.get("cloth_tile", "cloth"))

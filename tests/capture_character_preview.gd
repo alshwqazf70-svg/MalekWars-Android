@@ -118,6 +118,39 @@ func _capture() -> void:
 				push_error("Could not save walk capture: " + walk_path)
 				get_tree().quit(1)
 				return
+		# Running is a distinct authored clip, not merely a faster walk speed.
+		# Validate its evaluated leg pose so a missing clip cannot pass silently.
+		var run := ""
+		for clip_name in animation.get_animation_list():
+			if ModelLibrary._clip_basename(str(clip_name)) == "run":
+				run = str(clip_name)
+				break
+		if run == "":
+			push_error("Missing run clip for " + character_id)
+			get_tree().quit(1)
+			return
+		var run_clip := animation.get_animation(run)
+		animation.play(run)
+		animation.pause()
+		var run_start := Transform3D.IDENTITY
+		for phase in range(2):
+			animation.seek(0.0 if phase == 0 else run_clip.length * 0.5, true)
+			skeleton.force_update_all_bone_transforms()
+			var run_pose := skeleton.get_bone_global_pose(leg_index)
+			if phase == 0:
+				run_start = run_pose
+			elif run_start.is_equal_approx(run_pose):
+				push_error("Run leg did not move for " + character_id)
+				get_tree().quit(1)
+				return
+			if phase == 1:
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				var run_image := get_viewport().get_texture().get_image()
+				if run_image == null or run_image.is_empty() or run_image.save_png(output_dir.path_join("character-%s-run.png" % character_id)) != OK:
+					push_error("Could not capture running pose for " + character_id)
+					get_tree().quit(1)
+					return
 		# Inspect a live attack pose as well as walking. The weapon joint must
 		# actually move; screenshots retain the rider, tack and weapon together
 		# for later independent review of intersections and rein placement.
