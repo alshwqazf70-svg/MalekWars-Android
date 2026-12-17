@@ -256,6 +256,22 @@ func _capture() -> void:
 		push_error("Could not capture developed kingdom terrain overview")
 		get_tree().quit(1)
 		return
+
+	# Dedicated close view of the actual river ribbon and both terrain banks.
+	# This is intentionally captured from the developed live scene, not an art mockup.
+	developed_camera.focus = Vector3(27.0, 0.0, 0.0)
+	developed_camera.distance = 17.0
+	developed_camera.height_ratio = 0.72
+	developed_camera.yaw = 0.0
+	developed_camera._apply()
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var river_image := get_viewport().get_texture().get_image()
+	if not _has_rendered_3d_content(river_image) or river_image.save_png(output_dir.path_join("kingdom-river-preview.png")) != OK:
+		push_error("Could not capture the developed kingdom river and banks")
+		get_tree().quit(1)
+		return
+	developed_camera.yaw = 28.0
 	# Capture the actual animated farm worker and its visual delivery loop.
 	var worker := developed.find_child("KingdomResourceWorker_farm", true, false) as Node3D
 	if worker == null:

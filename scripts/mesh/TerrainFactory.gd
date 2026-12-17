@@ -677,9 +677,9 @@ static func make_water(size: Vector2, quality: String) -> MeshInstance3D:
 
 
 static func _grass_clump_mesh() -> ArrayMesh:
-	# Three thin crossed blades per clump, merged into one ArrayMesh. The old
-	# single PrismMesh read as isolated spikes; crossed blades read as grass and
-	# still cost only 6 triangles per instance.
+	# Three crossed, gently curved leaf blades. Each blade tapers through
+	# three short segments instead of ending as a single sharp triangular spike.
+	# 18 triangles per clump remain inexpensive when instanced across the field.
 	if _grass_clump_cache != null:
 		return _grass_clump_cache
 	var verts := PackedVector3Array()
@@ -688,22 +688,31 @@ static func _grass_clump_mesh() -> ArrayMesh:
 	for blade in 3:
 		var angle := PI * float(blade) / 3.0
 		var dir := Vector3(cos(angle), 0.0, sin(angle))
-		var side := Vector3(-dir.z, 0.0, dir.x) * 0.105
-		var lean := dir * 0.045
+		var side := Vector3(-dir.z, 0.0, dir.x)
+		var heights := [0.0, 0.12, 0.245, 0.36]
+		var widths := [0.095, 0.073, 0.038, 0.004]
 		var base := verts.size()
-		verts.append(-side)
-		verts.append(side)
-		verts.append(Vector3(lean.x - side.x * 0.45, 0.32, lean.z - side.z * 0.45))
-		verts.append(Vector3(lean.x + side.x * 0.45, 0.36, lean.z + side.z * 0.45))
-		var normal := Vector3(dir.x * 0.22, 0.96, dir.z * 0.22).normalized()
-		for i in 4:
+		for section in 4:
+			var h: float = heights[section]
+			var bend := dir * (0.025 + h * 0.13)
+			var center := bend + Vector3(0.0, h, 0.0)
+			var half_width: float = widths[section]
+			verts.append(center - side * half_width)
+			verts.append(center + side * half_width)
+			var normal := Vector3(dir.x * 0.16, 0.985, dir.z * 0.16).normalized()
 			norms.append(normal)
-		idx.append(base)
-		idx.append(base + 1)
-		idx.append(base + 2)
-		idx.append(base + 2)
-		idx.append(base + 1)
-		idx.append(base + 3)
+			norms.append(normal)
+		for section in 3:
+			var a := base + section * 2
+			var b := a + 1
+			var c := a + 2
+			var d := a + 3
+			idx.append(a)
+			idx.append(b)
+			idx.append(c)
+			idx.append(c)
+			idx.append(b)
+			idx.append(d)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
