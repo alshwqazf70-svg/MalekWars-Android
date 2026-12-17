@@ -596,7 +596,11 @@ func _spawn_wanderers() -> void:
 				continue
 			var site_worker := _make_worker(worker_spots.size() + si)
 			site_worker.name = "KingdomResourceWorker_%s" % site_id
-			site_worker.position = _worker_paths.nearest_open(slot_pos(site_id) + Vector3(2.0, 0, 1.1))
+			# The farm has a 2.4 m palisade ring. The former 2.0/1.1 m
+			# offset placed the worker inside the rails, visibly clipping the
+			# fence through the character. Spawn outside the fence footprint.
+			var work_offset := Vector3(3.4, 0, 2.6) if site_id == "farm" else Vector3(2.0, 0, 1.1)
+			site_worker.position = _worker_paths.nearest_open(slot_pos(site_id) + work_offset)
 			var cargo := _make_worker_cargo(site_id)
 			site_worker.add_child(cargo)
 			cargo.visible = false

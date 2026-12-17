@@ -278,6 +278,13 @@ func _capture() -> void:
 		push_error("Developed kingdom has no farm worker")
 		get_tree().quit(1)
 		return
+	var farm_pen := developed.find_child("farm_pen", true, false) as Node3D
+	if farm_pen != null:
+		var worker_clearance := Vector2(worker.global_position.x - farm_pen.global_position.x, worker.global_position.z - farm_pen.global_position.z).length()
+		if worker_clearance < 3.1:
+			push_error("Farm worker spawn overlaps the palisade clearance zone")
+			get_tree().quit(1)
+			return
 	await get_tree().create_timer(1.5).timeout
 	developed_camera.focus = worker.global_position + Vector3(0, 0, 0.4)
 	developed_camera.distance = 8.5
