@@ -101,18 +101,18 @@ const GRASS_SHADER := """shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 uniform vec4 grass_color : source_color = vec4(0.20, 0.42, 0.14, 1.0);
 uniform float sway_strength = 1.0;
+varying float grass_variation;
 void vertex() {
-	// INSTANCE_CUSTOM.x = phase (0..1), .y = amplitude written per instance by
-	// TerrainFactory.scatter_grass, so the whole field sways in one draw call.
+	// INSTANCE_CUSTOM is available in the vertex stage: carry its per-instance
+	// hue variation to fragment while keeping wind work in the same draw call.
 	float phase = INSTANCE_CUSTOM.x * 6.283;
 	float amp = INSTANCE_CUSTOM.y * sway_strength;
+	grass_variation = INSTANCE_CUSTOM.z;
 	VERTEX.x += sin(TIME * 1.7 + phase) * amp * VERTEX.y;
 	VERTEX.z += cos(TIME * 1.3 + phase) * amp * 0.6 * VERTEX.y;
 }
 void fragment() {
-	// INSTANCE_CUSTOM.z supplies a tiny per-clump hue/value variation so
-	// large lawns do not read as a repeated single-colour carpet.
-	float variation = (INSTANCE_CUSTOM.z - 0.5) * 0.10;
+	float variation = (grass_variation - 0.5) * 0.10;
 	ALBEDO = clamp(grass_color.rgb * (1.0 + variation), vec3(0.02), vec3(1.0));
 	ROUGHNESS = 0.98;
 	SPECULAR = 0.02;
