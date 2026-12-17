@@ -151,14 +151,17 @@ static func build(parent: Node3D, biome: String, half: Vector2, quality: String,
 			continue
 		if biome == "kingdom" and (_kingdom_prop_blocked(gx, gz) or Vector2(gx - 12.8, gz + 8.6).length() < 5.2):
 			continue
-		var tuft := MeshFactory.make_grass_tuft(ground_col.darkened(0.12))
+		var tuft_tint := Color(0.38, 0.66, 0.22) if biome == "kingdom" else ground_col.darkened(0.12)
+		var tuft := MeshFactory.make_grass_tuft(tuft_tint)
 		tuft.position = Vector3(gx, TerrainFactory.height_at(gx, gz, biome, hills_size) + 0.02, gz)
 		tuft.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		parent.add_child(tuft)
 	var grass_holes: Array = []
 	if biome == "kingdom":
 		grass_holes.append(Vector3(12.8, 5.2, -8.6))
-		TerrainFactory.scatter_grass(parent, half, quality, rng, ground_col.darkened(0.08), grass_holes, biome, hills_size)
+		# A brighter meadow-green carpet makes the playable kingdom read as lush
+		# grass instead of a muted olive field, while the terrain splat remains varied.
+		TerrainFactory.scatter_grass(parent, half, quality, rng, Color(0.42, 0.72, 0.24), grass_holes, biome, hills_size)
 	_add_biome_ground_cover(parent, biome, half, quality, rng, ground_col)
 	# Distant shrub clusters and stone road edging break up the single-colour ground plane.
 	var shrub_count := 8 if quality == "low" else (18 if quality == "med" else 30)

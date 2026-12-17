@@ -334,6 +334,11 @@ static func water_material(mode: int, quality: String) -> ShaderMaterial:
 	sm.shader = sh
 	sm.set_shader_parameter("mode", mode)
 	sm.set_shader_parameter("flow_speed", 0.35 if quality == "low" else 0.55)
+	# Clear, saturated fantasy-blue water with restrained opacity so the shoreline
+	# remains readable over the carved riverbed on GLES3 mobile devices.
+	sm.set_shader_parameter("shallow_color", Color(0.22, 0.78, 0.91, 0.86))
+	sm.set_shader_parameter("deep_color", Color(0.035, 0.34, 0.72, 0.96))
+	sm.set_shader_parameter("foam_color", Color(0.92, 0.99, 1.0, 1.0))
 	_cache[key] = sm
 	return sm
 
