@@ -746,11 +746,14 @@ static func _add_kingdom_river_details(parent: Node3D, quality: String, rng: Ran
 	for i in streak_count:
 		var z: float = rng.randf_range(-34.0, 34.0)
 		var x := TerrainFactory.kingdom_river_x(z)
-		var length := rng.randf_range(0.45, 1.35)
-		var width := rng.randf_range(0.035, 0.075)
-		var y := TerrainFactory.river_water_y(z) + 0.02
-		var streak := MeshFactory.add_box(parent, Vector3(x + rng.randf_range(-0.42, 0.42), y, z), Vector3(width, 0.012, length), Color(0.48, 0.70, 0.72, 0.62))
+		var length := rng.randf_range(0.38, 1.10)
+		var width := rng.randf_range(0.025, 0.055)
+		var y := TerrainFactory.river_water_y(z) + 0.026
+		var streak := MeshFactory.add_box(parent, Vector3(x + rng.randf_range(-0.48, 0.48), y, z), Vector3(width, 0.009, length), Color(0.48, 0.70, 0.72, 0.62))
 		streak.name = "kingdom_river_foam"
+		# Slightly skew each glint with the local current so highlights do not form
+		# repeated axis-aligned bars at strategic camera distance.
+		streak.rotation_degrees.y = rng.randf_range(-24.0, 24.0)
 		streak.material_override = foam
 		streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Rounded stones placed near, but not across, the stream edge break the
@@ -763,7 +766,9 @@ static func _add_kingdom_river_details(parent: Node3D, quality: String, rng: Ran
 		var pebble := _make_kingdom_rock(rng, quality)
 		pebble.name = "kingdom_river_pebble_%02d" % i
 		pebble.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom") - 0.015, z)
-		pebble.scale *= rng.randf_range(0.16, 0.30)
+		var pebble_size := rng.randf_range(0.16, 0.30)
+		pebble.scale *= Vector3(pebble_size * rng.randf_range(0.85, 1.35), pebble_size * 0.62, pebble_size * rng.randf_range(0.75, 1.25))
+		pebble.rotation_degrees = Vector3(rng.randf_range(-12.0, 12.0), rng.randf_range(0.0, 360.0), rng.randf_range(-10.0, 10.0))
 		parent.add_child(pebble)
 
 
