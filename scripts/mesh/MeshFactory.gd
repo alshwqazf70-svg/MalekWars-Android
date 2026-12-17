@@ -894,6 +894,7 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 	root.add_child(wood_details)
 	var crown := Node3D.new()
 	crown.name = "crown"
+	crown.add_to_group("kingdom_foliage_crowns")
 	crown.position = Vector3(0, trunk_h, 0)
 	root.add_child(crown)
 	var canopy := MeshInstance3D.new()
@@ -1169,11 +1170,11 @@ static func make_builder() -> Node3D:
 
 static func make_plot() -> Node3D:
 	var n := Node3D.new()
-	add_box(n, Vector3(0, 0.04, 0), Vector3(2.4, 0.08, 2.4), Color(0.35, 0.32, 0.26))
-	add_box(n, Vector3(0, 0.12, -1.15), Vector3(2.4, 0.18, 0.08), WOOD)
-	add_box(n, Vector3(0, 0.12, 1.15), Vector3(2.4, 0.18, 0.08), WOOD)
-	add_box(n, Vector3(-1.15, 0.12, 0), Vector3(0.08, 0.18, 2.4), WOOD)
-	add_box(n, Vector3(1.15, 0.12, 0), Vector3(0.08, 0.18, 2.4), WOOD)
+	# Survey stakes mark future construction without paving the meadow in tiles.
+	for x in [-1.1, 1.1]:
+		for z in [-1.1, 1.1]:
+			add_box(n, Vector3(x, 0.18, z), Vector3(0.07, 0.36, 0.07), Color(0.59, 0.43, 0.26))
+			add_box(n, Vector3(x - signf(x) * 0.18, 0.25, z), Vector3(0.40, 0.055, 0.06), Color(0.67, 0.52, 0.34))
 	return n
 
 
@@ -1737,9 +1738,10 @@ static func make_assault_ladder() -> Node3D:
 
 static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) -> Node3D:
 	var root := Node3D.new()
-	var wood := Color(0.50, 0.34, 0.21)
+	var wood := Color(0.66, 0.51, 0.33)
 	var tip := Color(0.38, 0.25, 0.15)
 	var iron := Color(0.16, 0.18, 0.19)
+	var thickness := 0.55 if height < 0.9 else 0.82
 	var post_heights: Array[float] = []
 	for i in posts:
 		var a := TAU * float(i) / float(posts)
@@ -1749,12 +1751,12 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 		if da < 0.50:
 			continue
 		var post := Node3D.new()
-		var shaft := add_cyl(post, Vector3(0, h * 0.5, 0), 0.13, h, wood)
+		var shaft := add_cyl(post, Vector3(0, h * 0.5, 0), 0.13 * thickness, h, wood)
 		shaft.material_override = ArtMaterials.wood(wood, _quality)
-		var point := add_cone(post, Vector3(0, h + 0.13, 0), 0.14, 0.28, tip)
+		var point := add_cone(post, Vector3(0, h + 0.06, 0), 0.14 * thickness, 0.12, tip)
 		point.material_override = ArtMaterials.wood(tip, _quality)
 		# Dark forged-iron collars replace the bright blue placeholder bands.
-		var collar := add_cyl(post, Vector3(0, h * 0.58, 0), 0.145, 0.075, iron)
+		var collar := add_cyl(post, Vector3(0, h * 0.58, 0), 0.145 * thickness, 0.04, iron)
 		collar.material_override = ArtMaterials.metal(iron, _quality)
 		post.position = Vector3(cos(a) * rx, 0, sin(a) * rz)
 		root.add_child(post)
@@ -1773,16 +1775,17 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 		var avg_height := (post_heights[i] + post_heights[(i + 1) % posts]) * 0.5
 		for rail_index in 2:
 			var rail_y := avg_height * (0.34 if rail_index == 0 else 0.70)
-			var rail := add_box(root, (p0 + p1) * 0.5 + Vector3(0, rail_y, 0), Vector3(segment, 0.105, 0.12), wood, Vector3(0, rad_to_deg(atan2(-delta.z, delta.x)), 0))
+			var rail := add_box(root, (p0 + p1) * 0.5 + Vector3(0, rail_y, 0), Vector3(segment, 0.105 * thickness, 0.12 * thickness), wood, Vector3(0, rad_to_deg(atan2(-delta.z, delta.x)), 0))
 			rail.name = "palisade_rail_%02d_%d" % [i, rail_index]
 			rail.material_override = ArtMaterials.wood(wood, _quality)
 	# The gate uses thicker jambs and a single weathered lintel, with no decorative
 	# flags repeated around the perimeter.
 	for side in [-1.0, 1.0]:
-		var jamb := add_cyl(root, Vector3(side * 2.35, height * 0.75, rz), 0.20, height * 1.5, wood)
+		var jamb := add_cyl(root, Vector3(side * minf(2.35, rx * 0.48), height * 0.5, rz * 0.88), 0.15 * thickness, height, wood)
 		jamb.material_override = ArtMaterials.wood(wood, _quality)
-	var lintel := add_box(root, Vector3(0, height * 1.42, rz), Vector3(4.9, 0.22, 0.42), wood)
-	lintel.material_override = ArtMaterials.wood(wood, _quality)
+	if height >= 0.9:
+		var lintel := add_box(root, Vector3(0, height, rz * 0.88), Vector3(minf(4.9, rx), 0.14, 0.20), wood)
+		lintel.material_override = ArtMaterials.wood(wood, _quality)
 	return root
 
 

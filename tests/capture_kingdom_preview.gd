@@ -339,6 +339,17 @@ func _capture() -> void:
 			await get_tree().process_frame
 	turntable.queue_free()
 	await get_tree().process_frame
+	var progression_names: Array[String] = []
+	for building_id in ["castle", "barracks", "farm", "warehouse"]:
+		for building_level in [1, 3, 6, 10]:
+			progression_names.append("building-%s-level-%02d" % [building_id, building_level])
+	if not _save_contact_sheet(progression_names, "transformation-building-contact-sheet", output_dir):
+		get_tree().quit(1)
+		return
+	var world_names: Array[String] = ["kingdom-scene-preview", "kingdom-developed-preview", "kingdom-terrain-overview", "kingdom-developed-terrain-overview", "kingdom-river-preview", "kingdom-worker-preview"]
+	if not _save_contact_sheet(world_names, "transformation-world-contact-sheet", output_dir):
+		get_tree().quit(1)
+		return
 	print("BUILDING_PROGRESSION_TURNtables_CAPTURED")
 	print("KINGDOM_VISUAL_PREVIEW_CAPTURED")
 	ModelLibrary._cache.clear()
@@ -351,6 +362,19 @@ func _capture() -> void:
 	await RenderingServer.frame_post_draw
 	await get_tree().process_frame
 	get_tree().quit(0)
+
+
+func _save_contact_sheet(names: Array[String], filename: String, directory: String) -> bool:
+	var sheet := Image.create(1280, ceili(names.size() / 4.0) * 180, false, Image.FORMAT_RGB8)
+	for i in names.size():
+		var source := Image.load_from_file(directory.path_join(names[i] + ".png"))
+		if source == null or source.is_empty():
+			push_error("Missing contact sheet source " + names[i])
+			return false
+		source.resize(320, 180, Image.INTERPOLATE_LANCZOS)
+		source.convert(Image.FORMAT_RGB8)
+		sheet.blit_rect(source, Rect2i(0, 0, 320, 180), Vector2i((i % 4) * 320, (i / 4) * 180))
+	return sheet.save_png(directory.path_join(filename + ".png")) == OK
 
 
 func _collect_buttons(node: Node, out: Array[Button]) -> void:

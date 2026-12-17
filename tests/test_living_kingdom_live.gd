@@ -15,6 +15,18 @@ func check(ok: bool, message: String) -> void:
 		push_error("LIVING_LIVE_FAILED: " + message)
 
 
+func capture_worker(scene: Node, worker: Node3D, phase: String) -> void:
+	var camera: IsoCamera = scene.get("camera")
+	camera.focus = worker.global_position
+	camera.distance = 12.0
+	camera._apply()
+	scene.call("_process", 0.0)
+	await process_frame
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://build"))
+	check(root.get_texture().get_image().save_png("res://build/living-worker-%s.png" % phase) == OK, "capture actual worker " + phase)
+
+
 func _run() -> void:
 	var state = root.get_node("GameState")
 	var saver = root.get_node("SaveSystem")
@@ -46,14 +58,20 @@ func _run() -> void:
 	check(not nodes.claim(id, "king"), "king cannot steal a walking worker's reservation")
 	var delivered := false
 	var walked := 0.0
+	var captured: Dictionary = {}
 	for step in 900:
 		var worker_node: Node3D = actor["n"]
 		var old := worker_node.position
 		scene.call("_tick_resource_worker", actor, 0.1, state.storage_caps())
 		scene.call("_move_wanderer", actor, 0.1)
 		walked += worker_node.position.distance_to(old)
+		var phase := str(actor.get("phase", ""))
+		if phase in ["to_node", "field_work", "to_store"] and not captured.has(phase):
+			captured[phase] = true
+			await capture_worker(scene, worker_node, phase)
 		if int(state.resources["wood"]) == before + 8:
 			delivered = true
+			await capture_worker(scene, worker_node, "delivered")
 			break
 	check(delivered and walked > 5.0, "worker walks, works, carries existing income and delivers")
 	check(not nodes.can_harvest(id) and state.worker_cargo.get("wood", 0) == 0, "delivery leaves depleted node and consumed cargo")

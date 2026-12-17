@@ -319,6 +319,12 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 			_barracks(root, tier, dense, level, quality)
 		"farm":
 			_farm(root, tier, dense)
+			if level >= 3:
+				var shed := MeshFactory.add_box(root, Vector3(1.28, 0.70, -0.72), Vector3(0.72, 1.40, 1.20), Color(0.61, 0.45, 0.28))
+				shed.name = "farm_seed_store"
+				shed.material_override = ArtMaterials.wood(Color(0.72, 0.58, 0.39), quality)
+				var shed_roof := MeshFactory.add_prism(root, Vector3(1.28, 1.63, -0.72), Vector3(0.92, 0.46, 1.42), Color(0.48, 0.28, 0.16))
+				shed_roof.material_override = ArtMaterials.roof(Color(0.66, 0.40, 0.23), quality)
 			# The controller renders the saved crop phase; no permanent ripe plants.
 		"lumber":
 			_lumber(root, tier, dense)
@@ -329,10 +335,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 		"gold_mine":
 			_mine(root, true, dense)
 		"warehouse":
-			_stack(root, ["tower-square-base", "tower-square-mid-door", "tower-square-roof"], tier)
-			add_piece(root, "wall-narrow-wood", Vector3(-1.25, 0, 1.25), 0, 0.9)
-			add_piece(root, "wall-narrow-wood", Vector3(1.25, 0, 1.25), 0, 0.9)
-			add_piece(root, "flag-wide", Vector3(0, 2.8 + 0.8 * float(tier), -0.2), 0, 0.9)
+			_granary(root, level, quality)
 		"academy":
 			_stack(root, ["tower-hexagon-base", "tower-hexagon-mid", "tower-hexagon-roof"], tier)
 			add_piece(root, "tower-hexagon-top-wood", Vector3(0, 1.95, 0), 0, 1.08)
@@ -993,20 +996,21 @@ static func _add_resource_upgrade_silhouette(root: Node3D, id: String, tier: int
 					log.material_override = timber
 	elif id == "farm":
 		if tier >= 2:
-			var silo := MeshFactory.add_cyl(root, Vector3(-1.35, 0.92, -1.30), 0.48, 1.84, Color(0.70, 0.58, 0.39))
+			var silo := MeshFactory.add_cyl(root, Vector3(-1.35, 1.32, -1.30), 0.48, 2.64, Color(0.70, 0.58, 0.39))
 			silo.name = "farm_tier2_grain_silo"
 			silo.material_override = ArtMaterials.stone(Color(0.72, 0.62, 0.45), quality)
-			var silo_roof := MeshFactory.add_cone(root, Vector3(-1.35, 1.98, -1.30), 0.58, 0.46, Color(0.48, 0.25, 0.14))
+			var silo_roof := MeshFactory.add_cone(root, Vector3(-1.35, 2.78, -1.30), 0.58, 0.46, Color(0.48, 0.25, 0.14))
 			silo_roof.name = "farm_tier2_silo_roof"
 			silo_roof.material_override = ArtMaterials.roof(Color(0.48, 0.25, 0.14), quality)
 		if tier >= 3:
-			var mill_tower := MeshFactory.add_cyl(root, Vector3(1.32, 1.10, -1.22), 0.28, 2.20, Color(0.72, 0.65, 0.52))
+			var mill_tower := MeshFactory.add_cyl(root, Vector3(1.32, 1.65, -1.22), 0.28, 3.30, Color(0.72, 0.65, 0.52))
 			mill_tower.name = "farm_tier3_windmill_tower"
 			mill_tower.material_override = stone
-			var hub := MeshFactory.add_sphere(root, Vector3(1.32, 2.12, -1.22), 0.13, Color(0.42, 0.28, 0.16))
+			var hub := MeshFactory.add_sphere(root, Vector3(1.32, 3.22, -0.88), 0.13, Color(0.42, 0.28, 0.16))
 			hub.name = "farm_tier3_windmill_hub"
 			for angle in [0.0, 90.0, 180.0, 270.0]:
-				var sail := MeshFactory.add_box(root, Vector3(1.32, 2.12, -1.22), Vector3(0.10, 1.18, 0.06), Color(0.78, 0.72, 0.60), Vector3(0, 0, angle))
+				var radians := deg_to_rad(angle)
+				var sail := MeshFactory.add_box(root, Vector3(1.32 + sin(radians) * 0.38, 3.22 + cos(radians) * 0.38, -0.88), Vector3(0.18, 0.82, 0.06), Color(0.78, 0.72, 0.60), Vector3(0, 0, -angle))
 				sail.name = "farm_tier3_windmill_sail"
 				sail.material_override = ArtMaterials.wood(Color(0.78, 0.72, 0.60), quality)
 
@@ -1582,12 +1586,41 @@ static func _barracks(root: Node3D, tier: int, dense: bool, level := 1, quality 
 		root.add_child(banner)
 
 
+static func _granary(root: Node3D, level: int, quality: String) -> void:
+	# A warehouse is a broad storehouse, with an upper grain loft and loading
+	# dormer as it grows. All stages fit the existing saved building footprint.
+	var height := 1.45 if level < 3 else (2.05 if level < 6 else 2.55)
+	var stone := ArtMaterials.stone(Color(0.76, 0.71, 0.60), quality)
+	var wood := ArtMaterials.wood(Color(0.67, 0.51, 0.33), quality)
+	var body := MeshFactory.add_box(root, Vector3(0, height * 0.5, -0.15), Vector3(2.55, height, 2.0), Color(0.70, 0.62, 0.46))
+	body.name = "warehouse_grain_hall"
+	body.material_override = wood if level < 6 else stone
+	var roof := MeshFactory.add_prism(root, Vector3(0, height + 0.48, -0.15), Vector3(2.88, 0.96, 2.35), Color(0.35, 0.40, 0.39))
+	roof.name = "warehouse_gabled_roof"
+	roof.material_override = ArtMaterials.roof(Color(0.42, 0.49, 0.47), quality)
+	for x in [-1.16, 0.0, 1.16]:
+		var post := MeshFactory.add_box(root, Vector3(x, height * 0.5, 0.88), Vector3(0.11, height, 0.12), Color(0.43, 0.31, 0.20))
+		post.material_override = wood
+	var doors := MeshFactory.add_box(root, Vector3(0, 0.66, 0.90), Vector3(1.10, 1.26, 0.10), Color(0.26, 0.19, 0.13))
+	doors.name = "warehouse_loading_doors"
+	if level >= 3:
+		var loft := MeshFactory.add_box(root, Vector3(0, height - 0.35, 0.91), Vector3(0.64, 0.48, 0.10), Color(0.25, 0.20, 0.14))
+		loft.name = "warehouse_grain_loft"
+	if level >= 6:
+		for x in [-1.25, 1.25]:
+			var pier := MeshFactory.add_box(root, Vector3(x, 0.75, 0.72), Vector3(0.28, 1.5, 0.38), Color(0.68, 0.64, 0.53))
+			pier.material_override = stone
+	if level >= 10:
+		var dormer := MeshFactory.add_box(root, Vector3(0, height + 0.48, 0.60), Vector3(0.82, 0.90, 0.72), Color(0.70, 0.65, 0.51))
+		dormer.name = "warehouse_hoist_dormer"
+		dormer.material_override = stone
+		var cap := MeshFactory.add_prism(root, Vector3(0, height + 1.08, 0.60), Vector3(1.02, 0.38, 0.92), Color(0.35, 0.40, 0.39))
+		cap.material_override = roof.material_override
+
+
 static func _farm(root: Node3D, tier: int, dense: bool) -> void:
 	# The front is the working field. Its low perimeter fence belongs to the
 	# controller; a second wall here ran directly through the growing plants.
-	add_piece(root, "wall-narrow-wood", Vector3(-1.2, 0, -1.0), 180)
-	add_piece(root, "wall-narrow-wood", Vector3(1.2, 0, -1.0), 180)
-	add_piece(root, "tree-small", Vector3(0.9, 0, 0.2))
 	add_piece(root, "tree-log", Vector3(-0.85, 0.06, 0.85), 90, 0.7)
 	# Timber barn with a tiled roof, open door and loft window.
 	var barn := MeshFactory.add_box(root, Vector3(-0.15, 0.78, -0.35), Vector3(2.15, 1.45, 1.65), Color(0.58, 0.40, 0.22))
@@ -1600,11 +1633,11 @@ static func _farm(root: Node3D, tier: int, dense: bool) -> void:
 	var trough := MeshFactory.add_box(root, Vector3(1.15, 0.22, 0.85), Vector3(0.95, 0.28, 0.42), Color(0.36, 0.24, 0.12))
 	trough.material_override = ArtMaterials.wood(Color(0.36, 0.24, 0.12), "med")
 	if dense:
-		add_piece(root, "tree-small", Vector3(-0.8, 0, -0.3), 40)
-		add_piece(root, "tree-large", Vector3(1.45, 0, -0.9), -18, 0.72)
+		for i in 2:
+			var sack := MeshFactory.add_sphere(root, Vector3(-1.35, 0.22, -0.65 + i * 0.4), 0.22, Color(0.67, 0.55, 0.35))
+			sack.scale = Vector3(0.8, 1.2, 0.8)
 		add_piece(root, "rocks-small", Vector3(-1.45, 0, 0.1), 25, 0.55)
 	if tier >= 2:
-		add_piece(root, "tower-square-base", Vector3(0.85, 0, -0.85), 0, 0.72)
 		add_piece(root, "flag-pennant", Vector3(0.85, 2.05, -0.85), 0, 0.8)
 		MeshFactory.add_cyl(root, Vector3(-1.15, 0.75, 0.55), 0.48, 1.35, Color(0.62, 0.5, 0.22))
 		MeshFactory.add_cone(root, Vector3(-1.15, 1.58, 0.55), 0.58, 0.48, Color(0.5, 0.2, 0.12))
@@ -2370,9 +2403,12 @@ static func _add_architectural_finish(root: Node3D, id: String, tier: int, quali
 				var crossbar := MeshFactory.add_box(root, Vector3(side * 0.78, 1.30, 0.928), Vector3(0.30, 0.04, 0.035), Color(0.36, 0.23, 0.13))
 				crossbar.name = "building_window_crossbar"
 				crossbar.material_override = ArtMaterials.wood(Color(0.36, 0.23, 0.13), quality)
-		var cornice := MeshFactory.add_box(root, Vector3(0, 1.94, 0.02), Vector3(3.35, 0.13, 2.35), Color(0.82, 0.75, 0.64))
-		cornice.name = "building_roof_cornice"
-		cornice.material_override = ArtMaterials.stone(Color(0.84, 0.77, 0.66), quality)
+		# Edge trim, not a solid slab cutting through the pitched roof.
+		if id not in ["barracks", "warehouse"]:
+			for side in [-1.0, 1.0]:
+				var cornice := MeshFactory.add_box(root, Vector3(0, 1.94, side * 1.1), Vector3(3.35, 0.13, 0.12), Color(0.82, 0.75, 0.64))
+				cornice.name = "building_roof_cornice"
+				cornice.material_override = ArtMaterials.stone(Color(0.84, 0.77, 0.66), quality)
 	# Visible door construction: narrow oak boards, iron straps and a forged handle.
 	if id in ["barracks", "farm", "workshop"]:
 		var door_x := 0.55 if id == "barracks" else -0.15

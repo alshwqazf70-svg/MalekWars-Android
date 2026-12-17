@@ -853,7 +853,11 @@ func _run() -> void:
 	_check(starter_visuals.has("castle") and not starter_visuals.has("farm") and not starter_visuals.has("barracks"), "Only the keep is visible before the first instruction")
 	var malik_node := kingdom_scene.find_child("KingdomHero_malik", true, false) as Node3D
 	_check(malik_node != null, "King Malik stands beside the keep from the first minute")
-	_check(malik_node != null and malik_node.scale.x >= 1.6, "King Malik is large enough to read beside the keep")
+	var king_camera := get_viewport().get_camera_3d()
+	var king_pixels := 0.0
+	if malik_node != null and king_camera != null:
+		king_pixels = king_camera.unproject_position(malik_node.global_position).distance_to(king_camera.unproject_position(malik_node.to_global(Vector3(0, 1.85, 0))))
+	_check(king_pixels >= 28.0 and king_pixels <= 125.0, "King Malik has a readable on-screen silhouette without towering over the keep")
 	var malik_label := malik_node.find_child("HeroNameplate", true, false) as Label3D if malik_node else null
 	_check(malik_label != null and malik_node != null and is_equal_approx(malik_label.scale.x * malik_node.scale.x, 1.0), "King Malik nameplate counter-scales to avoid oversized text")
 	var starter_castle := kingdom_scene.find_child("KingdomBuilding_castle", true, false)
@@ -905,7 +909,19 @@ func _run() -> void:
 	_check(_count_child_name_prefix(developed_kingdom, "kingdom_river_damp_patch_") >= 4, "Developed river has terrain-following damp bank transitions")
 	_check(_count_child_name_prefix(developed_kingdom, "kingdom_riverbank_grass_") >= 2, "Developed river has sparse outer-bank grass accents")
 	var village_paths := developed_kingdom.find_child("kingdom_hamlet_paths", true, false) as Node3D
-	_check(village_paths != null and village_paths.get_child_count() >= 24, "Village cottages connect to the central road with terrain-following stone paths")
+	var grounded_paths := 0
+	if village_paths != null:
+		for path in village_paths.get_children():
+			if not path is MeshInstance3D or path.mesh == null:
+				continue
+			var vertices: PackedVector3Array = path.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var valid: bool = vertices.size() >= 36 and path.mesh.get_aabb().size.length() > 6.0
+			for vertex in vertices:
+				var ground := TerrainFactory.rendered_mesh_height_at(vertex.x, vertex.z, Vector2(108.8, 95.2), GameState.quality(), "kingdom")
+				valid = valid and absf(vertex.y - ground - 0.035) < 0.005
+			if valid:
+				grounded_paths += 1
+	_check(grounded_paths == 8, "All eight cottage paths have continuous geometry grounded on rendered terrain")
 	_check(int(developed_art.get("village_fences", 0)) >= 8, "Developed village has fenced yards")
 	_check(int(developed_art.get("village_gardens", 0)) >= 2, "Developed village has kitchen gardens")
 	_check(int(developed_art.get("orchard_trees", 0)) >= 1, "Developed kingdom has an orchard")

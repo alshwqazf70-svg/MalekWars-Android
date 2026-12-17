@@ -134,6 +134,7 @@ var _crop_overlay: StandardMaterial3D
 var _site_bars: Dictionary = {}
 var _meter_tick := 0.0
 var _press_active := false
+var _press_pointer := -1
 var _press_timer := 0.0
 var _press_pos := Vector2.ZERO
 var _press_id := ""
@@ -159,6 +160,15 @@ var _node_save_tick := 0.0
 var _intelligence_tick := 0.0
 var _next_task: Button
 var _kingdom_cue: Label
+var _joystick: KingdomJoystick
+var _stick := Vector2.ZERO
+var _stick_held := false
+var _steer_velocity := Vector3.ZERO
+var _cancel_action: Button
+var _controls_open := true
+var _foliage_materials: Dictionary = {}
+var _toast_label: Label
+var _toast_tween: Tween
 var _footprint_cache: Dictionary = {}
 
 
@@ -225,6 +235,9 @@ func _with_ground(point: Vector3) -> Vector3:
 
 
 func _exit_tree() -> void:
+	_cancel_king_order()
+	if is_instance_valid(camera):
+		camera.cancel_gestures()
 	GameState.kingdom_sim_active = false
 	GameState.settle_worker_stock()
 	SaveSystem.save_game()
@@ -554,10 +567,10 @@ func _spawn_wanderers() -> void:
 		if str(hero_id) == "malik":
 			hero_root.position = Vector3(2.8, 0, 3.2) if starter_visuals_active else _worker_paths.nearest_open(Vector3(2.8, 0, 5.5))
 			hero_root.rotation_degrees.y = -35.0
-			hero_root.scale = Vector3(1.72, 1.72, 1.72) if starter_visuals_active else Vector3(1.55, 1.55, 1.55)
+			hero_root.scale = Vector3.ONE * 1.12
 		else:
 			hero_root.position = hero_spots[hero_index % hero_spots.size()]
-			hero_root.scale = Vector3(1.42, 1.42, 1.42)
+			hero_root.scale = Vector3.ONE * 1.05
 		var label_text := "الملك مالك" if str(hero_id) == "malik" else str(hero_def.get("name_ar", hero_id))
 		var hero_label := MeshFactory.make_nameplate(label_text)
 		hero_label.name = "HeroNameplate"
@@ -1008,7 +1021,7 @@ func _make_worker(index: int) -> Node3D:
 	var root := Node3D.new()
 	root.name = "KingdomWorker_%d" % index
 	var body := MeshFactory.make_builder()
-	body.scale = Vector3(1.38, 1.38, 1.38)
+	body.scale = Vector3.ONE
 	root.add_child(body)
 	var plate := MeshFactory.make_nameplate("عامل")
 	plate.modulate = Color(0.92, 0.86, 0.70)
@@ -1247,7 +1260,122 @@ func _hero_actor(hero_id: String) -> Dictionary:
 	return {}
 
 
+func _stop_king_motion() -> void:
+	_steer_velocity = Vector3.ZERO
+	var actor := _hero_actor("malik")
+	var hero: Node3D = actor.get("n")
+	if not is_instance_valid(hero):
+		return
+	actor["commanded"] = false
+	actor["still"] = true
+	actor["route"] = []
+	actor["patrol"] = []
+	actor["speed"] = 0.0
+	actor["t"] = hero.position
+
+
+func _on_steering(direction: Vector2, held: bool) -> void:
+	if held and (modal.visible or _dragging or TutorialDirector.is_active()):
+		_joystick.release()
+		return
+	if held and not _stick_held:
+		_cancel_node_action(NodeHarvestJob.REASON_RETARGET)
+		_stop_king_motion()
+		_press_active = false
+		camera.begin_actor_steering()
+		if _worker_path_version == 0:
+			_refresh_worker_navigation()
+	if held and direction != Vector2.ZERO and _node_job.is_running():
+		_cancel_node_action(NodeHarvestJob.REASON_LEFT_SITE)
+	_stick = direction
+	_stick_held = held
+	if not held or direction == Vector2.ZERO:
+		_stop_king_motion()
+
+
+func _cancel_king_order() -> void:
+	if is_instance_valid(_joystick):
+		_joystick.release()
+	_cancel_node_action()
+	_stop_king_motion()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_press_pointer = -1
+		_press_active = false
+		if _dragging:
+			_finish_drag()
+		_cancel_king_order()
+		if is_instance_valid(camera):
+			camera.cancel_gestures()
+
+
+func _steer_king(actor: Dictionary, delta: float) -> bool:
+	var hero: Node3D = actor.get("n")
+	if not is_instance_valid(hero) or _stick == Vector2.ZERO:
+		return false
+	var dt := clampf(delta, 0.0, 0.05)
+	var right := camera.global_basis.x
+	var back := camera.global_basis.z
+	right.y = 0
+	back.y = 0
+	var desired := (right.normalized() * _stick.x + back.normalized() * _stick.y) * HERO_WALK_SPEED * 1.35
+	_steer_velocity = _steer_velocity.move_toward(desired, dt * 16.0)
+	var previous := hero.position
+	hero.position = _worker_paths.slide_motion(previous, _steer_velocity * dt)
+	hero.position.y = TerrainFactory.visual_height_at(hero.position.x, hero.position.z, "kingdom")
+	var moved := _flat_distance(previous, hero.position) > 0.001
+	actor["speed"] = _steer_velocity.length() if moved else 0.0
+	actor["t"] = hero.position
+	actor["still"] = true
+	if moved:
+		hero.rotation.y = lerp_angle(hero.rotation.y, atan2(-_steer_velocity.x, -_steer_velocity.z), 1.0 - exp(-dt * 14.0))
+		camera.follow_actor(hero.position, dt)
+	return moved
+
+
+func _update_king_foliage() -> void:
+	# Only nearby crowns fade, keeping trunks/work targets readable. Shared
+	# alternate materials are created once, never on each steering frame.
+	var hero: Node3D = _hero_actor("malik").get("n")
+	if not is_instance_valid(hero) or not is_instance_valid(camera):
+		return
+	var crowns := get_tree().get_nodes_in_group("kingdom_foliage_crowns")
+	var head_screen := camera.unproject_position(hero.global_position + Vector3.UP * 1.5)
+	crowns.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return camera.unproject_position(a.global_position).distance_squared_to(head_screen) < camera.unproject_position(b.global_position).distance_squared_to(head_screen)
+	)
+	var faded := 0
+	for crown in crowns:
+		if not world.is_ancestor_of(crown):
+			continue
+		var close := camera.distance < 24.0 and _flat_distance(hero.global_position, crown.global_position) < 6.0 and faded < 6
+		if close:
+			faded += 1
+		for canopy in crown.get_children():
+			if not canopy is MeshInstance3D:
+				continue
+			if not canopy.has_meta("opaque_foliage"):
+				canopy.set_meta("opaque_foliage", canopy.material_override)
+			var opaque: StandardMaterial3D = canopy.get_meta("opaque_foliage") as StandardMaterial3D
+			if opaque == null:
+				continue
+			if close:
+				var key := opaque.get_rid().get_id()
+				if not _foliage_materials.has(key):
+					var faded_material := opaque.duplicate() as StandardMaterial3D
+					faded_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					faded_material.albedo_color.a = 0.22
+					_foliage_materials[key] = faded_material
+				canopy.material_override = _foliage_materials[key]
+			else:
+				canopy.material_override = opaque
+
+
 func _command_hero(point: Vector3) -> void:
+	if is_instance_valid(_joystick):
+		_joystick.release()
 	# The king is the player's avatar: one tap on open ground is one order.
 	var actor := _hero_actor("malik")
 	if actor.is_empty():
@@ -1417,6 +1545,7 @@ func _hero_gather_feedback(actor: Dictionary, site: String, resource: String, ga
 		return
 	actor["phase"] = "gather"
 	actor["phase_time"] = 0.9
+	_start_site_pose(actor, site)
 	_spawn_manual_cargo(actor, site)
 	if is_instance_valid(world):
 		var from := hero.position + Vector3(0, 0.35, 0)
@@ -1491,6 +1620,8 @@ func _action_state() -> Dictionary:
 	# from the live node he was sent to.
 	var blocked := hero_energy < GATHER_COST or _gather_cooldown > 0.0
 	var info := {"text": Loc.t("act_gather"), "disabled": blocked}
+	if _node_job.is_running():
+		return {"text": "%s %d%%" % [Loc.t(_node_verb(_node_job.kind)), int(_node_job.progress(GameState.now()) * 100)], "disabled": true}
 	if _near_site == "":
 		if _near_node != "":
 			return _node_action_state(_near_node, blocked)
@@ -1505,6 +1636,7 @@ func _action_state() -> Dictionary:
 			return info
 		if phase == "ready":
 			info["text"] = "%s %s" % [Loc.t("act_harvest"), Loc.t("food")]
+			info["disabled"] = blocked or GameState.resource_room("food") <= 0
 			return info
 		info["text"] = "%s %s" % [Loc.t("act_plant"), Loc.t("food")]
 		var seedless := int(GameState.resources.get("food", 0)) < FARM_SEED_COST
@@ -1519,6 +1651,8 @@ func _action_state() -> Dictionary:
 
 
 func _on_action() -> void:
+	if _stick.length_squared() > 0.01 or (is_instance_valid(modal) and modal.visible):
+		return
 	# One job at a time: a running node harvest owns the king's energy.
 	if _node_job.is_running():
 		return
@@ -1569,6 +1703,7 @@ func _on_plant() -> void:
 	if not actor.is_empty():
 		actor["phase"] = "gather"
 		actor["phase_time"] = 0.9
+		_start_site_pose(actor, "farm")
 	AudioManager.play_click()
 	if is_instance_valid(world):
 		var hero: Node3D = actor.get("n")
@@ -1699,7 +1834,16 @@ func _update_action_row() -> void:
 		return
 	_near_site = _nearest_resource_site()
 	_near_node = _reachable_target_node()
-	var show := (_near_site != "" or _near_node != "") and modal != null and not modal.visible
+	var controls_open := modal != null and not modal.visible and not _dragging and not TutorialDirector.is_active()
+	if _controls_open and not controls_open:
+		_cancel_king_order()
+		camera.cancel_gestures()
+	_controls_open = controls_open
+	if is_instance_valid(_joystick):
+		_joystick.visible = controls_open
+	if is_instance_valid(_cancel_action):
+		_cancel_action.visible = controls_open and (_node_job.is_running() or bool(_hero_actor("malik").get("commanded", false)))
+	var show := (_near_site != "" or _near_node != "") and controls_open
 	if _action_row.visible != show:
 		_action_row.visible = show
 	if not show:
@@ -1710,8 +1854,7 @@ func _update_action_row() -> void:
 		_energy_lbl.text = energy_text
 	if _gather_btn.text != str(state["text"]):
 		_gather_btn.text = str(state["text"])
-	if _gather_btn.disabled != bool(state["disabled"]):
-		_gather_btn.disabled = bool(state["disabled"])
+	_gather_btn.disabled = bool(state["disabled"]) or _stick.length_squared() > 0.01
 
 
 func _make_progress_bar(meter: String) -> Node3D:
@@ -2004,25 +2147,26 @@ func _node_action_state(id: String, blocked: bool) -> Dictionary:
 		info["text"] = "%s %d %s" % [Loc.t("node_regrowing"), ceili(resource_nodes.seconds_left(id, GameState.now())), Loc.t("seconds")]
 		return info
 	info["text"] = Loc.t(_node_verb(kind))
-	info["disabled"] = blocked or _node_job.is_running()
+	info["disabled"] = blocked or _node_job.is_running() or not resource_nodes.available(id, "king") or GameState.resource_room(str(resource_nodes.spec(id).get("res", "wood"))) <= 0
 	return info
 
 
 func _reachable_target_node() -> String:
-	# The contextual button only exists while the king stands at the node he was
-	# sent to; nothing harvests on its own.
-	if _target_node == "":
-		return ""
-	var node := resource_nodes.node_by_id(_target_node)
-	if node.is_empty():
-		return ""
+	# Thumbstick proximity discovers verbs without requiring a prior world tap.
 	var hero: Node3D = _hero_actor("malik").get("n")
 	if not is_instance_valid(hero):
 		return ""
-	var at: Vector3 = node["pos"]
-	if Vector2(at.x - hero.position.x, at.z - hero.position.z).length() > NODE_ACTION_RANGE:
-		return ""
-	return _target_node
+	if _target_node != "" and _king_at_node(_target_node):
+		return _target_node
+	var best := ""
+	var distance := NODE_ACTION_RANGE
+	for node in resource_nodes.nodes:
+		var id := str(node["id"])
+		var gap := _flat_distance(hero.position, node["pos"])
+		if gap < distance and resource_nodes.available(id, "king"):
+			distance = gap
+			best = id
+	return best
 
 
 func _approach_point(at: Vector3, from: Vector3) -> Vector3:
@@ -2151,6 +2295,17 @@ func _start_harvest_pose(actor: Dictionary) -> void:
 		animator.start(HarvestAnimator.kind_for_node(str(actor.get("harvest_kind", "tree"))))
 
 
+func _start_site_pose(actor: Dictionary, site: String) -> void:
+	_stop_king_motion()
+	var hero: Node3D = actor.get("n")
+	var at := slot_pos(site)
+	if is_instance_valid(hero):
+		hero.rotation.y = atan2(hero.position.x - at.x, hero.position.z - at.z)
+	var animator := _harvest_animator(actor)
+	if animator != null:
+		animator.start(HarvestAnimator.KIND_PICK if site == "farm" else (HarvestAnimator.KIND_CHOP if site == "lumber" else HarvestAnimator.KIND_MINE))
+
+
 func _stop_harvest_pose(actor: Dictionary) -> void:
 	var animator: HarvestAnimator = actor.get("harvest_anim", null)
 	if is_instance_valid(animator):
@@ -2200,6 +2355,8 @@ func _begin_node_harvest() -> void:
 	var work := maxf(0.2, float(info.get("work", 1.6)))
 	if not resource_nodes.claim(id, "king"):
 		return
+	_target_node = id
+	_stop_king_motion()
 	var at: Vector3 = node["pos"]
 	# The swing is a job, not a click: the node stays full until the work time
 	# elapses, so an interrupted order can never mint resources.
@@ -2218,6 +2375,7 @@ func _begin_node_harvest() -> void:
 		_start_harvest_pose(actor)
 		var hero: Node3D = actor.get("n")
 		if is_instance_valid(hero) and is_instance_valid(world):
+			hero.rotation.y = atan2(hero.position.x - at.x, hero.position.z - at.z)
 			var from := hero.position + Vector3(0, 0.45, 0)
 			CombatVfx.melee_hit(world, from, at + Vector3(0, 0.7, 0), _resource_color(resource))
 	if str(node["kind"]) in ["tree", "berry"]:
@@ -2445,6 +2603,8 @@ func _screen_to_ground(screen: Vector2) -> Vector3:
 
 
 func _draggable_at_screen(screen: Vector2) -> String:
+	if is_instance_valid(_joystick) and _joystick.owns_screen_point(screen):
+		return ""
 	if modal == null or modal.visible:
 		return ""
 	var view := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
@@ -2743,12 +2903,24 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		screen = touch.position
-		if not touch.pressed:
-			_release_drag()
+		if is_instance_valid(_joystick) and (touch.index == _joystick.pointer or (touch.pressed and _joystick.owns_screen_point(screen))):
 			return
+		if not touch.pressed or touch.canceled:
+			if touch.index == _press_pointer:
+				if touch.canceled and _dragging:
+					_finish_drag()
+				else:
+					_release_drag()
+				_press_pointer = -1
+			return
+		if _press_pointer >= 0:
+			return
+		_press_pointer = touch.index
 		_begin_press(screen)
 		return
 	if event is InputEventScreenDrag:
+		if event.index != _press_pointer:
+			return
 		if _dragging:
 			_update_drag((event as InputEventScreenDrag).position)
 			get_viewport().set_input_as_handled()
@@ -2802,6 +2974,7 @@ func _process(delta: float) -> void:
 	_meter_tick = maxf(0.0, _meter_tick - delta)
 	if _meter_tick <= 0.0:
 		_meter_tick = 0.12
+		_update_king_foliage()
 		_refresh_site_meters()
 		_refresh_crop_patch()
 	_tick_node_world(delta)
@@ -2835,19 +3008,21 @@ func _process(delta: float) -> void:
 			else:
 				_park_auto_worker(w)
 		elif str(w.get("kind", "")) == "hero":
-			_tick_commanded_hero(w, delta)
+			if not (_stick_held and str(w.get("hero_id", "")) == "malik"):
+				_tick_commanded_hero(w, delta)
 			_tick_hero_action(w, delta)
 		elif str(w.get("kind", "")) == "builder":
 			_tick_builder(w, delta, _construction_sites)
 		elif w.has("patrol"):
 			_tick_patrol(w, delta)
 		var dest: Vector3 = w["t"]
-		var moving := _move_wanderer(w, delta)
+		var direct := _stick_held and str(w.get("hero_id", "")) == "malik"
+		var moving := _steer_king(w, delta) if direct else _move_wanderer(w, delta)
 		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
 		var animation: AnimationPlayer = w.get("anim")
 		if is_instance_valid(animation):
 			var clip := str(w.get("walk_clip", "")) if moving else str(w.get("idle_clip", ""))
-			if not moving and str(w.get("phase", "")) in ["work", "building", "gather"] and str(w.get("kind", "")) in ["resource_worker", "builder", "hero"] and str(w.get("work_clip", "")) != "":
+			if not moving and str(w.get("phase", "")) in ["work", "building", "gather", "field_work"] and str(w.get("kind", "")) in ["resource_worker", "builder", "hero"] and str(w.get("work_clip", "")) != "":
 				clip = str(w["work_clip"])
 			if clip == "":
 				clip = str(w.get("idle_clip", ""))
@@ -2893,15 +3068,26 @@ func _build_hud() -> void:
 	nav = NavBar.new()
 	nav.tab_selected.connect(_on_tab)
 	root.add_child(nav)
+	_joystick = KingdomJoystick.new()
+	_joystick.name = "KingdomMovementJoystick"
+	_joystick.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_joystick.offset_left = 24
+	_joystick.offset_right = 208
+	_joystick.offset_top = -300
+	_joystick.offset_bottom = -116
+	_joystick.steering_changed.connect(_on_steering)
+	root.add_child(_joystick)
 	# One contextual action button: it only appears while the king stands next
 	# to a working production site, above the navigation bar, and never blocks
 	# the world when hidden.
-	_action_row = UIKit.hbox(8)
-	_action_row.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_action_row.offset_left = -160
-	_action_row.offset_right = 160
-	_action_row.offset_top = -168
-	_action_row.offset_bottom = -104
+	_action_row = UIKit.vbox(4)
+	_action_row.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_action_row.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_action_row.offset_left = -244
+	_action_row.offset_right = -24
+	_action_row.offset_top = -212
+	_action_row.offset_bottom = -116
 	_action_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_action_row)
 	_energy_lbl = UIKit.label("", 13, UIKit.CREAM)
@@ -2910,7 +3096,19 @@ func _build_hud() -> void:
 	_gather_btn.custom_minimum_size = Vector2(150, 56)
 	_gather_btn.pressed.connect(_on_action)
 	_action_row.add_child(_gather_btn)
+	_gather_btn.add_theme_color_override("font_disabled_color", UIKit.CREAM)
+	_gather_btn.add_theme_stylebox_override("disabled", UIKit.theme().get_stylebox("normal", "Button"))
 	_action_row.visible = false
+	_cancel_action = UIKit.gold_button(Loc.t("cancel"), 104)
+	_cancel_action.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_cancel_action.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_cancel_action.offset_left = -364
+	_cancel_action.offset_right = -252
+	_cancel_action.offset_top = -172
+	_cancel_action.offset_bottom = -116
+	_cancel_action.pressed.connect(_cancel_king_order)
+	root.add_child(_cancel_action)
+	_cancel_action.visible = false
 	# Keep the four stacked kingdom controls at a true 56px touch target.
 	var gear := UIKit.gold_button("⚙", 56)
 	gear.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -2954,19 +3152,21 @@ func _build_hud() -> void:
 	root.add_child(home)
 	_next_task = UIKit.gold_button(Loc.t("next_task"), 156)
 	_next_task.name = "KingdomNextTask"
-	_next_task.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_next_task.offset_left = 12
-	_next_task.offset_right = 204
-	_next_task.offset_top = -164
-	_next_task.offset_bottom = -108
+	_next_task.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_next_task.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_next_task.offset_left = -244
+	_next_task.offset_right = -24
+	_next_task.offset_top = -284
+	_next_task.offset_bottom = -228
 	_next_task.pressed.connect(_on_next_task)
 	root.add_child(_next_task)
 	_kingdom_cue = UIKit.label("", 14, UIKit.CREAM)
-	_kingdom_cue.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_kingdom_cue.offset_left = 12
-	_kingdom_cue.offset_right = 360
-	_kingdom_cue.offset_top = -202
-	_kingdom_cue.offset_bottom = -170
+	_kingdom_cue.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	_kingdom_cue.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_kingdom_cue.offset_left = -380
+	_kingdom_cue.offset_right = -24
+	_kingdom_cue.offset_top = -320
+	_kingdom_cue.offset_bottom = -288
 	_kingdom_cue.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_kingdom_cue)
 	modal = Control.new()
@@ -3001,6 +3201,8 @@ func _on_tab(id: String) -> void:
 
 
 func _on_tap(point: Vector3) -> void:
+	if _stick_held:
+		return
 	if modal.visible:
 		return
 	# A tap on a standing node is an order for the king, not a ground move. Only
@@ -3738,16 +3940,20 @@ func _quest_progress(quest: Dictionary) -> String:
 
 
 func _toast(msg: String) -> void:
-	var l := UIKit.label(msg, 16, UIKit.GOLD, true)
-	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	l.offset_left = -300
-	l.offset_right = 300
-	l.offset_top = 104
-	l.offset_bottom = 156
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(l)
-	var tw := create_tween()
-	tw.tween_interval(1.6)
-	tw.tween_property(l, "modulate:a", 0.0, 0.4)
-	tw.tween_callback(l.queue_free)
+	if not is_instance_valid(_toast_label):
+		_toast_label = UIKit.label(msg, 16, UIKit.GOLD, true)
+		_toast_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_toast_label.offset_left = -300
+		_toast_label.offset_right = 300
+		_toast_label.offset_top = 104
+		_toast_label.offset_bottom = 156
+		_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_toast_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(_toast_label)
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	_toast_label.text = msg
+	_toast_label.modulate.a = 1.0
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(1.6)
+	_toast_tween.tween_property(_toast_label, "modulate:a", 0.0, 0.4)

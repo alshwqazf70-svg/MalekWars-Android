@@ -111,6 +111,36 @@ func set_focus_clamped(p: Vector3) -> void:
 	_apply()
 
 
+func cancel_gestures() -> void:
+	_touches.clear()
+	_touch_tokens.clear()
+	_dragging = false
+	_pinch = 0.0
+	_pan_vel = Vector3.ZERO
+	_recenter_t = 0.0
+	_tap_generation += 1
+	_last_tap_ms = 0
+	_mouse_generation += 1
+
+
+func begin_actor_steering() -> void:
+	# Invalidate a delayed tap without stealing a world finger already panning.
+	_pan_vel = Vector3.ZERO
+	_recenter_t = 0.0
+	_tap_generation += 1
+	_last_tap_ms = 0
+	_moved = 18.0
+
+
+func follow_actor(point: Vector3, delta: float) -> void:
+	# A second finger can still inspect/pinch the world while the first steers.
+	if _dragging or not _touches.is_empty():
+		return
+	_pan_vel = Vector3.ZERO
+	_recenter_t = 0.0
+	set_focus_clamped(focus.lerp(point, 1.0 - exp(-delta * 3.5)))
+
+
 func _gui_blocks(_screen: Vector2) -> bool:
 	var vp := get_viewport()
 	if vp == null:
@@ -178,6 +208,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
+		if st.canceled:
+			_finish_touch(st.index)
+			_tap_generation += 1
+			get_viewport().set_input_as_handled()
+			return
 		if st.pressed:
 			if _gui_blocks(st.position):
 				return

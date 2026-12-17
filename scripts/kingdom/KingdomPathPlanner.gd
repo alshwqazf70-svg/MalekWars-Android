@@ -190,6 +190,30 @@ func is_walkable(point: Vector3) -> bool:
 	return cell_state(point) == STATE_OPEN
 
 
+func slide_motion(start: Vector3, motion: Vector3) -> Vector3:
+	# Fixed-cost local steering, not one A* request per rendered frame. Substeps
+	# and body probes prevent tunnelling and corner cutting, even after a hitch.
+	var step := Vector3(motion.x, 0, motion.z).limit_length(0.4)
+	var count := maxi(1, ceili(step.length() / 0.12))
+	step /= float(count)
+	var at := start
+	for i in count:
+		if _body_open(at + step):
+			at += step
+		elif _body_open(at + Vector3(step.x, 0, 0)):
+			at.x += step.x
+		elif _body_open(at + Vector3(0, 0, step.z)):
+			at.z += step.z
+	return at
+
+
+func _body_open(at: Vector3) -> bool:
+	for offset in [Vector3.ZERO, Vector3(0.22, 0, 0), Vector3(-0.22, 0, 0), Vector3(0, 0, 0.22), Vector3(0, 0, -0.22)]:
+		if not is_walkable(at + offset):
+			return false
+	return true
+
+
 ## Why the king cannot stand on this spot, "" when he can. Used for the Arabic
 ## message instead of a single generic "unreachable" toast.
 func unreachable_reason(from: Vector3, target: Vector3) -> String:

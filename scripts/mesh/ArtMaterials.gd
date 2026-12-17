@@ -88,7 +88,7 @@ void fragment() {
 # Per-biome splat tints: snow, desert, cave and fortress ground no longer use
 # the meadow palette.
 const BIOME_SPLAT := {
-	"kingdom": {"g": Vector3(0.57, 0.82, 0.40), "d": Vector3(0.88, 0.70, 0.43), "r": Vector3(0.74, 0.69, 0.58), "ov": Vector3(1, 1, 1), "om": 0.0},
+	"kingdom": {"g": Vector3(0.57, 0.72, 0.45), "d": Vector3(0.83, 0.72, 0.53), "r": Vector3(0.74, 0.69, 0.58), "ov": Vector3(1, 1, 1), "om": 0.0},
 	"meadow": {"g": Vector3(0.52, 0.62, 0.40), "d": Vector3(0.78, 0.66, 0.49), "r": Vector3(0.70, 0.68, 0.62), "ov": Vector3(1, 1, 1), "om": 0.0},
 	"forest": {"g": Vector3(0.30, 0.44, 0.26), "d": Vector3(0.55, 0.45, 0.32), "r": Vector3(0.55, 0.55, 0.52), "ov": Vector3(1, 1, 1), "om": 0.0},
 	"desert": {"g": Vector3(0.80, 0.70, 0.46), "d": Vector3(0.85, 0.72, 0.48), "r": Vector3(0.72, 0.62, 0.48), "ov": Vector3(0.86, 0.74, 0.50), "om": 0.45},
@@ -115,7 +115,7 @@ void vertex() {
 }
 void fragment() {
 	float variation = (grass_variation - 0.5) * 0.10;
-	float blade_light = mix(0.76, 1.12, smoothstep(0.0, 1.0, grass_height));
+	float blade_light = mix(0.48, 0.82, smoothstep(0.0, 1.0, grass_height));
 	ALBEDO = clamp(grass_color.rgb * blade_light * (1.0 + variation), vec3(0.02), vec3(1.0));
 }
 """
@@ -333,10 +333,10 @@ render_mode cull_disabled;
 uniform sampler2D soil : source_color, filter_linear_mipmap, repeat_enable;
 void fragment() {
 	vec3 grain = texture(soil, UV * vec2(1.0, 8.0)).rgb;
-	ALBEDO = grain * vec3(0.84, 0.72, 0.52);
+	ALBEDO = grain * vec3(0.68, 0.61, 0.48);
 	ROUGHNESS = 1.0;
 	ALPHA = smoothstep(0.0, 0.23, UV.x) * smoothstep(0.0, 0.23, 1.0 - UV.x)
-		* smoothstep(0.0, 0.08, UV.y) * smoothstep(0.0, 0.08, 1.0 - UV.y) * 0.88;
+		* smoothstep(0.0, 0.08, UV.y) * smoothstep(0.0, 0.08, 1.0 - UV.y) * 0.66;
 }
 """
 	var material := ShaderMaterial.new()
@@ -376,8 +376,8 @@ static func water_material(mode: int, quality: String) -> ShaderMaterial:
 	sm.set_shader_parameter("flow_speed", 0.35 if quality == "low" else 0.55)
 	# Clear, saturated fantasy-blue water with restrained opacity so the shoreline
 	# remains readable over the carved riverbed on GLES3 mobile devices.
-	sm.set_shader_parameter("shallow_color", Color(0.14, 0.46, 0.48, 0.88))
-	sm.set_shader_parameter("deep_color", Color(0.035, 0.20, 0.29, 0.96))
+	sm.set_shader_parameter("shallow_color", Color(0.22, 0.42, 0.36, 0.84))
+	sm.set_shader_parameter("deep_color", Color(0.07, 0.23, 0.26, 0.96))
 	sm.set_shader_parameter("foam_color", Color(0.72, 0.84, 0.79, 1.0))
 	_cache[key] = sm
 	return sm

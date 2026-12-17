@@ -552,7 +552,7 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 	return Vector3(dirt_w / sum, grass_w / sum, rock_w / sum)
 
 
-static func make_land_path(start: Vector3, finish: Vector3, width: float, quality: String) -> MeshInstance3D:
+static func make_land_path(start: Vector3, finish: Vector3, width: float, quality: String, bend := 0.0) -> MeshInstance3D:
 	# A terrain-following ribbon with a feathered verge; unlike a flat rectangle
 	# it neither floats over relief nor hides the grass with a hard brown plate.
 	var along := Vector2(finish.x - start.x, finish.z - start.z)
@@ -564,6 +564,7 @@ static func make_land_path(start: Vector3, finish: Vector3, width: float, qualit
 		for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
 			var t: float = (float(i) + corner.y) / float(segments)
 			var p: Vector3 = start.lerp(finish, t) + side * (corner.x * 2.0 - 1.0)
+			p += side.normalized() * sin(t * PI) * bend
 			p.y = rendered_mesh_height_at(p.x, p.z, Vector2(108.8, 95.2), quality, "kingdom") + 0.035
 			st.set_uv(Vector2(corner.x, t))
 			st.add_vertex(p)

@@ -476,6 +476,13 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/malek-living-live-data" LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_living_kingdom_live.gd 2>&1 | tee living-live.log
           grep -q "LIVING_LIVE_PASSED" living-live.log
           awk '/LIVING_LIVE_PASSED/ {passed=1} {if (passed && /Texture with GL ID/ && /ERROR:/) next; if (/ERROR:|SCRIPT ERROR|Parse Error|LIVING_LIVE_FAILED|Failed loading resource/) failed=1} END {exit failed}' living-live.log
+      - name: Test kingdom multitouch movement and contextual actions
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-touch-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-touch-data" LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_kingdom_touch_live.gd 2>&1 | tee kingdom-touch.log
+          grep -q "KINGDOM_TOUCH_PASSED" kingdom-touch.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|KINGDOM_TOUCH_FAILED" kingdom-touch.log; then exit 1; fi
       - name: Run kingdom progression tests
         run: |
           set -euo pipefail
@@ -683,12 +690,16 @@ jobs:
             build/kingdom-developed-preview.png
             build/kingdom-developed-terrain-overview.png
             build/living-*.png
+            build/touch-*.png
+            build/transformation-*.jpg
+            build/transformation-*.png
             build/kingdom-worker-preview.png
             build/kingdom-terrain-overview.png
             build/kingdom-river-preview.png
             build/startup-name-screen.png
             build/startup-title-screen.png
             build/building-*.png
+            docs/evidence/transformation-*.jpg
           if-no-files-found: error
 
       - name: Annotate test failures from the logs

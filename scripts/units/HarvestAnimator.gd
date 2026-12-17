@@ -50,6 +50,8 @@ var elapsed := 0.0
 
 var _bones := {}
 var _rest := {}
+var _tools: Dictionary = {}
+var _weapon_scale := Vector3.ONE
 
 
 func _init() -> void:
@@ -115,6 +117,25 @@ func setup(root: Node3D) -> bool:
 		_bones[bone] = index
 		var rest := skeleton.get_bone_rest(index)
 		_rest[bone] = rest.basis.get_rotation_quaternion()
+	if _bones.has("weapon"):
+		_weapon_scale = skeleton.get_bone_pose_scale(int(_bones["weapon"]))
+	if skeleton.find_bone("hand_r") >= 0 and _tools.is_empty():
+		var anchor := BoneAttachment3D.new()
+		anchor.name = "HarvestToolGrip"
+		anchor.bone_name = "hand_r"
+		skeleton.add_child(anchor)
+		for tool_kind in [KIND_CHOP, KIND_MINE, KIND_PICK]:
+			var tool := Node3D.new()
+			tool.name = "HarvestTool_" + tool_kind
+			anchor.add_child(tool)
+			tool.visible = false
+			_tools[tool_kind] = tool
+			if tool_kind == KIND_PICK:
+				# Empty hand for sowing/plucking; no sword cutting through the crop.
+				continue
+			MeshFactory.add_cyl(tool, Vector3(0, 0.20, 0.04), 0.025, 0.65, Color(0.48, 0.31, 0.16))
+			var head := MeshFactory.add_box(tool, Vector3(0, 0.49, 0.04), Vector3(0.42 if tool_kind == KIND_MINE else 0.24, 0.07 if tool_kind == KIND_MINE else 0.19, 0.065), Color(0.48, 0.52, 0.51))
+			head.material_override = MeshFactory.mat(Color(0.48, 0.52, 0.51), 0.28, 0.72)
 	return not _bones.is_empty()
 
 
@@ -122,6 +143,8 @@ func start(kind_id: String) -> bool:
 	kind = kind_id
 	elapsed = 0.0
 	active = not _bones.is_empty()
+	for tool_kind in _tools:
+		_tools[tool_kind].visible = active and tool_kind == kind_id
 	set_process(active)
 	return active
 
@@ -129,8 +152,14 @@ func start(kind_id: String) -> bool:
 func stop() -> void:
 	# Restore the rest rotation, not a frozen mid-swing frame: the idle clip owns
 	# these bones again the moment the job ends.
-	for bone in _bones.keys():
-		skeleton.set_bone_pose_rotation(int(_bones[bone]), _rest[bone])
+	if is_instance_valid(skeleton):
+		for bone in _bones.keys():
+			skeleton.set_bone_pose_rotation(int(_bones[bone]), _rest[bone])
+		if _bones.has("weapon"):
+			skeleton.set_bone_pose_scale(int(_bones["weapon"]), _weapon_scale)
+	for tool in _tools.values():
+		if is_instance_valid(tool):
+			tool.visible = false
 	active = false
 	elapsed = 0.0
 	set_process(false)
@@ -144,6 +173,8 @@ func _process(delta: float) -> void:
 	if not active or not is_instance_valid(skeleton):
 		return
 	elapsed += delta
+	if _bones.has("weapon") and not _tools.is_empty():
+		skeleton.set_bone_pose_scale(int(_bones["weapon"]), Vector3.ONE * 0.001)
 	for bone in _bones.keys():
 		var angle := angle_for(kind, str(bone), elapsed)
 		var rest: Quaternion = _rest[bone]

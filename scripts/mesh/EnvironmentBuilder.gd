@@ -648,12 +648,12 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	# Match the water ribbon's longitudinal sampling more closely to the terrain grid.
 	# The medium preset is the common Android target; extra segments reduce visible
 	# kinks where the stream bends around the eastern foothills.
-	var segments := 22 if quality == "low" else (48 if quality == "med" else 64)
+	var segments := 32 if quality == "low" else (80 if quality == "med" else 112)
 	var half_width := 1.62
 	# Vertex alpha is the shore mask consumed by the water shader (mode 1):
 	# opaque mid-channel, feathered at both banks, so the ribbon edge never
 	# reads as a hard polygon line against the terrain.
-	var edge_alpha := 0.15
+	var edge_alpha := 0.025
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(segments):
@@ -1185,30 +1185,17 @@ static func _add_kingdom_village_paths(parent: Node3D, quality: String, rng: Ran
 	]
 	var roadheads: Array[Vector3] = [
 		Vector3(-3.4, 0, -4.0), Vector3(-3.4, 0, 6.0),
-		Vector3(3.4, 0, -4.0), Vector3(3.4, 0, 6.0),
+		Vector3(5.0, 0, -14.0), Vector3(3.4, 0, 6.0),
 		Vector3(-1.8, 0, -11.0), Vector3(1.8, 0, -11.0),
 		Vector3(-5.5, 0, 12.0), Vector3(5.5, 0, 12.0)
 	]
 	var paths_root := Node3D.new()
 	paths_root.name = "kingdom_hamlet_paths"
 	parent.add_child(paths_root)
-	var stones_per_path := 6 if quality == "low" else (10 if quality == "med" else 14)
 	for route_index in homes.size():
-		var delta := homes[route_index] - roadheads[route_index]
-		var perpendicular := Vector3(-delta.z, 0, delta.x).normalized()
-		var angle := atan2(delta.x, delta.z)
-		for step in stones_per_path:
-			var t := (float(step) + 0.5) / float(stones_per_path)
-			# Two low-frequency bends create a worn footpath rather than a ruler-straight row.
-			var sway := sin(t * PI * 2.0 + float(route_index) * 0.71) * 0.48
-			sway += sin(t * PI * 4.0 + float(route_index) * 1.13) * 0.15
-			sway += rng.randf_range(-0.10, 0.10)
-			var point := roadheads[route_index].lerp(homes[route_index], t) + perpendicular * sway
-			var stone_width := rng.randf_range(0.62, 0.94)
-			var stone_length := rng.randf_range(0.68, 1.12)
-			var paver := MeshFactory.add_box(paths_root, Vector3(point.x, TerrainFactory.height_at(point.x, point.z, "kingdom") + 0.055, point.z), Vector3(stone_width, rng.randf_range(0.075, 0.12), stone_length), Color(0.58, 0.53, 0.45), Vector3(0, angle + rng.randf_range(-0.20, 0.20), rng.randf_range(-0.025, 0.025)))
-			paver.name = "kingdom_hamlet_path_stone"
-			paver.material_override = ArtMaterials.stone(Color(0.68 + rng.randf_range(-0.05, 0.04), 0.63 + rng.randf_range(-0.05, 0.04), 0.54 + rng.randf_range(-0.04, 0.04)), quality)
+		var path := TerrainFactory.make_land_path(roadheads[route_index], homes[route_index], 1.10, quality, rng.randf_range(-1.1, 1.1))
+		path.name = "kingdom_hamlet_worn_path_%02d" % route_index
+		paths_root.add_child(path)
 
 
 static func _dress_kingdom_orchard(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:
