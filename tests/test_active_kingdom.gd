@@ -24,6 +24,8 @@ func _run() -> void:
 	_test_save_version()
 	_test_layout_round_trip()
 	_test_layout_migration()
+	_test_manual_production_round_trip()
+	_test_manual_production_validation()
 	_test_add_resources()
 	_test_tunables()
 	_test_active_quests()
@@ -36,7 +38,7 @@ func _run() -> void:
 
 func _test_save_version() -> void:
 	state.reset_new_game()
-	check(int(state.SAVE_VERSION) == 7, "save version raised to seven")
+	check(int(state.SAVE_VERSION) == 8, "save version raised to eight")
 	check(state.building_layout.is_empty(), "a fresh game has no moved buildings")
 	check(state.to_save().has("building_layout"), "layout is part of the save record")
 
@@ -82,6 +84,40 @@ func _test_layout_migration() -> void:
 	check(not state.building_layout.has("farm"), "a non-numeric placement is dropped")
 	check(not state.building_layout.has("lumber"), "an out-of-bounds placement is dropped")
 	check(state.building_layout.has("quarry"), "a valid placement in the same record survives")
+
+
+func _test_manual_production_round_trip() -> void:
+	state.reset_new_game()
+	state.farm_state = {"phase": "growing", "planted_at": 12345.0, "grow_seconds": 20.0}
+	state.mine_progress = {"quarry": 0.6, "iron_mine": 0.2, "gold_mine": 0.8}
+	var snapshot: Dictionary = state.to_save().duplicate(true)
+	check(snapshot.has("farm_state") and snapshot.has("mine_progress"), "manual crop and mine work are written to save")
+	state.farm_state = {}
+	state.mine_progress = {}
+	state.apply_save(snapshot)
+	check(state.farm_state.get("phase") == "growing", "planted crop survives leaving and reloading the kingdom")
+	check(is_equal_approx(float(state.farm_state.get("planted_at", 0.0)), 12345.0), "crop retains its absolute growth timestamp")
+	check(is_equal_approx(float(state.mine_progress.get("quarry", 0.0)), 0.6), "partial mine extraction survives reload")
+	check(is_equal_approx(float(state.mine_progress.get("gold_mine", 0.0)), 0.8), "each mine has its own persisted meter")
+	var legacy := snapshot.duplicate(true)
+	legacy.erase("farm_state")
+	legacy.erase("mine_progress")
+	legacy["version"] = 7
+	state.apply_save(legacy)
+	check(state.farm_state.get("phase") == "empty", "version-seven saves migrate to an empty field")
+	check(is_equal_approx(float(state.mine_progress.get("quarry", -1.0)), 0.0), "version-seven saves migrate to empty mine meters")
+
+
+func _test_manual_production_validation() -> void:
+	state.reset_new_game()
+	var snapshot: Dictionary = state.to_save().duplicate(true)
+	snapshot["farm_state"] = {"phase": "ready", "planted_at": "yesterday", "grow_seconds": 20.0}
+	snapshot["mine_progress"] = {"quarry": 4.0, "iron_mine": -0.2, "gold_mine": 0.4}
+	state.apply_save(snapshot)
+	check(state.farm_state.get("phase") == "empty", "invalid crop timestamps cannot create a free ripe harvest")
+	check(is_equal_approx(float(state.mine_progress.get("quarry", -1.0)), 0.0), "mine progress above one is discarded")
+	check(is_equal_approx(float(state.mine_progress.get("iron_mine", -1.0)), 0.0), "negative mine progress is discarded")
+	check(is_equal_approx(float(state.mine_progress.get("gold_mine", -1.0)), 0.4), "valid mine progress survives alongside invalid entries")
 
 
 func _test_add_resources() -> void:

@@ -188,7 +188,7 @@ func _test_save_ledger() -> void:
 
 func _test_game_state_save() -> void:
 	state.reset_new_game()
-	check(int(state.SAVE_VERSION) == 7, "save version raised to seven")
+	check(int(state.SAVE_VERSION) == 8, "save version includes manual production")
 	check(state.kingdom_nodes_state.is_empty(), "a fresh game has an empty node ledger")
 	check(state.to_save().has("kingdom_nodes_state"), "the ledger is part of the save record")
 	state.buildings["castle"]["level"] = 4
@@ -249,7 +249,7 @@ func _test_version_six_migration() -> void:
 	check(str(state.unlocked_stage) == "c1s2", "version six keeps the unlocked stage")
 	check(int(state.heroes_state.get("malik", {}).get("level", 0)) == 4, "version six keeps the hero levels")
 	check(state.kingdom_nodes_state.is_empty(), "version six loads with every node standing")
-	check(int(state.SAVE_VERSION) == 7, "the record is rewritten as version seven")
+	check(int(state.SAVE_VERSION) == 8, "the record is rewritten as version eight")
 	var world := ResourceNodes.new()
 	world.generate()
 	world.from_save(state.kingdom_nodes_state, state.now())

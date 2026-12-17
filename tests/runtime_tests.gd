@@ -1295,7 +1295,7 @@ func _run() -> void:
 	GameState.apply_save(snapshot)
 	_check(absf(GameState.heal_frac - 0.42) < 0.001, "Healing fraction survives save and restore")
 	_check(absf(float(GameState.prod_frac.get("food", 0.0)) - 0.37) < 0.001, "Production fraction survives save and restore")
-	_check(int(snapshot.get("version", 0)) == 7, "Save version is 7")
+	_check(int(snapshot.get("version", 0)) == 8, "Save version is 8")
 
 	GameState.reset_new_game()
 	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}

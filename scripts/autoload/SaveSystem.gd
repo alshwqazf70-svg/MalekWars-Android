@@ -90,6 +90,15 @@ func _is_loadable_data(data: Variant) -> bool:
 	for key in ["selected_heroes", "inventory", "marches"]:
 		if data.has(key) and typeof(data[key]) != TYPE_ARRAY:
 			return false
+	for key in ["farm_state", "mine_progress"]:
+		if data.has(key) and typeof(data[key]) != TYPE_DICTIONARY:
+			return false
+	for key in ["planted_at", "grow_seconds"]:
+		if data.get("farm_state", {}).has(key) and typeof(data["farm_state"][key]) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
+	for value in data.get("mine_progress", {}).values():
+		if typeof(value) not in [TYPE_INT, TYPE_FLOAT]:
+			return false
 	for key in ["buildings", "heroes_state"]:
 		for id in data.get(key, {}):
 			if typeof(data[key][id]) != TYPE_DICTIONARY:

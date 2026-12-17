@@ -1,6 +1,7 @@
 extends Node
 
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
+const FARM_GROW_SECONDS := 20.0
 const _WorldRaidRules := preload("res://scripts/world/WorldRaidRules.gd")
 # Computer-controlled partners only; no network or simulated player presence.
 const AI_PARTNERS := {
@@ -30,6 +31,8 @@ var building_layout: Dictionary = {}
 # disturbed nodes are stored, so an untouched map costs nothing and an older save
 # simply starts with every grove full.
 var kingdom_nodes_state: Dictionary = {}
+var farm_state: Dictionary = {}
+var mine_progress: Dictionary = {}
 var army: Dictionary = {}
 var wounded: Dictionary = {}
 var training: Dictionary = {}
@@ -86,6 +89,8 @@ func reset_new_game() -> void:
 	}
 	building_layout = {}
 	kingdom_nodes_state = {}
+	farm_state = {"phase": "empty", "planted_at": 0.0, "grow_seconds": FARM_GROW_SECONDS}
+	mine_progress = {"quarry": 0.0, "iron_mine": 0.0, "gold_mine": 0.0}
 	army = {}
 	wounded = {}
 	training = {}
@@ -132,6 +137,8 @@ func to_save() -> Dictionary:
 		"buildings": buildings,
 		"building_layout": building_layout,
 		"kingdom_nodes_state": kingdom_nodes_state,
+		"farm_state": farm_state,
+		"mine_progress": mine_progress,
 		"army": army,
 		"wounded": wounded,
 		"training": training,
@@ -180,6 +187,8 @@ func apply_save(data: Dictionary) -> void:
 	# Version seven adds the harvested-node ledger; a version-six record has no key
 	# and therefore loads with every tree, rock and vein standing.
 	kingdom_nodes_state = _clean_nodes_state(data.get("kingdom_nodes_state", {}))
+	farm_state = _clean_farm_state(data.get("farm_state", {}))
+	mine_progress = _clean_mine_progress(data.get("mine_progress", {}))
 	army = _to_int_dict(data.get("army", army))
 	wounded = _to_int_dict(data.get("wounded", {}))
 	training = data.get("training", {})
@@ -448,6 +457,30 @@ func clear_building_layout(id: String) -> void:
 		var saver := get_node_or_null("/root/SaveSystem")
 		if saver != null:
 			saver.save_game()
+
+
+func _clean_farm_state(raw: Variant) -> Dictionary:
+	var empty := {"phase": "empty", "planted_at": 0.0, "grow_seconds": FARM_GROW_SECONDS}
+	if typeof(raw) != TYPE_DICTIONARY or str(raw.get("phase", "empty")) not in ["growing", "ready"]:
+		return empty
+	var planted: Variant = raw.get("planted_at", 0.0)
+	var duration: Variant = raw.get("grow_seconds", FARM_GROW_SECONDS)
+	if typeof(planted) not in [TYPE_INT, TYPE_FLOAT] or typeof(duration) not in [TYPE_INT, TYPE_FLOAT]:
+		return empty
+	if not is_finite(float(planted)) or float(planted) <= 0.0 or not is_finite(float(duration)) or float(duration) <= 0.0:
+		return empty
+	return {"phase": "growing", "planted_at": float(planted), "grow_seconds": float(duration)}
+
+
+func _clean_mine_progress(raw: Variant) -> Dictionary:
+	var out := {"quarry": 0.0, "iron_mine": 0.0, "gold_mine": 0.0}
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	for site in out:
+		var value: Variant = raw.get(site, 0.0)
+		if typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value)) and float(value) >= 0.0 and float(value) < 1.0:
+			out[site] = float(value)
+	return out
 
 
 func _clean_nodes_state(raw: Variant) -> Dictionary:

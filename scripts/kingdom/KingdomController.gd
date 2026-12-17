@@ -54,7 +54,7 @@ const GATHER_BASE := {"farm": 14, "lumber": 12, "quarry": 11, "iron_mine": 9, "g
 # Active farm cycle and mine swings. The farm is a three-state plot (empty,
 # growing, ready) and every mine fills a 0..1 meter in 0.2 steps, so a single
 # finished cycle pays a production-derived amount instead of a free stream.
-const FARM_GROW_SECONDS := 20.0
+const FARM_GROW_SECONDS := GameState.FARM_GROW_SECONDS
 const FARM_SEED_COST := 5
 const FARM_HARVEST_BASE := 20.0
 const MINE_STEP := 0.2
@@ -103,12 +103,17 @@ var resource_bar: ResourceBar
 var nav: NavBar
 var wanderers: Array = []
 var hero_energy: float = ENERGY_MAX
-var farm_state: Dictionary = {
-	"phase": "empty",
-	"planted_at": 0.0,
-	"grow_seconds": FARM_GROW_SECONDS,
-}
-var mine_progress: Dictionary = {"quarry": 0.0, "iron_mine": 0.0, "gold_mine": 0.0}
+# Preserve the controller API while scene changes retain paid production work.
+var farm_state: Dictionary:
+	get:
+		return GameState.farm_state
+	set(value):
+		GameState.farm_state = value
+var mine_progress: Dictionary:
+	get:
+		return GameState.mine_progress
+	set(value):
+		GameState.mine_progress = value
 # Live gatherable world state; see ResourceNodes.gd for the data contract.
 var resource_nodes = ResourceNodesScript.new()
 var _building_sigs: Dictionary = {}
@@ -1102,8 +1107,7 @@ func _on_manual_gather() -> void:
 	if _gather_cooldown > 0.0:
 		return
 	var site := _near_site if _near_site != "" else _nearest_resource_site()
-	if site == "" or not WORKER_RESOURCE.has(site):
-		_toast(Loc.t("manual_gather_far"))
+	if not _can_work_site(site):
 		return
 	var actor := _hero_actor("malik")
 	if actor.is_empty():
@@ -1127,6 +1131,7 @@ func _on_manual_gather() -> void:
 	if gained > 0 and QuestManager != null:
 		QuestManager.notify_manual_gather(gained)
 	_hero_gather_feedback(actor, site, resource, gained)
+	_save_manual_production()
 
 
 func _farm_phase() -> String:
@@ -1213,6 +1218,8 @@ func _on_action() -> void:
 func _on_plant() -> void:
 	if _gather_cooldown > 0.0:
 		return
+	if not _can_work_site("farm"):
+		return
 	if _farm_phase() != "empty":
 		return
 	if hero_energy < GATHER_COST:
@@ -1221,12 +1228,19 @@ func _on_plant() -> void:
 	if int(GameState.resources.get("food", 0)) < FARM_SEED_COST:
 		_toast(Loc.t("plant_no_seed"))
 		return
-	_spend(FARM_SEED_COST, "food")
-	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
+	# Lock the field before _spend emits resources_changed. A save or another
+	# planting request from that signal must already see the paid crop.
 	_gather_cooldown = GATHER_COOLDOWN
 	farm_state["phase"] = "growing"
 	farm_state["planted_at"] = GameState.now()
 	farm_state["grow_seconds"] = FARM_GROW_SECONDS
+	if not _spend(FARM_SEED_COST, "food"):
+		farm_state["phase"] = "empty"
+		farm_state["planted_at"] = 0.0
+		_gather_cooldown = 0.0
+		return
+	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
+	_save_manual_production()
 	var actor := _hero_actor("malik")
 	if not actor.is_empty():
 		actor["phase"] = "gather"
@@ -1244,6 +1258,8 @@ func _on_plant() -> void:
 func _on_harvest() -> void:
 	if _gather_cooldown > 0.0:
 		return
+	if not _can_work_site("farm"):
+		return
 	if _farm_phase() != "ready":
 		return
 	if hero_energy < GATHER_COST:
@@ -1258,15 +1274,18 @@ func _on_harvest() -> void:
 	hero_energy = maxf(0.0, hero_energy - GATHER_COST)
 	_gather_cooldown = GATHER_COOLDOWN
 	var before := int(GameState.resources.get("food", 0))
+	# Consume before emitting gain signals so a re-entrant callback cannot
+	# harvest the same field twice. Save depletion and reward together below.
+	farm_state["phase"] = "empty"
+	farm_state["planted_at"] = 0.0
 	# The harvest is a manual gain like any other: caps and signals apply.
 	GameState.add_resources({"food": amount}, "manual_gather")
 	var gained := int(GameState.resources.get("food", 0)) - before
-	farm_state["phase"] = "empty"
-	farm_state["planted_at"] = 0.0
 	if gained > 0 and QuestManager != null:
 		QuestManager.notify_manual_gather(gained)
 	if QuestManager != null:
 		QuestManager.notify_harvest()
+	_save_manual_production()
 	var actor := _hero_actor("malik")
 	if not actor.is_empty():
 		_hero_gather_feedback(actor, "farm", "food", gained, "harvest_done")
@@ -1277,6 +1296,8 @@ func _on_harvest() -> void:
 
 func _on_mine_swing(site: String) -> void:
 	if _gather_cooldown > 0.0:
+		return
+	if not mine_progress.has(site) or not _can_work_site(site):
 		return
 	var actor := _hero_actor("malik")
 	if actor.is_empty():
@@ -1294,6 +1315,7 @@ func _on_mine_swing(site: String) -> void:
 	_hero_gather_feedback(actor, site, resource, 0)
 	if progress < 0.999:
 		mine_progress[site] = progress
+		_save_manual_production()
 		_update_progress_bar(site)
 		return
 	# Meter full: pay an amount derived from the building's own hourly rate, so a
@@ -1311,6 +1333,30 @@ func _on_mine_swing(site: String) -> void:
 		QuestManager.notify_manual_gather(gained)
 	if gained > 0:
 		_toast("%s %d %s" % [Loc.t("mine_payout_done"), gained, Loc.t(resource)])
+	_save_manual_production()
+
+
+func _can_work_site(site: String) -> bool:
+	# The HUD is refreshed once per frame; a click queued before a movement or
+	# layout change must recheck the actual site instead of trusting _near_site.
+	if _node_job.is_running():
+		return false
+	var hero: Node3D = _hero_actor("malik").get("n")
+	if not is_instance_valid(hero) or not WORKER_RESOURCE.has(site):
+		return false
+	var at := slot_pos(site)
+	if GameState.building_level(site) <= 0 or not GameState.is_district_open(site) or Vector2(hero.position.x - at.x, hero.position.z - at.z).length() >= GATHER_RANGE:
+		_toast(Loc.t("manual_gather_far"))
+		return false
+	return true
+
+
+func _save_manual_production() -> void:
+	# The crop grows faster than the autosave interval. Persist each deliberate
+	# action, not each growth frame, with its spend/reward in the same snapshot.
+	var saver := get_node_or_null("/root/SaveSystem")
+	if saver != null:
+		saver.save_game()
 
 
 func _update_action_row() -> void:

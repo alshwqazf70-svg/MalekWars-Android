@@ -444,6 +444,24 @@ jobs:
           if [ -f world-encounter-live.log ]; then
             tail -40 world-encounter-live.log | while IFS= read -r line; do echo "::error::$line"; done
           fi
+      - name: Test manual production across reload and scene return
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-manual-production-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-manual-production-data" LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_manual_production_live.gd 2>&1 | tee manual-production.log
+          grep -q "MANUAL_PRODUCTION_PASSED" manual-production.log
+          awk '
+            /MANUAL_PRODUCTION_PASSED/ { passed=1 }
+            {
+              teardown = /Pages in use exist at exit|RID allocations of type|shaders of type|Texture with GL ID|Buffer with GL ID|resources still in use at exit/
+              if (passed && teardown && /ERROR:/) next
+              if (/ERROR:|SCRIPT ERROR|Parse Error|MANUAL_PRODUCTION_FAILED|Failed loading resource/) {
+                print
+                failed=1
+              }
+            }
+            END { exit failed }
+          ' manual-production.log
       - name: Run kingdom progression tests
         run: |
           set -euo pipefail
