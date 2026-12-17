@@ -1105,16 +1105,10 @@ func _rotate_building(id: String) -> void:
 	placed["x"] = at.x
 	placed["z"] = at.z
 	placed["yaw"] = fposmod(float(placed.get("yaw", 0.0)) + 90.0, 360.0)
-	var footprint := _building_rect(id, at, float(placed["yaw"]))
-	for other in SLOTS:
-		if other != id and GameState.building_level(str(other)) > 0 and footprint.grow(0.1).intersects(_building_rect(str(other), slot_pos(str(other)))):
-			_toast(Loc.t("arrange_blocked"))
-			return
-	for corner in [footprint.position, footprint.end, Vector2(footprint.position.x, footprint.end.y), Vector2(footprint.end.x, footprint.position.y)]:
-		var point := Vector3(corner.x, 0, corner.y)
-		if not KingdomLand.owns(point, GameState.districts_unlocked) or not KingdomLand.suitable(point, 0.0):
-			_toast(Loc.t("arrange_blocked"))
-			return
+	# Turning preserves the same resource, road and entrance clearances as moving.
+	if not _layout_allowed(id, at, float(placed["yaw"])):
+		_toast(Loc.t("arrange_blocked"))
+		return
 	GameState.building_layout[id] = placed
 	_rebuild_after_layout(id)
 	SaveSystem.save_game()
@@ -2598,7 +2592,7 @@ func _building_rect(id: String, at: Vector3, yaw := INF) -> Rect2:
 	return Rect2(lo + Vector2(at.x, at.z), hi - lo)
 
 
-func _layout_allowed(id: String, target: Vector3) -> bool:
+func _layout_allowed(id: String, target: Vector3, proposed_yaw := INF) -> bool:
 	# Bounded by the navigation region, clear of every other plot (a wider ring
 	# around the keep, which is 15.2 m across at level 10) and never on a locked
 	# district pad.
@@ -2609,7 +2603,7 @@ func _layout_allowed(id: String, target: Vector3) -> bool:
 	if id == "castle" or not SLOTS.has(id) or not GameState.is_district_open(id):
 		return false
 	var extent := KingdomLand.radius(id, GameState.building_level(id))
-	var footprint := _building_rect(id, target)
+	var footprint := _building_rect(id, target, proposed_yaw)
 	var center := Vector2(target.x, target.z)
 	for corner in [footprint.position, footprint.end, Vector2(footprint.position.x, footprint.end.y), Vector2(footprint.end.x, footprint.position.y)]:
 		var offset: Vector2 = corner - center
@@ -2656,7 +2650,7 @@ func _layout_allowed(id: String, target: Vector3) -> bool:
 	obstacles.append({"position": target, "rect": footprint})
 	var probe := KingdomPathPlannerScript.new()
 	probe.configure(obstacles, resource_nodes.nodes)
-	var yaw := deg_to_rad(float(GameState.building_layout.get(id, {}).get("yaw", 0.0)))
+	var yaw := deg_to_rad(float(GameState.building_layout.get(id, {}).get("yaw", 0.0)) if is_inf(proposed_yaw) else proposed_yaw)
 	var doorstep := target + Vector3(0, 0, extent + 1.0).rotated(Vector3.UP, yaw)
 	if probe.route(Vector3(0, 0, 8), doorstep, 1.0).is_empty():
 		return false
@@ -3744,9 +3738,14 @@ func _quest_progress(quest: Dictionary) -> String:
 
 
 func _toast(msg: String) -> void:
-	var l := UIKit.label(msg, 16, UIKit.GOLD)
+	var l := UIKit.label(msg, 16, UIKit.GOLD, true)
 	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	l.offset_top = 70
+	l.offset_left = -300
+	l.offset_right = 300
+	l.offset_top = 104
+	l.offset_bottom = 156
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(l)
 	var tw := create_tween()
 	tw.tween_interval(1.6)

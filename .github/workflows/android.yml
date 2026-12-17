@@ -862,6 +862,28 @@ jobs:
           "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --export-release "Android Universal Release" "build/MalekWars-universal-release.apk"
           test -s build/MalekWars-universal-release.apk
           ls -lh build/MalekWars-universal-release.apk
+      - name: Verify APK archives and architecture budgets
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          for name, expected in [
+              ("debug", {"armeabi-v7a", "arm64-v8a"}),
+              ("release", {"arm64-v8a"}),
+              ("universal-release", {"armeabi-v7a", "arm64-v8a"}),
+          ]:
+              path = Path(f"build/MalekWars-{name}.apk")
+              with ZipFile(path) as apk:
+                  assert apk.testzip() is None, f"Corrupt APK: {path}"
+                  files = apk.namelist()
+                  abis = {entry.split('/')[1] for entry in files if entry.startswith('lib/') and entry.endswith('.so')}
+                  assert abis == expected, (path, abis)
+                  assert "AndroidManifest.xml" in files
+                  assert any(entry.startswith("assets/") for entry in files)
+                  assert not any(entry.startswith(("assets/tests/", "assets/docs/", "assets/preview/")) for entry in files)
+              print(f"APK_VERIFIED {path.name}: {path.stat().st_size / 1048576:.2f} MiB; {sorted(abis)}")
+          PY
+          for apk in build/MalekWars-*.apk; do apksigner verify "$apk"; done
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

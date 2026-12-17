@@ -61,7 +61,7 @@ under Xvfb, with separate test user-data directories.
 | Check | Observed result |
 | --- | --- |
 | New land/logistics/save contracts | 27 checks passed |
-| Live worker/crop/placement/rotation/capture regression | 30 checks passed |
+| Live worker/crop/placement/rotation/capture regression | 31 checks passed |
 | Existing economy balance suite | 1,135 checks passed |
 | Existing active kingdom / resource nodes / navigation | 73 / 84 / 37 checks passed |
 | Save recovery | 20 checks passed in explicitly isolated storage |
@@ -76,6 +76,9 @@ The initial concurrent timing run missed its existing grounding-speed threshold;
 sequential reruns passed. Initial parse/integration failures and stale visual-only
 worker/PlaneMesh-road expectations were corrected, then rerun. The runtime
 flash-material regression now waits for the tween callback's frame phase.
+An overlapping checkout cleanup invalidated one validation batch by removing
+import metadata and shared atlases. The committed atlases were restored, material
+mipmap settings reapplied, and the affected checks rerun after a fresh import.
 
 Godot's dummy renderer still emits the known primitive-mesh diagnostics in some
 geometry tests. Some GLES3 suites report texture/resource teardown diagnostics
