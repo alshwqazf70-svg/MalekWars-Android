@@ -1714,7 +1714,7 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 		var da := absf(wrapf(a - PI * 0.5, -PI, PI))
 		var h := height * (0.88 + 0.18 * absf(sin(float(i) * 1.37)))
 		post_heights.append(h)
-		if da < 0.20:
+		if da < 0.50:
 			continue
 		var post := Node3D.new()
 		var shaft := add_cyl(post, Vector3(0, h * 0.5, 0), 0.13, h, wood)
@@ -1732,7 +1732,7 @@ static func make_palisade_ring(rx: float, rz: float, posts: int, height: float) 
 		var a0 := TAU * float(i) / float(posts)
 		var a1 := TAU * float(i + 1) / float(posts)
 		var mid_angle := wrapf((a0 + a1) * 0.5, -PI, PI)
-		if absf(wrapf(mid_angle - PI * 0.5, -PI, PI)) < 0.24:
+		if absf(wrapf(mid_angle - PI * 0.5, -PI, PI)) < 0.50:
 			continue
 		var p0 := Vector3(cos(a0) * rx, 0, sin(a0) * rz)
 		var p1 := Vector3(cos(a1) * rx, 0, sin(a1) * rz)

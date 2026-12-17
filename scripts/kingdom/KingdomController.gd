@@ -692,7 +692,7 @@ func _refresh_worker_navigation() -> void:
 			var angle1 := TAU * float(fence_index + 1) / float(fence_posts)
 			var mid_angle := wrapf((angle0 + angle1) * 0.5, -PI, PI)
 			# make_palisade_ring leaves this gate opening clear.
-			if absf(wrapf(mid_angle - PI * 0.5, -PI, PI)) < 0.24:
+			if absf(wrapf(mid_angle - PI * 0.5, -PI, PI)) < 0.50:
 				continue
 			var p0 := Vector3(cos(angle0) * fence_rx, 0.0, sin(angle0) * fence_rz)
 			var p1 := Vector3(cos(angle1) * fence_rx, 0.0, sin(angle1) * fence_rz)

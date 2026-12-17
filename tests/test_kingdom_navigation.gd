@@ -168,7 +168,7 @@ func _test_nodes_are_reachable_over_valid_ground() -> void:
 
 
 func _test_farm_palisade_is_a_path_obstacle() -> void:
-	# Match the authored 14-post, 2.4 m farm ring. Its gate facing positive Z remains open;
+	# Match the authored 14-post, 2.4 m farm ring. Its widened gate facing positive Z remains open;
 	# all other rail spans are obstacles for worker navigation.
 	var center := Vector3(-9.8, 0.0, -3.4)
 	var obstacles: Array = []
@@ -177,7 +177,7 @@ func _test_farm_palisade_is_a_path_obstacle() -> void:
 		var a0 := TAU * float(i) / float(posts)
 		var a1 := TAU * float(i + 1) / float(posts)
 		var mid := wrapf((a0 + a1) * 0.5, -PI, PI)
-		if absf(wrapf(mid - PI * 0.5, -PI, PI)) < 0.24:
+		if absf(wrapf(mid - PI * 0.5, -PI, PI)) < 0.50:
 			continue
 		var p0 := Vector3(cos(a0) * 2.4, 0.0, sin(a0) * 2.4)
 		var p1 := Vector3(cos(a1) * 2.4, 0.0, sin(a1) * 2.4)
