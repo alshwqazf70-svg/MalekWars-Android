@@ -110,9 +110,12 @@ void vertex() {
 	VERTEX.z += cos(TIME * 1.3 + phase) * amp * 0.6 * VERTEX.y;
 }
 void fragment() {
-	ALBEDO = grass_color.rgb;
-	ROUGHNESS = 0.95;
-	SPECULAR = 0.05;
+	// INSTANCE_CUSTOM.z supplies a tiny per-clump hue/value variation so
+	// large lawns do not read as a repeated single-colour carpet.
+	float variation = (INSTANCE_CUSTOM.z - 0.5) * 0.10;
+	ALBEDO = clamp(grass_color.rgb * (1.0 + variation), vec3(0.02), vec3(1.0));
+	ROUGHNESS = 0.98;
+	SPECULAR = 0.02;
 }
 """
 

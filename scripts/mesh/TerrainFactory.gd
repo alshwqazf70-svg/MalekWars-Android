@@ -475,14 +475,17 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 		rock_w = smoothstep(0.30, 0.92, slope) * smoothstep(0.55, 2.6, maxf(h, 0.0))
 		# Keep exposed rock on genuinely high ground; the previous threshold
 		# painted the whole outer rim pale and made it read like a chalk wall.
-		rock_w = maxf(rock_w, smoothstep(3.25, 5.45, h) * 0.40)
+		# Let grass and weathered soil climb farther up the rolling foothills;
+		# exposed stone is reserved for genuinely high ridges instead of forming
+		# a continuous pale ring around the playable bowl.
+		rock_w = maxf(rock_w, smoothstep(4.15, 6.35, h) * 0.30)
 		rock_w *= 0.58 + 0.42 * (0.5 + 0.5 * detail)
 		# Exposed scree and weathered soil follow the actual slope, with noise-broken edges.
 		# This keeps distant hills from reading as a single uninterrupted green carpet.
 		var scree := smoothstep(0.38, 0.88, slope) * smoothstep(0.85, 3.2, maxf(h, 0.0))
 		scree *= 0.16 + 0.14 * (0.5 + 0.5 * detail)
 		rock_w = maxf(rock_w, scree)
-		dirt_w = smoothstep(0.95, 2.15, h) * (1.0 - rock_w) * 0.34
+		dirt_w = smoothstep(1.25, 2.65, h) * (1.0 - rock_w) * 0.27
 		var weathered_soil := smoothstep(0.18, 0.58, slope) * smoothstep(0.65, 2.65, maxf(h, 0.0))
 		weathered_soil *= 0.10 + 0.16 * (0.5 + 0.5 * detail)
 		dirt_w = maxf(dirt_w, weathered_soil * (1.0 - rock_w))
@@ -689,8 +692,10 @@ static func _grass_clump_mesh() -> ArrayMesh:
 		var angle := PI * float(blade) / 3.0
 		var dir := Vector3(cos(angle), 0.0, sin(angle))
 		var side := Vector3(-dir.z, 0.0, dir.x)
-		var heights := [0.0, 0.12, 0.245, 0.36]
-		var widths := [0.095, 0.073, 0.038, 0.004]
+		var heights := [0.0, 0.115, 0.245, 0.36]
+		# Broader leaf faces read as soft grass at phone resolution rather than
+		# dozens of isolated needle-like triangles in the strategic overview.
+		var widths := [0.135, 0.112, 0.064, 0.010]
 		var base := verts.size()
 		for section in 4:
 			var h: float = heights[section]
@@ -810,10 +815,10 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 				continue
 		var xf := Transform3D.IDENTITY
 		xf.origin = Vector3(gx, ground_height + 0.02, gz)
-		var blade_h := 0.78 + rng.randf() * 0.34
+		var blade_h := 0.70 + rng.randf() * 0.24
 		xf.basis = Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.08, 0.08))).scaled(Vector3(0.78 + rng.randf() * 0.42, blade_h, 0.78 + rng.randf() * 0.42))
 		mm.set_instance_transform(placed, xf)
-		mm.set_instance_custom_data(placed, Color(rng.randf(), 0.06 + rng.randf() * 0.05, 0.0, 0.0))
+		mm.set_instance_custom_data(placed, Color(rng.randf(), 0.025 + rng.randf() * 0.035, rng.randf(), 0.0))
 		placed += 1
 	if placed <= 0:
 		return
