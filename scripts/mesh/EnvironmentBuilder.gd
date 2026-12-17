@@ -387,13 +387,13 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	light.rotation_degrees = Vector3(-52, 38, 0)
 	light.light_color = Color(1.0, 0.97, 0.90) if biome == "kingdom" else Color(1.0, 0.95, 0.88)
 	# A restrained sun keeps limestone highlights textured instead of clipping to cream-white.
-	light.light_energy = (0.70 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
+	light.light_energy = (0.72 if biome == "kingdom" else (0.98 if biome != "cave" else 0.62))
 	light.shadow_enabled = quality != "low"
 	if light.shadow_enabled:
 		light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if quality == "high" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		# Tight bias/blur keep contact shadows attached to walls and feet;
 		# the old 0.055 bias detached them (classic peter-panning).
-		light.directional_shadow_max_distance = 90.0 if biome == "kingdom" else 70.0
+		light.directional_shadow_max_distance = 70.0 if biome == "kingdom" else 70.0
 		light.shadow_bias = 0.03
 		light.shadow_normal_bias = 1.0
 		light.shadow_blur = 1.2
@@ -431,16 +431,16 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	e.ambient_light_color = sky_top.lightened(0.12)
 	# Keep the sky fill below the direct sun so facades retain readable shadow shape.
-	e.ambient_light_energy = 0.36 if biome == "kingdom" else 0.48
+	e.ambient_light_energy = 0.40 if biome == "kingdom" else 0.48
 	# One filmic response for every biome: linear tonemapping on the other
 	# biomes made them look like a different game next to the kingdom.
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	# Slightly lower exposure restores stone, cloth and grass midtone detail on mobile GLES3.
-	e.tonemap_exposure = 0.78 if biome == "kingdom" else 0.9
+	e.tonemap_exposure = 0.82 if biome == "kingdom" else 0.9
 	e.adjustment_enabled = true
 	e.adjustment_brightness = 1.0
-	e.adjustment_contrast = 1.06
-	e.adjustment_saturation = 0.98 if biome == "kingdom" else 1.05
+	e.adjustment_contrast = 1.08
+	e.adjustment_saturation = 1.12 if biome == "kingdom" else 1.05
 	e.fog_enabled = true
 	e.fog_light_color = horizon
 	# Biome-specific aerial depth. GLES3 supports height fog, so the kingdom
