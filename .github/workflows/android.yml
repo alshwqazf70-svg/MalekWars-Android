@@ -639,6 +639,7 @@ jobs:
           test -s build/kingdom-scene-preview.png
           test -s build/kingdom-developed-preview.png
           test -s build/kingdom-worker-preview.png
+          test -s build/kingdom-river-preview.png
           test -s build/startup-name-screen.png
           test -s build/startup-title-screen.png
       - name: Upload in-game kingdom screenshot
@@ -650,6 +651,7 @@ jobs:
             build/kingdom-developed-preview.png
             build/kingdom-worker-preview.png
             build/kingdom-terrain-overview.png
+            build/kingdom-river-preview.png
             build/startup-name-screen.png
             build/startup-title-screen.png
             build/building-*.png

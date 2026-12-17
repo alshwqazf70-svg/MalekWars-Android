@@ -704,7 +704,10 @@ static func _grass_clump_mesh() -> ArrayMesh:
 			var half_width: float = widths[section]
 			verts.append(center - side * half_width)
 			verts.append(center + side * half_width)
-			var normal := Vector3(dir.x * 0.16, 0.985, dir.z * 0.16).normalized()
+			# Each leaf is an upright ribbon: its face normal is perpendicular to the
+			# width/height plane, not almost vertical. The unshaded mobile grass
+			# material supplies a controlled stylized gradient on both sides.
+			var normal := Vector3(-dir.x, 0.0, -dir.z).normalized()
 			norms.append(normal)
 			norms.append(normal)
 		for section in 3:
