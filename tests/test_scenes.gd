@@ -352,7 +352,7 @@ func _initialize() -> void:
 	root.add_child(strip)
 	if strip.get_child_count() == 0:
 		strip._ready()
-	var ignores_touch := strip.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	var ignores_touch: bool = strip.mouse_filter == Control.MOUSE_FILTER_IGNORE
 	for control in strip.find_children("*", "Control", true, false):
 		ignores_touch = ignores_touch and control.mouse_filter == Control.MOUSE_FILTER_IGNORE
 	failed += _ok(ignores_touch, "resource bar and children do not block world touch")
