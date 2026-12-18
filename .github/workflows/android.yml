@@ -489,6 +489,20 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/malek-bridges" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_bridges.gd 2>&1 | tee bridges.log
           grep -q "BRIDGE_TESTS_PASSED" bridges.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|BRIDGE_FAILED" bridges.log; then exit 1; fi
+      - name: Test and capture city milestones at every quality
+        run: |
+          set -euo pipefail
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-city-growth" LIBGL_ALWAYS_SOFTWARE=1 timeout 600s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_city_growth.gd 2>&1 | tee city-growth.log
+          grep -q "CITY_GROWTH_PASSED" city-growth.log
+          if grep -E 'SCRIPT ERROR|Parse Error|CITY_GROWTH_FAILED' city-growth.log; then exit 1; fi
+      - name: Upload city milestone evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-City-Growth
+          path: |
+            build/city/
+            city-growth.log
+          if-no-files-found: error
       - name: Test every building level at every quality
         run: |
           set -euo pipefail
@@ -971,6 +985,17 @@ jobs:
         with:
           name: MalekWars-Siege-Visual-Preview
           path: preview/visual
+      - name: Download complete city milestone captures
+        uses: actions/download-artifact@v4
+        with:
+          name: MalekWars-City-Growth
+          path: city-evidence
+      - name: Assemble city gallery
+        run: |
+          mkdir -p preview/city
+          cp city-evidence/build/city/city-level-*.png preview/city/
+          test -s preview/city/city-level-10-med.png
+          test -s preview/city-growth.html
       - name: Validate interactive preview files
         run: |
           set -euo pipefail

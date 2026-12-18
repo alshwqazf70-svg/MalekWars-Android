@@ -177,7 +177,8 @@ void fragment() {
 	vec3 n = normalize(w_norm + vec3((n1 - 0.5) * 0.42, 0.0, (n2 - 0.5) * 0.42));
 	vec3 view_w = normalize(CAMERA_POSITION_WORLD - w_pos);
 	float fres = pow(1.0 - clamp(dot(n, view_w), 0.0, 1.0), 3.0);
-	vec3 col = mix(shallow_color.rgb, deep_color.rgb, shore);
+	float depth = clamp(shore * 0.78 + vnoise(w_pos.xz * 0.34) * 0.22, 0.0, 1.0);
+	vec3 col = mix(shallow_color.rgb, deep_color.rgb, depth);
 	col = mix(col, vec3(0.42, 0.57, 0.64), fres * 0.32);
 	float foam_band = (mode == 1) ? 1.0 - smoothstep(0.05, 0.30, shore) : 1.0 - smoothstep(0.02, 0.16, shore);
 	// Soft thresholding gives the shoreline foam broken, rounded flecks instead of hard pixel-like specks.
@@ -185,8 +186,8 @@ void fragment() {
 	col = mix(col, foam_color.rgb, foam_band * foam_noise * 0.24);
 	float glint = pow(max(dot(reflect(-normalize(sun_dir), n), view_w), 0.0), 90.0);
 	ALBEDO = col;
-	ROUGHNESS = mix(0.12, 0.30, fres);
-	SPECULAR = 0.36;
+	ROUGHNESS = mix(0.30, 0.48, fres);
+	SPECULAR = 0.22;
 	EMISSION = col * 0.02 + vec3(glint) * 0.18;
 	ALPHA = mix(shallow_color.a, deep_color.a, shore) * smoothstep(0.0, 0.08, shore);
 }
@@ -219,8 +220,8 @@ static func make(path: String, albedo: Color, metallic := 0.04, roughness := 0.8
 	if tex:
 		m.albedo_texture = tex
 		m.uv1_scale = Vector3(uv, uv, uv)
-	if quality == "low":
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	# Keep diffuse sky response consistent on large flat walls at every preset.
+	# Low still reduces geometry, shadows, vegetation and animation work.
 	_cache[key] = m
 	return m
 

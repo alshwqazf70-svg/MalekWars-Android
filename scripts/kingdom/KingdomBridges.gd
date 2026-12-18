@@ -15,6 +15,7 @@ var visuals := {}
 var _stage := {}
 var _ui_tick := 0.0
 var _save_tick := 0.0
+var approaches: Node3D
 
 func setup(controller) -> void:
 	scene = controller
@@ -165,6 +166,29 @@ func _changed() -> void:
 		_refresh_visual(str(id))
 	scene._worker_path_sig = ""
 	scene._refresh_worker_navigation()
+	_rebuild_approaches()
+
+func _rebuild_approaches() -> void:
+	if is_instance_valid(approaches):
+		scene.world.remove_child(approaches)
+		approaches.queue_free()
+	approaches = Node3D.new()
+	approaches.name = "BridgeApproachRoads"
+	scene.world.add_child(approaches)
+	for record in GameState.bridges.values():
+		if record.state != "complete":
+			continue
+		var route: Array[Vector3] = scene._worker_paths.route(Vector3(0, 0, 8), BridgeRules.endpoint(record, -1), 0.5)
+		if route.size() < 2:
+			continue
+		var start := route[0]
+		for i in range(1, route.size()):
+			var finish := route[i]
+			if i + 1 < route.size() and (finish - route[i - 1]).normalized().is_equal_approx((route[i + 1] - finish).normalized()):
+				continue
+			approaches.add_child(TerrainFactory.make_land_path(start, finish, 1.65, GameState.quality()))
+			start = finish
+	StaticBatcher.batch_static(approaches)
 
 func _refresh_visual(id: String) -> void:
 	var record: Dictionary = GameState.bridges[id]

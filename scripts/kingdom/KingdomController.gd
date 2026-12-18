@@ -118,6 +118,7 @@ var resource_nodes = ResourceNodesScript.new()
 var _building_sigs: Dictionary = {}
 var _army_sig := ""
 var _city_frame_sig := ""
+var _civic_sites: Array = []
 var _plot_sig := ""
 var _worker_paths = KingdomPathPlannerScript.new()
 var _worker_path_sig := ""
@@ -184,9 +185,9 @@ func _ready() -> void:
 	world.name = "KingdomWorld"
 	add_child(world)
 	_build_environment()
-	_build_city_frame()
 	_place_buildings()
 	_setup_resource_nodes()
+	_build_city_frame()
 	_spawn_wanderers()
 	camera = IsoCamera.new()
 	# Close enough to read Malik and the keep; far zoom is capped so the map edge stays hidden.
@@ -316,12 +317,16 @@ func _on_tutorial_step_changed() -> void:
 
 
 func _build_city_frame() -> void:
-	var signature := "%s|%s|%d|%s|%d|%d|%d|%d|%d|%d|%d" % [starter_visuals_active, GameState.quality(), GameState.districts_unlocked, GameState.tutorial_step >= 1, GameState.building_level("walls"), GameState.building_level("watchtower"), GameState.building_level("farm"), GameState.building_level("lumber"), GameState.building_level("quarry"), GameState.building_level("gold_mine"), GameState.building_level("warehouse")]
+	var signature := "%s|%s|%d|%s|%s" % [starter_visuals_active, GameState.quality(), GameState.districts_unlocked, GameState.tutorial_step >= 1, str(GameState.building_layout)]
+	for id in SLOTS:
+		signature += "|%s:%d:%s" % [id, GameState.building_level(str(id)), GameState.building_busy(str(id))]
 	if signature == _city_frame_sig and is_instance_valid(city_frame_root):
 		return
 	_city_frame_sig = signature
 	if is_instance_valid(city_frame_root):
+		world.remove_child(city_frame_root)
 		city_frame_root.queue_free()
+	_civic_sites.clear()
 	city_frame_root = Node3D.new()
 	city_frame_root.name = "KingdomCityFrame"
 	world.add_child(city_frame_root)
@@ -368,14 +373,26 @@ func _build_city_frame() -> void:
 		farm_pen.rotation_degrees.y = float(GameState.building_layout.get("farm", {}).get("yaw", 0.0))
 		city_frame_root.add_child(farm_pen)
 
+	var occupied: Array = []
+	for id in SLOTS:
+		occupied.append(_building_rect(str(id), slot_pos(str(id))))
+	_civic_sites = KingdomGrowth.plan(GameState.building_level("castle"), occupied, resource_nodes.nodes if resource_nodes != null else [])
+	_refresh_worker_navigation()
+	# Omit disconnected derived homes from both rendering and collision.
+	_civic_sites = _civic_sites.filter(func(site: Dictionary) -> bool: return not _worker_paths.route(Vector3(0, 0, 8), site.door, 0.4).is_empty())
+	# Route streets around real footprints and through the keep gate.
+	_refresh_worker_navigation()
 	# Build only roads that lead to structures the player has actually built.
 	for id in SLOTS.keys():
 		if id == "castle" or not GameState.is_district_open(id):
 			continue
 		if GameState.building_level(str(id)) <= 0 and not GameState.building_busy(str(id)):
 			continue
-		var dest: Vector3 = slot_pos(str(id))
-		var road := TerrainFactory.make_land_path(Vector3.ZERO, dest, 1.15, GameState.quality())
+		var door := _building_approach(str(id))
+		var route := _worker_paths.route(Vector3(0, 0, 8), door, 1.0)
+		if route.size() < 2:
+			continue
+		var road := TerrainFactory.make_route_path(route, 1.55, GameState.quality())
 		road.name = "KingdomRoad_%s" % id
 		city_frame_root.add_child(road)
 	# The main north/south lane is already blended into the terrain splat.
@@ -411,6 +428,37 @@ func _build_city_frame() -> void:
 		var pile := MeshFactory.make_resource_pile(pile_kind, 4)
 		pile.position = slot_pos(str(id)) + Vector3(1.6, 0, 1.35)
 		city_frame_root.add_child(pile)
+	KingdomGrowth.build(city_frame_root, _civic_sites, GameState.quality(), _worker_paths)
+	# Preserve inspectable road geometry and one complete set of connected rails.
+	# Remaining fences, piles, platforms and civic meshes share material batches.
+	for road in city_frame_root.find_children("KingdomRoad_*", "MeshInstance3D", true, false):
+		road.set_meta("no_batch", true)
+	for rail in castle_pen.find_children("palisade_rail_*", "MeshInstance3D", true, false):
+		rail.set_meta("no_batch", true)
+	city_frame_root.set_meta("meshes_merged", StaticBatcher.batch_static(city_frame_root))
+	if is_instance_valid(bridge_system):
+		bridge_system._rebuild_approaches()
+
+
+func _building_approach(id: String) -> Vector3:
+	# A centre-to-radius offset can land inside the next plot. Choose an open
+	# edge of the measured footprint, preferring the street-facing south edge.
+	var at := slot_pos(id)
+	var rect := _building_rect(id, at)
+	var candidates: Array[Vector3] = []
+	if id == "farm":
+		var yaw := deg_to_rad(float(GameState.building_layout.get(id, {}).get("yaw", 0.0)))
+		candidates.append(at + Vector3(0, 0, 2.6).rotated(Vector3.UP, yaw))
+	for offset in [0.5, 0.15, 0.85]:
+		candidates.append(Vector3(lerpf(rect.position.x, rect.end.x, offset), 0, rect.end.y + 0.8))
+		candidates.append(Vector3(rect.position.x - 0.8, 0, lerpf(rect.position.y, rect.end.y, offset)))
+		candidates.append(Vector3(rect.end.x + 0.8, 0, lerpf(rect.position.y, rect.end.y, offset)))
+		candidates.append(Vector3(lerpf(rect.position.x, rect.end.x, offset), 0, rect.position.y - 0.8))
+	for candidate in candidates:
+		var route := _worker_paths.route(Vector3(0, 0, 8), candidate, 0.8)
+		if not route.is_empty():
+			return route.back()
+	return at
 
 
 func _building_visible(id: String) -> bool:
@@ -521,7 +569,7 @@ func _worker_identity(actor: Dictionary) -> String:
 
 
 func _spawn_wanderers() -> void:
-	var sig := _army_signature()
+	var sig := _army_signature() + "|civic:%s" % str(_civic_sites)
 	if sig == _army_sig and wanderers.size() > 0:
 		return
 	_army_sig = sig
@@ -667,6 +715,20 @@ func _spawn_wanderers() -> void:
 			world.add_child(guard_root)
 			wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": false, "kind": "gate_guard", "patrol": [guard_root.position, Vector3(side * 4.0, 0, 17.1)], "patrol_index": 0, "patrol_wait": 2.0 + absf(side)})
 
+	# A bounded civilian roster uses the same route follower as working crews.
+	# These residents carry no resources and never participate in the economy.
+	var doors: Array = []
+	for home in city_frame_root.find_children("CivicHome_*", "Node3D", true, false):
+		doors.append(home.get_meta("door"))
+	if doors.size() >= 2:
+		for resident_index in (2 if GameState.building_level("castle") >= 6 else 1):
+			var resident := Node3D.new()
+			resident.name = "KingdomResident_%d" % resident_index
+			resident.add_child(MeshFactory.make_unit("worker", 0, false))
+			resident.position = _with_ground(_worker_paths.nearest_open(doors[resident_index]))
+			world.add_child(resident)
+			wanderers.append({"n": resident, "t": resident.position, "kind": "resident", "still": false, "doors": doors, "visit": resident_index, "rest": 1.0, "bob": 0.0})
+
 	# Removed sites are freed; route versioning sends survivors around new
 	# obstacles. Continuing actors avoided allocating replacement models.
 	for retired in continuing_workers.values():
@@ -704,6 +766,9 @@ func _spawn_wanderers() -> void:
 func _refresh_worker_navigation() -> void:
 	var signature_parts: PackedStringArray = []
 	var obstacles: Array = []
+	obstacles.append_array(KingdomGrowth.obstacles(_civic_sites))
+	for site in _civic_sites:
+		signature_parts.append("civic:%s" % str(site.rect))
 	var busy_sites: Array[String] = []
 	for id in SLOTS:
 		var busy := GameState.building_busy(str(id))
@@ -838,6 +903,19 @@ func _advance_worker_route(actor: Dictionary, delta: float) -> void:
 		index += 1
 	actor["route_index"] = index
 	actor["t"] = route[index] if index < route.size() else target
+
+
+func _tick_resident(actor: Dictionary, delta: float) -> void:
+	_advance_worker_route(actor, delta)
+	var node: Node3D = actor.n
+	if actor.has("route_destination") and _flat_distance(node.position, actor.trip_target) > 0.35:
+		return
+	actor.rest = float(actor.rest) - delta
+	if float(actor.rest) > 0.0:
+		return
+	actor.visit = (int(actor.visit) + 1) % actor.doors.size()
+	actor.rest = 3.0
+	_send_worker(actor, actor.doors[actor.visit])
 
 
 func _tick_builder(actor: Dictionary, delta: float, sites: Array) -> void:
@@ -2839,7 +2917,12 @@ func _layout_allowed(id: String, target: Vector3, proposed_yaw := INF) -> bool:
 		obstacles.append({"position": slot_pos(str(key)), "rect": _building_rect(str(key), slot_pos(str(key)))})
 	obstacles.append({"position": target, "rect": footprint})
 	var probe := KingdomPathPlannerScript.new()
-	probe.configure(obstacles, resource_nodes.nodes)
+	var reserved: Array = []
+	for obstacle in obstacles:
+		reserved.append(obstacle.rect)
+	var proposed_civic := KingdomGrowth.plan(GameState.building_level("castle"), reserved, resource_nodes.nodes)
+	obstacles.append_array(KingdomGrowth.obstacles(proposed_civic))
+	probe.configure(obstacles, resource_nodes.nodes, GameState.bridges.values())
 	var yaw := deg_to_rad(float(GameState.building_layout.get(id, {}).get("yaw", 0.0)) if is_inf(proposed_yaw) else proposed_yaw)
 	var doorstep := target + Vector3(0, 0, extent + 1.0).rotated(Vector3.UP, yaw)
 	if probe.route(Vector3(0, 0, 8), doorstep, 1.0).is_empty():
@@ -3043,6 +3126,8 @@ func _process(delta: float) -> void:
 			_tick_hero_action(w, delta)
 		elif str(w.get("kind", "")) == "builder":
 			_tick_builder(w, delta, _construction_sites)
+		elif str(w.get("kind", "")) == "resident":
+			_tick_resident(w, delta)
 		elif str(w.get("kind", "")) == "soldier" and w.has("route_destination"):
 			_advance_worker_route(w, delta)
 		elif w.has("patrol"):
@@ -3082,7 +3167,7 @@ func _process(delta: float) -> void:
 				(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * (28.0 if moving else 6.0)
 			if is_instance_valid(leg_r) and leg_r is Node3D:
 				(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * (28.0 if moving else 6.0)
-		if str(w.get("kind", "")) in ["resource_worker", "builder"] or w.has("patrol"):
+		if str(w.get("kind", "")) in ["resource_worker", "builder", "resident"] or w.has("patrol"):
 			continue
 		if bool(w.get("still", false)):
 			continue

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مالك وورز — نمو المملكة</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172524;color:#f4ead4;font:18px/1.7 system-ui,sans-serif}main{max-width:1280px;margin:auto;padding:24px}a{color:#d9b46c}h1{margin:12px 0}fieldset{border:0;padding:0;display:flex;gap:18px;flex-wrap:wrap;align-items:center}label{cursor:pointer}select{font:inherit;color:inherit;background:#263b36;border:1px solid #8e9b86;border-radius:6px;padding:6px}input{accent-color:#d9b46c}figure{margin:24px 0}img{display:block;width:100%;height:auto;border-radius:10px;background:#263b36}figcaption{padding-top:8px;color:#c8cfbc}
+</style>
+<main>
+<a href="index.html">العودة إلى المملكة</a>
+<h1>من حصن صغير إلى مدينة عامرة</h1>
+<p>شاهد تطور القلعة والأحياء والطرق في المملكة.</p>
+<fieldset><legend>مستوى القلعة</legend>
+<label><input type="radio" name="level" value="1" checked> ١</label>
+<label><input type="radio" name="level" value="3"> ٣</label>
+<label><input type="radio" name="level" value="6"> ٦</label>
+<label><input type="radio" name="level" value="10"> ١٠</label>
+<label>الجودة <select id="quality"><option value="low">منخفضة</option><option value="med" selected>متوسطة</option><option value="high">عالية</option></select></label>
+</fieldset>
+<figure><img id="city" src="city/city-level-01-med.png" width="1280" height="720" alt="المملكة في المستوى الأول"><figcaption id="caption" aria-live="polite">مستوى القلعة ١</figcaption></figure>
+</main>
+<script>
+const image=document.getElementById('city'),caption=document.getElementById('caption');
+function show(){const level=document.querySelector('input[name=level]:checked').value,quality=document.getElementById('quality').value;image.src=`city/city-level-${level.padStart(2,'0')}-${quality}.png`;image.alt=caption.textContent=`مستوى القلعة ${Number(level).toLocaleString('ar')}`;}
+document.querySelector('fieldset').addEventListener('change',show);
+</script>
+</html>

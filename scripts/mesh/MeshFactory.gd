@@ -264,8 +264,8 @@ static func mat(color: Color, metallic: float = 0.05, roughness: float = 0.72, e
 	m.albedo_color = color
 	m.metallic = metallic
 	m.roughness = roughness
-	if _quality == "low":
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	# Match textured materials: vertex lighting loses the sky fill on broad
+	# GLES3 surfaces. Geometry, shadow and animation budgets still scale by tier.
 	if emission.r + emission.g + emission.b > 0.02:
 		m.emission_enabled = true
 		m.emission = Color(emission.r, emission.g, emission.b)

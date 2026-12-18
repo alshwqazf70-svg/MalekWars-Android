@@ -335,7 +335,10 @@ static func river_water_y(pz: float) -> float:
 	for k in [-2, -1, 0, 1, 2]:
 		var zz := pz + float(k) * 2.2
 		y += height_at(kingdom_river_x(zz), zz, "kingdom")
-	return y / 5.0 + 0.62
+	# Smoothing alone submerged the surface beneath local channel crests and
+	# visibly broke the river into disconnected pools. Keep clearance above the
+	# actual bed; navigation and bridge placement consume this same water line.
+	return maxf(y / 5.0 + 0.62, height_at(kingdom_river_x(pz), pz, "kingdom") + 0.62)
 
 
 # Shallow parallel cart ruts are part of the same height field queried by
@@ -598,6 +601,25 @@ static func make_land_path(start: Vector3, finish: Vector3, width: float, qualit
 	return road
 
 
+static func make_route_path(route: Array[Vector3], width: float, quality: String) -> MeshInstance3D:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var start := route[0]
+	for i in range(1, route.size()):
+		var finish := route[i]
+		if i + 1 < route.size() and (finish - route[i - 1]).normalized().is_equal_approx((route[i + 1] - finish).normalized()):
+			continue
+		var piece := make_land_path(start, finish, width, quality)
+		surface.append_from(piece.mesh, 0, Transform3D.IDENTITY)
+		piece.free()
+		start = finish
+	var road := MeshInstance3D.new()
+	road.mesh = surface.commit()
+	road.material_override = ArtMaterials.path_material()
+	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return road
+
+
 static func _hills_res(quality: String, biome: String) -> int:
 	# Denser terrain sampling removes the broad flat facets visible at gameplay
 	# zoom. The kingdom spans the whole playable basin, so it gets a higher
@@ -608,7 +630,9 @@ static func _hills_res(quality: String, biome: String) -> int:
 	elif quality == "high":
 		res = 48
 	if biome == "kingdom":
-		res = 48 if quality == "low" else (88 if quality == "med" else 120)
+		# Shore contours are cut by ground triangles, not water subdivisions.
+		# One cached surface: 10k/33k/51k ground triangles per quality preset.
+		res = 72 if quality == "low" else (128 if quality == "med" else 160)
 	return res
 
 

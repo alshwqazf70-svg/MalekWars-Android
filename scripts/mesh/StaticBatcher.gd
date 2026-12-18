@@ -242,6 +242,10 @@ static func _rel(mi: Node3D, ancestor: Node3D) -> Transform3D:
 
 
 static func _collect(node: Node, root: Node3D, groups: Dictionary) -> void:
+	# A nested batch can still have source meshes awaiting queue_free(). Merging
+	# those again duplicates triangles and defeats the draw-call saving.
+	if node.is_queued_for_deletion():
+		return
 	if node is MeshInstance3D and not (node is MultiMeshInstance3D):
 		var mi := node as MeshInstance3D
 		var skip := mi.get_script() != null or mi.visibility_range_end > 0.0 or mi.has_meta("no_batch")

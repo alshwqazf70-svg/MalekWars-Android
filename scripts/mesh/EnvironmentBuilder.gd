@@ -648,7 +648,7 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	# Match the water ribbon's longitudinal sampling more closely to the terrain grid.
 	# The medium preset is the common Android target; extra segments reduce visible
 	# kinks where the stream bends around the eastern foothills.
-	var segments := 32 if quality == "low" else (80 if quality == "med" else 112)
+	var segments := 72 if quality == "low" else (128 if quality == "med" else 160)
 	# Vertex alpha is the shore mask consumed by the water shader (mode 1):
 	# opaque mid-channel, feathered at both banks, so the ribbon edge never
 	# reads as a hard polygon line against the terrain.
