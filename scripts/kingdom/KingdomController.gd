@@ -171,6 +171,7 @@ var _foliage_materials: Dictionary = {}
 var _toast_label: Label
 var _toast_tween: Tween
 var _footprint_cache: Dictionary = {}
+var _ground_navigation_cache: Dictionary = {}
 var bridge_system: KingdomBridges
 var _selected_soldier: Dictionary = {}
 
@@ -449,6 +450,9 @@ func _building_approach(id: String) -> Vector3:
 	if id == "farm":
 		var yaw := deg_to_rad(float(GameState.building_layout.get(id, {}).get("yaw", 0.0)))
 		candidates.append(at + Vector3(0, 0, 2.6).rotated(Vector3.UP, yaw))
+	else:
+		var yaw := deg_to_rad(float(GameState.building_layout.get(id, {}).get("yaw", 0.0)))
+		candidates.append(at + Vector3(0, 0, 2.5).rotated(Vector3.UP, yaw))
 	for offset in [0.5, 0.15, 0.85]:
 		candidates.append(Vector3(lerpf(rect.position.x, rect.end.x, offset), 0, rect.end.y + 0.8))
 		candidates.append(Vector3(rect.position.x - 0.8, 0, lerpf(rect.position.y, rect.end.y, offset)))
@@ -528,8 +532,6 @@ func _spawn_building(id: String) -> void:
 
 
 func _rebuild_buildings() -> void:
-	_build_city_frame()
-	_refresh_worker_navigation()
 	# Dynamic expansion uses the same owned environment as a loaded settlement.
 	# The path root is its idempotency marker; never duplicate hamlets on signals.
 	if not starter_visuals_active and GameState.districts_unlocked >= 4 and is_instance_valid(environment_root) and environment_root.find_child("kingdom_hamlet_paths", true, false) == null:
@@ -544,6 +546,8 @@ func _rebuild_buildings() -> void:
 		# _spawn_building needs the PREVIOUS busy signature to recognize the
 		# completion and play its existing upgrade burst exactly once.
 		_spawn_building(id)
+	_build_city_frame()
+	_refresh_worker_navigation()
 	_spawn_locked_plots()
 
 
@@ -793,7 +797,8 @@ func _refresh_worker_navigation() -> void:
 		elif id == "farm":
 			obstacles.append({"position": at, "radius": radius})
 		else:
-			obstacles.append({"position": at, "radius": radius, "rect": _building_rect(str(id), at)})
+			signature_parts.append("ground:%d:%s" % [GameState.building_level(str(id)), str(GameState.building_layout.get(id, {}).get("yaw", 0.0))])
+			obstacles.append_array(_ground_building_obstacles(str(id), at))
 	# Every resource node is solid ground: the king stands beside the trunk, never
 	# inside it, and the workers walk around the grove instead of through it.
 	# The farm palisade is real geometry, not a circular building footprint.
@@ -832,6 +837,31 @@ func _refresh_worker_navigation() -> void:
 	_worker_paths.configure(obstacles, trunks, GameState.bridges.values())
 	_worker_path_version += 1
 	GameState.kingdom_sim_active = not starter_visuals_active
+
+
+func _ground_building_obstacles(id: String, at: Vector3) -> Array:
+	var building: Node3D = visuals.get(id)
+	var model: Node3D = building.get_node_or_null("vis") if is_instance_valid(building) else null
+	var yaw := deg_to_rad(float(GameState.building_layout.get(id, {}).get("yaw", 0.0)))
+	var key := "%s:%s:%s" % [str(model.get_instance_id() if is_instance_valid(model) else 0), str(at), str(yaw)]
+	var cached: Dictionary = _ground_navigation_cache.get(id, {})
+	if str(cached.get("key", "")) == key:
+		return cached.obstacles
+	var ground_rects: Array = model.get_meta("navigation_rects", []) if is_instance_valid(model) else []
+	var result: Array = []
+	if ground_rects.is_empty():
+		result.append({"rect": _building_rect(id, at)})
+	for value in ground_rects:
+		var rect: Rect2 = value
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for corner in [rect.position, rect.end, Vector2(rect.position.x, rect.end.y), Vector2(rect.end.x, rect.position.y)]:
+			var rotated: Vector2 = corner.rotated(-yaw) + Vector2(at.x, at.z)
+			lo = lo.min(rotated)
+			hi = hi.max(rotated)
+		result.append({"rect": Rect2(lo, hi - lo)})
+	_ground_navigation_cache[id] = {"key": key, "obstacles": result}
+	return result
 
 
 func _castle_obstacles() -> Array:

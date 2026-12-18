@@ -468,6 +468,29 @@ static func _micro_spot_candidates(root: Node3D) -> Array:
 	return spots
 
 
+static func navigation_rects(root: Node3D) -> Array:
+	# Capture solid ground-level pieces before render batching joins roofs,
+	# paving and walls. A single visual AABB would fill usable courtyards and
+	# turn the level-10 barracks' parade pavement into a navigation wall.
+	var result: Array = []
+	for entry in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := entry as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var bounds := _mesh_local_bounds(mi.mesh)
+		var transform := root.transform * StaticBatcher.relative_transform(mi, root)
+		var lo := Vector3(INF, INF, INF)
+		var hi := Vector3(-INF, -INF, -INF)
+		for corner in 8:
+			var p := transform * (bounds.position + bounds.size * Vector3(corner & 1, (corner >> 1) & 1, (corner >> 2) & 1))
+			lo = lo.min(p)
+			hi = hi.max(p)
+		if not lo.is_finite() or not hi.is_finite() or lo.y > 1.65 or hi.y < 0.20 or hi.y - lo.y < 0.16:
+			continue
+		result.append(Rect2(Vector2(lo.x, lo.z), Vector2(hi.x - lo.x, hi.z - lo.z)))
+	return result
+
+
 static func _building_footprint(root: Node3D) -> float:
 	# Half-width of geometry that touches the ground, capped to the plot. Models
 	# are measured before entering the SceneTree, so PrimitiveMesh RIDs may not

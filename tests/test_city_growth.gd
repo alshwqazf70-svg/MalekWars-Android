@@ -62,6 +62,8 @@ func _run() -> void:
 			for id in ["farm", "barracks", "warehouse", "lumber", "quarry"]:
 				var door: Vector3 = scene._building_approach(id)
 				check(scene._worker_paths.is_walkable(door) and not scene._worker_paths.route(Vector3(0, 0, 8), door, 0.8).is_empty(), "production approach reachable: %s %d %s" % [id, level, quality])
+			var hall: Vector3 = scene.slot_pos("barracks") + Vector3(-0.45, 0, -0.35) * ModelLibrary.building_scale("barracks", level)
+			check(not scene._worker_paths.is_walkable(hall), "barracks hall remains solid while its yard is accessible")
 			scene.camera.focus = Vector3(-3, 0, -1)
 			scene.camera.distance = 62.0
 			scene.camera.height_ratio = 1.05

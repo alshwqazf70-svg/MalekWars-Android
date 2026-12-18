@@ -31,6 +31,11 @@ The [visual inspection](visual_inspection_2026-12-18.md) was written before impl
   batches. The batcher excludes meshes already queued for deletion, preventing
   duplicate geometry when batching nested groups. Roads and a connected set of
   palisade rails remain individually inspectable by the existing art checks.
+- Building navigation now records individual ground-level solids before render
+  batching. Placement still uses the complete visual footprint. This fixes the
+  level-10 barracks' flat parade ground being treated as a solid wall and preserves
+  passages beneath roof overhangs. These transformed navigation rectangles are
+  cached per building, and upgrades install the new model before rebuilding them.
 
 ## Reproducible evidence and validation
 
@@ -50,6 +55,16 @@ crossings 84, architecture 960, navigation 111, living kingdom 35 and performanc
 39. The final source receives another validation run and the full existing CI
 workflow; those outcomes must be taken from their logs, not inferred from this
 initial run. The anatomy, UV-seam and committed-GLB Python suites passed 19 tests.
+
+The first full CI run, 50350238176, successfully exported and verified all three
+Android APKs and passed the preceding gameplay suites. The new city test then
+caught two inaccessible level-10 barracks approaches (medium/high). That failure
+led to the ground-level navigation fix above; it was not suppressed or skipped.
+
+In the same local fully developed scene, city-frame batching reduced draw calls
+from 1876 to 1618 on low, 5081 to 4514 on medium, and 6147 to 5499 on high.
+These compare the implementation before/after its batching pass, not the old
+baseline city; they include renderer shadow submissions and are not device FPS.
 
 ## Limits
 

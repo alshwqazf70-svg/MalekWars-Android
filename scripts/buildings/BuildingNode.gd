@@ -170,6 +170,8 @@ func _apply_light_lod(distance: float) -> void:
 
 func _instantiate_template(vis: Node3D, id: String, lv: int, starter_mode: bool) -> void:
 	var entries := _template(id, lv, starter_mode)
+	if not entries.is_empty():
+		vis.set_meta("navigation_rects", entries[0].get("navigation_rects", []))
 	var used_names := {}
 	for entry in entries:
 		var entry_name := str(entry.get("name", ""))
@@ -232,11 +234,13 @@ static func _template(id: String, level: int, starter_mode: bool) -> Array:
 		model = ModelLibrary.building(id, level, quality)
 	else:
 		model = MeshFactory.make_building(id, level)
+	var ground_rects := ModelLibrary.navigation_rects(model)
 	StaticBatcher.batch_building(model)
 	var entries := StaticBatcher.extract_meshes(model)
 	model.free()
 	if entries.is_empty():
 		return entries
+	entries[0]["navigation_rects"] = ground_rects
 	if _template_cache.size() >= TEMPLATE_CACHE_LIMIT:
 		_template_cache.clear()
 	_template_cache[key] = entries
