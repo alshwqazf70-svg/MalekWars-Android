@@ -20,6 +20,7 @@ uniform vec3 dirt_tint : source_color = vec3(0.78, 0.66, 0.49);
 uniform vec3 rock_tint : source_color = vec3(0.70, 0.68, 0.62);
 uniform vec3 override_color : source_color = vec3(1.0);
 uniform float override_mix = 0.0;
+uniform float meadow_variation = 0.0;
 varying vec3 w_pos;
 varying vec3 w_norm;
 vec3 sample_land(sampler2D tex, vec2 uv) {
@@ -59,6 +60,9 @@ void fragment() {
 	float varied_sum = max(w.r + w.g + w.b, 0.001);
 	w /= varied_sum;
 	vec3 g = sample_land(grass_tex, UV) * grass_tint;
+	// Keep the original texture grain with less contrast at phone resolution.
+	vec3 grass_mean = vec3(0.22, 0.34, 0.13) * grass_tint;
+	g = mix(g, grass_mean, 0.42 * meadow_variation);
 	vec3 d = sample_land(dirt_tex, UV * 1.12) * dirt_tint;
 	vec3 rk = sample_land(rock_tex, UV * 0.78) * rock_tint;
 	vec3 land = g * w.g + d * w.r + rk * w.b;
@@ -66,6 +70,8 @@ void fragment() {
 	float macro_noise = noise21(UV * 0.14);
 	float micro_noise = noise21(UV * 2.35 + vec2(17.0, 9.0));
 	float ground_grain = noise21(w_pos.xz * 1.35 + vec2(31.0, 7.0));
+	float meadow = noise21(w_pos.xz * 0.17 + vec2(4.0, 19.0));
+	land *= mix(vec3(1.0), mix(vec3(0.91, 0.97, 0.87), vec3(1.10, 1.04, 0.91), meadow * w.g), meadow_variation);
 	land *= 1.0 + (macro_noise - 0.5) * 0.14 + (micro_noise - 0.5) * 0.055
 		+ (ground_grain - 0.5) * 0.035;
 	// Steep faces get real triplanar rock instead of stretched top-down grass.
@@ -149,6 +155,12 @@ void vertex() {
 	float h = sin(t * 1.3 + VERTEX.x * 2.1) * a1 + sin(t * 0.9 + VERTEX.z * 1.7 + VERTEX.x * 0.6) * a2;
 	float dx = cos(t * 1.3 + VERTEX.x * 2.1) * a1 * 2.1 + cos(t * 0.9 + VERTEX.z * 1.7 + VERTEX.x * 0.6) * a2 * 0.6;
 	float dz = cos(t * 0.9 + VERTEX.z * 1.7 + VERTEX.x * 0.6) * a2 * 1.7;
+	// Pin shoreline vertices so waves cannot repeatedly flood the shallow rim.
+	float edge = (mode == 1) ? COLOR.a : 1.0 - smoothstep(0.30, 0.50, length(UV - vec2(0.5)));
+	float wave_mask = smoothstep(0.0, 0.55, edge);
+	h *= wave_mask;
+	dx *= wave_mask;
+	dz *= wave_mask;
 	VERTEX.y += h;
 	NORMAL = normalize(vec3(-dx, 1.0, -dz));
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -169,8 +181,8 @@ void fragment() {
 	col = mix(col, vec3(0.42, 0.57, 0.64), fres * 0.32);
 	float foam_band = (mode == 1) ? 1.0 - smoothstep(0.05, 0.30, shore) : 1.0 - smoothstep(0.02, 0.16, shore);
 	// Soft thresholding gives the shoreline foam broken, rounded flecks instead of hard pixel-like specks.
-	float foam_noise = smoothstep(0.48, 0.72, vnoise(w_pos.xz * 7.0 + flow * 2.4));
-	col = mix(col, foam_color.rgb, foam_band * foam_noise * 0.72);
+	float foam_noise = smoothstep(0.63, 0.82, vnoise(w_pos.xz * 3.0 + flow * 1.2));
+	col = mix(col, foam_color.rgb, foam_band * foam_noise * 0.24);
 	float glint = pow(max(dot(reflect(-normalize(sun_dir), n), view_w), 0.0), 90.0);
 	ALBEDO = col;
 	ROUGHNESS = mix(0.12, 0.30, fres);
@@ -320,6 +332,7 @@ static func ground_splat(quality := "med", biome := "meadow") -> Material:
 	sm.set_shader_parameter("rock_tint", palette["r"])
 	sm.set_shader_parameter("override_color", palette["ov"])
 	sm.set_shader_parameter("override_mix", float(palette["om"]))
+	sm.set_shader_parameter("meadow_variation", 1.0 if biome == "kingdom" else 0.0)
 	_cache[key] = sm
 	return sm
 
@@ -333,9 +346,11 @@ render_mode cull_disabled;
 uniform sampler2D soil : source_color, filter_linear_mipmap, repeat_enable;
 void fragment() {
 	vec3 grain = texture(soil, UV * vec2(1.0, 8.0)).rgb;
-	ALBEDO = grain * vec3(0.68, 0.61, 0.48);
+	float wear = sin(UV.y * 83.0 + sin(UV.x * 17.0)) * 0.018;
+	float ruts = exp(-pow((abs(UV.x - 0.5) - 0.25) * 20.0, 2.0));
+	ALBEDO = grain * vec3(0.64, 0.58, 0.45) * (1.0 - ruts * 0.13);
 	ROUGHNESS = 1.0;
-	ALPHA = smoothstep(0.0, 0.23, UV.x) * smoothstep(0.0, 0.23, 1.0 - UV.x)
+	ALPHA = smoothstep(0.0, 0.19, UV.x + wear) * smoothstep(0.0, 0.19, 1.0 - UV.x + wear)
 		* smoothstep(0.0, 0.08, UV.y) * smoothstep(0.0, 0.08, 1.0 - UV.y) * 0.66;
 }
 """
@@ -343,6 +358,29 @@ void fragment() {
 	material.shader = shader
 	material.set_shader_parameter("soil", texture(DIRT_TEX))
 	_cache["land_path"] = material
+	return material
+
+
+static func damp_bank_material() -> ShaderMaterial:
+	if _cache.has("damp_bank"):
+		return _cache["damp_bank"]
+	var shader := Shader.new()
+	shader.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D soil : source_color, filter_linear_mipmap, repeat_enable;
+void fragment() {
+	vec3 grain = texture(soil, UV * vec2(1.7, 2.3)).rgb;
+	float ragged = sin(UV.y * 31.0 + sin(UV.x * 19.0)) * 0.045;
+	ALBEDO = grain * vec3(0.39, 0.41, 0.30);
+	ROUGHNESS = 0.95;
+	ALPHA = smoothstep(0.0, 0.35, UV.x + ragged) * smoothstep(0.0, 0.35, 1.0 - UV.x + ragged)
+		* smoothstep(0.0, 0.30, UV.y) * smoothstep(0.0, 0.30, 1.0 - UV.y) * 0.30;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("soil", texture(DIRT_TEX))
+	_cache["damp_bank"] = material
 	return material
 
 

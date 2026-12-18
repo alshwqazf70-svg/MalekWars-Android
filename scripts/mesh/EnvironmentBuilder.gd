@@ -397,7 +397,7 @@ static func _add_sky_and_lights(parent: Node3D, biome: String, quality: String, 
 		light.shadow_bias = 0.03
 		light.shadow_normal_bias = 1.0
 		light.shadow_blur = 1.2
-		light.shadow_opacity = 0.72
+		light.shadow_opacity = 0.62 if biome == "kingdom" else 0.72
 	parent.add_child(light)
 
 	# A single soft fill near the keep lifts shadowed facades. The old wide
@@ -649,7 +649,6 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 	# The medium preset is the common Android target; extra segments reduce visible
 	# kinks where the stream bends around the eastern foothills.
 	var segments := 32 if quality == "low" else (80 if quality == "med" else 112)
-	var half_width := 1.62
 	# Vertex alpha is the shore mask consumed by the water shader (mode 1):
 	# opaque mid-channel, feathered at both banks, so the ribbon edge never
 	# reads as a hard polygon line against the terrain.
@@ -665,12 +664,12 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 		# channel bed looks like a dry trench and loses the stream silhouette.
 		var y0 := TerrainFactory.river_water_y(z0)
 		var y1 := TerrainFactory.river_water_y(z1)
-		var left0 := Vector3(x0 - half_width, y0, z0)
+		var left0 := Vector3(_river_edge_x(z0, -1.0, y0, quality), y0, z0)
 		var center0 := Vector3(x0, y0, z0)
-		var right0 := Vector3(x0 + half_width, y0, z0)
-		var left1 := Vector3(x1 - half_width, y1, z1)
+		var right0 := Vector3(_river_edge_x(z0, 1.0, y0, quality), y0, z0)
+		var left1 := Vector3(_river_edge_x(z1, -1.0, y1, quality), y1, z1)
 		var center1 := Vector3(x1, y1, z1)
-		var right1 := Vector3(x1 + half_width, y1, z1)
+		var right1 := Vector3(_river_edge_x(z1, 1.0, y1, quality), y1, z1)
 		var v0 := float(i) / float(segments)
 		var v1 := float(i + 1) / float(segments)
 		# Left half-channel quad.
@@ -710,17 +709,19 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 		stone.position = Vector3(bx, by - 0.05, z)
 		stone.scale *= rng.randf_range(0.30, 0.62)
 		parent.add_child(stone)
-	# Dark, flattened soil ovals blend the hard water edge into the bank.
-	# They are cheap static meshes, follow the terrain height and never overlap the channel.
+	# Feathered earth ribbons follow the actual bank triangles instead of floating
+	# flattened spheres. Keep the seeded random draws stable for later scenery.
 	var damp_count := 4 if quality == "low" else (8 if quality == "med" else 12)
 	for i in damp_count:
 		var z: float = rng.randf_range(-36.0, 36.0)
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var x := TerrainFactory.kingdom_river_x(z) + side * rng.randf_range(2.05, 2.85)
-		var patch := MeshFactory.add_sphere(parent, Vector3(x, TerrainFactory.height_at(x, z, "kingdom") + 0.018, z), 0.48, Color(0.34, 0.25, 0.17))
+		var patch_width := rng.randf_range(0.95, 1.65)
+		var patch_length := rng.randf_range(0.65, 1.25)
+		var patch := TerrainFactory.make_land_path(Vector3(x, 0, z - patch_length), Vector3(x + side * 0.2, 0, z + patch_length), 0.65 * patch_width, quality, 0.15)
 		patch.name = "kingdom_river_damp_patch_%02d" % i
-		patch.scale = Vector3(rng.randf_range(0.95, 1.65), 0.035, rng.randf_range(0.65, 1.25))
-		patch.material_override = ArtMaterials.dirt(Color(0.48, 0.36, 0.25), quality)
+		patch.material_override = ArtMaterials.damp_bank_material()
+		parent.add_child(patch)
 		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# A few short grass accents sit farther back from the water than the reeds.
 	var bank_grass_count := 3 if quality == "low" else (5 if quality == "med" else 8)
@@ -746,6 +747,22 @@ static func _add_kingdom_river(parent: Node3D, quality: String, rng: RandomNumbe
 				reed.scale = Vector3.ONE * rng.randf_range(0.72, 1.08)
 				parent.add_child(reed)
 
+
+
+static func _river_edge_x(z: float, side: float, level: float, quality: String) -> float:
+	# Fit both shores to the actual preset's rendered terrain triangles.
+	var center := TerrainFactory.kingdom_river_x(z)
+	var wet := 0.0
+	# Keep water inside its existing corridor, clear of saved building plots.
+	var dry := 1.75
+	for iteration in 9:
+		var distance := (wet + dry) * 0.5
+		var height := TerrainFactory.rendered_mesh_height_at(center + side * distance, z, Vector2(108.8, 95.2), quality, "kingdom")
+		if height < level:
+			wet = distance
+		else:
+			dry = distance
+	return center + side * (wet + 0.045)
 
 
 static func _water_vertex(st: SurfaceTool, point: Vector3, uv: Vector2, alpha: float) -> void:
@@ -891,7 +908,8 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 		var z := anchor_pos.y + sin(angle) * radius
 		if _kingdom_prop_blocked(x, z):
 			continue
-		var tree := MeshFactory.make_tree("forest", rng)
+		var species: String = ["kingdom_oak", "forest", "kingdom_birch", "kingdom_oak", "meadow"][i % 5]
+		var tree := MeshFactory.make_tree(species, rng)
 		tree.name = "kingdom_grove_tree_%02d" % i
 		tree.position = Vector3(x, TerrainFactory.height_at(x, z, "kingdom"), z)
 		var scale_factor := rng.randf_range(0.88, 1.34)
@@ -915,6 +933,24 @@ static func _add_kingdom_groves(parent: Node3D, quality: String, rng: RandomNumb
 		plant.scale = Vector3.ONE * rng.randf_range(0.72, 1.28)
 		plant.rotation_degrees.y = rng.randf_range(0.0, 360.0)
 		grove_root.add_child(plant)
+	# Low shrubs and saplings form irregular woodland margins. A separate seed
+	# avoids moving existing scenery when this extra detail changes with quality.
+	var understory_rng := RandomNumberGenerator.new()
+	understory_rng.seed = hash("kingdom_woodland_margins")
+	var understory: Array = []
+	for i in (12 if quality == "low" else (24 if quality == "med" else 36)):
+		var anchor: Vector2 = anchors[i % anchors.size()]
+		var angle := understory_rng.randf() * TAU
+		var radius := understory_rng.randf_range(4.0, 6.5)
+		var x := anchor.x + cos(angle) * radius
+		var z := anchor.y + sin(angle) * radius
+		if _kingdom_prop_blocked(x, z):
+			continue
+		var scale_factor := understory_rng.randf_range(0.22, 0.42)
+		var basis := Basis.from_euler(Vector3(0, angle, 0)).scaled(Vector3(scale_factor * 1.25, scale_factor * 0.8, scale_factor))
+		var y := TerrainFactory.rendered_mesh_height_at(x, z, Vector2(108.8, 95.2), quality, "kingdom")
+		understory.append(Transform3D(basis, Vector3(x, y, z)))
+	MeshFactory.scatter_tree_multimesh(grove_root, understory, "forest", "kingdom_understory", true)
 
 
 static func add_kingdom_settlement_dressing(parent: Node3D, quality: String, rng: RandomNumberGenerator) -> void:

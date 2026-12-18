@@ -71,6 +71,32 @@ func _initialize() -> void:
 	else:
 		failed += _ok(false, "tree branch mesh exists")
 	forest_tree.free()
+	# A single isolated lobe exposes reversed winding even when overlapping
+	# canopies happen to hide it. Inspect renderer normals and triangle faces.
+	for preset in ["low", "med", "high"]:
+		MeshFactory.set_quality(preset)
+		var lobe := MeshFactory._merged_canopy_mesh([[Vector3.ZERO, 1.0, Color.WHITE]])
+		var arrays := lobe.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices := PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			indices = arrays[Mesh.ARRAY_INDEX]
+		else:
+			for vi in vertices.size():
+				indices.append(vi)
+		var outward := not vertices.is_empty()
+		for vi in vertices.size():
+			outward = outward and normals[vi].dot(vertices[vi]) > 0.0
+		for ti in range(0, indices.size(), 3):
+			var a := vertices[indices[ti]]
+			var b := vertices[indices[ti + 1]]
+			var c := vertices[indices[ti + 2]]
+			var face := (c - a).cross(b - a)
+			if face.length_squared() > 0.000001:
+				outward = outward and face.dot((a + b + c) / 3.0) > 0.0
+		failed += _ok(outward, preset + " canopy normals and clockwise faces point outward")
+	MeshFactory.set_quality("med")
 	var hill_rng := RandomNumberGenerator.new()
 	hill_rng.seed = 11
 	var hills_med := TerrainFactory.make_hills(Vector2(18, 18), "med", "kingdom", hill_rng)

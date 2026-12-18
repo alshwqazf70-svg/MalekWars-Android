@@ -407,6 +407,12 @@ static func height_at(px: float, pz: float, biome: String, _size: Vector2 = Vect
 		# never the terrain under an existing building or a saved grove.
 		var shelf_edge := maxf(absf(px + 3.0) - 21.0, absf(pz) - 17.0)
 		h *= smoothstep(-2.0, 3.0, shelf_edge)
+		# Asymmetric western shoulders and a saddle outside the district shelf.
+		# Actors still sample this same continuous height field.
+		var outer_west := smoothstep(24.0, 32.0, -px)
+		h += outer_west * (1.15 * exp(-pow((pz + 18.0) / 6.5, 2.0))
+			- 0.62 * exp(-pow((pz - 5.0) / 5.0, 2.0))
+			+ 0.72 * exp(-pow((pz - 24.0) / 8.0, 2.0)))
 		# A meandering eastern stream cuts a shallow valley through the outer slopes.
 		# The broad shoulders rise gently, while the narrow channel sits below grade.
 		var river_distance := absf(px - kingdom_river_x(pz))
@@ -502,17 +508,25 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 			var wet := clampf(1.0 - pond / 6.4, 0.0, 1.0)
 			dirt_w += wet * 0.42
 			rock_w *= 1.0 - wet * 0.85
-		if radial < 20.0:
-			var bend := sin(pz * 0.085) * 2.8 + detail * 1.35
-			var road_distance := absf(px)
-			if pz > -2.0:
-				road_distance = minf(road_distance, absf(px - bend))
+		# Terrain layers blend litter and damp soil without floating brown ovals.
+		var woodland := kingdom_woodland_density(px, pz)
+		dirt_w = maxf(dirt_w, woodland * (0.24 + detail * 0.10))
+		var river_dist := absf(px - kingdom_river_x(pz))
+		if river_dist < 5.0:
+			var bank := 1.0 - smoothstep(1.8, 4.8, river_dist + detail * 0.8)
+			dirt_w = maxf(dirt_w, bank * 0.62)
+			rock_w = maxf(rock_w, bank * smoothstep(0.35, 1.1, slope) * 0.28)
+		if absf(pz) < 44.0:
+			# One wandering road with a longitudinal fade replaces two overlapping
+			# bands that ended abruptly on the radial classification boundary.
+			var center := sin(pz * 0.14) * 0.30 * smoothstep(6.0, 15.0, absf(pz))
+			var road_distance := absf(px - center)
 			# Break the road edge with low-frequency wear so the track blends into
 			# grass in irregular shoulders instead of reading as a perfect spline.
 			var edge_wear := detail * 0.34 + _detail_noise().get_noise_2d(px * 0.62 + 17.0, pz * 0.62 - 9.0) * 0.22
-			var road_inner := 1.52 + edge_wear * 0.16
-			var road_outer := 2.78 + edge_wear * 0.48
-			var road_mask := 1.0 - smoothstep(road_inner, road_outer, road_distance)
+			var road_inner := 0.95 + edge_wear * 0.28
+			var road_outer := 1.95 + edge_wear * 0.65
+			var road_mask := (1.0 - smoothstep(road_inner, road_outer, road_distance)) * (1.0 - smoothstep(32.0, 43.0, absf(pz)))
 			if road_mask > 0.001:
 				var packed_earth := 0.86 + 0.10 * (0.5 + 0.5 * detail)
 				dirt_w = lerpf(dirt_w, packed_earth, road_mask)
@@ -552,6 +566,13 @@ static func splat_weights_at(px: float, pz: float, biome: String, h: float, slop
 	return Vector3(dirt_w / sum, grass_w / sum, rock_w / sum)
 
 
+static func kingdom_woodland_density(px: float, pz: float) -> float:
+	var density := 0.0
+	for center in [Vector2(-23, -18), Vector2(-25, 13), Vector2(8, 29), Vector2(-7, 31), Vector2(23, -2), Vector2(-22, -1)]:
+		density = maxf(density, 1.0 - smoothstep(2.0, 7.5, Vector2(px, pz).distance_to(center)))
+	return density * smoothstep(18.5, 21.0, Vector2(px, pz).length())
+
+
 static func make_land_path(start: Vector3, finish: Vector3, width: float, quality: String, bend := 0.0) -> MeshInstance3D:
 	# A terrain-following ribbon with a feathered verge; unlike a flat rectangle
 	# it neither floats over relief nor hides the grass with a hard brown plate.
@@ -563,7 +584,8 @@ static func make_land_path(start: Vector3, finish: Vector3, width: float, qualit
 	for i in segments:
 		for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
 			var t: float = (float(i) + corner.y) / float(segments)
-			var p: Vector3 = start.lerp(finish, t) + side * (corner.x * 2.0 - 1.0)
+			var verge := 1.0 + sin(t * 11.0 + start.x) * 0.10 + sin(t * 23.0 + finish.z) * 0.045
+			var p: Vector3 = start.lerp(finish, t) + side * (corner.x * 2.0 - 1.0) * verge
 			p += side.normalized() * sin(t * PI) * bend
 			p.y = rendered_mesh_height_at(p.x, p.z, Vector2(108.8, 95.2), quality, "kingdom") + 0.035
 			st.set_uv(Vector2(corner.x, t))
@@ -835,6 +857,11 @@ static func scatter_grass(parent: Node3D, half: Vector2, quality: String, rng: R
 			continue
 		if biome == "kingdom" and absf(gx - kingdom_river_x(gz)) < 3.1:
 			continue
+		if biome == "kingdom":
+			# Irregular colonies leave short meadow and open glades between tufts.
+			var colony := _landform_noise().get_noise_2d(gx * 2.1, gz * 2.1)
+			if colony < -0.12 or kingdom_woodland_density(gx, gz) > 0.82:
+				continue
 		var ground_height := rendered_mesh_height_at(gx, gz, sample_size, quality, biome)
 		if biome == "kingdom":
 			# Use the same height field and material weights as the terrain mesh:

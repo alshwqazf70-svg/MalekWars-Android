@@ -681,6 +681,21 @@ jobs:
           test -s build/kingdom-river-preview.png
           test -s build/startup-name-screen.png
           test -s build/startup-title-screen.png
+      - name: Capture environment views and all quality presets
+        run: |
+          set -euo pipefail
+          MALEK_ENV_CAPTURE_DIR="$GITHUB_WORKSPACE/build/environment" XDG_DATA_HOME="$RUNNER_TEMP/malek-environment-data" LIBGL_ALWAYS_SOFTWARE=1 timeout 180s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/capture_environment_preview.gd 2>&1 | tee environment-preview.log
+          grep -q "ENVIRONMENT_VISUAL_PREVIEWS_CAPTURED" environment-preview.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|Failed to load" environment-preview.log; then exit 1; fi
+          git rev-parse HEAD > build/environment/revision.txt
+      - name: Upload environment comparison views
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Environment-Preview
+          path: |
+            build/environment/
+            environment-preview.log
+          if-no-files-found: error
       - name: Upload in-game kingdom screenshot
         uses: actions/upload-artifact@v4
         with:

@@ -1,0 +1,122 @@
+{
+	"quality": [
+		{
+			"nodes": 2897,
+			"preset": "med"
+		},
+		{
+			"nodes": 1836,
+			"preset": "low"
+		},
+		{
+			"nodes": 3730,
+			"preset": "high"
+		},
+		{
+			"nodes": 2899,
+			"preset": "med"
+		}
+	],
+	"renderer": "llvmpipe (LLVM 20.1.2, 256 bits)",
+	"views": [
+		{
+			"distance": 48,
+			"draw_calls": 3153,
+			"file": "environment-wide.png",
+			"focus": "(0, 0, 0)",
+			"height_ratio": 0.92,
+			"primitives": 705446,
+			"quality": "med",
+			"video_memory": 115683023,
+			"yaw": 28
+		},
+		{
+			"distance": 23,
+			"draw_calls": 1709,
+			"file": "environment-hills.png",
+			"focus": "(-24, 2, 19)",
+			"height_ratio": 0.72,
+			"primitives": 458356,
+			"quality": "med",
+			"video_memory": 115683023,
+			"yaw": 28
+		},
+		{
+			"distance": 17,
+			"draw_calls": 1144,
+			"file": "environment-forest.png",
+			"focus": "(-23, 1.2, -15)",
+			"height_ratio": 0.72,
+			"primitives": 381428,
+			"quality": "med",
+			"video_memory": 115683023,
+			"yaw": 28
+		},
+		{
+			"distance": 17,
+			"draw_calls": 795,
+			"file": "environment-river.png",
+			"focus": "(27, 0, 0)",
+			"height_ratio": 0.72,
+			"primitives": 194098,
+			"quality": "med",
+			"video_memory": 115683023,
+			"yaw": 0
+		},
+		{
+			"distance": 17,
+			"draw_calls": 1920,
+			"file": "environment-roads.png",
+			"focus": "(0, 0, 15)",
+			"height_ratio": 0.82,
+			"primitives": 512256,
+			"quality": "med",
+			"video_memory": 115683023,
+			"yaw": 28
+		},
+		{
+			"distance": 14,
+			"draw_calls": 1668,
+			"file": "environment-pond.png",
+			"focus": "(12.8, 0, -8.6)",
+			"height_ratio": 0.85,
+			"primitives": 446296,
+			"quality": "med",
+			"video_memory": 115683023,
+			"yaw": 28
+		},
+		{
+			"distance": 48,
+			"draw_calls": 978,
+			"file": "environment-quality-low.png",
+			"focus": "(0, 0, 0)",
+			"height_ratio": 0.92,
+			"primitives": 199675,
+			"quality": "low",
+			"video_memory": 116789439,
+			"yaw": 28
+		},
+		{
+			"distance": 48,
+			"draw_calls": 4024,
+			"file": "environment-quality-high.png",
+			"focus": "(0, 0, 0)",
+			"height_ratio": 0.92,
+			"primitives": 1052906,
+			"quality": "high",
+			"video_memory": 131166019,
+			"yaw": 28
+		},
+		{
+			"distance": 48,
+			"draw_calls": 3153,
+			"file": "environment-quality-med.png",
+			"focus": "(0, 0, 0)",
+			"height_ratio": 0.92,
+			"primitives": 705446,
+			"quality": "med",
+			"video_memory": 131545063,
+			"yaw": 28
+		}
+	]
+}

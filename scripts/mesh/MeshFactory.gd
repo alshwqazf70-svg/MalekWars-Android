@@ -852,7 +852,20 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 		return root
 	elif biome == "forest":
 		leaf = Color(0.08, 0.26, 0.10)
+	elif biome == "kingdom_oak":
+		leaf = Color(0.30, 0.49, 0.16)
+		trunk_h *= 0.82
+	elif biome == "kingdom_birch":
+		leaf = Color(0.41, 0.58, 0.23)
+		trunk_h *= 1.24
+		trunk.material_override = mat(Color(0.67, 0.64, 0.51), 0.0, 0.95)
 	var crown_r := 0.72 + rng.randf() * 0.28
+	if biome == "kingdom_oak":
+		crown_r *= 1.25
+	elif biome == "kingdom_birch":
+		crown_r *= 0.78
+	trunk.position.y = trunk_h * 0.5
+	(trunk.mesh as CylinderMesh).height = trunk_h
 	# Tapered roots and boughs connect directly to the trunk. Branch direction
 	# is derived from its endpoints rather than Euler angles, so the far end
 	# really reaches its associated foliage cluster in every quadrant.
@@ -886,6 +899,8 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 		var branch_basis := Basis(Quaternion(Vector3.UP, direction.normalized()))
 		wood_geometry.append_from(branch_mesh, 0, Transform3D(branch_basis, (start + end) * 0.5))
 		blobs.append([end - Vector3(0, trunk_h, 0), crown_r * rng.randf_range(0.48, 0.62), leaf])
+	if biome == "kingdom_birch":
+		blobs.append([Vector3(0.12, 0.83, -0.08), crown_r * 0.72, leaf.lightened(0.06)])
 	var wood_details := MeshInstance3D.new()
 	wood_details.name = "tree_roots_and_branches"
 	wood_details.mesh = wood_geometry.commit()
@@ -899,7 +914,7 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 	root.add_child(crown)
 	var canopy := MeshInstance3D.new()
 	canopy.mesh = _merged_canopy_mesh(blobs)
-	canopy.material_override = mat(leaf, 0.0, 0.92)
+	canopy.material_override = _foliage_material()
 	canopy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if _quality == "low" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	crown.add_child(canopy)
 	crown.set_script(preload("res://scripts/mesh/WindSway.gd"))
@@ -907,11 +922,13 @@ static func make_tree(biome: String, rng: RandomNumberGenerator) -> Node3D:
 
 
 static func _merged_canopy_mesh(blobs: Array) -> ArrayMesh:
-	# One draw call: flattened, lobed foliage layers instead of spherical blobs.
+	# Godot requires clockwise outward faces. Reversed winding used to cull the
+	# outside and shade the inside, leaving black seams between foliage lobes.
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var lat := 7 if _quality == "low" else (10 if _quality == "med" else 13)
-	var lon := 10 if _quality == "low" else (14 if _quality == "med" else 18)
+	st.set_smooth_group(0)
+	var lat := 4 if _quality == "low" else (6 if _quality == "med" else 8)
+	var lon := 8 if _quality == "low" else (10 if _quality == "med" else 12)
 	for blob in blobs:
 		var c: Vector3 = blob[0]
 		var r: float = blob[1]
@@ -926,26 +943,40 @@ static func _merged_canopy_mesh(blobs: Array) -> ArrayMesh:
 				var u1 := float(j + 1) / float(lon)
 				var th0 := u0 * TAU
 				var th1 := u1 * TAU
-				var r0 := r * (1.0 + 0.13 * cos(5.0 * th0 + c.x * 4.0))
-				var r1 := r * (1.0 + 0.13 * cos(5.0 * th1 + c.x * 4.0))
-				var p00 := c + Vector3(r0 * sin(phi0) * cos(th0), r * 0.48 * cos(phi0), r0 * sin(phi0) * sin(th0))
-				var p10 := c + Vector3(r1 * sin(phi0) * cos(th1), r * 0.48 * cos(phi0), r1 * sin(phi0) * sin(th1))
-				var p01 := c + Vector3(r0 * sin(phi1) * cos(th0), r * 0.48 * cos(phi1), r0 * sin(phi1) * sin(th0))
-				var p11 := c + Vector3(r1 * sin(phi1) * cos(th1), r * 0.48 * cos(phi1), r1 * sin(phi1) * sin(th1))
+				var r0 := r * (1.0 + 0.065 * cos(5.0 * th0 + c.x * 4.0))
+				var r1 := r * (1.0 + 0.065 * cos(5.0 * th1 + c.x * 4.0))
+				var p00 := c + Vector3(r0 * sin(phi0) * cos(th0), r * 0.70 * cos(phi0), r0 * sin(phi0) * sin(th0))
+				var p10 := c + Vector3(r1 * sin(phi0) * cos(th1), r * 0.70 * cos(phi0), r1 * sin(phi0) * sin(th1))
+				var p01 := c + Vector3(r0 * sin(phi1) * cos(th0), r * 0.70 * cos(phi1), r0 * sin(phi1) * sin(th0))
+				var p11 := c + Vector3(r1 * sin(phi1) * cos(th1), r * 0.70 * cos(phi1), r1 * sin(phi1) * sin(th1))
 				st.set_color(col)
 				st.add_vertex(p00)
+				st.set_color(col)
+				st.add_vertex(p11)
 				st.set_color(col)
 				st.add_vertex(p10)
 				st.set_color(col)
-				st.add_vertex(p11)
-				st.set_color(col)
 				st.add_vertex(p00)
 				st.set_color(col)
-				st.add_vertex(p11)
-				st.set_color(col)
 				st.add_vertex(p01)
+				st.set_color(col)
+				st.add_vertex(p11)
 	st.generate_normals()
+	st.index()
 	return st.commit()
+
+
+static func _foliage_material() -> StandardMaterial3D:
+	var key := "environment_foliage_" + _quality
+	if _mats.has(key):
+		return _mats[key]
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.95
+	if _quality == "low":
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	_mats[key] = material
+	return material
 
 
 static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String, instance_name := "scattered_trees", shadowless := false) -> void:
@@ -969,7 +1000,7 @@ static func scatter_tree_multimesh(parent: Node3D, xforms: Array, biome: String,
 	var inst := MultiMeshInstance3D.new()
 	inst.name = instance_name
 	inst.multimesh = mm
-	inst.material_override = mat(leaf, 0.0, 0.92)
+	inst.material_override = _foliage_material()
 	# Distant trees never pay for a shadow-map pass on mobile: they get a baked
 	# blob disc instead, which is one extra draw call for the whole forest.
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if (_quality == "low" or shadowless) else GeometryInstance3D.SHADOW_CASTING_SETTING_ON

@@ -20,12 +20,16 @@ func check(condition: bool, message: String) -> void:
 
 
 func _run() -> void:
-	_test_terrain_layer()
-	_test_river_is_a_border()
-	_test_paths_never_cross_water()
-	_test_nodes_are_reachable_over_valid_ground()
-	_test_farm_palisade_is_a_path_obstacle()
-	_test_bounds_are_one_truth()
+	for quality in ["low", "med", "high"]:
+		root.get_node("GameState").settings["quality"] = quality
+		root.get_node("App")._apply_quality()
+		_test_terrain_layer()
+		_test_river_is_a_border()
+		_test_paths_never_cross_water()
+		_test_nodes_are_reachable_over_valid_ground()
+		_test_farm_palisade_is_a_path_obstacle()
+		_test_bounds_are_one_truth()
+		print("KINGDOM_NAV_QUALITY=", quality, " FAILURES=", failures)
 	print("KINGDOM_NAV_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("KINGDOM_NAV_PASSED")
