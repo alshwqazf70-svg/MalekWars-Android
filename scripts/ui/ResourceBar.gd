@@ -44,12 +44,16 @@ func _ready() -> void:
 	GameState.resources_changed.connect(refresh)
 	GameState.army_changed.connect(refresh)
 	GameState.buildings_changed.connect(refresh)
-	get_viewport().size_changed.connect(_layout)
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.size_changed.connect(_layout)
 	_layout()
 	refresh()
 
 func _layout() -> void:
-	_grid.columns = 8 if get_viewport_rect().size.x >= 980 else 4
+	var viewport := get_viewport()
+	var viewport_width: float = viewport.get_visible_rect().size.x if viewport != null else 720.0
+	_grid.columns = 8 if viewport_width >= 980.0 else 4
 	offset_bottom = 50 if _grid.columns == 8 else 90
 
 func refresh() -> void:
