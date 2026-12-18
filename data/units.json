@@ -1,4 +1,4 @@
 {
   "note": "Canonical unit stats live in scripts/autoload/Catalog.gd. This file mirrors them for designers.",
-  "units": ["swordsman", "spearman", "shieldguard", "archer", "crossbow", "rider", "knight", "catapult", "ballista", "ram", "trebuchet", "mage"]
+  "units": ["swordsman", "spearman", "shieldguard", "archer", "crossbow", "rider", "knight", "catapult", "ballista", "ram", "trebuchet", "mage", "wolf", "spider", "giant", "dragon", "bandit", "ghost"]
 }

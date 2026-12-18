@@ -2296,10 +2296,6 @@ func _open_settings() -> void:
 	var sfx := UIKit.gold_button("%s: %s" % [Loc.t("sfx"), Loc.t("on") if sfx_on else Loc.t("off")])
 	sfx.pressed.connect(_toggle_sfx)
 	v.add_child(sfx)
-	var mus_on: bool = bool(GameState.settings.get("music", true))
-	var mus := UIKit.gold_button("%s: %s" % [Loc.t("music"), Loc.t("on") if mus_on else Loc.t("off")])
-	mus.pressed.connect(_toggle_music)
-	v.add_child(mus)
 	var auto_on: bool = bool(GameState.settings.get("auto_workers", true))
 	var auto_b := UIKit.gold_button("%s: %s" % [Loc.t("auto_workers"), Loc.t("on") if auto_on else Loc.t("off")])
 	auto_b.pressed.connect(_toggle_auto_workers)
@@ -2409,13 +2405,6 @@ func _cycle_quality() -> void:
 func _toggle_sfx() -> void:
 	GameState.settings["sfx"] = not bool(GameState.settings.get("sfx", true))
 	SaveSystem.save_game()
-	_open_settings()
-
-
-func _toggle_music() -> void:
-	GameState.settings["music"] = not bool(GameState.settings.get("music", true))
-	SaveSystem.save_game()
-	AudioManager.apply_music()
 	_open_settings()
 
 
@@ -2665,7 +2654,7 @@ func reset_new_game() -> void:
 	world_raid = {}
 	world_raid_next_at = 0.0
 	world_raid_sequence = 0
-	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false, "auto_workers": true}
+	settings = {"lang": "ar", "quality": "med", "sfx": true, "show_fps": false, "sfx_volume": 75.0, "show_input_debug": false, "auto_workers": true}
 	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 	heal_frac = 0.0
 	last_tick_unix = Time.get_unix_time_from_system()
@@ -4959,9 +4948,8 @@ var _t: Dictionary = {
 	"heroes": "الأبطال",
 	"research": "الأبحاث",
 	"settings": "الإعدادات",
-	"settings_hint": "تحكم بالموسيقى والمؤثرات وجودة الرسومات ومعلومات الأداء.",
+	"settings_hint": "تحكم بالمؤثرات وجودة الرسومات ومعلومات الأداء.",
 	"save_settings": "حفظ الإعدادات",
-	"music_volume": "مستوى صوت الموسيقى",
 	"sfx_volume": "مستوى صوت المؤثرات",
 	"back": "رجوع",
 	"close": "إغلاق",
@@ -4988,7 +4976,6 @@ var _t: Dictionary = {
 	"fps": "إطارات",
 	"show_fps": "عداد الإطارات",
 	"recenter": "توسيط",
-	"music": "الموسيقى",
 	"sfx": "المؤثرات",
 	"food": "طعام",
 	"wood": "خشب",

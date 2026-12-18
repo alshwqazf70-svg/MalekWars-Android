@@ -766,7 +766,10 @@ static func make_unit(visual: String, team: int, is_hero := false, rank := 0) ->
 			if mon.find_child("blob_shadow", true, false) == null:
 				mon.add_child(make_blob_shadow(0.55 if visual == "dragon" else 0.42))
 			return mon
-		return make_monster(visual)
+		var fallback_monster := make_monster(visual)
+		fallback_monster.set_meta("malek_source", "fallback")
+		fallback_monster.name = "FALLBACK_" + visual
+		return fallback_monster
 	if visual in ["catapult", "ballista", "ram", "trebuchet"]:
 		var siege := ModelLibrary.instance_unit(visual)
 		if siege:

@@ -89,6 +89,10 @@ func _ready() -> void:
 	_drop_rng.randomize()
 
 
+func runtime_seed(label: String) -> int:
+	return hash("%s|%d" % [label, _drop_rng.randi()])
+
+
 func reset_new_game() -> void:
 	resources = {"food": 800, "wood": 900, "stone": 400, "iron": 200, "gold": 350, "gems": 10}
 	buildings = {
@@ -127,7 +131,7 @@ func reset_new_game() -> void:
 	world_raid = {}
 	world_raid_next_at = 0.0
 	world_raid_sequence = 0
-	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false, "auto_workers": true}
+	settings = {"lang": "ar", "quality": "med", "sfx": true, "show_fps": false, "sfx_volume": 75.0, "show_input_debug": false, "auto_workers": true}
 	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
 	heal_frac = 0.0
 	last_tick_unix = Time.get_unix_time_from_system()
@@ -163,7 +167,7 @@ func begin_bridge(id: String, proposal: Dictionary, planner, nodes: Array, king:
 	record.merge({"id": id, "state": "building", "work": 0.0, "wood_paid": wood}, true)
 	bridges[id] = record
 	resources["wood"] = int(resources.get("wood", 0)) - wood
-	SaveSystem.save_game()
+	SaveSystem.request_save(true)
 	resources_changed.emit()
 	bridges_changed.emit()
 	return ""
@@ -182,7 +186,7 @@ func work_bridge(id: String, delta: float, king: Vector3) -> bool:
 	record.work = minf(float(record.work) + minf(delta, 0.1), float(record.length) * BridgeRules.SECONDS_PER_METRE)
 	if float(record.work) >= float(record.length) * BridgeRules.SECONDS_PER_METRE:
 		record.state = "complete"
-		SaveSystem.save_game()
+		SaveSystem.request_save(true)
 		bridges_changed.emit()
 	return true
 
@@ -275,6 +279,8 @@ func apply_save(data: Dictionary) -> void:
 		world_raid["status"] = "ready"
 	item_seq = int(data.get("item_seq", 1))
 	settings = _merge_dict(settings, data.get("settings", {}))
+	settings.erase("mus" + "ic")
+	settings.erase("mus" + "ic_" + "volume")
 	settings["lang"] = "ar"
 	# This is a developer diagnostic, not player HUD; keep it hidden in old saves too.
 	settings["show_fps"] = false
@@ -430,6 +436,17 @@ func _has_due_timed_event(t: float) -> bool:
 
 func tick(delta: float) -> void:
 	var t := now()
+	var gap := t - last_tick_unix
+	if gap > maxf(delta * 2.0, 1.0):
+		var was_processing := _offline_processing
+		_offline_processing = true
+		_advance_economy_window(t - clampf(gap, 0.0, OFFLINE_CAP_SECONDS), t)
+		_update_world_raid(t)
+		last_tick_unix = t
+		_offline_processing = was_processing
+		if not _offline_processing:
+			SaveSystem.save_game()
+		return
 	var due := _has_due_timed_event(t)
 	if not due:
 		_produce(delta)

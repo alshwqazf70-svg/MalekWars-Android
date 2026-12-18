@@ -41,14 +41,15 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("BOOT_START")
 	await _load_real()
-	App.setup()
-	print("BOOT_APP_READY")
 	SaveSystem.load_game()
 	if SaveSystem.load_error != "":
 		status.text = SaveSystem.load_error
 		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bar.visible = false
 		return
+	App.setup()
+	print("BOOT_APP_READY")
+	App.apply_startup_quality()
 	print("BOOT_SAVE_READY named=", GameState.kingdom_named)
 	_route()
 

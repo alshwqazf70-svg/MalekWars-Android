@@ -88,6 +88,7 @@ const NODE_VERB := {
 	"iron_rock": "act_mine_iron",
 	"gold_vein": "act_mine_gold",
 }
+enum ActorKind { OTHER, RESOURCE_WORKER, HERO, BUILDER, RESIDENT, SOLDIER }
 
 var camera: IsoCamera
 var world: Node3D
@@ -134,6 +135,7 @@ var _crop_patch: Node3D
 var _crop_overlay: StandardMaterial3D
 var _site_bars: Dictionary = {}
 var _meter_tick := 0.0
+var _action_tick := 0.0
 var _press_active := false
 var _press_pointer := -1
 var _press_timer := 0.0
@@ -564,12 +566,29 @@ func _army_signature() -> String:
 
 
 func _worker_identity(actor: Dictionary) -> String:
-	var kind := str(actor.get("kind", ""))
-	if kind == "resource_worker":
+	var kind := _actor_kind(actor)
+	if kind == ActorKind.RESOURCE_WORKER:
 		return "resource:" + str(actor.get("site", ""))
-	if kind == "builder":
+	if kind == ActorKind.BUILDER:
 		return "builder:%d" % int(actor.get("index", 0))
 	return ""
+
+
+func _actor_kind(actor: Dictionary) -> int:
+	if actor.has("_kind"):
+		return int(actor["_kind"])
+	match str(actor.get("kind", "")):
+		"resource_worker":
+			return ActorKind.RESOURCE_WORKER
+		"hero":
+			return ActorKind.HERO
+		"builder":
+			return ActorKind.BUILDER
+		"resident":
+			return ActorKind.RESIDENT
+		"soldier":
+			return ActorKind.SOLDIER
+	return ActorKind.OTHER
 
 
 func _spawn_wanderers() -> void:
@@ -600,7 +619,7 @@ func _spawn_wanderers() -> void:
 		var blob := MeshFactory.make_troop_blob(c, 0, vis)
 		blob.position = spots[i % spots.size()] + Vector3(float(i / spots.size()) * 1.6, 0, 0)
 		world.add_child(blob)
-		wanderers.append({"n": blob, "t": blob.position, "bob": rng.randf() * TAU, "still": true, "kind": "troop_group", "unit_id": str(uid), "count": c})
+		wanderers.append({"n": blob, "t": blob.position, "bob": rng.randf() * TAU, "still": true, "kind": "troop_group", "_kind": ActorKind.OTHER, "unit_id": str(uid), "count": c})
 		i += 1
 	# Malik is the first and only hero on the opening screen. He stands beside
 	# the keep as the player's ruler; later heroes appear only after the Hero Hall exists.
@@ -637,7 +656,7 @@ func _spawn_wanderers() -> void:
 		hero_root.add_child(hero_label)
 		hero_root.add_child(MeshFactory.make_blob_shadow(0.55))
 		world.add_child(hero_root)
-		var hero_actor := {"n": hero_root, "t": hero_root.position, "bob": rng.randf() * TAU, "still": true, "kind": "hero", "hero_id": str(hero_id)}
+		var hero_actor := {"n": hero_root, "t": hero_root.position, "bob": rng.randf() * TAU, "still": true, "kind": "hero", "_kind": ActorKind.HERO, "hero_id": str(hero_id)}
 		if str(hero_id) == "malik" and not starter_visuals_active:
 			hero_actor["still"] = false
 			hero_actor["patrol"] = [hero_root.position, Vector3(3.1, 0, 5.7), Vector3(0.8, 0, 6.2), Vector3(1.0, 0, 3.7)]
@@ -664,9 +683,10 @@ func _spawn_wanderers() -> void:
 		world.add_child(worker)
 		var home := worker.position
 		var target := slot_pos("farm") + Vector3(-1.0 if worker_index == 0 else 1.0, 0, 0.8)
-		var builder_actor := {"n": worker, "t": home + Vector3(0.7, 0, 0.3), "home": home, "target": target, "worker": true, "site": "farm", "index": worker_index, "bob": rng.randf() * TAU, "still": false}
+		var builder_actor := {"n": worker, "t": home + Vector3(0.7, 0, 0.3), "home": home, "target": target, "worker": true, "site": "farm", "index": worker_index, "bob": rng.randf() * TAU, "still": false, "_kind": ActorKind.OTHER}
 		if not starter_visuals_active:
 			builder_actor["kind"] = "builder"
+			builder_actor["_kind"] = ActorKind.BUILDER
 			builder_actor["phase"] = "idle"
 			builder_actor["t"] = home
 		wanderers.append(builder_actor)
@@ -693,7 +713,7 @@ func _spawn_wanderers() -> void:
 			site_worker.add_child(cargo)
 			cargo.visible = false
 			world.add_child(site_worker)
-			wanderers.append({"n": site_worker, "t": site_worker.position, "home": site_worker.position, "worker": true, "kind": "resource_worker", "phase": "work", "phase_time": 1.0 + float(si) * 0.3, "cargo": cargo, "site": site_id, "index": worker_spots.size() + si, "bob": rng.randf() * TAU, "still": false})
+			wanderers.append({"n": site_worker, "t": site_worker.position, "home": site_worker.position, "worker": true, "kind": "resource_worker", "_kind": ActorKind.RESOURCE_WORKER, "phase": "work", "phase_time": 1.0 + float(si) * 0.3, "cargo": cargo, "site": site_id, "index": worker_spots.size() + si, "bob": rng.randf() * TAU, "still": false})
 
 	if not starter_visuals_active and GameState.building_level("barracks") > 0:
 		var yard := slot_pos("barracks")
@@ -705,7 +725,7 @@ func _spawn_wanderers() -> void:
 			guard.position = yard + Vector3(-1.4 + float(gi) * 1.35, 0, 2.15)
 			guard.rotation_degrees.y = 180.0
 			world.add_child(guard)
-			wanderers.append({"n": guard, "t": guard.position, "bob": rng.randf() * TAU, "still": true, "kind": "soldier"})
+			wanderers.append({"n": guard, "t": guard.position, "bob": rng.randf() * TAU, "still": true, "kind": "soldier", "_kind": ActorKind.SOLDIER})
 	# Entrance guards are part of the established kingdom, not its first minute.
 	if not starter_visuals_active and GameState.building_level("walls") > 0:
 		for side in [-1.0, 1.0]:
@@ -717,7 +737,7 @@ func _spawn_wanderers() -> void:
 			guard_root.position = Vector3(side * 2.65, 0, 17.1)
 			guard_root.rotation_degrees.y = 180.0
 			world.add_child(guard_root)
-			wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": false, "kind": "gate_guard", "patrol": [guard_root.position, Vector3(side * 4.0, 0, 17.1)], "patrol_index": 0, "patrol_wait": 2.0 + absf(side)})
+			wanderers.append({"n": guard_root, "t": guard_root.position, "bob": rng.randf() * TAU, "still": false, "kind": "gate_guard", "_kind": ActorKind.OTHER, "patrol": [guard_root.position, Vector3(side * 4.0, 0, 17.1)], "patrol_index": 0, "patrol_wait": 2.0 + absf(side)})
 
 	# A bounded civilian roster uses the same route follower as working crews.
 	# These residents carry no resources and never participate in the economy.
@@ -731,7 +751,7 @@ func _spawn_wanderers() -> void:
 			resident.add_child(MeshFactory.make_unit("worker", 0, false))
 			resident.position = _with_ground(_worker_paths.nearest_open(doors[resident_index]))
 			world.add_child(resident)
-			wanderers.append({"n": resident, "t": resident.position, "kind": "resident", "still": false, "doors": doors, "visit": resident_index, "rest": 1.0, "bob": 0.0})
+			wanderers.append({"n": resident, "t": resident.position, "kind": "resident", "_kind": ActorKind.RESIDENT, "still": false, "doors": doors, "visit": resident_index, "rest": 1.0, "bob": 0.0})
 
 	# Removed sites are freed; route versioning sends survivors around new
 	# obstacles. Continuing actors avoided allocating replacement models.
@@ -757,7 +777,7 @@ func _spawn_wanderers() -> void:
 		actor["walk_clip"] = ModelLibrary.walk_animation_name(animation)
 		actor["run_clip"] = ModelLibrary.run_animation_name(animation)
 		actor["work_clip"] = ""
-		if animation != null and str(actor.get("kind", "")) in ["resource_worker", "builder", "hero"]:
+		if animation != null and _actor_kind(actor) in [ActorKind.RESOURCE_WORKER, ActorKind.BUILDER, ActorKind.HERO]:
 			for animation_name in animation.get_animation_list():
 				if ModelLibrary._clip_basename(str(animation_name)) == "attack":
 					actor["work_clip"] = str(animation_name)
@@ -1291,7 +1311,7 @@ func _refresh_kingdom_cues() -> void:
 	for actor in wanderers:
 		if bool(actor.get("job_blocked", false)):
 			blocked += 1
-		elif str(actor.get("kind", "")) == "resource_worker" and str(actor.get("phase", "")) not in ["rest", "parked"]:
+		elif _actor_kind(actor) == ActorKind.RESOURCE_WORKER and str(actor.get("phase", "")) not in ["rest", "parked"]:
 			active += 1
 	_kingdom_cue.text = Loc.t("workers_blocked") % blocked if blocked > 0 else (Loc.t("kingdom_working") if active > 0 else Loc.t("workers_idle"))
 	var full: PackedStringArray = []
@@ -1388,7 +1408,7 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 
 func _hero_actor(hero_id: String) -> Dictionary:
 	for actor in wanderers:
-		if str(actor.get("kind", "")) == "hero" and str(actor.get("hero_id", "")) == hero_id:
+		if _actor_kind(actor) == ActorKind.HERO and str(actor.get("hero_id", "")) == hero_id:
 			return actor
 	return {}
 
@@ -1960,7 +1980,12 @@ func _save_manual_production() -> void:
 		saver.save_game()
 
 
-func _update_action_row() -> void:
+func _update_action_row(force := true, elapsed := 0.0) -> void:
+	if not force:
+		_action_tick = maxf(0.0, _action_tick - elapsed)
+		if _action_tick > 0.0:
+			return
+		_action_tick = 0.12
 	if _action_row == null or _gather_btn == null or _energy_lbl == null:
 		return
 	_near_site = _nearest_resource_site()
@@ -3005,7 +3030,7 @@ func _rebuild_after_layout(_moved_id: String) -> void:
 		var node: Node3D = actor.get("n")
 		if not is_instance_valid(node):
 			continue
-		if str(actor.get("kind", "")) == "resource_worker":
+		if _actor_kind(actor) == ActorKind.RESOURCE_WORKER:
 			var site := str(actor.get("site", ""))
 			if site == "" or not SLOTS.has(site):
 				continue
@@ -3019,7 +3044,7 @@ func _rebuild_after_layout(_moved_id: String) -> void:
 				else:
 					actor["phase"] = "to_site"
 					_send_worker(actor, home)
-		elif str(actor.get("kind", "")) == "builder":
+		elif _actor_kind(actor) == ActorKind.BUILDER:
 			# Clearing the cached job makes the builder re-derive its build point.
 			actor["job"] = ""
 			actor["phase"] = "idle"
@@ -3113,7 +3138,7 @@ func _process(delta: float) -> void:
 	WindSway.advance(delta)
 	hero_energy = minf(ENERGY_MAX, hero_energy + ENERGY_REGEN * delta)
 	_gather_cooldown = maxf(0.0, _gather_cooldown - delta)
-	_update_action_row()
+	_update_action_row(false, delta)
 	_meter_tick = maxf(0.0, _meter_tick - delta)
 	if _meter_tick <= 0.0:
 		_meter_tick = 0.12
@@ -3143,22 +3168,23 @@ func _process(delta: float) -> void:
 		var n: Node3D = w["n"]
 		if not is_instance_valid(n):
 			continue
-		if str(w.get("kind", "")) == "resource_worker":
+		var kind_id := _actor_kind(w)
+		if kind_id == ActorKind.RESOURCE_WORKER:
 			if bool(GameState.settings.get("auto_workers", true)):
 				if worker_caps.is_empty():
 					worker_caps = GameState.storage_caps()
 				_tick_resource_worker(w, delta, worker_caps)
 			else:
 				_park_auto_worker(w)
-		elif str(w.get("kind", "")) == "hero":
+		elif kind_id == ActorKind.HERO:
 			if not (_stick_held and str(w.get("hero_id", "")) == "malik"):
 				_tick_commanded_hero(w, delta)
 			_tick_hero_action(w, delta)
-		elif str(w.get("kind", "")) == "builder":
+		elif kind_id == ActorKind.BUILDER:
 			_tick_builder(w, delta, _construction_sites)
-		elif str(w.get("kind", "")) == "resident":
+		elif kind_id == ActorKind.RESIDENT:
 			_tick_resident(w, delta)
-		elif str(w.get("kind", "")) == "soldier" and w.has("route_destination"):
+		elif kind_id == ActorKind.SOLDIER and w.has("route_destination"):
 			_advance_worker_route(w, delta)
 		elif w.has("patrol"):
 			_tick_patrol(w, delta)
@@ -3167,7 +3193,7 @@ func _process(delta: float) -> void:
 		var moving := _steer_king(w, delta) if direct else _move_wanderer(w, delta)
 		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
 		var animation: AnimationPlayer = w.get("anim")
-		if str(w.get("kind", "")) in ["resource_worker", "builder"]:
+		if kind_id in [ActorKind.RESOURCE_WORKER, ActorKind.BUILDER]:
 			var phase := str(w.get("phase", ""))
 			var work_kind := ""
 			if not moving and phase in ["field_work", "crop_work", "work", "building"]:
@@ -3184,7 +3210,7 @@ func _process(delta: float) -> void:
 			var clip := str(w.get("walk_clip", "")) if moving else str(w.get("idle_clip", ""))
 			if moving and float(w.get("speed", 0)) > 2.55:
 				clip = str(w.get("run_clip", clip))
-			if not moving and str(w.get("phase", "")) in ["work", "building", "gather", "field_work"] and str(w.get("kind", "")) in ["resource_worker", "builder", "hero"] and str(w.get("work_clip", "")) != "":
+			if not moving and str(w.get("phase", "")) in ["work", "building", "gather", "field_work"] and kind_id in [ActorKind.RESOURCE_WORKER, ActorKind.BUILDER, ActorKind.HERO] and str(w.get("work_clip", "")) != "":
 				clip = str(w["work_clip"])
 			if clip == "":
 				clip = str(w.get("idle_clip", ""))
@@ -3197,7 +3223,7 @@ func _process(delta: float) -> void:
 				(leg_l as Node3D).rotation_degrees.x = sin(float(w["bob"])) * (28.0 if moving else 6.0)
 			if is_instance_valid(leg_r) and leg_r is Node3D:
 				(leg_r as Node3D).rotation_degrees.x = -sin(float(w["bob"])) * (28.0 if moving else 6.0)
-		if str(w.get("kind", "")) in ["resource_worker", "builder", "resident"] or w.has("patrol"):
+		if kind_id in [ActorKind.RESOURCE_WORKER, ActorKind.BUILDER, ActorKind.RESIDENT] or w.has("patrol"):
 			continue
 		if bool(w.get("still", false)):
 			continue
@@ -3377,7 +3403,7 @@ func _on_tap(point: Vector3) -> void:
 		return
 	for actor in wanderers:
 		var soldier: Node3D = actor.get("n")
-		if str(actor.get("kind", "")) == "soldier" and is_instance_valid(soldier) and _flat_distance(point, soldier.position) < 1.0:
+		if _actor_kind(actor) == ActorKind.SOLDIER and is_instance_valid(soldier) and _flat_distance(point, soldier.position) < 1.0:
 			_selected_soldier = actor
 			_toast("اختر وجهة الجندي")
 			return
@@ -3402,7 +3428,7 @@ func _on_tap(point: Vector3) -> void:
 			picked_actor = actor
 	if not picked_actor.is_empty():
 		AudioManager.play_click()
-		if str(picked_actor.get("kind", "")) == "hero":
+		if _actor_kind(picked_actor) == ActorKind.HERO:
 			_open_hero_details(str(picked_actor.get("hero_id", "malik")))
 		else:
 			_open_unit_details(str(picked_actor.get("unit_id", "")), int(picked_actor.get("count", 0)))
@@ -3870,10 +3896,6 @@ func _open_settings() -> void:
 	var sfx := UIKit.gold_button("%s: %s" % [Loc.t("sfx"), Loc.t("on") if sfx_on else Loc.t("off")])
 	sfx.pressed.connect(_toggle_sfx)
 	v.add_child(sfx)
-	var mus_on: bool = bool(GameState.settings.get("music", true))
-	var mus := UIKit.gold_button("%s: %s" % [Loc.t("music"), Loc.t("on") if mus_on else Loc.t("off")])
-	mus.pressed.connect(_toggle_music)
-	v.add_child(mus)
 	var auto_on: bool = bool(GameState.settings.get("auto_workers", true))
 	var auto_b := UIKit.gold_button("%s: %s" % [Loc.t("auto_workers"), Loc.t("on") if auto_on else Loc.t("off")])
 	auto_b.pressed.connect(_toggle_auto_workers)
@@ -3975,21 +3997,13 @@ func _cycle_quality() -> void:
 	else:
 		nxt = "low"
 	GameState.settings["quality"] = nxt
-	SaveSystem.save_game()
-	App._apply_quality()
+	SaveSystem.request_save()
 	App.go_kingdom()
 
 
 func _toggle_sfx() -> void:
 	GameState.settings["sfx"] = not bool(GameState.settings.get("sfx", true))
 	SaveSystem.save_game()
-	_open_settings()
-
-
-func _toggle_music() -> void:
-	GameState.settings["music"] = not bool(GameState.settings.get("music", true))
-	SaveSystem.save_game()
-	AudioManager.apply_music()
 	_open_settings()
 
 

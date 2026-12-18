@@ -479,8 +479,8 @@ index 88084a9..7d817df 100644
  	world_raid = {}
  	world_raid_next_at = 0.0
  	world_raid_sequence = 0
--	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false}
-+	settings = {"lang": "ar", "quality": "med", "music": true, "sfx": true, "show_fps": false, "music_volume": 65.0, "sfx_volume": 75.0, "show_input_debug": false, "auto_workers": true}
+-	settings = {"lang": "ar", "quality": "med", "sfx": true, "show_fps": false, "sfx_volume": 75.0, "show_input_debug": false, "auto_workers": true}
++	settings = {"lang": "ar", "quality": "med", "sfx": true, "show_fps": false, "sfx_volume": 75.0, "show_input_debug": false, "auto_workers": true}
  	prod_frac = {"food": 0.0, "wood": 0.0, "stone": 0.0, "iron": 0.0, "gold": 0.0}
  	heal_frac = 0.0
  	last_tick_unix = Time.get_unix_time_from_system()
@@ -831,9 +831,6 @@ index 2d04df7..4442ff1 100644
  	var gear := UIKit.gold_button("⚙", 56)
  	gear.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 @@ -1463,6 +1663,10 @@ func _open_settings() -> void:
- 	var mus := UIKit.gold_button("%s: %s" % [Loc.t("music"), Loc.t("on") if mus_on else Loc.t("off")])
- 	mus.pressed.connect(_toggle_music)
- 	v.add_child(mus)
 +	var auto_on: bool = bool(GameState.settings.get("auto_workers", true))
 +	var auto_b := UIKit.gold_button("%s: %s" % [Loc.t("auto_workers"), Loc.t("on") if auto_on else Loc.t("off")])
 +	auto_b.pressed.connect(_toggle_auto_workers)
@@ -841,7 +838,7 @@ index 2d04df7..4442ff1 100644
  	var fps_on: bool = bool(GameState.settings.get("show_fps", true))
  	var fps := UIKit.gold_button("%s: %s" % [Loc.t("show_fps"), Loc.t("on") if fps_on else Loc.t("off")])
  	fps.pressed.connect(_toggle_fps)
-@@ -1578,6 +1782,13 @@ func _toggle_music() -> void:
+@@ -1578,6 +1782,13 @@ settings audio controls:
  	_open_settings()
  
  

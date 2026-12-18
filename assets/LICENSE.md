@@ -26,6 +26,10 @@ Do not claim packs that are not in this folder.
 
 `preview/vendor/three/` is three.js r160 (MIT) for the offline HTML GLB gallery. It is not used by the Godot APK.
 
+## Noto fonts
+
+The bundled `assets/fonts/*.ttf` files are from the Noto Sans, Noto Sans Arabic, and Noto Naskh Arabic families by The Noto Project Authors. They are licensed under the SIL Open Font License 1.1. The matching license texts are included beside the fonts as `OFL-NotoSans.txt`, `OFL-NotoSansArabic.txt`, and `OFL-NotoNaskhArabic.txt`.
+
 
 ## Third-party CC0 animated horse
 

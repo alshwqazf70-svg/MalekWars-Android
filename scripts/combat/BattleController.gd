@@ -92,7 +92,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	rng.randomize()
+	rng.seed = GameState.runtime_seed("battle|%s|%s|%s|%s" % [stage_id, march_id, raid_id, biome])
 	MeshFactory.set_quality(GameState.quality())
 	MeshFactory.reset_torch_budget(8)
 	world_root = Node3D.new()

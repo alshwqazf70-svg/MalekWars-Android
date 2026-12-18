@@ -44,7 +44,7 @@ func _roll_daily_if_needed() -> void:
 		GameState.daily_day = today
 		GameState.daily_claimed = {}
 		if not GameState.buildings.is_empty():
-			SaveSystem.save_game()
+			SaveSystem.request_save()
 		quests_changed.emit()
 
 
@@ -89,7 +89,7 @@ func _try_claim(list: Array, id_key: String, claimed: Dictionary, ev: String, pa
 		_grant(q.get("reward", {}))
 		claimed[qid] = true
 		quests_changed.emit()
-		SaveSystem.save_game()
+		SaveSystem.request_save()
 
 
 func notify_buildings() -> void:

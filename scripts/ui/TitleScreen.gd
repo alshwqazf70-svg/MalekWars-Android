@@ -5,7 +5,7 @@ var keep: Node3D
 
 
 func _ready() -> void:
-	rng.randomize()
+	rng.seed = GameState.runtime_seed("title")
 	MeshFactory.set_quality(GameState.quality())
 	# Put the interactive menu on screen before constructing the decorative 3D
 	# background. On slower phones, world generation must not hide all controls.
@@ -116,8 +116,7 @@ func _cycle_quality() -> void:
 	AudioManager.play_click()
 	var cur := GameState.quality()
 	GameState.settings["quality"] = "med" if cur == "low" else ("high" if cur == "med" else "low")
-	SaveSystem.save_game()
-	App._apply_quality()
+	SaveSystem.request_save()
 	get_tree().reload_current_scene()
 
 

@@ -48,16 +48,20 @@ func _ready() -> void:
 	var meter := _PerformanceMeter.new()
 	meter.name = "PerformanceMeter"
 	overlay.add_child(meter)
-	_apply_quality()
 
 
 func setup() -> void:
 	Fonts.ensure()
 	TranslationServer.set_locale("ar")
-	_apply_quality()
 	AudioManager.ensure()
-	AudioManager.apply_music()
 	_sanitize_input_blockers()
+
+
+func apply_startup_quality() -> void:
+	var q := GameState.quality() if is_instance_valid(GameState) else "med"
+	_apply_quality()
+	if q == "low":
+		ProjectSettings.set_setting("rendering/lights_and_shadows/directional_shadow/size", 1024)
 
 
 func _sanitize_input_blockers() -> void:
@@ -226,6 +230,7 @@ func _change(path: String) -> void:
 	# Ignore repeated taps while a scene transition is already running.
 	if _changing_scene:
 		return
+	SaveSystem.request_save(true)
 	_changing_scene = true
 	await _fade_to(1.0)
 	var err := get_tree().change_scene_to_file(path)

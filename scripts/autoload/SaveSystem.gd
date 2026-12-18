@@ -3,7 +3,10 @@ extends Node
 const PATH := "user://malek_wars_save.json"
 const PATH_TMP := "user://malek_wars_save.tmp"
 const PATH_BAK := "user://malek_wars_save.bak"
+const SAVE_DEBOUNCE_SECONDS := 0.5
 var _autosave_acc := 0.0
+var _save_dirty := false
+var _save_debounce := 0.0
 # Non-empty only when loading would destroy unreadable or newer progress.
 var load_error := ""
 
@@ -16,6 +19,23 @@ func _process(delta: float) -> void:
 	if _autosave_acc >= 30.0:
 		_autosave_acc = 0.0
 		save_game()
+	if _save_dirty:
+		_save_debounce = maxf(0.0, _save_debounce - delta)
+		if _save_debounce <= 0.0 and not GameState._offline_processing:
+			save_game()
+
+
+func request_save(immediate := false) -> void:
+	_save_dirty = true
+	_save_debounce = SAVE_DEBOUNCE_SECONDS
+	if immediate and not GameState._offline_processing:
+		save_game()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST]:
+		if load_error == "" and not GameState._offline_processing:
+			save_game()
 
 
 func load_game() -> void:
@@ -269,6 +289,8 @@ func save_game() -> void:
 			)
 			if restore_error != OK:
 				push_error("تعذرت استعادة النسخة الاحتياطية بعد فشل التحقق (رمز الخطأ %d)." % restore_error)
+		return
+	_save_dirty = false
 
 
 func wipe() -> void:

@@ -2,14 +2,11 @@ extends Control
 
 var panel: PanelContainer
 var body: VBoxContainer
-var music_button: Button
 var sfx_button: Button
 var quality_button: Button
 var fps_button: Button
 var status_label: Label
-var music_volume: HSlider
 var sfx_volume: HSlider
-var music_volume_label: Label
 var sfx_volume_label: Label
 
 
@@ -46,9 +43,6 @@ func _build() -> void:
 	scroll.add_child(body)
 	body.add_child(UIKit.title(Loc.t("settings")))
 	body.add_child(UIKit.label(Loc.t("settings_hint"), 15, UIKit.CREAM, true))
-	music_button = _make_setting_button()
-	music_button.pressed.connect(_toggle_music)
-	body.add_child(music_button)
 	sfx_button = _make_setting_button()
 	sfx_button.pressed.connect(_toggle_sfx)
 	body.add_child(sfx_button)
@@ -58,16 +52,6 @@ func _build() -> void:
 	fps_button = _make_setting_button()
 	fps_button.pressed.connect(_toggle_fps)
 	body.add_child(fps_button)
-	music_volume_label = UIKit.label("", 15, UIKit.CREAM)
-	body.add_child(music_volume_label)
-	music_volume = HSlider.new()
-	music_volume.min_value = 0.0
-	music_volume.max_value = 100.0
-	music_volume.step = 5.0
-	music_volume.custom_minimum_size.y = 38
-	music_volume.value = float(GameState.settings.get("music_volume", 65.0))
-	music_volume.value_changed.connect(_on_music_volume_changed)
-	body.add_child(music_volume)
 	sfx_volume_label = UIKit.label("", 15, UIKit.CREAM)
 	body.add_child(sfx_volume_label)
 	sfx_volume = HSlider.new()
@@ -101,7 +85,6 @@ func _make_setting_button() -> Button:
 
 
 func _refresh() -> void:
-	music_button.text = "%s: %s" % [Loc.t("music"), Loc.t("on") if bool(GameState.settings.get("music", true)) else Loc.t("off")]
 	sfx_button.text = "%s: %s" % [Loc.t("sfx"), Loc.t("on") if bool(GameState.settings.get("sfx", true)) else Loc.t("off")]
 	var q := str(GameState.settings.get("quality", "med"))
 	var q_label := Loc.t("quality_med")
@@ -111,15 +94,7 @@ func _refresh() -> void:
 		q_label = Loc.t("quality_high")
 	quality_button.text = "%s: %s" % [Loc.t("quality"), q_label]
 	fps_button.text = "%s: %s" % [Loc.t("show_fps"), Loc.t("on") if bool(GameState.settings.get("show_fps", false)) else Loc.t("off")]
-	music_volume_label.text = "%s: %d%%" % [Loc.t("music_volume"), int(music_volume.value)]
 	sfx_volume_label.text = "%s: %d%%" % [Loc.t("sfx_volume"), int(sfx_volume.value)]
-
-
-func _toggle_music() -> void:
-	GameState.settings["music"] = not bool(GameState.settings.get("music", true))
-	AudioManager.apply_music()
-	AudioManager.play_click()
-	_refresh()
 
 
 func _toggle_sfx() -> void:
@@ -131,7 +106,6 @@ func _toggle_sfx() -> void:
 func _cycle_quality() -> void:
 	var q := str(GameState.settings.get("quality", "med"))
 	GameState.settings["quality"] = "med" if q == "low" else ("high" if q == "med" else "low")
-	App._apply_quality()
 	AudioManager.play_click()
 	_refresh()
 
@@ -143,12 +117,6 @@ func _toggle_fps() -> void:
 		meter.visible = bool(GameState.settings["show_fps"])
 	AudioManager.play_click()
 	_refresh()
-
-
-func _on_music_volume_changed(value: float) -> void:
-	GameState.settings["music_volume"] = value
-	AudioManager.apply_music_volume()
-	music_volume_label.text = "%s: %d%%" % [Loc.t("music_volume"), int(value)]
 
 
 func _on_sfx_volume_changed(value: float) -> void:

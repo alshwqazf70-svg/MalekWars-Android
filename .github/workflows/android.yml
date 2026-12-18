@@ -128,6 +128,13 @@ jobs:
           grep -q "ECONOMY_TESTS_PASSED" economy-tests.log
           grep '^ECONOMY_CHECKS=' economy-tests.log | while IFS= read -r line; do echo "::notice::$line"; done
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|ECONOMY_TEST_FAILED" economy-tests.log; then exit 1; fi
+      - name: Test background save notification
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/malek-background-save-data"
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-background-save-data" MALEK_TEST_ISOLATED_SAVE=1 "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_background_save.gd 2>&1 | tee background-save.log
+          grep -q "BACKGROUND_SAVE_PASSED" background-save.log
+          if grep -E "SCRIPT ERROR|Parse Error|BACKGROUND_SAVE_FAILED" background-save.log; then exit 1; fi
       - name: Report economy test failures
         if: failure()
         run: |

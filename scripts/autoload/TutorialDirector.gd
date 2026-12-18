@@ -115,7 +115,7 @@ func skip() -> void:
 	GameState.buildings_changed.emit()
 	GameState.army_changed.emit()
 	GameState.resources_changed.emit()
-	SaveSystem.save_game()
+	SaveSystem.request_save(true)
 	UnlockManager.refresh()
 	_refresh()
 	step_changed.emit()
@@ -196,7 +196,7 @@ func _ensure_tutorial_equipment() -> void:
 	# reached this lesson without equipment; never duplicate an existing item.
 	if is_active() and str(current().get("id", "")) == "equip_gear" and int(GameState.campaign_stars.get("c1s1", 0)) > 0 and GameState.inventory.is_empty() and not _satisfied(current()):
 		GameState._add_item("iron_sword", 1)
-		SaveSystem.save_game()
+		SaveSystem.request_save()
 
 
 func _advance() -> void:
@@ -204,7 +204,7 @@ func _advance() -> void:
 	_ensure_tutorial_equipment()
 	if GameState.tutorial_step >= ProgressRules.step_count():
 		GameState.tutorial_done = true
-	SaveSystem.save_game()
+	SaveSystem.request_save()
 	UnlockManager.refresh()
 	_refresh()
 	step_changed.emit()

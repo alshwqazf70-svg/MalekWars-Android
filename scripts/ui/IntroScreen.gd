@@ -9,7 +9,7 @@ var _busy := false
 
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.randomize()
+	rng.seed = GameState.runtime_seed("intro")
 	MeshFactory.set_quality(GameState.quality())
 	var world := Node3D.new()
 	add_child(world)

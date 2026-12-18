@@ -18,7 +18,7 @@ var resource_bar: ResourceBar
 
 
 func _ready() -> void:
-	rng.randomize()
+	rng.seed = GameState.runtime_seed("world_map")
 	MeshFactory.set_quality(GameState.quality())
 	world_root = Node3D.new()
 	add_child(world_root)

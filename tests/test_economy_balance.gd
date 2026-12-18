@@ -101,6 +101,12 @@ func _run() -> void:
 	old_save.erase("prod_frac")
 	state.apply_save(old_save)
 	check(is_equal_approx(float(state.prod_frac["food"]), 0.0), "old save missing fractions loads")
+	var legacy_settings := {}
+	legacy_settings["mus" + "ic"] = true
+	legacy_settings["mus" + "ic_" + "volume"] = 65.0
+	old_save["settings"] = legacy_settings
+	state.apply_save(old_save)
+	check(not state.settings.has("mus" + "ic") and not state.settings.has("mus" + "ic_" + "volume"), "old background audio settings are ignored safely")
 	state.resources["food"] = 0
 	# Offline progress emits building signals; exclude unrelated one-time quest
 	# rewards so this check measures production, not reward claims.
@@ -148,6 +154,17 @@ func _run() -> void:
 	root.get_node("SaveSystem").save_game()
 	check(state.last_tick_unix == 12345.0, "intermediate offline signal cannot commit partial timestamp")
 	state._offline_processing = false
+	state.reset_new_game()
+	state.resources["food"] = 0
+	state.buildings["farm"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	state.buildings["hospital"] = {"level": 1, "busy_until": 0, "pending_level": 0}
+	state.wounded = {"swordsman": 2}
+	var resume_now: float = state.now()
+	state.last_tick_unix = resume_now - 600.0
+	state.tick(0.016)
+	check(int(state.resources["food"]) == 2 and absf(float(state.prod_frac["food"]) - 0.76) < 0.01, "resume gap grants production and upkeep for the full 600 seconds")
+	check(state.wounded_total() == 0 and state.army_count("swordsman") == 2, "resume gap heals wounded for the full 600 seconds")
+	check(state.last_tick_unix >= resume_now, "resume gap advances last_tick_unix")
 	print("ECONOMY_CHECKS=", checks, " FAILURES=", failures)
 	if failures == 0:
 		print("ECONOMY_TESTS_PASSED")

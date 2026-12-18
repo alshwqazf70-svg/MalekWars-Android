@@ -313,7 +313,11 @@ func _run() -> void:
 	var app_source := FileAccess.get_file_as_string("res://scripts/autoload/App.gd")
 	_check(ui_source.find("TextServer.AUTOWRAP_OFF") >= 0, "UI buttons disable vertical word wrapping")
 	_check(ui_source.find("LAYOUT_DIRECTION_RTL") >= 0, "Arabic UI uses right-to-left layout")
-	_check(settings_source.find("_toggle_music") >= 0 and settings_source.find("_toggle_sfx") >= 0, "settings expose working audio toggles")
+	_check(settings_source.find("_toggle_sfx") >= 0 and settings_source.find("mus" + "ic") < 0, "settings expose effects controls without a background audio setting")
+	var audio_source := FileAccess.get_file_as_string("res://scripts/autoload/AudioManager.gd")
+	_check(audio_source.find("mus" + "ic") < 0 and audio_source.find("_dr" + "one") < 0, "audio manager has no background audio player")
+	AudioManager.play_click()
+	_check(AudioManager.sfx.playing, "sound effects still play")
 	_check(settings_source.find("SaveSystem.save_game()") >= 0, "settings save action persists preferences")
 	_check(app_source.find("func go_settings()") >= 0 and app_source.find("func go_settings_back()") >= 0, "settings navigation has forward and return routes")
 	_check(ResourceLoader.exists("res://scenes/settings.tscn"), "settings scene is registered and loadable")
@@ -1914,6 +1918,19 @@ func _run() -> void:
 	_check(pool.size() <= 12, "pickup floater pool is capped")
 	_release_test_node(host3)
 	_check(Catalog.units.has("ghost"), "catalog includes original ghost unit")
+	var every_catalog_visual_valid := true
+	for unit_id in Catalog.units:
+		var catalog_visual_id := str((Catalog.units[unit_id] as Dictionary).get("visual", ""))
+		var visual_node := MeshFactory.make_unit(catalog_visual_id, 0, false)
+		var valid := visual_node != null and visual_node.get_child_count() > 0
+		every_catalog_visual_valid = every_catalog_visual_valid and valid
+		if visual_node:
+			_release_test_node(visual_node)
+	_check(every_catalog_visual_valid, "every Catalog unit visual builds through GLB or fallback")
+	var ghost_visual := MeshFactory.make_unit("ghost", 0, false)
+	_check(ghost_visual != null and ghost_visual.get_child_count() > 0 and str(ghost_visual.get_meta("malek_source", "")) == "fallback", "ghost uses a valid procedural fallback without ghost.glb")
+	if ghost_visual:
+		_release_test_node(ghost_visual)
 	var ksrc := FileAccess.get_file_as_string("res://scripts/kingdom/KingdomController.gd")
 	_check(ksrc.find("\"warehouse\": Vector3(-9.8, 0, 6.6)") >= 0, "warehouse slot sits outside the castle pad")
 	_check(ksrc.find("\"hospital\": Vector3(9.8, 0, 6.6)") >= 0, "hospital slot sits outside the castle pad")
