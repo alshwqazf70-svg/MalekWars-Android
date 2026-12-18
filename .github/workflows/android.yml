@@ -620,7 +620,7 @@ jobs:
       - name: Run runtime integration tests
         run: |
           set -euo pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --quit-after 180 res://tests/runtime_harness.tscn 2>&1 | tee runtime-tests.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy res://tests/runtime_harness.tscn 2>&1 | tee runtime-tests.log
           grep -q "RUNTIME_SCENE_TESTS_PASSED" runtime-tests.log
           # Treat runtime errors as failures. Godot 4.3 emits renderer RID/resource
           # teardown diagnostics only after the explicit PASS marker when the test
