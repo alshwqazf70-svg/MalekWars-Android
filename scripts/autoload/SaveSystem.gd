@@ -108,6 +108,9 @@ func _is_loadable_data(data: Variant) -> bool:
 			if typeof(data[key][id]) != TYPE_DICTIONARY:
 				return false
 	# A moved building is a plain {"x", "z"} pair; anything else is corruption.
+	if data.has("bridges"):
+		if not data.bridges is Dictionary or BridgeRules.clean(data.bridges).size() != data.bridges.size():
+			return false
 	for id in data.get("building_layout", {}):
 		var placed: Variant = data["building_layout"][id]
 		if typeof(placed) != TYPE_DICTIONARY:

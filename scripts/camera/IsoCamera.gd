@@ -107,7 +107,7 @@ func _apply() -> void:
 func set_focus_clamped(p: Vector3) -> void:
 	focus.x = clampf(p.x, bounds.position.x, bounds.position.x + bounds.size.x)
 	focus.z = clampf(p.z, bounds.position.y, bounds.position.y + bounds.size.y)
-	focus.y = 0.0
+	focus.y = TerrainFactory.visual_height_at(focus.x, focus.z, terrain_biome) if terrain_biome != "" else 0.0
 	_apply()
 
 

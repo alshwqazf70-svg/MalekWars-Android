@@ -38,7 +38,7 @@ func _run() -> void:
 
 func _test_save_version() -> void:
 	state.reset_new_game()
-	check(int(state.SAVE_VERSION) == 9, "save version includes worker shipments")
+	check(int(state.SAVE_VERSION) == 10, "save version includes worker shipments and bridges")
 	check(state.building_layout.is_empty(), "a fresh game has no moved buildings")
 	check(state.to_save().has("building_layout"), "layout is part of the save record")
 

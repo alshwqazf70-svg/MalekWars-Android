@@ -147,10 +147,10 @@ and production-site actions. Wild-node work is timed and cancellable; a complete
 seed purchase or harvest is deliberately not undone by pressing cancel.
 
 Low-poly foliage/terrain facets remain visible at close zoom. Castle silhouettes
-and most existing materials are inherited. The chopping close-up still shows
-foliage over part of the King's head: the limited crown fade does not solve all
-occlusion, including other instanced vegetation. The tool, body, progress and
-cancel control are visible; complete head visibility is unfinished.
+and most existing materials are inherited. Nearby individual tree crowns now fade
+more strongly across the full 8 m interaction area; instanced vegetation is not
+part of that fade and can still occlude the King's head. Complete head visibility
+remains unfinished. The tool, body, progress and cancel control are visible.
 The result is a concrete controls,
 readability and architecture improvement, not a claim that all requested visual
 ambition or physical-device validation is complete.

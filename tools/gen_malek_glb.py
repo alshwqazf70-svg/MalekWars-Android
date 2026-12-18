@@ -606,13 +606,13 @@ def add_helm(hdx, hdy, hdz, kit, metal_c, cloth_c):
             False,
             True,
         )
-        metal.torus((cx, cy + 0.155, cz), (0, 1, 0), 0.126, 0.016, 18, 8, HD, NECK, 1)
+        metal.torus((cx, cy + 0.155, cz), (0, 1, 0), 0.138, 0.022, 18, 8, HD, NECK, 1)
         metal.torus((cx, cy + 0.195, cz), (0, 1, 0), 0.122, 0.010, 16, 6, HD, NECK, 1)
         for i in range(8):
             a = i / 8 * math.tau
-            px, pz = cx + 0.122 * math.cos(a), cz + 0.122 * math.sin(a)
+            px, pz = cx + 0.134 * math.cos(a), cz + 0.134 * math.sin(a)
             tall = 0.34 if i % 2 == 0 else 0.27
-            metal.capsule((px, cy + 0.18, pz), (px, cy + tall, pz), 0.016, 0.007, 8, 4, HD, NECK, 1, 1)
+            metal.capsule((px, cy + 0.18, pz), (px, cy + tall, pz), 0.022, 0.010, 8, 4, HD, NECK, 1, 1)
             metal.ellipsoid((px, cy + tall + 0.012, pz), 0.014, 0.016, 0.014, 6, 8, HD, NECK, 1)
         gem = Mesh("gem", (0.18, 0.42, 0.88), 0.18, 0.16, "gem")
         gem.ellipsoid((cx, cy + 0.22, cz + 0.13), 0.022, 0.026, 0.016, 6, 8, HD, NECK, 1)
@@ -785,7 +785,7 @@ def add_cape(sx, sy, sz, kit, cloth_c):
         t = i / (n - 1)
         y = sy + 0.32 - t * (1.05 if royal else 0.92)
         z = sz - 0.16 - t * (0.22 if royal else 0.18)
-        rx = (0.18 if royal else 0.16) + t * (0.14 if royal else 0.10)
+        rx = (0.21 if royal else 0.16) + t * (0.17 if royal else 0.10)
         rz = 0.014 + t * 0.022
         if t < 0.20:
             band, local = 0, t / 0.20
@@ -1567,7 +1567,7 @@ KITS = {
     ),
     "worker": infantry_kit(
         armor=(0.34, 0.25, 0.16),
-        cloth=(0.48, 0.38, 0.24),
+        cloth=(0.78, 0.59, 0.25),
         metal=(0.52, 0.48, 0.40),
         skin=(0.76, 0.56, 0.42),
         pants=(0.25, 0.21, 0.16),

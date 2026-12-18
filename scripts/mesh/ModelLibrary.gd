@@ -415,6 +415,7 @@ static func building(id: String, level: int, quality := "med") -> Node3D:
 	_add_advanced_architectural_details(root, id, tier, level, quality)
 	_add_tier_architecture(root, id, tier, level, quality)
 	_add_level_micro_detail(root, id, level, quality)
+	BuildingProgression.add_architecture(root, id, level, quality)
 	_texturize_building(root, quality)
 	_add_facade_joinery_and_roof_finish(root, id, tier, level, quality)
 	_add_wall_junction_ao(root, id, tier, quality)
@@ -2147,6 +2148,14 @@ static func play_locomotion(n: Node, moving: bool) -> bool:
 	if clip != "" and ap.current_animation != clip:
 		ap.play(clip)
 	return true
+
+
+static func run_animation_name(ap: AnimationPlayer) -> String:
+	if ap != null:
+		for clip in ap.get_animation_list():
+			if _clip_basename(str(clip)) == "run":
+				return str(clip)
+	return walk_animation_name(ap)
 
 
 static func find_anim(n: Node) -> AnimationPlayer:

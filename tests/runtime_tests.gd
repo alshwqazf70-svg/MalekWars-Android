@@ -874,15 +874,17 @@ func _run() -> void:
 	_check(GameState.building_busy("farm"), "Farm construction starts through the actual kingdom build-button handler")
 	var farm_site: Node = after_keep_open.get("farm")
 	_check(farm_site != null and farm_site.find_child("scaffold", true, false) != null, "Starting the farm displays its construction scaffold")
-	kingdom_scene.call("_process", 10.0)
-	kingdom_scene.call("_process", 10.0)
+	# Follow the actual route a frame at a time; a single ten-second movement
+	# step cannot consume the intermediate waypoints around solid buildings.
+	for frame in 240:
+		kingdom_scene.call("_process", 0.1)
 	var first_builder := kingdom_scene.find_child("KingdomWorker_0", true, false) as Node3D
 	# Assert against the farm's own slot, not a hardcoded coordinate: the slot grid
 	# is owned by KingdomController.SLOTS and has moved once already.
 	var farm_slot: Vector3 = Vector3(-13, 0, -5)
 	if farm_site is Node3D:
 		farm_slot = (farm_site as Node3D).position
-	_check(first_builder != null and first_builder.position.distance_to(farm_slot) < 2.5, "A builder walks from the keep camp to the active farm site")
+	_check(first_builder != null and first_builder.position.distance_to(farm_slot) < 4.0, "A builder walks from the keep camp to the active farm doorstep")
 	GameState._resolve_timers(GameState.now() + 3600.0)
 	_check(GameState.building_level("farm") == 1 and GameState.tutorial_step == 2, "Completing the farm advances the tutorial to opening the farm")
 	TutorialDirector.notify_opened("farm")
@@ -1043,11 +1045,13 @@ func _run() -> void:
 	detour_node.queue_free()
 	var motion_node := Node3D.new()
 	developed_kingdom.add_child(motion_node)
-	var motion_actor := {"n": motion_node, "t": Vector3(3, 0, 0), "still": false}
+	# Exercise acceleration in the open plaza, outside the castle's solid keep.
+	motion_node.position = Vector3(0, 0, 8)
+	var motion_actor := {"n": motion_node, "t": Vector3(3, 0, 8), "still": false}
 	developed_kingdom.call("_move_wanderer", motion_actor, 0.05)
 	_check(motion_node.position.x > 0.0 and motion_node.position.x < 1.55 * 0.05, "Kingdom actors accelerate rather than instantly jumping to full speed")
 	developed_kingdom.call("_move_wanderer", motion_actor, 10.0)
-	_check(motion_node.position.is_equal_approx(Vector3(3, 0, 0)), "Actor movement reaches a waypoint without overshooting")
+	_check(motion_node.position.is_equal_approx(Vector3(3, 0, 8)), "Actor movement reaches a waypoint without overshooting")
 	motion_node.queue_free()
 	var king_actor: Dictionary = {}
 	for actor in developed_kingdom.get("wanderers"):
@@ -1317,7 +1321,7 @@ func _run() -> void:
 	GameState.apply_save(snapshot)
 	_check(absf(GameState.heal_frac - 0.42) < 0.001, "Healing fraction survives save and restore")
 	_check(absf(float(GameState.prod_frac.get("food", 0.0)) - 0.37) < 0.001, "Production fraction survives save and restore")
-	_check(int(snapshot.get("version", 0)) == 9, "Save version is 9")
+	_check(int(snapshot.get("version", 0)) == 10, "Save version is 10")
 
 	GameState.reset_new_game()
 	GameState.buildings["barracks"] = {"level": 1, "busy_until": 0, "pending_level": 0}

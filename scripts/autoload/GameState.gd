@@ -1,6 +1,6 @@
 extends Node
 
-const SAVE_VERSION := 9
+const SAVE_VERSION := 10
 const FARM_GROW_SECONDS := 20.0
 const _WorldRaidRules := preload("res://scripts/world/WorldRaidRules.gd")
 # Computer-controlled partners only; no network or simulated player presence.
@@ -31,6 +31,8 @@ var building_layout: Dictionary = {}
 # disturbed nodes are stored, so an untouched map costs nothing and an older save
 # simply starts with every grove full.
 var kingdom_nodes_state: Dictionary = {}
+var bridges: Dictionary = {}
+signal bridges_changed
 var farm_state: Dictionary = {}
 var mine_progress: Dictionary = {}
 # Up to twelve units of live production wait for an actual worker delivery. No bonus
@@ -94,6 +96,8 @@ func reset_new_game() -> void:
 	}
 	building_layout = {}
 	kingdom_nodes_state = {}
+	bridges = {}
+	bridges_changed.emit()
 	farm_state = {"phase": "empty", "planted_at": 0.0, "grow_seconds": FARM_GROW_SECONDS}
 	mine_progress = {"quarry": 0.0, "iron_mine": 0.0, "gold_mine": 0.0}
 	worker_stock = {}
@@ -138,6 +142,51 @@ func reset_new_game() -> void:
 	Loc.lang = "ar"
 
 
+func begin_bridge(id: String, proposal: Dictionary, planner, nodes: Array, king: Vector3) -> String:
+	# Record insertion and debit precede every signal/save callback. A repeated
+	# input with the same request ID is an idempotent retry, including after load.
+	if bridges.has(id):
+		return ""
+	if id.is_empty() or id.length() > 80 or bridges.size() >= BridgeRules.MAX_BRIDGES:
+		return "بلغت الحد الأقصى للجسور"
+	var reason := BridgeRules.validate(proposal, planner, nodes, bridges)
+	if reason != "":
+		return reason
+	var a := BridgeRules.endpoint(proposal, -1)
+	var b := BridgeRules.endpoint(proposal, 1)
+	if minf(Vector2(king.x - a.x, king.z - a.z).length(), Vector2(king.x - b.x, king.z - b.z).length()) > 3.0:
+		return "اقترب بالملك من طرف الجسر للبناء"
+	var wood := BridgeRules.cost(float(proposal.length))
+	if int(resources.get("wood", 0)) < wood:
+		return "الخشب غير كافٍ — تحتاج %d خشب" % wood
+	var record := proposal.duplicate(true)
+	record.merge({"id": id, "state": "building", "work": 0.0, "wood_paid": wood}, true)
+	bridges[id] = record
+	resources["wood"] = int(resources.get("wood", 0)) - wood
+	SaveSystem.save_game()
+	resources_changed.emit()
+	bridges_changed.emit()
+	return ""
+
+
+func work_bridge(id: String, delta: float, king: Vector3) -> bool:
+	if not bridges.has(id) or not is_finite(delta) or delta <= 0.0:
+		return false
+	var record: Dictionary = bridges[id]
+	if str(record.state) != "building":
+		return false
+	var a := BridgeRules.endpoint(record, -1)
+	var b := BridgeRules.endpoint(record, 1)
+	if minf(Vector2(king.x - a.x, king.z - a.z).length(), Vector2(king.x - b.x, king.z - b.z).length()) > 3.0:
+		return false
+	record.work = minf(float(record.work) + minf(delta, 0.1), float(record.length) * BridgeRules.SECONDS_PER_METRE)
+	if float(record.work) >= float(record.length) * BridgeRules.SECONDS_PER_METRE:
+		record.state = "complete"
+		SaveSystem.save_game()
+		bridges_changed.emit()
+	return true
+
+
 func to_save() -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
@@ -145,6 +194,7 @@ func to_save() -> Dictionary:
 		"buildings": buildings,
 		"building_layout": building_layout,
 		"kingdom_nodes_state": kingdom_nodes_state,
+		"bridges": bridges,
 		"farm_state": farm_state,
 		"mine_progress": mine_progress,
 		"worker_stock": worker_stock,
@@ -197,6 +247,8 @@ func apply_save(data: Dictionary) -> void:
 	# Version seven adds the harvested-node ledger; a version-six record has no key
 	# and therefore loads with every tree, rock and vein standing.
 	kingdom_nodes_state = _clean_nodes_state(data.get("kingdom_nodes_state", {}))
+	bridges = BridgeRules.clean(data.get("bridges", {}))
+	bridges_changed.emit()
 	farm_state = _clean_farm_state(data.get("farm_state", {}))
 	mine_progress = _clean_mine_progress(data.get("mine_progress", {}))
 	army = _to_int_dict(data.get("army", army))

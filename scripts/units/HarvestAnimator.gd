@@ -24,15 +24,17 @@ const PROCESS_PRIORITY := 250
 const KIND_CHOP := "chop"
 const KIND_PICK := "pick"
 const KIND_MINE := "mine"
+const KIND_BUILD := "build"
 
 ## One swing, in seconds. Short enough that the work time always shows several
 ## repeated strikes instead of a single frozen pose.
-const CYCLES := {KIND_CHOP: 0.58, KIND_PICK: 0.55, KIND_MINE: 0.82}
+const CYCLES := {KIND_CHOP: 0.58, KIND_PICK: 0.55, KIND_MINE: 0.82, KIND_BUILD: 0.48}
 
 ## Peak rotation delta in radians, applied about the bone's local X axis. The
 ## wind-up multiplies these by +1 and the strike by -0.85, so a chop raises the
 ## axe behind the shoulder and then drives it down past the starting pose.
 const AMPLITUDE := {
+	KIND_BUILD: {"arm_r": -0.85, "forearm_r": -0.65, "spine": 0.22, "arm_l": -0.45},
 	KIND_CHOP: {"arm_r": -1.55, "forearm_r": -0.55, "weapon": -0.30, "spine": 0.14, "arm_l": -0.35},
 	KIND_PICK: {"spine": 0.46, "hips": 0.10, "arm_l": -1.05, "forearm_l": -0.35, "neck": 0.22, "arm_r": -0.25},
 	KIND_MINE: {"arm_l": -2.05, "arm_r": -2.05, "forearm_l": -0.35, "forearm_r": -0.35, "spine": 0.24, "weapon": -0.15},
@@ -124,7 +126,7 @@ func setup(root: Node3D) -> bool:
 		anchor.name = "HarvestToolGrip"
 		anchor.bone_name = "hand_r"
 		skeleton.add_child(anchor)
-		for tool_kind in [KIND_CHOP, KIND_MINE, KIND_PICK]:
+		for tool_kind in [KIND_CHOP, KIND_MINE, KIND_PICK, KIND_BUILD]:
 			var tool := Node3D.new()
 			tool.name = "HarvestTool_" + tool_kind
 			anchor.add_child(tool)
@@ -134,7 +136,7 @@ func setup(root: Node3D) -> bool:
 				# Empty hand for sowing/plucking; no sword cutting through the crop.
 				continue
 			MeshFactory.add_cyl(tool, Vector3(0, 0.20, 0.04), 0.025, 0.65, Color(0.48, 0.31, 0.16))
-			var head := MeshFactory.add_box(tool, Vector3(0, 0.49, 0.04), Vector3(0.42 if tool_kind == KIND_MINE else 0.24, 0.07 if tool_kind == KIND_MINE else 0.19, 0.065), Color(0.48, 0.52, 0.51))
+			var head := MeshFactory.add_box(tool, Vector3(0, 0.49, 0.04), Vector3(0.42 if tool_kind == KIND_MINE else 0.24, 0.07 if tool_kind == KIND_MINE else 0.19, 0.16 if tool_kind == KIND_BUILD else 0.065), Color(0.48, 0.52, 0.51))
 			head.material_override = MeshFactory.mat(Color(0.48, 0.52, 0.51), 0.28, 0.72)
 	return not _bones.is_empty()
 

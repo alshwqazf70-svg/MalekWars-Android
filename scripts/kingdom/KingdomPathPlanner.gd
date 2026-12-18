@@ -50,11 +50,12 @@ static var _lattice_biome := ""
 var grid := AStarGrid2D.new()
 # Vector2i -> STATE_WATER / STATE_STEEP for every cell that terrain forbids.
 var _terrain := {}
+var _bridges: Array = []
 
 
 ## `obstacles` are buildings ({position, radius}); `trunks` are resource nodes
 ## ({pos}), which are solid so the king stands beside a tree instead of inside it.
-func configure(obstacles: Array, trunks: Array = []) -> void:
+func configure(obstacles: Array, trunks: Array = [], bridges: Array = []) -> void:
 	grid = AStarGrid2D.new()
 	grid.region = REGION
 	grid.cell_size = Vector2.ONE
@@ -63,6 +64,17 @@ func configure(obstacles: Array, trunks: Array = []) -> void:
 	_ensure_terrain()
 	for id in _terrain.keys():
 		grid.set_point_solid(id, true)
+	_bridges = bridges.filter(func(record: Dictionary) -> bool: return str(record.get("state", "")) == "complete" and BridgeRules.geometry_valid(record))
+	# Open only a complete deck. Buildings and trunks are stamped afterwards,
+	# so a crossing can never erase a subsequently placed obstacle.
+	for record in _bridges:
+		var a := BridgeRules.endpoint(record, -1)
+		var b := BridgeRules.endpoint(record, 1)
+		for x in range(floori(minf(a.x, b.x) - 2), ceili(maxf(a.x, b.x) + 2) + 1):
+			for z in range(floori(minf(a.z, b.z) - 2), ceili(maxf(a.z, b.z) + 2) + 1):
+				var cell := Vector2i(x, z)
+				if REGION.has_point(cell) and BridgeRules.contains(record, Vector3(x, 0, z), 0.4):
+					grid.set_point_solid(cell, false)
 	for obstacle in obstacles:
 		if obstacle.has("rect"):
 			_stamp_rect(obstacle["rect"])
@@ -179,11 +191,25 @@ func cell_state(point: Vector3) -> String:
 	var id := Vector2i(roundi(point.x), roundi(point.z))
 	if not REGION.has_point(id):
 		return STATE_OUTSIDE
-	if _terrain.has(id):
+	if _terrain.has(id) and not _on_bridge(point):
 		return str(_terrain[id])
 	if grid.is_point_solid(id):
 		return STATE_BLOCKED
 	return STATE_OPEN
+
+
+func _on_bridge(point: Vector3) -> bool:
+	for record in _bridges:
+		if BridgeRules.contains(record, point, 0.35):
+			return true
+	return false
+
+
+func ground_height(point: Vector3) -> float:
+	for record in _bridges:
+		if BridgeRules.contains(record, point):
+			return BridgeRules.surface_height(record, point)
+	return TerrainFactory.visual_height_at(point.x, point.z, BIOME)
 
 
 func is_walkable(point: Vector3) -> bool:

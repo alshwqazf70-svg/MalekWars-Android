@@ -483,6 +483,34 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/malek-touch-data" LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_kingdom_touch_live.gd 2>&1 | tee kingdom-touch.log
           grep -q "KINGDOM_TOUCH_PASSED" kingdom-touch.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|KINGDOM_TOUCH_FAILED" kingdom-touch.log; then exit 1; fi
+      - name: Test bridge economy persistence and placement rules
+        run: |
+          set -euo pipefail
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-bridges" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_bridges.gd 2>&1 | tee bridges.log
+          grep -q "BRIDGE_TESTS_PASSED" bridges.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|BRIDGE_FAILED" bridges.log; then exit 1; fi
+      - name: Test every building level at every quality
+        run: |
+          set -euo pipefail
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-architecture" LIBGL_ALWAYS_SOFTWARE=1 timeout 150s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_building_architecture.gd 2>&1 | tee architecture.log
+          grep -q "ARCHITECTURE_PASSED" architecture.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|ARCHITECTURE_FAILED" architecture.log; then exit 1; fi
+      - name: Test actual bridge construction and unit crossings
+        run: |
+          set -euo pipefail
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-bridges-live" LIBGL_ALWAYS_SOFTWARE=1 timeout 240s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_bridges_live.gd 2>&1 | tee bridges-live.log
+          grep -q "BRIDGE_LIVE_PASSED" bridges-live.log
+          if grep -E "ERROR:|SCRIPT ERROR|Parse Error|BRIDGE_LIVE_FAILED" bridges-live.log; then exit 1; fi
+      - name: Upload gameplay bridge and Arabic UI evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: MalekWars-Gameplay-Preview
+          path: |
+            build/gameplay/*.png
+            bridges.log
+            bridges-live.log
+            architecture.log
+          if-no-files-found: error
       - name: Run kingdom progression tests
         run: |
           set -euo pipefail

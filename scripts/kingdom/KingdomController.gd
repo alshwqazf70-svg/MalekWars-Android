@@ -170,6 +170,8 @@ var _foliage_materials: Dictionary = {}
 var _toast_label: Label
 var _toast_tween: Tween
 var _footprint_cache: Dictionary = {}
+var bridge_system: KingdomBridges
+var _selected_soldier: Dictionary = {}
 
 
 func _ready() -> void:
@@ -215,6 +217,9 @@ func _ready() -> void:
 	if not TutorialDirector.step_changed.is_connected(_on_tutorial_step_changed):
 		TutorialDirector.step_changed.connect(_on_tutorial_step_changed)
 	_build_hud()
+	bridge_system = KingdomBridges.new()
+	add_child(bridge_system)
+	bridge_system.setup(self)
 	if App.pending_tab != "":
 		var tab := App.pending_tab
 		App.pending_tab = ""
@@ -231,7 +236,7 @@ func _ready() -> void:
 
 func _with_ground(point: Vector3) -> Vector3:
 	# The navigation grid is flat (y = 0); the visible ground is not.
-	return Vector3(point.x, TerrainFactory.height_at(point.x, point.z, "kingdom"), point.z)
+	return Vector3(point.x, _worker_paths.ground_height(point), point.z)
 
 
 func _exit_tree() -> void:
@@ -648,7 +653,7 @@ func _spawn_wanderers() -> void:
 			guard.position = yard + Vector3(-1.4 + float(gi) * 1.35, 0, 2.15)
 			guard.rotation_degrees.y = 180.0
 			world.add_child(guard)
-			wanderers.append({"n": guard, "t": guard.position, "bob": rng.randf() * TAU, "still": true})
+			wanderers.append({"n": guard, "t": guard.position, "bob": rng.randf() * TAU, "still": true, "kind": "soldier"})
 	# Entrance guards are part of the established kingdom, not its first minute.
 	if not starter_visuals_active and GameState.building_level("walls") > 0:
 		for side in [-1.0, 1.0]:
@@ -675,10 +680,16 @@ func _spawn_wanderers() -> void:
 	# Resolve skeleton/animation nodes once, not by recursive tree search every frame.
 	for actor in wanderers:
 		var actor_node: Node = actor["n"]
+		# Yard guards and site crews can be authored under a roof overhang.
+		# Start on an open body-sized cell so collision cannot trap a new unit.
+		if actor_node is Node3D and not _worker_paths.is_walkable(actor_node.position):
+			actor_node.position = _with_ground(_worker_paths.nearest_open(actor_node.position))
+			actor["t"] = actor_node.position
 		var animation := ModelLibrary.find_anim(actor_node)
 		actor["anim"] = animation
 		actor["idle_clip"] = ModelLibrary.idle_animation_name(animation)
 		actor["walk_clip"] = ModelLibrary.walk_animation_name(animation)
+		actor["run_clip"] = ModelLibrary.run_animation_name(animation)
 		actor["work_clip"] = ""
 		if animation != null and str(actor.get("kind", "")) in ["resource_worker", "builder", "hero"]:
 			for animation_name in animation.get_animation_list():
@@ -747,11 +758,13 @@ func _refresh_worker_navigation() -> void:
 		var at: Vector3 = node["pos"]
 		signature_parts.append("%s:%.2f:%.2f" % [node["id"], at.x, at.z])
 	_construction_sites = busy_sites
+	for record in GameState.bridges.values():
+		signature_parts.append("%s:%s" % [record.id, record.state])
 	var signature := ",".join(signature_parts)
 	if signature == _worker_path_sig:
 		return
 	_worker_path_sig = signature
-	_worker_paths.configure(obstacles, trunks)
+	_worker_paths.configure(obstacles, trunks, GameState.bridges.values())
 	_worker_path_version += 1
 	GameState.kingdom_sim_active = not starter_visuals_active
 
@@ -1226,6 +1239,10 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 	# Avoid actor overlap using a small, walkable side step at crossing paths.
 	var proposed := node.position + Vector3(offset.x / remaining, 0, offset.y / remaining) * step
 	for other in wanderers:
+		# Grid routes already avoid solid geometry. Personal-space sidesteps
+		# must not wedge a routed unit between a stationary peer and a wall.
+		if actor.has("route_destination"):
+			break
 		var peer: Node3D = other.get("n")
 		if not is_instance_valid(peer) or peer == node or str(other.get("kind", "")) == "troop_group":
 			continue
@@ -1241,14 +1258,22 @@ func _move_wanderer(actor: Dictionary, delta: float) -> bool:
 			else:
 				step = 0.0
 			break
-	node.position.x += offset.x / remaining * step
-	node.position.z += offset.y / remaining * step
+	var motion := Vector3(offset.x / remaining, 0, offset.y / remaining) * step
+	# Route cells include obstacle padding and diagonal corner checks. Probe
+	# the centre along each short segment; joystick steering additionally uses
+	# the planner's body probes because its direction has no prevalidated path.
+	var substeps := maxi(1, ceili(motion.length() / 0.12))
+	for part in substeps:
+		var next := node.position + motion / float(substeps)
+		if _worker_path_version > 0 and not _worker_paths.is_walkable(next):
+			break
+		node.position = next
 	# The keep bowl is level, so the height sample is only paid for actors that are
 	# actually out on the slopes. This keeps the settlement's per-frame cost flat
 	# on a phone while the king still hugs every ridge he crosses.
 	var ground := 0.0
 	if absf(node.position.x) > 15.0 or absf(node.position.z) > 15.0:
-		ground = TerrainFactory.height_at(node.position.x, node.position.z, "kingdom")
+		ground = _worker_paths.ground_height(node.position)
 	node.position.y = lerpf(node.position.y, ground, clampf(dt * 9.0, 0.0, 1.0))
 	return Vector2(destination.x - node.position.x, destination.z - node.position.z).length() > 0.18
 
@@ -1324,7 +1349,7 @@ func _steer_king(actor: Dictionary, delta: float) -> bool:
 	_steer_velocity = _steer_velocity.move_toward(desired, dt * 16.0)
 	var previous := hero.position
 	hero.position = _worker_paths.slide_motion(previous, _steer_velocity * dt)
-	hero.position.y = TerrainFactory.visual_height_at(hero.position.x, hero.position.z, "kingdom")
+	hero.position.y = _worker_paths.ground_height(hero.position)
 	var moved := _flat_distance(previous, hero.position) > 0.001
 	actor["speed"] = _steer_velocity.length() if moved else 0.0
 	actor["t"] = hero.position
@@ -1336,23 +1361,17 @@ func _steer_king(actor: Dictionary, delta: float) -> bool:
 
 
 func _update_king_foliage() -> void:
-	# Only nearby crowns fade, keeping trunks/work targets readable. Shared
-	# alternate materials are created once, never on each steering frame.
+	# Fade every nearby individual crown so a dense grove cannot leave a second
+	# opaque canopy over the king after the nearest few trees have been handled.
+	# Shared alternate materials are created once, never on each steering frame.
 	var hero: Node3D = _hero_actor("malik").get("n")
 	if not is_instance_valid(hero) or not is_instance_valid(camera):
 		return
 	var crowns := get_tree().get_nodes_in_group("kingdom_foliage_crowns")
-	var head_screen := camera.unproject_position(hero.global_position + Vector3.UP * 1.5)
-	crowns.sort_custom(func(a: Node3D, b: Node3D) -> bool:
-		return camera.unproject_position(a.global_position).distance_squared_to(head_screen) < camera.unproject_position(b.global_position).distance_squared_to(head_screen)
-	)
-	var faded := 0
 	for crown in crowns:
 		if not world.is_ancestor_of(crown):
 			continue
-		var close := camera.distance < 24.0 and _flat_distance(hero.global_position, crown.global_position) < 6.0 and faded < 6
-		if close:
-			faded += 1
+		var close := camera.distance < 24.0 and _flat_distance(hero.global_position, crown.global_position) < 8.0
 		for canopy in crown.get_children():
 			if not canopy is MeshInstance3D:
 				continue
@@ -1366,7 +1385,7 @@ func _update_king_foliage() -> void:
 				if not _foliage_materials.has(key):
 					var faded_material := opaque.duplicate() as StandardMaterial3D
 					faded_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					faded_material.albedo_color.a = 0.22
+					faded_material.albedo_color.a = 0.08
 					_foliage_materials[key] = faded_material
 				canopy.material_override = _foliage_materials[key]
 			else:
@@ -1465,6 +1484,10 @@ func _tick_commanded_hero(actor: Dictionary, _delta: float) -> void:
 	if index < route.size():
 		destination = route[index]
 	actor["t"] = destination
+	# Reaching an intermediate waypoint is never completion of the order. The
+	# former 0.30/0.32 tolerance gap could stop a long trip at its first corner.
+	if index < route.size():
+		return
 	if _flat_distance(hero.position, destination) > 0.32:
 		return
 	# Arrived: stand on the ordered spot instead of resuming the idle patrol loop.
@@ -2764,6 +2787,13 @@ func _layout_allowed(id: String, target: Vector3, proposed_yaw := INF) -> bool:
 		return false
 	var extent := KingdomLand.radius(id, GameState.building_level(id))
 	var footprint := _building_rect(id, target, proposed_yaw)
+	for record in GameState.bridges.values():
+		var a := BridgeRules.endpoint(record, -1)
+		var b := BridgeRules.endpoint(record, 1)
+		for step in range(ceili(float(record.length)) + 1):
+			var p := a.lerp(b, minf(1.0, float(step) / float(record.length)))
+			if footprint.grow(BridgeRules.WIDTH * 0.5 + 0.5).has_point(Vector2(p.x, p.z)):
+				return false
 	var center := Vector2(target.x, target.z)
 	for corner in [footprint.position, footprint.end, Vector2(footprint.position.x, footprint.end.y), Vector2(footprint.end.x, footprint.position.y)]:
 		var offset: Vector2 = corner - center
@@ -3013,6 +3043,8 @@ func _process(delta: float) -> void:
 			_tick_hero_action(w, delta)
 		elif str(w.get("kind", "")) == "builder":
 			_tick_builder(w, delta, _construction_sites)
+		elif str(w.get("kind", "")) == "soldier" and w.has("route_destination"):
+			_advance_worker_route(w, delta)
 		elif w.has("patrol"):
 			_tick_patrol(w, delta)
 		var dest: Vector3 = w["t"]
@@ -3020,14 +3052,29 @@ func _process(delta: float) -> void:
 		var moving := _steer_king(w, delta) if direct else _move_wanderer(w, delta)
 		w["bob"] = float(w.get("bob", 0.0)) + delta * 9.0
 		var animation: AnimationPlayer = w.get("anim")
+		if str(w.get("kind", "")) in ["resource_worker", "builder"]:
+			var phase := str(w.get("phase", ""))
+			var work_kind := ""
+			if not moving and phase in ["field_work", "crop_work", "work", "building"]:
+				var node := resource_nodes.node_by_id(str(w.get("field_node", "")))
+				work_kind = HarvestAnimator.KIND_BUILD if phase == "building" else (HarvestAnimator.kind_for_node(str(node.get("kind", "berry"))) if not node.is_empty() else (HarvestAnimator.KIND_PICK if str(w.get("site", "")) == "farm" else HarvestAnimator.KIND_MINE))
+			var work_animator: HarvestAnimator = w.get("harvest_anim")
+			if work_kind != "":
+				work_animator = _harvest_animator(w)
+				if work_animator != null and (not work_animator.active or work_animator.kind != work_kind):
+					work_animator.start(work_kind)
+			elif is_instance_valid(work_animator) and work_animator.active:
+				work_animator.stop()
 		if is_instance_valid(animation):
 			var clip := str(w.get("walk_clip", "")) if moving else str(w.get("idle_clip", ""))
+			if moving and float(w.get("speed", 0)) > 2.55:
+				clip = str(w.get("run_clip", clip))
 			if not moving and str(w.get("phase", "")) in ["work", "building", "gather", "field_work"] and str(w.get("kind", "")) in ["resource_worker", "builder", "hero"] and str(w.get("work_clip", "")) != "":
 				clip = str(w["work_clip"])
 			if clip == "":
 				clip = str(w.get("idle_clip", ""))
 			if clip != "" and (animation.current_animation != clip or not animation.is_playing()):
-				animation.play(clip)
+				animation.play(clip, 0.14)
 		else:
 			var leg_l: Node = w.get("leg_l")
 			var leg_r: Node = w.get("leg_r")
@@ -3205,6 +3252,20 @@ func _on_tap(point: Vector3) -> void:
 		return
 	if modal.visible:
 		return
+	if is_instance_valid(bridge_system) and bridge_system.placing:
+		bridge_system.select(point)
+		return
+	if not _selected_soldier.is_empty():
+		_selected_soldier["still"] = false
+		_send_worker(_selected_soldier, point)
+		_selected_soldier = {}
+		return
+	for actor in wanderers:
+		var soldier: Node3D = actor.get("n")
+		if str(actor.get("kind", "")) == "soldier" and is_instance_valid(soldier) and _flat_distance(point, soldier.position) < 1.0:
+			_selected_soldier = actor
+			_toast("اختر وجهة الجندي")
+			return
 	# A tap on a standing node is an order for the king, not a ground move. Only
 	# full nodes intercept the tap, so picking a hero who stands beside a stump
 	# still opens his card.

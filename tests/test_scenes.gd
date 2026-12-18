@@ -346,8 +346,17 @@ func _initialize() -> void:
 				failed += _ok(merged_verts != null and (merged_verts as PackedVector3Array).size() >= 8 * 24, "merged mesh keeps every vertex")
 	batch_root.free()
 	# Verify the display-only strip configures its root and generated children to ignore pointer input.
-	var resource_bar_source := FileAccess.get_file_as_string("res://scripts/ui/ResourceBar.gd")
-	failed += _ok(resource_bar_source.find("mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("hb.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("chip.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0 and resource_bar_source.find("lab.mouse_filter = Control.MOUSE_FILTER_IGNORE") >= 0, "resource bar and children do not block world touch")
+	var strip = load("res://scripts/ui/ResourceBar.gd").new()
+	# _initialize runs before autoload _ready; exercise the real control after
+	# attaching it and explicitly initialize its children for this scene audit.
+	root.add_child(strip)
+	if strip.get_child_count() == 0:
+		strip._ready()
+	var ignores_touch := strip.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	for control in strip.find_children("*", "Control", true, false):
+		ignores_touch = ignores_touch and control.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	failed += _ok(ignores_touch, "resource bar and children do not block world touch")
+	strip.free()
 	var title_source := FileAccess.get_file_as_string("res://scripts/ui/TitleScreen.gd")
 	failed += _ok(title_source.find("ScrollContainer") >= 0, "title menu scrolls on short landscape screens")
 	var name_screen_source := FileAccess.get_file_as_string("res://scripts/ui/NameKingdomScreen.gd")
