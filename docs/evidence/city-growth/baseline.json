@@ -1,0 +1,43 @@
+{
+  "commit": "08d000e0ef57fec8dab7466099a0d3168a030b88",
+  "workflow": 50342362215,
+  "artifact": 17248050521,
+  "images": [
+    {
+      "source": "environment-pond.png",
+      "source_sha256": "f003df7d621368f4618725f387c89b81d08ddb54941866a3bcb3e37acf84cd96",
+      "committed": "environment-pond.jpg",
+      "resolution": [
+        1280,
+        720
+      ]
+    },
+    {
+      "source": "environment-river.png",
+      "source_sha256": "0f08b3b5721daf3a3b833c925ddda97483f47931664ba2a109c128c9f60f59d3",
+      "committed": "environment-river.jpg",
+      "resolution": [
+        1280,
+        720
+      ]
+    },
+    {
+      "source": "environment-wide.png",
+      "source_sha256": "fc351706cf1ee56cd056555fd979a68cb39d1947d7edff4e31eb06141783dd30",
+      "committed": "environment-wide.jpg",
+      "resolution": [
+        1280,
+        720
+      ]
+    },
+    {
+      "source": "environment-quality-low.png",
+      "source_sha256": "cd3867cd5663aca8219ac33e7734c2a9016d6dcf36984b61bf9e30970a2d99ce",
+      "committed": "environment-quality-low.jpg",
+      "resolution": [
+        1280,
+        720
+      ]
+    }
+  ]
+}

@@ -50,6 +50,12 @@ The HTML preview includes `city-growth.html`, an Arabic RTL selector for the rea
 Godot city captures. The Pages job downloads this workflow's images before
 publishing the gallery; it does not substitute a separately authored city model.
 
+Four original baseline views are preserved under `docs/evidence/city-growth/`,
+with original PNG SHA-256 hashes and workflow/artifact provenance in
+`baseline.json`. The environment capture generates full-resolution side-by-side
+comparisons: baseline on the left, the current source on the right. These are
+included in **MalekWars-Environment-Preview**, alongside the separate new renders.
+
 Initial local regression checks passed: bridge persistence/rules 38, live bridge
 crossings 84, architecture 960, navigation 111, living kingdom 35 and performance
 39. The final source receives another validation run and the full existing CI
@@ -60,6 +66,12 @@ The first full CI run, 50350238176, successfully exported and verified all three
 Android APKs and passed the preceding gameplay suites. The new city test then
 caught two inaccessible level-10 barracks approaches (medium/high). That failure
 led to the ground-level navigation fix above; it was not suppressed or skipped.
+
+After that fix, local Godot 4.3 validation passed all 640 city checks, 84 live
+bridge checks, 35 living-kingdom checks, 40 multitouch checks, 39 performance checks,
+and the kingdom progression suite. A separate resident simulation passed 66
+checks: both residents actually walk along open routes, with no resource changes.
+The updated environment capture also passed and generated the comparisons.
 
 In the same local fully developed scene, city-frame batching reduced draw calls
 from 1876 to 1618 on low, 5081 to 4514 on medium, and 6147 to 5499 on high.

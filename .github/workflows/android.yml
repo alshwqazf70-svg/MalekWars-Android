@@ -489,6 +489,12 @@ jobs:
           XDG_DATA_HOME="$RUNNER_TEMP/malek-bridges" "$HOME/godot/godot" --headless --path "$GITHUB_WORKSPACE" --script res://tests/test_bridges.gd 2>&1 | tee bridges.log
           grep -q "BRIDGE_TESTS_PASSED" bridges.log
           if grep -E "ERROR:|SCRIPT ERROR|Parse Error|BRIDGE_FAILED" bridges.log; then exit 1; fi
+      - name: Test civic resident navigation and economy isolation
+        run: |
+          set -euo pipefail
+          XDG_DATA_HOME="$RUNNER_TEMP/malek-city-residents" LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a "$HOME/godot/godot" --path "$GITHUB_WORKSPACE" --rendering-method gl_compatibility --audio-driver Dummy --script res://tests/test_city_residents.gd 2>&1 | tee city-residents.log
+          grep -q 'CITY_RESIDENT_PASSED' city-residents.log
+          if grep -E 'SCRIPT ERROR|Parse Error|CITY_RESIDENT_FAILED' city-residents.log; then exit 1; fi
       - name: Test and capture city milestones at every quality
         run: |
           set -euo pipefail
@@ -502,6 +508,7 @@ jobs:
           path: |
             build/city/
             city-growth.log
+            city-residents.log
           if-no-files-found: error
       - name: Test every building level at every quality
         run: |

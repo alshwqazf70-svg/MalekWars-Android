@@ -23,7 +23,7 @@ func _capture() -> void:
 	if directory.is_empty():
 		directory = ProjectSettings.globalize_path("res://build")
 	DirAccess.make_dir_recursive_absolute(directory)
-	var manifest := {"renderer": RenderingServer.get_video_adapter_name(), "views": [], "quality": []}
+	var manifest := {"renderer": RenderingServer.get_video_adapter_name(), "views": [], "quality": [], "comparisons": []}
 	for quality in ["med", "low", "high", "med"]:
 		state.settings["quality"] = quality
 		app._apply_quality()
@@ -78,6 +78,21 @@ func _capture() -> void:
 			if image.is_empty() or image.save_png(directory.path_join(filename)) != OK:
 				push_error("ENVIRONMENT_CAPTURE_FAILED: " + filename)
 				failures += 1
+			var baseline_path := "res://docs/evidence/city-growth/%s.jpg" % filename.get_basename()
+			if FileAccess.file_exists(baseline_path):
+				var baseline := Image.load_from_file(baseline_path)
+				baseline.resize(image.get_width(), image.get_height(), Image.INTERPOLATE_LANCZOS)
+				baseline.convert(Image.FORMAT_RGB8)
+				var current := image.duplicate() as Image
+				current.convert(Image.FORMAT_RGB8)
+				var comparison := Image.create(image.get_width() * 2, image.get_height(), false, Image.FORMAT_RGB8)
+				comparison.blit_rect(baseline, Rect2i(Vector2i.ZERO, baseline.get_size()), Vector2i.ZERO)
+				comparison.blit_rect(current, Rect2i(Vector2i.ZERO, current.get_size()), Vector2i(current.get_width(), 0))
+				var comparison_name := filename.get_basename() + "-before-after.png"
+				if comparison.save_png(directory.path_join(comparison_name)) != OK:
+					push_error("ENVIRONMENT_CAPTURE_FAILED: " + comparison_name)
+					failures += 1
+				manifest.comparisons.append({"file": comparison_name, "left": "08d000e / workflow 50342362215", "right": "current source"})
 			manifest["views"].append({
 				"file": filename, "quality": quality, "focus": str(shot[1]),
 				"distance": shot[2], "height_ratio": shot[3], "yaw": shot[4],
