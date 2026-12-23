@@ -28,7 +28,7 @@ const SUMMON_INTERVAL := 3.5
 ## Every cannon stream fires this many soldiers side by side.
 const VOLLEY := 3
 ## The legion creeps at this share of its speed and wakes within this reach.
-const MARCH_SPEED := 0.3
+const MARCH_SPEED := 0.45
 const WAKE_REACH := 1.5
 ## The keeps stop calling troops while the field is already this full, so a
 ## stalled battle never snowballs beyond recovery.
@@ -524,7 +524,7 @@ func _update_cannon(dt: float) -> void:
 			champion_charge = mini(champion_charge + 1, champion_cost())
 		_event(["fire", cannon_x])
 
-func _spawn_block(t: int, ux: float, uz: float, n: int) -> void:
+func _spawn_block(t: int, ux: float, uz: float, n: int, flags: int = 0) -> void:
 	if t < 0 or n <= 0:
 		return
 	# Big assaults come as a wide front across the road.
@@ -540,7 +540,7 @@ func _spawn_block(t: int, ux: float, uz: float, n: int) -> void:
 		var hw := LevelData.half_width(lane, uz) - 0.3
 		if per_row > 6:
 			ux = 0.0
-		store.spawn(t, clampf(ux + ox, -hw, hw), uz + row * 0.48, per + (1 if k < rem else 0))
+		store.spawn(t, clampf(ux + ox, -hw, hw), uz + row * 0.48, per + (1 if k < rem else 0), 0, flags)
 
 func fever_active() -> bool:
 	return time < fever_until
@@ -574,8 +574,9 @@ func _update_spawners(dt: float) -> void:
 	_update_endless()
 	while waves.size() > 0 and time >= float(waves[0]["t"]):
 		var w: Dictionary = waves.pop_front()
-		_spawn_block(UT.id_of(str(w["type"])), float(w.get("x", 0.0)), float(w.get("z", length - 2.0)), int(w.get("count", 1)))
-		if w.get("charge", false):
+		_spawn_block(UT.id_of(str(w["type"])), float(w.get("x", 0.0)), float(w.get("z", length - 2.0)), int(w.get("count", 1)),
+			Store.F_HASTE if w.get("charge", false) or w.get("flank", false) else 0)
+		if w.has("charge"):
 			_event(["charge"])
 	if time < stun_until:
 		return

@@ -227,8 +227,9 @@ func _build_ground(lane: Array, length: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		_mesh_node(_strip(lane, length, 0.006, -0.34, -0.22, side), paint, Vector3.ZERO, null, false)
 	var kind: String = theme["land"]
-	var land := _flat(theme["ground"])
-	var land2 := _flat(theme["ground2"])
+	# Sun plus ambient brighten flat ground, so its albedo is kept down.
+	var land := _flat((theme["ground"] as Color).darkened(0.0 if theme.get("snow", false) else 0.2))
+	var land2 := _flat((theme["ground2"] as Color).darkened(0.0 if theme.get("snow", false) else 0.22))
 	for side: float in [-1.0, 1.0]:
 		var bridge := kind == "bridge" or (kind == "coast" and side > 0.0)
 		if bridge:
@@ -488,26 +489,34 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	for s: float in [-1.0, 1.0]:
 		var x := s * (w * 0.5 + 0.02)
 		b.style(col.darkened(0.35))
-		b.lathe([Vector2(0.2, 0), Vector2(0.2, 0.14), Vector2(0.14, 0.18), Vector2(0.13, 1.34), Vector2(0, 1.36)], 10,
+		b.lathe([Vector2(0.2, 0), Vector2(0.2, 0.14), Vector2(0.14, 0.18), Vector2(0.13, 1.66), Vector2(0, 1.68)], 10,
 			Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
 		b.style(Color(0.96, 0.97, 1.0))
-		b.lathe([Vector2(0.17, 1.34), Vector2(0.17, 1.48), Vector2(0, 1.56)], 10, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+		b.lathe([Vector2(0.2, 1.66), Vector2(0.2, 1.82), Vector2(0, 1.92)], 10, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
 	b.style(col.lightened(0.45))
-	b.rbox(Vector3(0, 1.25, 0), Vector3(w - 0.22, 0.1, 0.22), 0.035)
+	b.rbox(Vector3(0, 1.6, 0), Vector3(w - 0.2, 0.18, 0.26), 0.06)
 	b.style(col.darkened(0.2))
 	b.rbox(Vector3(0, 0.17, 0), Vector3(w - 0.22, 0.09, 0.2), 0.035)
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
 	var slab := BoxMesh.new()
-	slab.size = Vector3(w - 0.24, 1.0, 0.14)
+	slab.size = Vector3(w - 0.24, 1.34, 0.14)
 	var pm := StandardMaterial3D.new()
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pm.cull_mode = BaseMaterial3D.CULL_BACK
 	pm.albedo_color = Color(col.r, col.g, col.b, 0.84)
-	_mesh_node(slab, pm, Vector3(0, 0.71, 0), node, false)
+	_mesh_node(slab, pm, Vector3(0, 0.88, 0), node, false)
+	# A light band across the top half gives the banner some depth.
+	var shine := BoxMesh.new()
+	shine.size = Vector3(w - 0.34, 0.4, 0.02)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.albedo_color = Color(1.0, 1.0, 1.0, 0.24)
+	_mesh_node(shine, sm, Vector3(0, 1.3, 0.09), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 170
+	label.font_size = 196 if w >= 1.6 else 130
 	label.outline_size = 40
 	label.outline_modulate = col.darkened(0.75)
 	label.pixel_size = 0.0088
@@ -518,7 +527,7 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.outline_render_priority = 2
-	label.position = Vector3(0, 0.86, 0.18)
+	label.position = Vector3(0, 0.98, 0.2)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
 

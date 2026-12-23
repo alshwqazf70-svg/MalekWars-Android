@@ -462,6 +462,28 @@ def widen_gates(d: dict) -> dict:
     return d
 
 
+def ladder(d: dict) -> dict:
+    """A side ladder of small bonus gates, where the road has room for it."""
+    if d["mode"] == "bonus" or d["id"] < 2:
+        return d
+    half = min(p[1] for p in d["lane"])
+    w = 1.3
+    zs = [3.6, 4.9, 6.2, 7.5]
+    first = 1 if d["id"] % 2 else -1
+    for side in (first, -first):
+        x = round(side * (half - w / 2 - 0.05), 2)
+        clear = True
+        for group, pad in (("gates", 0.8), ("obstacles", 1.4), ("crates", 1.0), ("turrets", 1.2)):
+            for o in d.get(group, []):
+                reach = o.get("w", 1.5) / 2 + o.get("move", {}).get("amp", 0.0) + o.get("len", 0.0) / 2
+                if zs[0] - pad < o["z"] < zs[-1] + pad and abs(o["x"] - x) < reach + w / 2:
+                    clear = False
+        if clear:
+            d["gates"] += [gate(x, z, [("add", 2 + min(d["id"], 24) // 8)], w=w) for z in zs]
+            break
+    return d
+
+
 def horde(d: dict) -> dict:
     """The massed red legion on the road, its giants and periodic assaults."""
     if d["mode"] == "bonus" or not d["towers"]:
@@ -481,13 +503,23 @@ def horde(d: dict) -> dict:
     if n >= 3:
         # The keeps now hold out behind their legion and keep pouring troops.
         for t in d["towers"]:
-            t["hp"] = int(round(t["hp"] * 1.35 / 10.0) * 10)
+            t["hp"] = int(round(t["hp"] * (1.35 + 0.035 * n) / 10.0) * 10)
             if "spawn" in t:
                 t["spawn"]["count"] = int(round(t["spawn"]["count"] * 1.4))
-        for i, t in enumerate([8.0, 19.0, 31.0, 44.0, 58.0, 74.0, 92.0]):
-            d["waves"].append(dict(wave(t, "imp", 50 + n * 6 + i * 18, x=0.0, z=round(length * 0.6, 1)), charge=True))
-            if n >= 7:
-                d["waves"].append(wave(t + 1.5, "sprinter", 10 + n + i * 3, x=0.0, z=round(length * 0.55, 1)))
+        half = min(p[1] for p in d["lane"])
+        # Tougher enemies the further the player goes.
+        d["enemy_power"] = round(d["enemy_power"] * (1.0 + n / 90.0), 3)
+        for i, t in enumerate([4.0, 10.0, 17.0, 24.0, 31.0, 39.0, 47.0, 56.0, 66.0, 77.0, 89.0, 102.0]):
+            d["waves"].append(dict(wave(t + (4.0 if n < 6 else 0.0), "imp", int((70 + n * 8 + i * 22) * min(1.0, 0.4 + n * 0.1)),
+                x=0.0, z=round(length * 0.55, 1)), charge=n >= 6))
+            if n >= 5:
+                # Fast raiders slip down one side of the road, then the other.
+                side = -1 if i % 2 else 1
+                d["waves"].append(dict(wave(t + 3.0, "sprinter", min(40, 14 + n + i * 4),
+                    x=round(side * (half - 1.3), 2), z=round(length * 0.36, 1)), flank=True))
+            if n >= 9 and i % 2 == 1:
+                d["waves"].append(dict(wave(t + 1.0, "brute", 6 + n // 2 + i, x=0.0, z=round(length * 0.55, 1)), flank=True))
+    d["waves"].sort(key=lambda w: w["t"])
     return d
 
 
@@ -500,7 +532,7 @@ def main() -> None:
             d["theme"] = WORLDS[(d["id"] - 1) % len(WORLDS)]
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
-    built = [widen_gates(horde(d)) for d in built]
+    built = [ladder(widen_gates(horde(d))) for d in built]
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

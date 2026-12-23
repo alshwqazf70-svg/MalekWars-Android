@@ -16,12 +16,12 @@
   ]
  ],
  "player_hp": 60,
- "enemy_power": 1.0,
+ "enemy_power": 1.033,
  "towers": [
   {
    "x": -2.4,
    "z": 22,
-   "hp": 890,
+   "hp": 960,
    "spawn": {
     "interval": 3.0,
     "count": 24,
@@ -32,7 +32,7 @@
   {
    "x": 2.4,
    "z": 22,
-   "hp": 890,
+   "hp": 960,
    "spawn": {
     "interval": 3.0,
     "count": 24,
@@ -74,6 +74,50 @@
      "value": 2
     }
    ]
+  },
+  {
+   "x": 3.9,
+   "z": 3.6,
+   "w": 1.3,
+   "effects": [
+    {
+     "type": "add",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 3.9,
+   "z": 4.9,
+   "w": 1.3,
+   "effects": [
+    {
+     "type": "add",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 3.9,
+   "z": 6.2,
+   "w": 1.3,
+   "effects": [
+    {
+     "type": "add",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 3.9,
+   "z": 7.5,
+   "w": 1.3,
+   "effects": [
+    {
+     "type": "add",
+     "value": 2
+    }
+   ]
   }
  ],
  "obstacles": [],
@@ -82,58 +126,98 @@
   {
    "t": 8.0,
    "type": "imp",
-   "count": 68,
+   "count": 65,
    "x": 0.0,
-   "z": 14.4,
-   "charge": true
+   "z": 13.2,
+   "charge": false
   },
   {
-   "t": 19.0,
+   "t": 14.0,
    "type": "imp",
-   "count": 86,
+   "count": 81,
    "x": 0.0,
-   "z": 14.4,
-   "charge": true
+   "z": 13.2,
+   "charge": false
   },
   {
-   "t": 31.0,
+   "t": 21.0,
    "type": "imp",
-   "count": 104,
+   "count": 96,
    "x": 0.0,
-   "z": 14.4,
-   "charge": true
+   "z": 13.2,
+   "charge": false
   },
   {
-   "t": 44.0,
+   "t": 28.0,
    "type": "imp",
-   "count": 122,
+   "count": 112,
    "x": 0.0,
-   "z": 14.4,
-   "charge": true
+   "z": 13.2,
+   "charge": false
   },
   {
-   "t": 58.0,
+   "t": 35.0,
    "type": "imp",
-   "count": 140,
+   "count": 127,
    "x": 0.0,
-   "z": 14.4,
-   "charge": true
+   "z": 13.2,
+   "charge": false
   },
   {
-   "t": 74.0,
+   "t": 43.0,
+   "type": "imp",
+   "count": 142,
+   "x": 0.0,
+   "z": 13.2,
+   "charge": false
+  },
+  {
+   "t": 51.0,
    "type": "imp",
    "count": 158,
    "x": 0.0,
-   "z": 14.4,
-   "charge": true
+   "z": 13.2,
+   "charge": false
   },
   {
-   "t": 92.0,
+   "t": 60.0,
    "type": "imp",
-   "count": 176,
+   "count": 173,
    "x": 0.0,
-   "z": 14.4,
-   "charge": true
+   "z": 13.2,
+   "charge": false
+  },
+  {
+   "t": 70.0,
+   "type": "imp",
+   "count": 189,
+   "x": 0.0,
+   "z": 13.2,
+   "charge": false
+  },
+  {
+   "t": 81.0,
+   "type": "imp",
+   "count": 204,
+   "x": 0.0,
+   "z": 13.2,
+   "charge": false
+  },
+  {
+   "t": 93.0,
+   "type": "imp",
+   "count": 219,
+   "x": 0.0,
+   "z": 13.2,
+   "charge": false
+  },
+  {
+   "t": 106.0,
+   "type": "imp",
+   "count": 235,
+   "x": 0.0,
+   "z": 13.2,
+   "charge": false
   }
  ],
  "hint_ar": "بوابة + تمنح جنوداً ثم تُعيد الشحن",

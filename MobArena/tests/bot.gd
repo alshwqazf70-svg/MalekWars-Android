@@ -68,15 +68,21 @@ static func _aim(sim) -> float:
 	return best_x + sin(sim.time * 1.3) * 0.35
 
 ## Plays a full level. Returns a result dictionary.
-static func play(sim, max_time: float = 180.0, dt: float = 1.0 / 30.0, naive: bool = false) -> Dictionary:
+static func play(sim, max_time: float = 180.0, dt: float = 1.0 / 30.0, naive: bool = false, casual: bool = false) -> Dictionary:
 	var peak_agents := 0
 	var peak_logical := 0
 	var steps := 0
 	var t0 := Time.get_ticks_usec()
 	var worst := 0
+	var aim := 0.0
+	var next_think := 0.0
 	while sim.result == "" and sim.time < max_time:
 		# A naive player only holds the trigger: no steering, no abilities.
-		sim.set_cannon_target(0.0 if naive else choose_x(sim))
+		# A casual player looks again only every second and aims a bit off.
+		if not casual or sim.time >= next_think:
+			next_think = sim.time + 1.1
+			aim = choose_x(sim) + (sin(sim.time * 7.3) * 0.9 if casual else 0.0)
+		sim.set_cannon_target(0.0 if naive else aim)
 		sim.set_firing(true)
 		if not naive and sim.champion_ready():
 			sim.release_champion()

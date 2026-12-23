@@ -16,7 +16,7 @@ const Store := preload("res://src/units/unit_store.gd")
 const STRIDE := 12
 const CORPSES := 96
 ## Soldiers stay small enough to be told apart inside the crowd.
-const SMALL_SCALE := 1.72
+const SMALL_SCALE := 2.0
 const CHAMP_SCALE := 0.84
 ## Depth of the cannon muzzle, and how far a fresh soldier flies from it.
 const MUZZLE_Z := 1.0
@@ -62,8 +62,11 @@ void fragment() {
 	base *= mix(0.74, 1.0, edge) * v_shade;
 	ALBEDO = base * 0.82;
 	EMISSION = base * (0.2 + glow);
-	ROUGHNESS = 0.32;
-	SPECULAR = 0.5;
+	// A hard white glint on top gives the glossy "toy bean" look.
+	float glint = pow(max(dot(normalize(NORMAL), normalize((VIEW_MATRIX * vec4(-0.25, 1.0, 0.35, 0.0)).xyz + VIEW)), 0.0), 24.0);
+	EMISSION += mix(vec3(1.0), base, 0.25) * glint * 0.55;
+	ROUGHNESS = 0.22;
+	SPECULAR = 0.65;
 	RIM = 0.12;
 	RIM_TINT = 0.7;
 }
@@ -318,6 +321,8 @@ func update_from(store, alpha: float, delta: float) -> void:
 			sc *= SMALL_SCALE * (0.9 + 0.2 * seed / TAU)
 		elif UT.is_champion(t):
 			sc *= CHAMP_SCALE
+		if t == UT.GOLEM:
+			sc *= 1.25
 		var n: int = store.count[i]
 		if n > 1:
 			sc *= 1.0 + minf(0.35, log(float(n)) * 0.08)
