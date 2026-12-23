@@ -30,6 +30,7 @@ uniform int frames = 1;
 uniform float seconds = 1.0;
 uniform vec3 team = vec3(1.0);
 uniform float glow = 0.0;
+uniform float min_tint = 0.0;
 varying vec4 v_color;
 varying float v_shade;
 void vertex() {
@@ -49,13 +50,13 @@ void vertex() {
 }
 void fragment() {
 	float lum = dot(v_color.rgb, vec3(0.3, 0.59, 0.11));
-	vec3 c = mix(v_color.rgb, team * (0.42 + lum * 1.25), v_color.a);
+	vec3 c = mix(v_color.rgb, team * (0.6 + lum * 1.0), max(v_color.a, min_tint));
 	vec3 base = pow(c, vec3(2.2));
 	// Darkened silhouette edges separate neighbours inside a packed crowd.
 	float edge = smoothstep(0.0, 0.5, abs(dot(normalize(NORMAL), VIEW)));
 	base *= mix(0.66, 1.0, edge) * v_shade;
 	ALBEDO = base;
-	EMISSION = base * (0.16 + glow);
+	EMISSION = base * (0.22 + glow);
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.4;
 	RIM = 0.2;
@@ -99,6 +100,8 @@ func setup(blue: Color, shadows: bool = true) -> void:
 			mat.set_shader_parameter("seconds", seconds if state == 0 else minf(seconds, float(UT.TABLE[t][4]) * 1.6))
 			var col := _team_color(t)
 			mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
+			# Champions wear dark leather and fur: paint them firmly in team colour.
+			mat.set_shader_parameter("min_tint", 0.7 if UT.is_big(t) and UT.team_of(t) == 0 else 0.0)
 			mat.set_shader_parameter("glow", 0.25 if t == UT.BOMBER or t == UT.GIANT else 0.0)
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm

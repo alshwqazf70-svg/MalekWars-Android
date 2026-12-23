@@ -11,7 +11,7 @@ var _flash_t := 0.0
 var _last_x := 0.0
 
 const WOOD := Color(0.5, 0.31, 0.16)
-const IRON := Color(0.48, 0.53, 0.64)
+const IRON := Color(0.68, 0.74, 0.86)
 const BRASS := Color(0.95, 0.72, 0.28)
 
 func setup(kind: String, team: Color) -> void:
@@ -68,7 +68,7 @@ func setup(kind: String, team: Color) -> void:
 		bb.lathe([Vector2(0, -0.02), Vector2(r * 0.8, 0.0), Vector2(r * 1.08, 0.1), Vector2(r * 0.95, length * 0.4),
 			Vector2(r * 0.78, length * 0.86), Vector2(r * 1.05, length * 0.9), Vector2(r * 1.1, length),
 			Vector2(r * 0.7, length), Vector2(r * 0.6, length * 0.82), Vector2(0, length * 0.82)], 18, forward)
-		bb.style(team)
+		bb.style(team.lightened(0.2))
 		bb.lathe([Vector2(r * 0.99, length * 0.34), Vector2(r * 0.93, length * 0.62)], 18, forward)
 		bb.style(BRASS)
 		for ring: float in [0.1, 0.32, 0.64]:
@@ -96,6 +96,9 @@ func _material(metallic: float, roughness: float) -> StandardMaterial3D:
 	mat.vertex_color_is_srgb = true
 	mat.metallic = metallic
 	mat.roughness = roughness
+	# A little self light: the cannon is seen from behind and must stand out.
+	mat.emission_enabled = true
+	mat.emission = Color(0.1, 0.12, 0.17)
 	return mat
 
 func _add(mesh: Mesh, mat: Material, parent: Node3D) -> MeshInstance3D:

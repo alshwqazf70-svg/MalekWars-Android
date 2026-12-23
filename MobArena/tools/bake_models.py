@@ -222,7 +222,7 @@ def tint_weight(c, strength):
         return 0.0
     # Steel and leather highlights stay mostly unpainted so helmets catch the eye.
     metal = max(c) > 0.45 and max(c) - min(c) < 0.14
-    return strength * 0.3 if metal else strength
+    return max(strength, 0.75) * 0.9 if metal else strength
 
 
 def bake_character(g: Gltf, spec: dict, root: pathlib.Path):
