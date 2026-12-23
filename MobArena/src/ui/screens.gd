@@ -71,6 +71,7 @@ static func menu(nav: Callable) -> Control:
 	col.add_child(top)
 	var title := UIKit.label(Loc.t("title"), 86, UIKit.GOLD)
 	title.add_theme_constant_override("outline_size", 22)
+	UIKit.pulse(title, 1.05, 1.1)
 	col.add_child(title)
 	col.add_child(UIKit.label(Loc.t("tagline"), 30))
 	var spacer := Control.new()
@@ -79,15 +80,21 @@ static func menu(nav: Callable) -> Control:
 	var next := Profile.next_level()
 	var play := UIKit.button("%s\n%s" % [Loc.t("play"), Loc.tf("level", next)], UIKit.GREEN, 44, Vector2(0, 150))
 	play.pressed.connect(func(): nav.call("battle", next))
+	UIKit.with_icon(play, "play", 72)
+	UIKit.pulse(play, 1.035)
 	col.add_child(play)
 	var endless := UIKit.button("%s\n%s" % [Loc.t("endless"), Loc.tf("best", int(Profile.data["best_endless"]))], UIKit.RED.darkened(0.15), 32, Vector2(0, 110))
 	endless.pressed.connect(func(): nav.call("endless", null))
+	UIKit.with_icon(endless, "infinity", 64)
+	UIKit.pop_in(endless, 0.08)
 	col.add_child(endless)
 	var meta := UIKit.hbox()
 	col.add_child(meta)
 	var keep := UIKit.button(Loc.t("base_screen"), UIKit.BLUE.darkened(0.1), 34, Vector2(0, 96))
 	keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	keep.pressed.connect(func(): nav.call("base", null))
+	UIKit.with_icon(keep, "castle", 46)
+	UIKit.pop_in(keep, 0.14)
 	meta.add_child(keep)
 	var held := 0
 	for type in Profile.PACKS:
@@ -95,6 +102,8 @@ static func menu(nav: Callable) -> Control:
 	var packs := UIKit.button("%s (%d)" % [Loc.t("packs"), held], UIKit.GOLD.darkened(0.25), 34, Vector2(0, 96))
 	packs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	packs.pressed.connect(func(): nav.call("armory", "packs"))
+	UIKit.with_icon(packs, "cards", 46)
+	UIKit.pop_in(packs, 0.18)
 	meta.add_child(packs)
 	var row := UIKit.hbox()
 	col.add_child(row)
@@ -111,11 +120,16 @@ static func menu(nav: Callable) -> Control:
 			Profile.claim_gift(date)
 			Audio.play("coin")
 			nav.call("menu", null))
+		UIKit.with_icon(gift, "gift", 46)
+		UIKit.pop_in(gift, 0.4)
 		col.add_child(gift)
 	return root
 
 static func _nav_button(key: String, color: Color, nav: Callable) -> Button:
 	var b := UIKit.button(Loc.t(key), color, 34, Vector2(0, 96))
+	var icons := {"levels": ["flag", 0.22], "armory": ["swords", 0.26], "missions": ["target", 0.3], "settings": ["gear", 0.34]}
+	UIKit.with_icon(b, icons[key][0], 46)
+	UIKit.pop_in(b, icons[key][1])
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func(): nav.call(key, null))
 	return b
@@ -214,7 +228,7 @@ static func _card(title: String, detail: String) -> Array:
 
 static func _upgrade_card(key: String, nav: Callable) -> Control:
 	var lv := Profile.upgrade_level(key)
-	var c := _card(Loc.t("up_" + key), "%s  •  +%d%%" % [Loc.tf("lv", lv), int(round(Profile.UPGRADES[key] * lv * 100))])
+	var c := _card(Loc.t("up_" + key), "%s  •  \u200e+%d%%\u200e" % [Loc.tf("lv", lv), int(round(Profile.UPGRADES[key] * lv * 100))])
 	c[2].add_child(UIKit.progress(lv, Profile.MAX_UPGRADE, UIKit.GOLD, 14))
 	var b: Button
 	if lv >= Profile.MAX_UPGRADE:
@@ -315,7 +329,7 @@ static func missions(nav: Callable) -> Control:
 	return root
 
 static func _goal_card(text: String, value: int, target: int, reward: int, claimed: bool, on_claim: Callable) -> Control:
-	var c := _card(text, "%d / %d" % [mini(value, target), target])
+	var c := _card(text, "\u200e%d / %d\u200e" % [mini(value, target), target])
 	c[2].add_child(UIKit.progress(mini(value, target), target, UIKit.GREEN, 16))
 	var ready := value >= target and not claimed
 	var b := UIKit.button(Loc.t("claimed") if claimed else Loc.tf("claim", reward), UIKit.GREEN if ready else UIKit.GREY, 26, Vector2(200, 84))

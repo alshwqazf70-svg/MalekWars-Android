@@ -149,6 +149,11 @@ func _skill(preset: int, color: Color, glyph: String, caption: String) -> TouchB
 
 func show_banner(text: String, color: Color) -> void:
 	_banner.text = text
+	# Long warnings shrink to stay inside the screen.
+	_banner.add_theme_font_size_override("font_size", 64 if text.length() < 16 else 46)
+	_banner.pivot_offset = _banner.size * 0.5
+	_banner.scale = Vector2.ONE * 1.5
+	_banner.create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_banner.add_theme_color_override("font_color", color)
 	_banner_t = 1.5
 

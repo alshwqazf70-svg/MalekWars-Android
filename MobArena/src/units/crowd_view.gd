@@ -15,9 +15,9 @@ const Store := preload("res://src/units/unit_store.gd")
 ## each mesh and animation state is encoded in the transform.
 const STRIDE := 12
 const CORPSES := 96
-## Chunkier soldiers so the crowd reads as one dense mass.
-const SMALL_SCALE := 1.9
-const CHAMP_SCALE := 1.45
+## Soldiers stay small enough to be told apart inside the crowd.
+const SMALL_SCALE := 1.42
+const CHAMP_SCALE := 1.55
 ## Depth of the cannon muzzle, and how far a fresh soldier flies from it.
 const MUZZLE_Z := 1.0
 const FLIGHT := 2.4
@@ -91,6 +91,8 @@ var _landing := {}
 var _clock := 0.0
 ## Slot drawn by someone else (the dragon boss has its own model).
 var hidden_slot := -1
+## Golden halos under every hero, so they stand out of the army.
+var _halo: Array[MeshInstance3D] = []
 
 func setup(blue: Color, shadows: bool = true) -> void:
 	team_colors[0] = blue
@@ -120,8 +122,8 @@ func setup(blue: Color, shadows: bool = true) -> void:
 			var col := _team_color(t)
 			mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
 			# Champions wear dark leather and fur: paint them firmly in team colour.
-			mat.set_shader_parameter("min_tint", 0.7 if UT.is_big(t) and UT.team_of(t) == 0 else 0.0)
-			mat.set_shader_parameter("glow", 0.25 if t == UT.BOMBER or t == UT.GIANT else 0.0)
+			mat.set_shader_parameter("min_tint", 0.8 if UT.is_big(t) and UT.team_of(t) == 0 else 0.0)
+			mat.set_shader_parameter("glow", 0.25 if t == UT.BOMBER or t == UT.GIANT or UT.is_champion(t) else 0.0)
 			if shadows: # skipped on the low quality setting
 				var line := ShaderMaterial.new()
 				line.shader = ink
@@ -158,6 +160,23 @@ func setup(blue: Color, shadows: bool = true) -> void:
 	_corpse_t.resize(CORPSES)
 	_corpse_pos.resize(CORPSES)
 	_corpse_type.resize(CORPSES)
+	var gold := StandardMaterial3D.new()
+	gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gold.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gold.albedo_color = Color(1.0, 0.85, 0.2, 0.85)
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.72
+	torus.outer_radius = 0.95
+	torus.rings = 28
+	torus.ring_segments = 4
+	for n in 6:
+		var ring := MeshInstance3D.new()
+		ring.mesh = torus
+		ring.material_override = gold
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.visible = false
+		add_child(ring)
+		_halo.append(ring)
 
 func _team_color(t: int) -> Color:
 	var blue: Color = team_colors[0]
@@ -184,8 +203,8 @@ func _team_color(t: int) -> Color:
 			return Color(0.62, 0.2, 0.14)
 		UT.WARLORD:
 			return Color(0.6, 0.06, 0.16)
-	if UT.is_big(t):
-		return blue.lightened(0.45) # champions must not read as dark blobs
+	if UT.is_champion(t):
+		return Color(1.0, 0.74, 0.08) # heroes are golden, never lost in the army
 	return blue
 
 func pop(x: float, z: float, t: int) -> void:
@@ -214,6 +233,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 	_cnt.fill(0)
 	_clock += delta
 	var shadow_n := 0
+	var halo_n := 0
 	for i in Store.CAPACITY:
 		if (store.flags[i] & 1) == 0:
 			_landing.erase(i)
@@ -256,6 +276,16 @@ func update_from(store, alpha: float, delta: float) -> void:
 				var k := clampf((z - MUZZLE_Z) / FLIGHT, 0.0, 1.0)
 				p.y += sin(k * PI) * 0.8 + (1.0 - k) * 0.55
 				sc *= 0.65 + 0.35 * k
+		if not UT.is_big(t):
+			# Drawn slightly off the rank so every soldier stays distinct.
+			p.x += (fposmod(seed * 7.31, 1.0) - 0.5) * 0.3
+			p.z += (fposmod(seed * 3.77, 1.0) - 0.5) * 0.22
+		elif (UT.is_champion(t) or t == UT.GIANT) and halo_n < _halo.size():
+			var ring := _halo[halo_n]
+			ring.visible = true
+			ring.position = Vector3(x, 0.09, -z)
+			ring.scale = Vector3.ONE * (1.0 + sin(_clock * 6.0) * 0.08) * (1.0 if UT.is_champion(t) else 0.7)
+			halo_n += 1
 		var basis := Basis(Vector3.UP, yaw)
 		var slot := t * 2 + (1 if f & Store.F_FIGHTING else 0)
 		var hurt := maxf(0.0, store.hurt[i]) * 2.2
@@ -270,6 +300,8 @@ func update_from(store, alpha: float, delta: float) -> void:
 		var so := shadow_n * 12
 		_put(_sbuf, so, Basis.from_scale(Vector3(sc, 1, sc)), Vector3(x, 0.02, -z))
 		shadow_n += 1
+	for n in range(halo_n, _halo.size()):
+		_halo[n].visible = false
 	# Death pops: squash, spin and fade out.
 	for c in CORPSES:
 		if _corpse_t[c] <= 0.0:

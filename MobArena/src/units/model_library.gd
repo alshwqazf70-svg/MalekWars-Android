@@ -6,12 +6,16 @@ const DIR := "res://assets/models/"
 const TEX_W := 1024
 
 static var _units := {}
+const Chibi := preload("res://src/units/chibi_mesh.gd")
 static var _props := {}
 static var _prop_material: StandardMaterial3D
 
 ## {mesh, pos, nrm, rows, run_frames, attack_frames, run_seconds, attack_seconds}
 static func unit(name: String) -> Dictionary:
 	if _units.has(name):
+		return _units[name]
+	if Chibi.KINDS.has(name):
+		_units[name] = Chibi.build(name)
 		return _units[name]
 	var bytes := FileAccess.get_file_as_bytes(DIR + name + ".vat")
 	if bytes.size() < 28 or bytes.slice(0, 4).get_string_from_ascii() != "VAT1":

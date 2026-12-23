@@ -72,7 +72,7 @@ func setup(level_data: Dictionary) -> void:
 	add_child(_cannon)
 	_cannon.setup(str(sim.loadout["cannon"]), Profile.skin_color())
 	_cannon.position.z = -sim.CANNON_Z + 0.3
-	_cannon.scale = Vector3.ONE * 1.3
+	_cannon.scale = Vector3.ONE * 1.6
 	_fx = Fx.new()
 	add_child(_fx)
 	_fx.setup(UIKit.font(), quality)
@@ -85,7 +85,7 @@ func setup(level_data: Dictionary) -> void:
 	add_child(_dragon)
 	if sim.boss_index >= 0 and sim.boss_kind == "dragon":
 		_foe = Dragon.new(true)
-		_foe.scale = Vector3.ONE * 1.6
+		_foe.scale = Vector3.ONE * 2.5
 		_foe.rotation.y = PI
 		add_child(_foe)
 		_crowd.hidden_slot = sim.boss_index
@@ -161,7 +161,7 @@ func showcase() -> void:
 func _patrol(delta: float) -> void:
 	_showcase_t += delta
 	var a := _showcase_t * 0.55
-	var centre := Vector3(0, 5.2, -sim.length * 0.72)
+	var centre := Vector3(0, 2.6, -sim.length * 0.6)
 	_dragon.position = centre + Vector3(sin(a) * 3.6, sin(a * 2.0) * 0.5, cos(a) * 2.6)
 	# Face the flight direction.
 	_dragon.rotation = Vector3(0, atan2(-cos(a) * 3.6, sin(a) * 2.6), -0.25)
@@ -286,7 +286,7 @@ func _feel(delta: float) -> void:
 	var i: int = sim.boss_index
 	var at := Vector3(sim.store.x[i], 0.2, -sim.store.z[i])
 	if _foe:
-		_foe.position = at + Vector3(sin(sim.time * 1.4) * 0.3, 2.0 + sin(sim.time * 3.0) * 0.25, 0)
+		_foe.position = at + Vector3(sin(sim.time * 1.4) * 0.3, 2.6 + sin(sim.time * 3.0) * 0.25, 0)
 	var glow := Color(1.0, 0.2, 0.05) if sim.boss_enraged else (Color(0.65, 0.25, 1.0) if sim.boss_kind == "necro" else Color(1.0, 0.5, 0.1))
 	if randf() < delta * (40.0 if sim.boss_enraged else 18.0):
 		_magic.flame(at + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-0.8, 0.8)), Vector3(0, 2.6, 0), glow, 0.6, 0.8, -0.4)
