@@ -14,5 +14,17 @@ namespace MobArena
             int available = maximumCount - currentCount;
             return requested > available ? available : (int)requested;
         }
+
+        public static bool AreInCombatRange(
+            UnityEngine.Vector3 mobPosition,
+            UnityEngine.Vector3 enemyPosition,
+            float horizontalRange,
+            float verticalRange)
+        {
+            return horizontalRange >= 0f &&
+                   verticalRange >= 0f &&
+                   UnityEngine.Mathf.Abs(mobPosition.x - enemyPosition.x) <= horizontalRange &&
+                   UnityEngine.Mathf.Abs(mobPosition.z - enemyPosition.z) <= verticalRange;
+        }
     }
 }
