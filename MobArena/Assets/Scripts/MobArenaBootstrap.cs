@@ -246,7 +246,7 @@ namespace MobArena
         {
             if (mob.GateIndex >= _gates.Count) return;
             var gate = _gates[mob.GateIndex];
-            var p = mob.transform.position;
+            var p = mob.Object.transform.position;
             if (p.z < gate.Z) return;
 
             if (Mathf.Abs(p.x - gate.X) <= 1.35f)
