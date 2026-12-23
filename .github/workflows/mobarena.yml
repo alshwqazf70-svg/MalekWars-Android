@@ -62,9 +62,13 @@ jobs:
           grep -q SMOKE_DONE smoke.log && ! grep -qE "SCRIPT ERROR|Parse Error|Missing string" smoke.log
 
   balance:
-    name: Balance
+    name: Balance (part ${{ matrix.shard }} of 0-3)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/mobarena-godot
@@ -80,7 +84,7 @@ jobs:
       - name: Balance (bot plays every level)
         run: |
           set +e -uo pipefail
-          timeout 900 godot --headless --path MobArena --script res://tests/balance.gd -- --passive 2>&1 | tee balance.log
+          timeout 900 godot --headless --path MobArena --script res://tests/balance.gd -- --passive --shard=${{ matrix.shard }}/4 2>&1 | tee balance.log
           code=${PIPESTATUS[0]}
           body=$(grep -E '\||passive|BALANCE|SCRIPT ERROR' balance.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=Balance::$body"

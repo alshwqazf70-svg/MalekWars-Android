@@ -23,10 +23,17 @@ func _init() -> void:
 	var only: Array = []
 	var passive := false
 	var naive := false
+	# "--shard=i/n" plays every n-th level so CI can run the shards side by side.
+	var shard := 0
+	var shards := 1
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--levels="):
 			for s in a.trim_prefix("--levels=").split(","):
 				only.append(int(s))
+		if a.begins_with("--shard="):
+			var parts := a.trim_prefix("--shard=").split("/")
+			shard = int(parts[0])
+			shards = maxi(1, int(parts[1]))
 		if a == "--passive":
 			passive = true
 		if a == "--naive":
@@ -36,6 +43,8 @@ func _init() -> void:
 	for n in range(1, LevelData.count() + 1):
 		if not only.is_empty() and not only.has(n):
 			continue
+		if (n - 1) % shards != shard:
+			continue
 		var sim := Sim.new()
 		sim.setup(LevelData.load_level(n), expected_loadout(n))
 		var r := Bot.play(sim, 180.0, 1.0 / 30.0, naive)
@@ -43,7 +52,7 @@ func _init() -> void:
 		# The naive run is a report only; it is allowed to lose.
 		if r["result"] != "win" and not naive:
 			failed += 1
-	if only.is_empty():
+	if only.is_empty() and shard == 0:
 		for stage in [0, 2, 5, 10]:
 			var sim := Sim.new()
 			sim.setup(LevelData.raid(stage), expected_loadout(mini(24, 2 + stage * 2)))
@@ -51,7 +60,7 @@ func _init() -> void:
 			print("raid %d | %s | %.1f | %.0f%%" % [stage, r["result"], r["time"], r["hp"] * 100.0])
 			if r["result"] != "win" and not naive:
 				failed += 1
-	if passive:
+	if passive and shard == 0:
 		# Doing nothing must lose on every siege level with spawners.
 		var sim := Sim.new()
 		sim.setup(LevelData.load_level(1))
