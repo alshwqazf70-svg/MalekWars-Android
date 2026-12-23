@@ -31,6 +31,7 @@ uniform float seconds = 1.0;
 uniform vec3 team = vec3(1.0);
 uniform float glow = 0.0;
 varying vec4 v_color;
+varying float v_shade;
 void vertex() {
 	int vid = int(UV2.x + 0.5);
 	float t = fract(TIME / seconds + float(INSTANCE_ID) * 0.618) * float(frames);
@@ -43,17 +44,21 @@ void vertex() {
 	VERTEX = mix(texelFetch(pos_tex, fa, 0).xyz, texelFetch(pos_tex, fb, 0).xyz, w);
 	NORMAL = normalize(mix(texelFetch(nrm_tex, fa, 0).xyz, texelFetch(nrm_tex, fb, 0).xyz, w));
 	v_color = COLOR;
+	v_shade = 0.86 + 0.28 * fract(float(INSTANCE_ID) * 0.7548);
 	v_color.rgb *= 0.62 + 0.38 * smoothstep(0.0, 0.62, VERTEX.y);
 }
 void fragment() {
 	float lum = dot(v_color.rgb, vec3(0.3, 0.59, 0.11));
 	vec3 c = mix(v_color.rgb, team * (0.22 + lum * 1.35), v_color.a);
 	vec3 base = pow(c, vec3(2.2));
+	// Darkened silhouette edges separate neighbours inside a packed crowd.
+	float edge = smoothstep(0.08, 0.62, abs(dot(normalize(NORMAL), VIEW)));
+	base *= mix(0.3, 1.0, edge) * v_shade;
 	ALBEDO = base;
 	EMISSION = base * (0.03 + glow);
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.4;
-	RIM = 0.45;
+	RIM = 0.2;
 	RIM_TINT = 0.7;
 }
 """
@@ -151,6 +156,8 @@ func _team_color(t: int) -> Color:
 			return Color(0.62, 0.2, 0.14)
 		UT.WARLORD:
 			return Color(0.6, 0.06, 0.16)
+	if UT.is_big(t):
+		return blue.lightened(0.45) # champions must not read as dark blobs
 	return blue
 
 func pop(x: float, z: float, t: int) -> void:

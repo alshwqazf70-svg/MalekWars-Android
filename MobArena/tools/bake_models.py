@@ -218,7 +218,11 @@ def split_by_colour(faces, colours):
 def tint_weight(c, strength):
     r, gr, b = c
     skin = r > 0.6 and 0.35 < gr < 0.8 and r - b > 0.18 and r > gr > b
-    return 0.0 if skin else strength
+    if skin:
+        return 0.0
+    # Steel and leather highlights stay mostly unpainted so helmets catch the eye.
+    metal = max(c) > 0.45 and max(c) - min(c) < 0.14
+    return strength * 0.3 if metal else strength
 
 
 def bake_character(g: Gltf, spec: dict, root: pathlib.Path):
