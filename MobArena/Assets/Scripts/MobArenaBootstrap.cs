@@ -22,6 +22,7 @@ namespace MobArena
         private Transform _cannon;
         private Transform _base;
         private Camera _camera;
+        private Material _mobMaterial;
         private float _fireCooldown;
         private float _baseHealth = 100f;
         private float _dragOffset;
@@ -51,9 +52,10 @@ namespace MobArena
         private void BuildWorld()
         {
             _camera = new GameObject("PrototypeCamera").AddComponent<Camera>();
-            _camera.transform.position = new Vector3(0f, 18f, -13f);
-            _camera.transform.rotation = Quaternion.Euler(58f, 0f, 0f);
-            _camera.fieldOfView = 55f;
+            _camera.transform.position = new Vector3(0f, 24f, -3f);
+            _camera.transform.rotation = Quaternion.Euler(60f, 0f, 0f);
+            _camera.orthographic = true;
+            _camera.orthographicSize = 14f;
             _camera.backgroundColor = new Color(0.08f, 0.10f, 0.15f);
             _camera.clearFlags = CameraClearFlags.SolidColor;
 
@@ -110,12 +112,15 @@ namespace MobArena
 
         private void BuildPool()
         {
+            _mobMaterial = new Material(Shader.Find("Standard"));
+            _mobMaterial.color = new Color(0.18f, 0.48f, 0.95f);
             for (int i = 0; i < PoolCapacity; i++)
             {
                 var mob = GameObject.CreatePrimitive(PrimitiveType.Capsule);
                 mob.name = "PooledMob";
                 mob.transform.localScale = new Vector3(0.42f, 0.48f, 0.42f);
                 mob.GetComponent<Collider>().enabled = false;
+                mob.GetComponent<Renderer>().sharedMaterial = _mobMaterial;
                 mob.SetActive(false);
                 _pool.Enqueue(mob);
             }
