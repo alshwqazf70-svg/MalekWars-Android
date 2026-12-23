@@ -399,12 +399,53 @@ def siege(d: dict) -> dict:
     return d
 
 
+def pipe(x, z, to_x, to_z, w=1.5):
+    return dict(kind="pipe", x=x, z=z, to_x=to_x, to_z=to_z, w=w)
+
+
+PIPE_LEVELS = (7, 10, 14, 18, 22, 26, 29, 32, 35)
+
+
+def pipes(d: dict) -> dict:
+    n = d["id"]
+    if n in PIPE_LEVELS:
+        side = 1 if n % 2 else -1
+        d["obstacles"].append(pipe(3.1 * side, 6.0, -2.0 * side, round(d["length"] * 0.66, 1)))
+    return d
+
+
+THEMES = ["oasis", "dunes", "canyon", "night", "volcano", "crystal"]
+
+
+def mirrored(src: dict, n: int) -> dict:
+    """A harder, mirrored remix of an earlier level in another world."""
+    d = json.loads(json.dumps(src))
+    d["id"] = n
+    d["theme"] = THEMES[n % len(THEMES)]
+    d["name_ar"] = src["name_ar"] + " ٢"
+    d["name_en"] = src["name_en"] + " II"
+    for group in ("towers", "gates", "obstacles", "turrets", "waves", "initial", "crates"):
+        for item in d.get(group, []):
+            for key in ("x", "to_x"):
+                if key in item:
+                    item[key] = -item[key]
+    for t in d["towers"]:
+        t["hp"] = int(round(t["hp"] * 1.08 / 10.0) * 10)
+    if n % 3 == 0 and not any(o["kind"] == "pipe" for o in d["obstacles"]):
+        d["obstacles"].append(pipe(-3.1, 6.0, 2.0, round(d["length"] * 0.66, 1)))
+    return d
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for d in map(lambda x: siege(swarm(json.loads(json.dumps(enrich(scaled(x)))))), LEVELS):
+    built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
+    # Levels 37-60: remixes of the siege levels from 13 upwards.
+    sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
+    built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
+    for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {len(LEVELS)} levels to {OUT}")
+    print(f"wrote {len(built)} levels to {OUT}")
 
 
 if __name__ == "__main__":

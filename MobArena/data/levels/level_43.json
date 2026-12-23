@@ -1,0 +1,291 @@
+{
+ "id": 43,
+ "name_ar": "رماة الظل ٢",
+ "name_en": "Shade Slingers II",
+ "theme": "dunes",
+ "mode": "siege",
+ "length": 29.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   29.0,
+   4.6
+  ]
+ ],
+ "player_hp": 70,
+ "enemy_power": 1.1,
+ "towers": [
+  {
+   "x": 2.2,
+   "z": 27,
+   "hp": 4780,
+   "spawn": {
+    "interval": 2.4,
+    "count": 46,
+    "type": "hexer",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": -2.2,
+   "z": 27,
+   "hp": 4780,
+   "spawn": {
+    "interval": 2.4,
+    "count": 68,
+    "type": "imp",
+    "delay": 4
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 2.2,
+   "z": 8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    },
+    {
+     "type": "shield",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "x": -2.2,
+   "z": 8,
+   "w": 1.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 16,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": 2.5,
+   "z": 14,
+   "w": 1.8,
+   "d": 0.6
+  },
+  {
+   "kind": "wall",
+   "x": -2.5,
+   "z": 14,
+   "w": 1.8,
+   "d": 0.6
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 40,
+   "x": -0.0
+  },
+  {
+   "t": 22,
+   "type": "golem",
+   "count": 6,
+   "x": -0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 31,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 34,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 36,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 11,
+   "x": -3.9,
+   "z": 15.1
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 38,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 11,
+   "x": 3.9,
+   "z": 15.1
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 45,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 47,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 49,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 11,
+   "x": -3.9,
+   "z": 15.1
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 52,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 17.4
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 17.4
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 17.4
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 17.4
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 17.4
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 16.0
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": -2.0,
+   "z": 11.6
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 16.0
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 2.0,
+   "z": 11.6
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0,
+   "z": 16.0
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 0.0,
+   "z": 11.6
+  }
+ ],
+ "crates": [
+  {
+   "x": 0,
+   "z": 12,
+   "hp": 160,
+   "reward": "heal",
+   "value": 30
+  }
+ ]
+}

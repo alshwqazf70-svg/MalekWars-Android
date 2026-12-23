@@ -1,0 +1,313 @@
+{
+ "id": 47,
+ "name_ar": "نصل العاصفة ٢",
+ "name_en": "Storm Blades II",
+ "theme": "crystal",
+ "mode": "siege",
+ "length": 30.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   9.0,
+   4.6
+  ],
+  [
+   13.0,
+   3.4
+  ],
+  [
+   30.0,
+   4.4
+  ]
+ ],
+ "player_hp": 80,
+ "enemy_power": 1.15,
+ "towers": [
+  {
+   "x": 0,
+   "z": 28,
+   "hp": 11220,
+   "spawn": {
+    "interval": 2.0,
+    "count": 110,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 0,
+   "z": 7,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 2.0,
+   "z": 17,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": -2.0,
+   "z": 17,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 23,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "rotor",
+   "x": 1.7,
+   "z": 13,
+   "len": 1.4,
+   "speed": 1.8,
+   "arms": 1,
+   "lethal": true
+  },
+  {
+   "kind": "rotor",
+   "x": -1.7,
+   "z": 13,
+   "len": 1.4,
+   "speed": -1.8,
+   "arms": 1,
+   "lethal": true
+  },
+  {
+   "kind": "rotor",
+   "x": 0,
+   "z": 20,
+   "len": 1.6,
+   "speed": 1.0,
+   "arms": 2
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 64,
+   "x": -0.0
+  },
+  {
+   "t": 18,
+   "type": "golem",
+   "count": 7,
+   "x": -0.0
+  },
+  {
+   "t": 26,
+   "type": "sprinter",
+   "count": 161,
+   "x": -0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 43,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 44,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 15,
+   "x": -2.7,
+   "z": 15.5
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 47,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 50,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 52,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 15,
+   "x": 2.7,
+   "z": 15.5
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 55,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 59,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 15,
+   "x": -2.7,
+   "z": 15.5
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 62,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 16.5
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": -2.0,
+   "z": 12.0
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 16.5
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": 2.0,
+   "z": 12.0
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0,
+   "z": 16.5
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": 0.0,
+   "z": 12.0
+  }
+ ],
+ "crates": [
+  {
+   "x": -3.4,
+   "z": 10,
+   "hp": 180,
+   "reward": "soldiers",
+   "value": 100
+  }
+ ]
+}

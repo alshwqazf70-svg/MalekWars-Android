@@ -69,7 +69,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 		if UT.id_of(str(w.get("type", ""))) < 0:
 			errs.append("unknown wave type")
 	for o in d.get("obstacles", []):
-		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed"]:
+		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe"]:
 			errs.append("unknown obstacle %s" % str(o.get("kind")))
 	return errs
 

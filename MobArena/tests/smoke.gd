@@ -40,6 +40,13 @@ func _run() -> void:
 		await _wait(0.2)
 		main.call("_resume")
 		print("played level ", level, " t=", snappedf(battle.sim.time, 0.1), " kills=", battle.sim.stats["kills"])
+	# Result screens (victory and defeat).
+	for won in [true, false]:
+		main.goto("battle", 1)
+		await _wait(0.3)
+		var fought: Node = main.get("_battle")
+		fought.sim.result = "win" if won else "lose"
+		await _wait(3.0)
 	save.erase()
 	print("SMOKE_DONE")
 	quit(0)

@@ -128,8 +128,9 @@ static func menu(nav: Callable) -> Control:
 static func _nav_button(key: String, color: Color, nav: Callable) -> Button:
 	var b := UIKit.button(Loc.t(key), color, 34, Vector2(0, 96))
 	var icons := {"levels": ["flag", 0.22], "armory": ["swords", 0.26], "missions": ["target", 0.3], "settings": ["gear", 0.34]}
-	UIKit.with_icon(b, icons[key][0], 46)
-	UIKit.pop_in(b, icons[key][1])
+	if icons.has(key): # the result screen reuses this for "menu"
+		UIKit.with_icon(b, icons[key][0], 46)
+		UIKit.pop_in(b, icons[key][1])
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(func(): nav.call(key, null))
 	return b

@@ -1,0 +1,304 @@
+{
+ "id": 53,
+ "name_ar": "فوهة البركان ٢",
+ "name_en": "The Crater II",
+ "theme": "crystal",
+ "mode": "siege",
+ "length": 31.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   31.0,
+   4.8
+  ]
+ ],
+ "player_hp": 100,
+ "enemy_power": 1.15,
+ "towers": [
+  {
+   "x": 0,
+   "z": 29,
+   "hp": 14880,
+   "spawn": {
+    "interval": 2.0,
+    "count": 117,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 2.6,
+   "z": 7,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 1.2,
+    "speed": 1.3,
+    "phase": 0.0
+   }
+  },
+  {
+   "x": -2.6,
+   "z": 7,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 1.2,
+    "speed": 1.3,
+    "phase": 3.0
+   }
+  },
+  {
+   "x": 0,
+   "z": 19,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "post",
+   "x": 2,
+   "z": 11,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 0,
+   "z": 12.5,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": -2,
+   "z": 11,
+   "r": 0.55
+  },
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 15,
+   "w": 2.4,
+   "d": 0.6,
+   "move": {
+    "amp": 2.6,
+    "speed": 1.0,
+    "phase": 0.0
+   }
+  },
+  {
+   "kind": "pipe",
+   "x": -3.1,
+   "z": 6.0,
+   "to_x": 2.0,
+   "to_z": 20.5,
+   "w": 1.5
+  }
+ ],
+ "turrets": [
+  {
+   "x": -4.2,
+   "z": 22,
+   "hp": 57,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  }
+ ],
+ "waves": [
+  {
+   "t": 14,
+   "type": "golem",
+   "count": 7,
+   "x": -0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": 4.1,
+   "z": 14.0
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 44,
+   "x": -4.1,
+   "z": 14.0
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 45,
+   "x": 4.1,
+   "z": 14.0
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 15,
+   "x": -4.1,
+   "z": 16.0
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 48,
+   "x": -4.1,
+   "z": 14.0
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 51,
+   "x": 4.1,
+   "z": 14.0
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 52,
+   "x": -4.1,
+   "z": 14.0
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 15,
+   "x": 4.1,
+   "z": 16.0
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 4.1,
+   "z": 14.0
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 57,
+   "x": -4.1,
+   "z": 14.0
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 60,
+   "x": 4.1,
+   "z": 14.0
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 15,
+   "x": -4.1,
+   "z": 16.0
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 63,
+   "x": -4.1,
+   "z": 14.0
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 5,
+   "x": -1.8,
+   "z": 18.6
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 5,
+   "x": 1.8,
+   "z": 18.6
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 5,
+   "x": -1.8,
+   "z": 18.6
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 5,
+   "x": 1.8,
+   "z": 18.6
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 5,
+   "x": -1.8,
+   "z": 18.6
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 3,
+   "x": 2.0,
+   "z": 17.1
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": -2.0,
+   "z": 12.4
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 3,
+   "x": -2.0,
+   "z": 17.1
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": 2.0,
+   "z": 12.4
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 3,
+   "x": -0.0,
+   "z": 17.1
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": 0.0,
+   "z": 12.4
+  }
+ ]
+}

@@ -1,0 +1,254 @@
+{
+ "id": 41,
+ "name_ar": "لهب الوادي ٢",
+ "name_en": "Valley Flame II",
+ "theme": "crystal",
+ "mode": "siege",
+ "length": 28.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   28.0,
+   4.6
+  ]
+ ],
+ "player_hp": 70,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 26,
+   "hp": 8210,
+   "spawn": {
+    "interval": 2.0,
+    "count": 83,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 2.4,
+   "z": 8,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    },
+    {
+     "type": "fire",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 8,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 17,
+   "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    },
+    {
+     "type": "haste",
+     "value": 1
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 8,
+   "type": "brute",
+   "count": 47,
+   "x": -0.0
+  },
+  {
+   "t": 16,
+   "type": "golem",
+   "count": 6,
+   "x": -0.0
+  },
+  {
+   "t": 24,
+   "type": "brute",
+   "count": 47,
+   "x": -0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 28,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 30,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 32,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 11,
+   "x": -3.9,
+   "z": 14.6
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 35,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 37,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 39,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 11,
+   "x": 3.9,
+   "z": 14.6
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 41,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 43,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 46,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 11,
+   "x": -3.9,
+   "z": 14.6
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 47,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 23.0
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 23.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 15.4
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.0,
+   "z": 11.2
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 15.4
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.0,
+   "z": 11.2
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0,
+   "z": 15.4
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 0.0,
+   "z": 11.2
+  }
+ ],
+ "crates": [
+  {
+   "x": 0,
+   "z": 12,
+   "hp": 140,
+   "reward": "charge",
+   "value": 0
+  }
+ ]
+}

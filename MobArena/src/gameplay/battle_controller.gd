@@ -401,6 +401,10 @@ func _handle_events() -> void:
 				_shake_by(0.45)
 			"ult":
 				_on_ult(e)
+			"pipe":
+				if randf() < 0.12:
+					_magic.spark(Vector3(e[3], 0.6, -e[4]), Color(0.35, 1.0, 0.7), 8, 4.0, 0.3, 0.5)
+					Audio.play("gate", 1.6)
 			"incoming":
 				_shell_fx(float(e[1]), float(e[2]))
 				if not _warned:

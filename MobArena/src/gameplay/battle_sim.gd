@@ -745,6 +745,17 @@ func _update_units(dt: float) -> void:
 				"spikes":
 					if absf(nx - o["x"]) < float(o.get("w", 1.0)) * 0.5 and absf(nz - o["z"]) < float(o.get("d", 1.0)) * 0.5:
 						_damage(i, float(o.get("dps", 3.0)) * dt)
+				"pipe":
+					# Magic pipe: swallowed at the mouth, spat out deep in enemy land.
+					if team == 0 and not UT.is_big(t) and uz < o["z"] and nz >= o["z"] \
+							and absf(nx - o["x"]) < float(o.get("w", 1.4)) * 0.5:
+						nx = float(o["to_x"]) + (fposmod(store.phase[i], 1.0) - 0.5) * 0.9
+						nz = float(o["to_z"])
+						uz = nz
+						ux = nx
+						store.px[i] = nx
+						store.pz[i] = nz
+						_event(["pipe", o["x"], o["z"], o["to_x"], o["to_z"]])
 				"speed":
 					if absf(nx - o["x"]) < float(o.get("w", 1.5)) * 0.5 and absf(nz - o["z"]) < float(o.get("d", 1.2)) * 0.5:
 						if team == 0:

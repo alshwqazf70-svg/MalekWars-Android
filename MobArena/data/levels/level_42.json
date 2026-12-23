@@ -1,0 +1,320 @@
+{
+ "id": 42,
+ "name_ar": "غابة الأعمدة ٢",
+ "name_en": "Pillar Grove II",
+ "theme": "oasis",
+ "mode": "siege",
+ "length": 29.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   29.0,
+   4.6
+  ]
+ ],
+ "player_hp": 70,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 27,
+   "hp": 8000,
+   "spawn": {
+    "interval": 2.0,
+    "count": 90,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 0,
+   "z": 6,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 2.8,
+   "z": 15,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": -2.8,
+   "z": 15,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 21,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "post",
+   "x": 2,
+   "z": 9,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 0,
+   "z": 10.5,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": -2,
+   "z": 9,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 1,
+   "z": 12.5,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": -1,
+   "z": 12.5,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 3,
+   "z": 19,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": -3,
+   "z": 19,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 0,
+   "z": 18,
+   "r": 0.55
+  },
+  {
+   "kind": "pipe",
+   "x": 3.1,
+   "z": 6.0,
+   "to_x": -2.0,
+   "to_z": 19.1,
+   "w": 1.5
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 14,
+   "type": "golem",
+   "count": 3,
+   "x": -0.0
+  },
+  {
+   "t": 20,
+   "type": "sprinter",
+   "count": 102,
+   "x": -0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 30,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 33,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 36,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 11,
+   "x": -3.9,
+   "z": 15.1
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 37,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 41,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 11,
+   "x": 3.9,
+   "z": 15.1
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 44,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 47,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 48,
+   "x": 3.9,
+   "z": 13.1
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 11,
+   "x": -3.9,
+   "z": 15.1
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 51,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 17.4
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 17.4
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 17.4
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 17.4
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 17.4
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 16.0
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": -2.0,
+   "z": 11.6
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 16.0
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 2.0,
+   "z": 11.6
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0,
+   "z": 16.0
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 0.0,
+   "z": 11.6
+  }
+ ]
+}

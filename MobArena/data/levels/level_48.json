@@ -1,0 +1,365 @@
+{
+ "id": 48,
+ "name_ar": "قلعة الفجر المظلم ٢",
+ "name_en": "The Dark Dawn Keep II",
+ "theme": "oasis",
+ "mode": "boss",
+ "length": 32.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   32.0,
+   4.8
+  ]
+ ],
+ "player_hp": 110,
+ "enemy_power": 1.15,
+ "towers": [
+  {
+   "x": 3.0,
+   "z": 30,
+   "hp": 7290,
+   "spawn": {
+    "interval": 2.6,
+    "count": 86,
+    "type": "imp",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": -3.0,
+   "z": 30,
+   "hp": 7290,
+   "spawn": {
+    "interval": 2.6,
+    "count": 33,
+    "type": "brute",
+    "delay": 5
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 2.8,
+   "z": 8,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": -2.8,
+   "z": 8,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 12,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    },
+    {
+     "type": "fire",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 18,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 2.6,
+    "speed": 1.2,
+    "phase": 0.0
+   }
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "post",
+   "x": 1.6,
+   "z": 15,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": -1.6,
+   "z": 15,
+   "r": 0.55
+  },
+  {
+   "kind": "rotor",
+   "x": 0,
+   "z": 22,
+   "len": 2.0,
+   "speed": 0.9,
+   "arms": 2
+  },
+  {
+   "kind": "pipe",
+   "x": -3.1,
+   "z": 6.0,
+   "to_x": 2.0,
+   "to_z": 21.1,
+   "w": 1.5
+  }
+ ],
+ "turrets": [
+  {
+   "x": 4.2,
+   "z": 20,
+   "hp": 48,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  },
+  {
+   "x": -4.2,
+   "z": 20,
+   "hp": 48,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  }
+ ],
+ "waves": [
+  {
+   "t": 14,
+   "type": "golem",
+   "count": 7,
+   "x": -0.0
+  },
+  {
+   "t": 30,
+   "type": "brute",
+   "count": 100,
+   "x": -0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 44,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 45,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 15,
+   "x": -4.1,
+   "z": 16.4
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 48,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 51,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 52,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 15,
+   "x": 4.1,
+   "z": 16.4
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 57,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 60,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 15,
+   "x": -4.1,
+   "z": 16.4
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 63,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 5,
+   "x": -1.8,
+   "z": 19.2
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 5,
+   "x": 1.8,
+   "z": 19.2
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 5,
+   "x": -1.8,
+   "z": 19.2
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 5,
+   "x": 1.8,
+   "z": 19.2
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 5,
+   "x": -1.8,
+   "z": 19.2
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 27.0
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 27.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 17.6
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -2.0,
+   "z": 12.8
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 17.6
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": 2.0,
+   "z": 12.8
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0,
+   "z": 17.6
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": 0.0,
+   "z": 12.8
+  }
+ ],
+ "boss": {
+  "type": "warlord",
+  "z": 26.0,
+  "hp_mult": 5.62,
+  "kind": "dragon"
+ },
+ "crates": [
+  {
+   "x": 3.6,
+   "z": 12,
+   "hp": 180,
+   "reward": "charge",
+   "value": 0
+  },
+  {
+   "x": -3.6,
+   "z": 12,
+   "hp": 180,
+   "reward": "heal",
+   "value": 40
+  }
+ ]
+}

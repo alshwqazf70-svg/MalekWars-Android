@@ -1,0 +1,321 @@
+{
+ "id": 45,
+ "name_ar": "الحصن الثلاثي ٢",
+ "name_en": "Triple Bastion II",
+ "theme": "night",
+ "mode": "siege",
+ "length": 30.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   30.0,
+   4.8
+  ]
+ ],
+ "player_hp": 80,
+ "enemy_power": 1.15,
+ "towers": [
+  {
+   "x": 3.2,
+   "z": 27,
+   "hp": 4760,
+   "spawn": {
+    "interval": 2.6,
+    "count": 63,
+    "type": "imp",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": 0,
+   "z": 28,
+   "hp": 5640,
+   "spawn": {
+    "interval": 2.2,
+    "count": 31,
+    "type": "brute",
+    "delay": 6
+   }
+  },
+  {
+   "x": -3.2,
+   "z": 27,
+   "hp": 4760,
+   "spawn": {
+    "interval": 2.6,
+    "count": 63,
+    "type": "imp",
+    "delay": 4
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 3.0,
+   "z": 9,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 9,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": -3.0,
+   "z": 9,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 18,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": 1.5,
+   "z": 12,
+   "w": 0.5,
+   "d": 4.0
+  },
+  {
+   "kind": "wall",
+   "x": -1.5,
+   "z": 12,
+   "w": 0.5,
+   "d": 4.0
+  },
+  {
+   "kind": "pipe",
+   "x": -3.1,
+   "z": 6.0,
+   "to_x": 2.0,
+   "to_z": 19.8,
+   "w": 1.5
+  }
+ ],
+ "turrets": [
+  {
+   "x": 0,
+   "z": 22,
+   "hp": 64,
+   "range": 3.5,
+   "interval": 1.2,
+   "splash": 0.8
+  }
+ ],
+ "waves": [
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 37,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 39,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 14,
+   "x": -4.1,
+   "z": 15.5
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 43,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 46,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 49,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 14,
+   "x": 4.1,
+   "z": 15.5
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 50,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 53,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 55,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 14,
+   "x": -4.1,
+   "z": 15.5
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 58,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 16.5
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": -2.0,
+   "z": 12.0
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 16.5
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": 2.0,
+   "z": 12.0
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0,
+   "z": 16.5
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": 0.0,
+   "z": 12.0
+  }
+ ],
+ "crates": [
+  {
+   "x": 3.6,
+   "z": 15,
+   "hp": 120,
+   "reward": "soldiers",
+   "value": 80
+  },
+  {
+   "x": -3.6,
+   "z": 15,
+   "hp": 120,
+   "reward": "fever",
+   "value": 0
+  }
+ ]
+}

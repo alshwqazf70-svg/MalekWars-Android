@@ -436,6 +436,27 @@ func _make_obstacle(o: Dictionary) -> Node3D:
 				for j in nz:
 					var p := Vector3((i + 0.5) * w / nx - w * 0.5, 0, (j + 0.5) * d / nz - d * 0.5)
 					b.lathe([Vector2(0.09, 0), Vector2(0, 0.28)], 5, Transform3D(Basis.IDENTITY, p))
+		"pipe":
+			var w: float = o.get("w", 1.4)
+			var exit := Vector3(float(o["to_x"]) - float(o["x"]), 0.0, -(float(o["to_z"]) - float(o["z"])))
+			var glass := Color(0.2, 1.0, 0.65, 1.0)
+			# Two gilded rings joined by a high crystal arc.
+			for end: Vector3 in [Vector3.ZERO, exit]:
+				b.style(Color(1.0, 0.8, 0.2))
+				for k in 14:
+					var a0 := TAU * k / 14.0
+					var a1 := TAU * (k + 1) / 14.0
+					b.capsule(end + Vector3(cos(a0) * w * 0.55, 0.12, sin(a0) * w * 0.3),
+						end + Vector3(cos(a1) * w * 0.55, 0.12, sin(a1) * w * 0.3), 0.11, 6)
+				b.style(glass)
+				b.sphere(end + Vector3(0, 0.04, 0), w * 0.3, 10, 4)
+			b.style(glass)
+			var last := Vector3(0, 0.3, 0)
+			for k in range(1, 17):
+				var f := k / 16.0
+				var at := Vector3(0, 0.3, 0).lerp(exit + Vector3(0, 0.3, 0), f) + Vector3(0, sin(f * PI) * 3.2, 0)
+				b.capsule(last, at, 0.16, 7)
+				last = at
 		"speed":
 			var w: float = o.get("w", 1.5)
 			var d: float = o.get("d", 1.2)

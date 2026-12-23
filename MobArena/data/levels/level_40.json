@@ -1,0 +1,268 @@
+{
+ "id": 40,
+ "name_ar": "الحارس القرمزي ٢",
+ "name_en": "Crimson Keeper II",
+ "theme": "volcano",
+ "mode": "boss",
+ "length": 28.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   28.0,
+   4.6
+  ]
+ ],
+ "player_hp": 90,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 2.8,
+   "z": 26,
+   "hp": 2800,
+   "spawn": {
+    "interval": 2.8,
+    "count": 49,
+    "type": "imp",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": -2.8,
+   "z": 26,
+   "hp": 2800,
+   "spawn": {
+    "interval": 2.8,
+    "count": 49,
+    "type": "imp",
+    "delay": 4.5
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 2.4,
+   "z": 8,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 8,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 13,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ],
+   "move": {
+    "amp": 2.0,
+    "speed": 1.0,
+    "phase": 0.0
+   }
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 12,
+   "type": "golem",
+   "count": 3,
+   "x": 2.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 28,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 29,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 32,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 11,
+   "x": -3.9,
+   "z": 14.6
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 35,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 36,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 39,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 11,
+   "x": 3.9,
+   "z": 14.6
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 43,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 45,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 11,
+   "x": -3.9,
+   "z": 14.6
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 47,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 16.8
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 16.8
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 16.8
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 16.8
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 16.8
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 15.4
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.0,
+   "z": 11.2
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 15.4
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.0,
+   "z": 11.2
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0,
+   "z": 15.4
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 0.0,
+   "z": 11.2
+  }
+ ],
+ "boss": {
+  "type": "warlord",
+  "z": 21.0,
+  "hp_mult": 3.74,
+  "kind": "necro"
+ }
+}

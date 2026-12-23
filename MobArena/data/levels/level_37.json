@@ -1,0 +1,257 @@
+{
+ "id": 37,
+ "name_ar": "أبراج الرصد ٢",
+ "name_en": "Watch Spires II",
+ "theme": "dunes",
+ "mode": "siege",
+ "length": 27.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   27.0,
+   4.6
+  ]
+ ],
+ "player_hp": 70,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 25,
+   "hp": 4510,
+   "spawn": {
+    "interval": 2.2,
+    "count": 61,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 2.4,
+   "z": 8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 18,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [
+  {
+   "x": 3.4,
+   "z": 14,
+   "hp": 40,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  },
+  {
+   "x": -3.4,
+   "z": 14,
+   "hp": 40,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  }
+ ],
+ "waves": [
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 28,
+   "x": -0.0
+  },
+  {
+   "t": 22,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 23,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 24,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 27,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 8,
+   "x": -3.9,
+   "z": 14.2
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 28,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 30,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 33,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 8,
+   "x": 3.9,
+   "z": 14.2
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 34,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 37,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 38,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 8,
+   "x": -3.9,
+   "z": 14.2
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 41,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 22.0
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 22.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 1,
+   "x": 2.0,
+   "z": 14.9
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -2.0,
+   "z": 10.8
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 1,
+   "x": -2.0,
+   "z": 14.9
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": 2.0,
+   "z": 10.8
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 1,
+   "x": -0.0,
+   "z": 14.9
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": 0.0,
+   "z": 10.8
+  }
+ ],
+ "crates": [
+  {
+   "x": 0,
+   "z": 12,
+   "hp": 120,
+   "reward": "soldiers",
+   "value": 60
+  }
+ ]
+}
