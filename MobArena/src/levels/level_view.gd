@@ -485,6 +485,8 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	var col: Color = _gate_color(g["effects"])
 	if g["team"] == 1:
 		col = Color(1.0, 0.35, 0.1)
+	if w < 1.6:
+		return _make_tile(node, g, w, col)
 	var b := Meshes.Builder.new()
 	for s: float in [-1.0, 1.0]:
 		var x := s * (w * 0.5 + 0.02)
@@ -516,7 +518,7 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	_mesh_node(shine, sm, Vector3(0, 1.3, 0.09), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 196 if w >= 1.6 else 130
+	label.font_size = 196
 	label.outline_size = 40
 	label.outline_modulate = col.darkened(0.75)
 	label.pixel_size = 0.0088
@@ -528,6 +530,39 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.render_priority = 3
 	label.outline_render_priority = 2
 	label.position = Vector3(0, 0.98, 0.2)
+	node.add_child(label)
+	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
+
+## A rung of a side ladder: a flat, low tile so a stack of them reads as steps.
+func _make_tile(node: Node3D, g: Dictionary, w: float, col: Color) -> Dictionary:
+	var b := Meshes.Builder.new()
+	for s: float in [-1.0, 1.0]:
+		b.style(col.darkened(0.4))
+		b.rbox(Vector3(s * w * 0.5, 0.2, 0), Vector3(0.16, 0.4, 0.8), 0.05)
+	b.style(col.lightened(0.45))
+	b.rbox(Vector3(0, 0.04, 0.46), Vector3(w, 0.08, 0.1), 0.03)
+	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
+	var slab := BoxMesh.new()
+	slab.size = Vector3(w - 0.14, 0.1, 0.86)
+	var pm := StandardMaterial3D.new()
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.albedo_color = Color(col.r, col.g, col.b, 0.9)
+	_mesh_node(slab, pm, Vector3(0, 0.08, 0), node, false)
+	var label := Label3D.new()
+	label.font = font
+	label.font_size = 92
+	label.outline_size = 26
+	label.outline_modulate = col.darkened(0.75)
+	label.pixel_size = 0.0088
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
+	label.language = "en"
+	label.text_direction = TextServer.DIRECTION_LTR
+	label.no_depth_test = true
+	label.render_priority = 3
+	label.outline_render_priority = 2
+	label.position = Vector3(0, 0.3, 0.1)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
 

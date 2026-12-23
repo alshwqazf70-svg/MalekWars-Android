@@ -468,7 +468,7 @@ def ladder(d: dict) -> dict:
         return d
     half = min(p[1] for p in d["lane"])
     w = 1.3
-    zs = [3.6, 4.9, 6.2, 7.5]
+    zs = [3.4, 4.9, 6.4, 7.9]
     first = 1 if d["id"] % 2 else -1
     for side in (first, -first):
         x = round(side * (half - w / 2 - 0.05), 2)
