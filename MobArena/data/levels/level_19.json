@@ -21,10 +21,10 @@
   {
    "x": -2.2,
    "z": 27,
-   "hp": 4430,
+   "hp": 5980,
    "spawn": {
     "interval": 2.4,
-    "count": 46,
+    "count": 64,
     "type": "hexer",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 2.2,
    "z": 27,
-   "hp": 4430,
+   "hp": 5980,
    "spawn": {
     "interval": 2.4,
-    "count": 68,
+    "count": 95,
     "type": "imp",
     "delay": 4
    }
@@ -277,6 +277,111 @@
    "count": 17,
    "x": -0.0,
    "z": 11.6
+  },
+  {
+   "t": 8.0,
+   "type": "imp",
+   "count": 164,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 9.5,
+   "type": "sprinter",
+   "count": 29,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 19.0,
+   "type": "imp",
+   "count": 182,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 20.5,
+   "type": "sprinter",
+   "count": 32,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 200,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 32.5,
+   "type": "sprinter",
+   "count": 35,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 44.0,
+   "type": "imp",
+   "count": 218,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 45.5,
+   "type": "sprinter",
+   "count": 38,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 58.0,
+   "type": "imp",
+   "count": 236,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 59.5,
+   "type": "sprinter",
+   "count": 41,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 74.0,
+   "type": "imp",
+   "count": 254,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 75.5,
+   "type": "sprinter",
+   "count": 44,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 92.0,
+   "type": "imp",
+   "count": 272,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 93.5,
+   "type": "sprinter",
+   "count": 47,
+   "x": 0.0,
+   "z": 16.0
   }
  ],
  "crates": [
@@ -287,5 +392,31 @@
    "reward": "heal",
    "value": 30
   }
- ]
+ ],
+ "horde": {
+  "z0": 14.5,
+  "z1": 25.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 18.18,
+    "hp_mult": 4.8
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 21.18,
+    "hp_mult": 2.38
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 21.18,
+    "hp_mult": 2.38
+   }
+  ]
+ }
 }

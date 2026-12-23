@@ -47,5 +47,12 @@
  "turrets": [],
  "waves": [],
  "hint_ar": "اضغط مطوّلاً للإطلاق واسحب لتحريك المدفع",
- "hint_en": "Hold to fire, drag to steer"
+ "hint_en": "Hold to fire, drag to steer",
+ "horde": {
+  "z0": 14.52,
+  "z1": 18.0,
+  "fill": 0.55,
+  "brutes": false,
+  "giants": []
+ }
 }

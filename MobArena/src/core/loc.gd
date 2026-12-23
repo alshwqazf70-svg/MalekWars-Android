@@ -124,6 +124,7 @@ const S := {
 	"best": ["أفضل رقم: %d", "Best: %d"],
 	"endless_over": ["صمدت ببسالة", "A brave stand"],
 	"fever": ["طوفان!", "SURGE!"],
+	"charge": ["هجوم كاسح!", "THE HORDE CHARGES!"],
 	"warn_boss": ["الزعيم قادم!", "Warlord incoming!"],
 	"crate_soldiers": ["دعم +%d", "Reinforcements +%d"],
 	"crate_charge": ["شحن كامل!", "Fully charged!"],

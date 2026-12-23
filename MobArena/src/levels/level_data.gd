@@ -120,6 +120,7 @@ static func raid(stage: int) -> Dictionary:
 		"theme": themes[stage % themes.size()], "mode": "siege", "length": 30.0, "lane": [[0.0, 4.8], [30.0, 4.8]],
 		"player_hp": 90, "enemy_power": 1.0 + k * 0.012, "towers": towers, "gates": gates,
 		"obstacles": [], "turrets": turrets, "waves": waves,
+		"horde": {"z0": 17.0, "z1": 25.0, "brutes": true, "giants": [{"type": "golem", "x": 0.0, "z": 20.0, "hp_mult": 2.0 + k * 0.1}]},
 		"crates": [{"x": snappedf(rng.randf_range(-3.0, 3.0), 0.1), "z": 13.0, "hp": int(40 + k * 6), "reward": "soldiers", "value": 40}],
 	}
 

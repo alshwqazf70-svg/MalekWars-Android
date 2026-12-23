@@ -95,8 +95,24 @@ var _clock := 0.0
 var hidden_slot := -1
 ## Golden halos under every hero, so they stand out of the army.
 var _halo: Array[MeshInstance3D] = []
+## Health numbers over the enemy giants.
+var _tags: Array[Label3D] = []
 
-func setup(blue: Color, shadows: bool = true) -> void:
+func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
+	for n in 8:
+		var tag := Label3D.new()
+		tag.font = font
+		tag.font_size = 76
+		tag.outline_size = 24
+		tag.outline_modulate = Color(0.35, 0.02, 0.02)
+		tag.pixel_size = 0.0075
+		tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		tag.no_depth_test = true
+		tag.render_priority = 4
+		tag.outline_render_priority = 3
+		tag.visible = false
+		add_child(tag)
+		_tags.append(tag)
 	team_colors[0] = blue
 	var shader := Shader.new()
 	shader.code = SHADER
@@ -284,6 +300,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 	_clock += delta
 	var shadow_n := 0
 	var halo_n := 0
+	var tag_n := 0
 	for i in Store.CAPACITY:
 		if (store.flags[i] & 1) == 0:
 			_landing.erase(i)
@@ -336,6 +353,12 @@ func update_from(store, alpha: float, delta: float) -> void:
 			ring.position = Vector3(x, 0.09, -z)
 			ring.scale = Vector3.ONE * (1.0 + sin(_clock * 6.0) * 0.08) * (1.0 if UT.is_champion(t) else 0.7)
 			halo_n += 1
+		if team == 1 and UT.is_big(t) and tag_n < _tags.size():
+			var tag := _tags[tag_n]
+			tag.visible = true
+			tag.text = str(int(ceil(store.hp[i])))
+			tag.position = Vector3(x, sc * 0.9 + 0.35, -z)
+			tag_n += 1
 		var basis := Basis(Vector3.UP, yaw)
 		var slot := t * 2 + (1 if f & Store.F_FIGHTING else 0)
 		var hurt := maxf(0.0, store.hurt[i]) * 2.2
@@ -350,6 +373,8 @@ func update_from(store, alpha: float, delta: float) -> void:
 		var so := shadow_n * 12
 		_put(_sbuf, so, Basis.from_scale(Vector3(sc, 1, sc)), Vector3(x, 0.02, -z))
 		shadow_n += 1
+	for n in range(tag_n, _tags.size()):
+		_tags[n].visible = false
 	for n in range(halo_n, _halo.size()):
 		_halo[n].visible = false
 	# Death pops: squash, spin and fade out.

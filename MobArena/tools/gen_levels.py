@@ -433,8 +433,40 @@ def mirrored(src: dict, n: int) -> dict:
                     item[key] = -item[key]
     for t in d["towers"]:
         t["hp"] = int(round(t["hp"] * 1.08 / 10.0) * 10)
+    # A legion on the road plus spinning blades would be a wall, not a fight.
+    for o in d["obstacles"]:
+        o.pop("lethal", None)
     if n % 3 == 0 and not any(o["kind"] == "pipe" for o in d["obstacles"]):
         d["obstacles"].append(pipe(-3.1, 6.0, 2.0, round(d["length"] * 0.66, 1)))
+    return d
+
+
+def horde(d: dict) -> dict:
+    """The massed red legion on the road, its giants and periodic assaults."""
+    if d["mode"] == "bonus" or not d["towers"]:
+        return d
+    n = min(d["id"], 24)
+    length = d["length"]
+    z1 = min(t["z"] for t in d["towers"]) - 2.0
+    z0 = round(max(length * (0.66 if n < 3 else 0.5), 10.0), 2)
+    fill = 0.55 if n == 1 else (0.75 if n == 2 else 1.0)
+    h = dict(z0=z0, z1=round(z1, 2), fill=fill, brutes=n >= 6, giants=[])
+    mid = round(z0 + (z1 - z0) * 0.35, 2)
+    if n >= 4:
+        h["giants"].append(dict(type="golem", x=0.0, z=mid, hp_mult=round(1.0 + n / 5.0, 2)))
+    if n >= 15:
+        h["giants"] += [dict(type="golem", x=s * 2.8, z=round(mid + 3.0, 2), hp_mult=round(n / 8.0, 2)) for s in (-1, 1)]
+    d["horde"] = h
+    if n >= 3:
+        # The keeps now hold out behind their legion and keep pouring troops.
+        for t in d["towers"]:
+            t["hp"] = int(round(t["hp"] * 1.35 / 10.0) * 10)
+            if "spawn" in t:
+                t["spawn"]["count"] = int(round(t["spawn"]["count"] * 1.4))
+        for i, t in enumerate([8.0, 19.0, 31.0, 44.0, 58.0, 74.0, 92.0]):
+            d["waves"].append(dict(wave(t, "imp", 50 + n * 6 + i * 18, x=0.0, z=round(length * 0.6, 1)), charge=True))
+            if n >= 7:
+                d["waves"].append(wave(t + 1.5, "sprinter", 10 + n + i * 3, x=0.0, z=round(length * 0.55, 1)))
     return d
 
 
@@ -447,6 +479,7 @@ def main() -> None:
             d["theme"] = WORLDS[(d["id"] - 1) % len(WORLDS)]
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
+    built = [horde(d) for d in built]
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

@@ -26,7 +26,13 @@ const BLAST_RADIUS := 1.4
 const BLAST_DAMAGE := 4.0
 const SUMMON_INTERVAL := 3.5
 ## Every cannon stream fires this many soldiers side by side.
-const VOLLEY := 2
+const VOLLEY := 3
+## The legion creeps at this share of its speed and wakes within this reach.
+const MARCH_SPEED := 0.3
+const WAKE_REACH := 1.5
+## The keeps stop calling troops while the field is already this full, so a
+## stalled battle never snowballs beyond recovery.
+const RED_FIELD_LIMIT := 600
 const FEVER_COST := 400
 const FEVER_TIME := 6.0
 
@@ -89,6 +95,7 @@ var time := 0.0
 var tick := 0
 var result := "" # "", "win", "lose"
 var events: Array = []
+var _blue_front := 0.0
 var stats := {"fired": 0, "kills": 0, "gate_passes": 0, "champions": 0, "ultimates": 0, "towers": 0, "losses": 0, "bosses": 0}
 
 func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
@@ -185,8 +192,42 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 			store.hp[boss_index] *= float(b.get("hp_mult", 1.0))
 			_boss_full = store.hp[boss_index]
 			boss_kind = str(b.get("kind", "warlord"))
+	_blue_front = 0.0
+	_spawn_horde(level.get("horde", {}))
 	for u in level.get("initial", []):
 		_spawn_block(UT.id_of(str(u["type"])), float(u["x"]), float(u["z"]), int(u["count"]))
+
+## A packed red legion filling the road in front of the keeps, plus its giants.
+func _spawn_horde(h: Dictionary) -> void:
+	if h.is_empty():
+		return
+	var imp := UT.id_of("imp")
+	var brute := UT.id_of("brute")
+	var z0 := float(h["z0"])
+	var z1 := float(h["z1"])
+	var fill := float(h.get("fill", 1.0))
+	var giants: Array = h.get("giants", [])
+	for g in giants:
+		var i := store.spawn(UT.id_of(str(g.get("type", "golem"))), float(g["x"]), float(g["z"]), 1, 0, Store.F_MARCH)
+		if i >= 0:
+			store.hp[i] *= float(g.get("hp_mult", 1.0))
+	var row := 0
+	var z := z0
+	while z <= z1:
+		var hw := LevelData.half_width(lane, z) - 0.35
+		var t := brute if bool(h.get("brutes", false)) and row % 7 == 6 else imp
+		var step := 0.46 if t == imp else 0.66
+		var x := -hw * fill + (0.23 if row % 2 == 1 else 0.0)
+		while x <= hw * fill:
+			var free := true
+			for g in giants:
+				if absf(x - float(g["x"])) < 1.2 and absf(z - float(g["z"])) < 1.0:
+					free = false
+			if free:
+				store.spawn(t, x, z, 1, 0, Store.F_MARCH)
+			x += step
+		z += 0.48
+		row += 1
 
 # ---------------------------------------------------------------- input API
 
@@ -472,8 +513,8 @@ func _update_cannon(dt: float) -> void:
 		var hw := LevelData.half_width(lane, CANNON_Z + 0.5) - 0.2
 		for off in spec["streams"]:
 			for n in VOLLEY:
-				var jitter := (float((stats["fired"] * 37) % 11) / 11.0 - 0.5) * 0.18
-				var side := (n - (VOLLEY - 1) * 0.5) * 0.4
+				var jitter := (float((stats["fired"] * 37) % 11) / 11.0 - 0.5) * 0.34
+				var side := (n - (VOLLEY - 1) * 0.5) * 0.42
 				var ux := clampf(cannon_x + float(off) + side + jitter, -hw, hw)
 				store.spawn(t, ux, CANNON_Z + 0.5, 1, 0, Store.F_HASTE if fever else 0)
 				stats["fired"] += 1
@@ -486,8 +527,10 @@ func _update_cannon(dt: float) -> void:
 func _spawn_block(t: int, ux: float, uz: float, n: int) -> void:
 	if t < 0 or n <= 0:
 		return
-	var per_row := 6
-	var agents := mini(n, 40)
+	# Big assaults come as a wide front across the road.
+	var room := int((LevelData.half_width(lane, uz) * 2.0 - 0.6) / 0.48)
+	var per_row := 6 if n <= 40 else maxi(6, mini(room, 17))
+	var agents := mini(n, 40 if n <= 40 else 170)
 	var per := n / agents
 	var rem := n % agents
 	for k in agents:
@@ -495,6 +538,8 @@ func _spawn_block(t: int, ux: float, uz: float, n: int) -> void:
 		var row := k / per_row
 		var ox := (col - (per_row - 1) * 0.5) * 0.48 + (row % 2) * 0.1
 		var hw := LevelData.half_width(lane, uz) - 0.3
+		if per_row > 6:
+			ux = 0.0
 		store.spawn(t, clampf(ux + ox, -hw, hw), uz + row * 0.48, per + (1 if k < rem else 0))
 
 func fever_active() -> bool:
@@ -530,10 +575,12 @@ func _update_spawners(dt: float) -> void:
 	while waves.size() > 0 and time >= float(waves[0]["t"]):
 		var w: Dictionary = waves.pop_front()
 		_spawn_block(UT.id_of(str(w["type"])), float(w.get("x", 0.0)), float(w.get("z", length - 2.0)), int(w.get("count", 1)))
+		if w.get("charge", false):
+			_event(["charge"])
 	if time < stun_until:
 		return
 	for t in towers:
-		if t["destroyed"] or t["spawn"].is_empty():
+		if t["destroyed"] or t["spawn"].is_empty() or int(store.logical[1]) > RED_FIELD_LIMIT:
 			continue
 		t["timer"] -= dt
 		if t["timer"] <= 0.0:
@@ -587,6 +634,11 @@ func _update_units(dt: float) -> void:
 		store.px[i] = store.x[i]
 		store.pz[i] = store.z[i]
 	_pending_count = 0
+	var front := 0.0
+	for i in Store.CAP_BLUE:
+		if store.flags[i] & 1 and store.z[i] > front:
+			front = store.z[i]
+	_blue_front = front
 	for i in Store.CAPACITY:
 		if (store.flags[i] & 1) == 0:
 			continue
@@ -600,6 +652,14 @@ func _update_units(dt: float) -> void:
 		if store.cd[i] > 0.0:
 			store.cd[i] -= dt
 		var stunned := team == 1 and time < stun_until
+		if store.flags[i] & Store.F_MARCH:
+			if uz - _blue_front > WAKE_REACH and uz > 6.0 and store.hurt[i] <= 0.0:
+				# Dormant legion: just creep, no searching or jostling.
+				var creep: float = row[5] * MARCH_SPEED * (0.1 if stunned else 1.0)
+				store.z[i] = uz - creep * dt
+				store.target[i] = -1
+				continue
+			store.flags[i] &= ~Store.F_MARCH
 		var enemy_grid = _grid_red if team == 0 else _grid_blue
 		var rng: float = row[7]
 		var radius: float = row[6]
@@ -630,6 +690,8 @@ func _update_units(dt: float) -> void:
 				vz = dz / d
 		else:
 			if team == 0:
+				# The army fans out across the road as it advances.
+				vx = (fposmod(store.phase[i] * 3.17, 1.0) - 0.5) * 0.26
 				var k := _nearest_tower(ux, uz)
 				if k >= 0 and uz > towers[k]["z"] - 5.0:
 					var dx: float = towers[k]["x"] - ux

@@ -10,11 +10,11 @@ const GateEffects := preload("res://src/gates/gate_effects.gd")
 ## Bright toy-like worlds. "land" decides what lies beside the road:
 ## solid ground, or water far below a bridge.
 const THEMES := {
-	"oasis": {"sky": Color(0.62, 0.84, 1.0), "road": Color(0.55, 0.57, 0.62), "ground": Color(0.45, 0.80, 0.22), "ground2": Color(0.36, 0.70, 0.20), "fence": Color(0.66, 0.42, 0.20), "rock": Color(0.62, 0.66, 0.72), "leaf": Color(0.30, 0.66, 0.16), "land": "ground", "props": ["tree", "bush", "bush", "rock", "flowers", "tree"]},
-	"beach": {"sky": Color(0.62, 0.86, 1.0), "road": Color(0.57, 0.57, 0.60), "ground": Color(1.0, 0.86, 0.55), "ground2": Color(0.96, 0.78, 0.46), "fence": Color(0.62, 0.36, 0.17), "rock": Color(0.84, 0.66, 0.48), "leaf": Color(0.20, 0.68, 0.24), "water": Color(0.05, 0.66, 0.82), "land": "coast", "props": ["palm", "rock", "palm", "bush", "flowers"]},
-	"night": {"sky": Color(0.68, 0.84, 1.0), "road": Color(0.60, 0.64, 0.72), "ground": Color(0.93, 0.96, 1.0), "ground2": Color(0.80, 0.88, 0.98), "fence": Color(0.42, 0.45, 0.55), "rock": Color(0.55, 0.62, 0.76), "leaf": Color(0.10, 0.45, 0.36), "land": "ground", "snow": true, "props": ["pine", "pine", "rock", "pine", "bush"]},
-	"dunes": {"sky": Color(1.0, 0.86, 0.62), "road": Color(0.56, 0.53, 0.54), "ground": Color(0.96, 0.70, 0.34), "ground2": Color(0.88, 0.58, 0.26), "fence": Color(0.55, 0.30, 0.14), "rock": Color(0.84, 0.48, 0.24), "leaf": Color(0.28, 0.60, 0.22), "land": "ground", "props": ["cactus", "cliff", "rock", "cactus", "cliff"]},
-	"canyon": {"sky": Color(0.70, 0.88, 1.0), "road": Color(0.58, 0.60, 0.66), "ground": Color(0.74, 0.72, 0.70), "ground2": Color(0.62, 0.60, 0.62), "fence": Color(0.82, 0.84, 0.90), "rock": Color(0.72, 0.72, 0.76), "leaf": Color(0.3, 0.6, 0.2), "water": Color(0.03, 0.58, 0.76), "land": "bridge", "props": ["pillar"]},
+	"oasis": {"sky": Color(0.62, 0.84, 1.0), "road": Color(0.42, 0.44, 0.50), "ground": Color(0.45, 0.80, 0.22), "ground2": Color(0.36, 0.70, 0.20), "fence": Color(0.66, 0.42, 0.20), "rock": Color(0.62, 0.66, 0.72), "leaf": Color(0.30, 0.66, 0.16), "land": "ground", "props": ["tree", "bush", "bush", "rock", "flowers", "tree"]},
+	"beach": {"sky": Color(0.62, 0.86, 1.0), "road": Color(0.45, 0.45, 0.49), "ground": Color(1.0, 0.86, 0.55), "ground2": Color(0.96, 0.78, 0.46), "fence": Color(0.62, 0.36, 0.17), "rock": Color(0.84, 0.66, 0.48), "leaf": Color(0.20, 0.68, 0.24), "water": Color(0.05, 0.66, 0.82), "land": "coast", "props": ["palm", "rock", "palm", "bush", "flowers"]},
+	"night": {"sky": Color(0.68, 0.84, 1.0), "road": Color(0.45, 0.50, 0.60), "ground": Color(0.82, 0.88, 0.98), "ground2": Color(0.66, 0.76, 0.93), "fence": Color(0.42, 0.45, 0.55), "rock": Color(0.55, 0.62, 0.76), "leaf": Color(0.10, 0.45, 0.36), "land": "ground", "snow": true, "props": ["pine", "pine", "rock", "pine", "bush"]},
+	"dunes": {"sky": Color(1.0, 0.86, 0.62), "road": Color(0.45, 0.41, 0.43), "ground": Color(0.96, 0.70, 0.34), "ground2": Color(0.88, 0.58, 0.26), "fence": Color(0.55, 0.30, 0.14), "rock": Color(0.84, 0.48, 0.24), "leaf": Color(0.28, 0.60, 0.22), "land": "ground", "props": ["cactus", "cliff", "rock", "cactus", "cliff"]},
+	"canyon": {"sky": Color(0.70, 0.88, 1.0), "road": Color(0.44, 0.47, 0.54), "ground": Color(0.74, 0.72, 0.70), "ground2": Color(0.62, 0.60, 0.62), "fence": Color(0.82, 0.84, 0.90), "rock": Color(0.72, 0.72, 0.76), "leaf": Color(0.3, 0.6, 0.2), "water": Color(0.03, 0.58, 0.76), "land": "bridge", "props": ["pillar"]},
 	"volcano": {"sky": Color(0.30, 0.08, 0.10), "road": Color(0.34, 0.28, 0.32), "ground": Color(0.30, 0.16, 0.16), "ground2": Color(0.22, 0.12, 0.13), "fence": Color(0.20, 0.14, 0.16), "rock": Color(0.34, 0.22, 0.24), "leaf": Color(0.3, 0.2, 0.2), "water": Color(1.0, 0.36, 0.02), "land": "coast", "lava": true, "crystal": Color(1.0, 0.45, 0.08), "props": ["cliff", "rock", "crystals", "cliff"]},
 	"crystal": {"sky": Color(0.22, 0.10, 0.46), "road": Color(0.52, 0.48, 0.70), "ground": Color(0.42, 0.28, 0.66), "ground2": Color(0.34, 0.20, 0.56), "fence": Color(0.66, 0.56, 0.92), "rock": Color(0.52, 0.40, 0.80), "leaf": Color(0.5, 0.3, 0.8), "water": Color(0.45, 0.12, 0.85), "land": "coast", "crystal": Color(0.3, 0.95, 1.0), "props": ["crystals", "rock", "crystals", "cliff"]},
 }
@@ -50,7 +50,7 @@ void fragment() {
 """
 
 ## How far the road continues behind the enemy keep.
-const FAR := 10.0
+const FAR := 18.0
 
 const LAVA_SHADER := """
 shader_type spatial;
@@ -143,7 +143,7 @@ func _build_environment(shadows: bool) -> void:
 	env.background_color = theme["sky"]
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.78, 0.84, 1.0)
-	env.ambient_light_energy = 0.62
+	env.ambient_light_energy = 0.48
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.18
@@ -166,7 +166,7 @@ func _build_environment(shadows: bool) -> void:
 	sun.rotation_degrees = Vector3(-55, -32, 0)
 	var dark := theme_name == "volcano" or theme_name == "crystal"
 	sun.light_color = Color(1.0, 0.82, 0.68) if dark else Color(1.0, 0.96, 0.9)
-	sun.light_energy = 0.75 if dark else 0.82
+	sun.light_energy = 0.7 if dark else 0.76
 	sun.shadow_enabled = shadows
 	sun.shadow_opacity = 0.6
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -488,29 +488,29 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	for s: float in [-1.0, 1.0]:
 		var x := s * (w * 0.5 + 0.02)
 		b.style(col.darkened(0.35))
-		b.lathe([Vector2(0.2, 0), Vector2(0.2, 0.14), Vector2(0.14, 0.18), Vector2(0.13, 1.08), Vector2(0, 1.1)], 10,
+		b.lathe([Vector2(0.2, 0), Vector2(0.2, 0.14), Vector2(0.14, 0.18), Vector2(0.13, 1.34), Vector2(0, 1.36)], 10,
 			Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
 		b.style(Color(0.96, 0.97, 1.0))
-		b.lathe([Vector2(0.17, 1.08), Vector2(0.17, 1.22), Vector2(0, 1.3)], 10, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+		b.lathe([Vector2(0.17, 1.34), Vector2(0.17, 1.48), Vector2(0, 1.56)], 10, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
 	b.style(col.lightened(0.45))
-	b.rbox(Vector3(0, 1.0, 0), Vector3(w - 0.22, 0.09, 0.2), 0.035)
+	b.rbox(Vector3(0, 1.25, 0), Vector3(w - 0.22, 0.1, 0.22), 0.035)
 	b.style(col.darkened(0.2))
 	b.rbox(Vector3(0, 0.17, 0), Vector3(w - 0.22, 0.09, 0.2), 0.035)
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
 	var slab := BoxMesh.new()
-	slab.size = Vector3(w - 0.24, 0.76, 0.12)
+	slab.size = Vector3(w - 0.24, 1.0, 0.14)
 	var pm := StandardMaterial3D.new()
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pm.cull_mode = BaseMaterial3D.CULL_BACK
 	pm.albedo_color = Color(col.r, col.g, col.b, 0.84)
-	_mesh_node(slab, pm, Vector3(0, 0.585, 0), node, false)
+	_mesh_node(slab, pm, Vector3(0, 0.71, 0), node, false)
 	var label := Label3D.new()
 	label.font = font
 	label.font_size = 140
 	label.outline_size = 40
 	label.outline_modulate = col.darkened(0.75)
-	label.pixel_size = 0.0075
+	label.pixel_size = 0.0088
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
 	label.language = "en"
@@ -518,7 +518,7 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.outline_render_priority = 2
-	label.position = Vector3(0, 0.72, 0.16)
+	label.position = Vector3(0, 0.86, 0.18)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
 
@@ -700,7 +700,7 @@ func _make_crate(c: Dictionary) -> Dictionary:
 	label.font = font
 	label.font_size = 64
 	label.outline_size = 18
-	label.pixel_size = 0.0075
+	label.pixel_size = 0.0088
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.position = Vector3(0, 1.55, 0)

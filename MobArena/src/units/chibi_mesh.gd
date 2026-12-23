@@ -32,23 +32,23 @@ static func _parts(kind: String) -> Array:
 	# A glossy toy soldier: a big round head on a small body, so a packed
 	# crowd still reads as hundreds of separate little figures.
 	var p := [
-		[Vector3(0, 0.185, 0), Vector3(0.11, 0.135, 0.095), TEAM, "body", 9, 6],
-		[Vector3(0, 0.41, 0), Vector3(0.16, 0.152, 0.152), TEAM, "head", 12, 8],
-		[Vector3(-0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_l", 7, 4],
-		[Vector3(0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_r", 7, 4],
-		[Vector3(-0.145, 0.2, 0), Vector3(0.048, 0.072, 0.05), TEAM, "hand_l", 6, 4],
-		[Vector3(0.145, 0.2, 0), Vector3(0.048, 0.072, 0.05), TEAM, "hand_r", 6, 4],
+		[Vector3(0, 0.185, 0), Vector3(0.11, 0.135, 0.095), TEAM, "body", 8, 5],
+		[Vector3(0, 0.41, 0), Vector3(0.16, 0.152, 0.152), TEAM, "head", 10, 7],
+		[Vector3(-0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_l", 5, 3],
+		[Vector3(0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_r", 5, 3],
+		[Vector3(-0.145, 0.2, 0), Vector3(0.048, 0.072, 0.05), TEAM, "hand_l", 5, 3],
+		[Vector3(0.145, 0.2, 0), Vector3(0.048, 0.072, 0.05), TEAM, "hand_r", 5, 3],
 	]
 	for side: float in [-1.0, 1.0]:
-		p.append([Vector3(side * 0.058, 0.42, -0.135), Vector3(0.042, 0.048, 0.024), WHITE, "head", 7, 5])
-		p.append([Vector3(side * 0.05, 0.415, -0.157), Vector3(0.02, 0.027, 0.012), INK, "head", 6, 4])
+		p.append([Vector3(side * 0.058, 0.42, -0.135), Vector3(0.042, 0.048, 0.024), WHITE, "head", 6, 3])
+		p.append([Vector3(side * 0.05, 0.415, -0.157), Vector3(0.02, 0.027, 0.012), INK, "head", 4, 3])
 	if foe:
 		for side: float in [-1.0, 1.0]:
-			p.append([Vector3(side * 0.1, 0.545, 0), Vector3(0.036, 0.07, 0.036), BONE, "head", 6, 4])
+			p.append([Vector3(side * 0.1, 0.545, 0), Vector3(0.036, 0.07, 0.036), BONE, "head", 4, 3])
 			p.append([Vector3(side * 0.062, 0.482, -0.13), Vector3(0.05, 0.015, 0.018), INK, "head", 4, 3])
 	else:
 		# Legion crest, so our soldiers are never mistaken for anyone else's.
-		p.append([Vector3(0, 0.565, 0.01), Vector3(0.028, 0.06, 0.11), WHITE, "head", 7, 5])
+		p.append([Vector3(0, 0.565, 0.01), Vector3(0.028, 0.06, 0.11), WHITE, "head", 6, 3])
 	match kind:
 		"guardian":
 			p.append([Vector3(-0.17, 0.2, -0.08), Vector3(0.095, 0.125, 0.028), GOLD, "hand_l", 8, 5])
@@ -79,7 +79,8 @@ static func _big_parts(kind: String) -> Array:
 		p.append([Vector3(side * 0.33, 0.2, -0.05), Vector3(0.1, 0.095, 0.11), TEAM, hand, 12, 8])
 	match kind:
 		"champ_titan", "giant":
-			p.append([Vector3(0, 0.33, 0.17), Vector3(0.2, 0.25, 0.04), CAPE, "body", 12, 8])
+			p.append([Vector3(0, 0.29, 0.175), Vector3(0.12, 0.19, 0.025), Color(0.85, 0.08, 0.14, 0), "body", 12, 8])
+			p.append([Vector3(0, 0.46, 0.17), Vector3(0.16, 0.03, 0.04), STEEL, "body", 10, 5])
 			p.append([Vector3(0, 0.72, 0), Vector3(0.035, 0.09, 0.14), RUBY, "head", 9, 6])
 			p.append([Vector3(0, 0.37, -0.155), Vector3(0.065, 0.065, 0.025), Color(0.3, 0.95, 1.0, 0), "body", 10, 6])
 			p.append([Vector3(0, 0.615, -0.125), Vector3(0.11, 0.028, 0.03), INK, "head", 10, 5])
@@ -88,7 +89,7 @@ static func _big_parts(kind: String) -> Array:
 				p.append([Vector3(side * 0.3, 0.52, 0), Vector3(0.04, 0.08, 0.04), STEEL, "body", 7, 5])
 		"champ_archer":
 			p.append([Vector3(0, 0.66, 0.02), Vector3(0.165, 0.11, 0.165), CAPE, "head", 14, 8])
-			p.append([Vector3(0, 0.34, 0.17), Vector3(0.18, 0.24, 0.04), CAPE, "body", 12, 8])
+			p.append([Vector3(0, 0.3, 0.17), Vector3(0.12, 0.19, 0.025), CAPE, "body", 12, 8])
 			_eyes(p, 0.6, -0.135, 0.055, 0.032, Color(0.1, 0.5, 0.2, 0))
 			for k in 7:
 				var t := (k - 3) / 3.0

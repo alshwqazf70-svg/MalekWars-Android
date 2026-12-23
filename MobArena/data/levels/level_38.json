@@ -29,10 +29,10 @@
   {
    "x": 0,
    "z": 25,
-   "hp": 5370,
+   "hp": 7250,
    "spawn": {
     "interval": 2.0,
-    "count": 63,
+    "count": 88,
     "type": "imp",
     "delay": 3.0
    }
@@ -264,8 +264,139 @@
    "count": 15,
    "x": 0.0,
    "z": 10.8
+  },
+  {
+   "t": 8.0,
+   "type": "imp",
+   "count": 194,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 9.5,
+   "type": "sprinter",
+   "count": 34,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 19.0,
+   "type": "imp",
+   "count": 212,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 20.5,
+   "type": "sprinter",
+   "count": 37,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 230,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 32.5,
+   "type": "sprinter",
+   "count": 40,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 44.0,
+   "type": "imp",
+   "count": 248,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 45.5,
+   "type": "sprinter",
+   "count": 43,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 58.0,
+   "type": "imp",
+   "count": 266,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 59.5,
+   "type": "sprinter",
+   "count": 46,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 74.0,
+   "type": "imp",
+   "count": 284,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 75.5,
+   "type": "sprinter",
+   "count": 49,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 92.0,
+   "type": "imp",
+   "count": 302,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 93.5,
+   "type": "sprinter",
+   "count": 52,
+   "x": 0.0,
+   "z": 14.9
   }
  ],
  "hint_ar": "الحرس أبطأ لكنه أقوى",
- "hint_en": "Guards are slower but tougher"
+ "hint_en": "Guards are slower but tougher",
+ "horde": {
+  "z0": 13.5,
+  "z1": 23.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 16.82,
+    "hp_mult": 5.8
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 19.82,
+    "hp_mult": 3.0
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 19.82,
+    "hp_mult": 3.0
+   }
+  ]
+ }
 }

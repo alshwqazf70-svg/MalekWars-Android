@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 26,
-   "hp": 1880,
+   "hp": 2540,
    "spawn": {
     "interval": 3.0,
-    "count": 31,
+    "count": 43,
     "type": "imp",
     "delay": 3.0
    }
@@ -184,6 +184,111 @@
    "count": 12,
    "x": -0.0,
    "z": 10.8
+  },
+  {
+   "t": 8.0,
+   "type": "imp",
+   "count": 98,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 9.5,
+   "type": "sprinter",
+   "count": 18,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 19.0,
+   "type": "imp",
+   "count": 116,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 20.5,
+   "type": "sprinter",
+   "count": 21,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 134,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 32.5,
+   "type": "sprinter",
+   "count": 24,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 44.0,
+   "type": "imp",
+   "count": 152,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 45.5,
+   "type": "sprinter",
+   "count": 27,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 58.0,
+   "type": "imp",
+   "count": 170,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 59.5,
+   "type": "sprinter",
+   "count": 30,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 74.0,
+   "type": "imp",
+   "count": 188,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 75.5,
+   "type": "sprinter",
+   "count": 33,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 92.0,
+   "type": "imp",
+   "count": 206,
+   "x": 0.0,
+   "z": 16.2,
+   "charge": true
+  },
+  {
+   "t": 93.5,
+   "type": "sprinter",
+   "count": 36,
+   "x": 0.0,
+   "z": 14.9
   }
  ],
  "boss": {
@@ -191,5 +296,19 @@
   "z": 21.0,
   "hp_mult": 2.34,
   "kind": "warlord"
+ },
+ "horde": {
+  "z0": 13.5,
+  "z1": 24.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 17.18,
+    "hp_mult": 2.6
+   }
+  ]
  }
 }

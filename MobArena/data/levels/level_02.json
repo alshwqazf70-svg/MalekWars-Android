@@ -58,5 +58,12 @@
  "turrets": [],
  "waves": [],
  "hint_ar": "البوابة الأضيق تعطي أكثر",
- "hint_en": "The narrow gate pays more"
+ "hint_en": "The narrow gate pays more",
+ "horde": {
+  "z0": 14.52,
+  "z1": 18.0,
+  "fill": 0.75,
+  "brutes": false,
+  "giants": []
+ }
 }

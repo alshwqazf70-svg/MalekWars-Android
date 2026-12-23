@@ -6,8 +6,8 @@ extends RefCounted
 
 const UT := preload("res://src/units/unit_types.gd")
 
-const CAP_BLUE := 420
-const CAP_RED := 380
+const CAP_BLUE := 500
+const CAP_RED := 850
 const CAPACITY := CAP_BLUE + CAP_RED
 ## Hard ceiling on logical soldiers per team (protects integer maths / balance).
 const MAX_LOGICAL := 99999
@@ -17,6 +17,8 @@ const F_FIGHTING := 2
 const F_SHIELD := 4
 const F_FIRE := 8
 const F_HASTE := 16
+## Part of the massed legion: creeps forward until our army comes close.
+const F_MARCH := 32
 
 var x := PackedFloat32Array()
 var z := PackedFloat32Array()

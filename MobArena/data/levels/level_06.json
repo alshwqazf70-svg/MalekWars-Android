@@ -37,10 +37,10 @@
   {
    "x": 0,
    "z": 24,
-   "hp": 2190,
+   "hp": 2960,
    "spawn": {
     "interval": 2.2,
-    "count": 34,
+    "count": 48,
     "type": "imp",
     "delay": 3.0
    }
@@ -232,6 +232,76 @@
    "count": 11,
    "x": -0.0,
    "z": 10.4
+  },
+  {
+   "t": 8.0,
+   "type": "imp",
+   "count": 86,
+   "x": 0.0,
+   "z": 15.6,
+   "charge": true
+  },
+  {
+   "t": 19.0,
+   "type": "imp",
+   "count": 104,
+   "x": 0.0,
+   "z": 15.6,
+   "charge": true
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 122,
+   "x": 0.0,
+   "z": 15.6,
+   "charge": true
+  },
+  {
+   "t": 44.0,
+   "type": "imp",
+   "count": 140,
+   "x": 0.0,
+   "z": 15.6,
+   "charge": true
+  },
+  {
+   "t": 58.0,
+   "type": "imp",
+   "count": 158,
+   "x": 0.0,
+   "z": 15.6,
+   "charge": true
+  },
+  {
+   "t": 74.0,
+   "type": "imp",
+   "count": 176,
+   "x": 0.0,
+   "z": 15.6,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "imp",
+   "count": 194,
+   "x": 0.0,
+   "z": 15.6,
+   "charge": true
   }
- ]
+ ],
+ "horde": {
+  "z0": 13.0,
+  "z1": 22.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 16.15,
+    "hp_mult": 2.2
+   }
+  ]
+ }
 }

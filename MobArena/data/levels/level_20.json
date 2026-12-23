@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 28,
-   "hp": 9620,
+   "hp": 12990,
    "spawn": {
     "interval": 2.0,
-    "count": 96,
+    "count": 134,
     "type": "imp",
     "delay": 3.0
    }
@@ -261,6 +261,137 @@
    "count": 18,
    "x": -0.0,
    "z": 12.0
+  },
+  {
+   "t": 8.0,
+   "type": "imp",
+   "count": 170,
+   "x": 0.0,
+   "z": 18.0,
+   "charge": true
+  },
+  {
+   "t": 9.5,
+   "type": "sprinter",
+   "count": 30,
+   "x": 0.0,
+   "z": 16.5
+  },
+  {
+   "t": 19.0,
+   "type": "imp",
+   "count": 188,
+   "x": 0.0,
+   "z": 18.0,
+   "charge": true
+  },
+  {
+   "t": 20.5,
+   "type": "sprinter",
+   "count": 33,
+   "x": 0.0,
+   "z": 16.5
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 206,
+   "x": 0.0,
+   "z": 18.0,
+   "charge": true
+  },
+  {
+   "t": 32.5,
+   "type": "sprinter",
+   "count": 36,
+   "x": 0.0,
+   "z": 16.5
+  },
+  {
+   "t": 44.0,
+   "type": "imp",
+   "count": 224,
+   "x": 0.0,
+   "z": 18.0,
+   "charge": true
+  },
+  {
+   "t": 45.5,
+   "type": "sprinter",
+   "count": 39,
+   "x": 0.0,
+   "z": 16.5
+  },
+  {
+   "t": 58.0,
+   "type": "imp",
+   "count": 242,
+   "x": 0.0,
+   "z": 18.0,
+   "charge": true
+  },
+  {
+   "t": 59.5,
+   "type": "sprinter",
+   "count": 42,
+   "x": 0.0,
+   "z": 16.5
+  },
+  {
+   "t": 74.0,
+   "type": "imp",
+   "count": 260,
+   "x": 0.0,
+   "z": 18.0,
+   "charge": true
+  },
+  {
+   "t": 75.5,
+   "type": "sprinter",
+   "count": 45,
+   "x": 0.0,
+   "z": 16.5
+  },
+  {
+   "t": 92.0,
+   "type": "imp",
+   "count": 278,
+   "x": 0.0,
+   "z": 18.0,
+   "charge": true
+  },
+  {
+   "t": 93.5,
+   "type": "sprinter",
+   "count": 48,
+   "x": 0.0,
+   "z": 16.5
   }
- ]
+ ],
+ "horde": {
+  "z0": 15.0,
+  "z1": 26.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 18.85,
+    "hp_mult": 5.0
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 21.85,
+    "hp_mult": 2.5
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 21.85,
+    "hp_mult": 2.5
+   }
+  ]
+ }
 }

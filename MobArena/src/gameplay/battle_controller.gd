@@ -16,7 +16,7 @@ const UIKit := preload("res://src/ui/ui_kit.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
 const UT := preload("res://src/units/unit_types.gd")
 
-const CAM_PITCH := deg_to_rad(47.0)
+const CAM_PITCH := deg_to_rad(53.0)
 const END_DELAY := 1.8
 
 var sim = BattleSim.new()
@@ -67,9 +67,9 @@ func setup(level_data: Dictionary) -> void:
 	_view.build(level, sim, UIKit.font(), quality > 0)
 	_crowd = CrowdView.new()
 	add_child(_crowd)
-	_crowd.setup(Profile.skin_color(), quality > 0)
+	_crowd.setup(Profile.skin_color(), quality > 0, UIKit.font())
 	if level.get("mode", "siege") != "bonus":
-		_crowd.set_reserve(LevelData.half_width(sim.lane, sim.length), sim.towers, sim.length + 8.0)
+		_crowd.set_reserve(LevelData.half_width(sim.lane, sim.length), sim.towers, sim.length + 14.0)
 	_cannon = CannonView.new()
 	add_child(_cannon)
 	_cannon.setup(str(sim.loadout["cannon"]), Profile.skin_color())
@@ -107,7 +107,7 @@ func setup(level_data: Dictionary) -> void:
 ## far end of the lane stays below the HUD, on any aspect ratio.
 func _fit_camera() -> void:
 	var size := get_viewport().get_visible_rect().size
-	var fit := camera_fit(LevelData.half_width(sim.lane, 1.0) + 1.1, sim.length + 4.5,
+	var fit := camera_fit(LevelData.half_width(sim.lane, 1.0) + 0.9, sim.length + 1.5,
 		size.y / maxf(1.0, size.x))
 	_camera.fov = fit["fov"]
 	_cam_base = fit["transform"]
@@ -116,7 +116,7 @@ func _fit_camera() -> void:
 
 ## Frames the lane from the cannon to the enemy keep on any phone shape.
 static func camera_fit(half_width: float, far_z: float, aspect: float) -> Dictionary:
-	const FOV := 36.0
+	const FOV := 30.0
 	var near_z := -0.5
 	var tan_h := tan(deg_to_rad(FOV) * 0.5)
 	var tan_v := tan_h * aspect
@@ -521,6 +521,10 @@ func _handle_events() -> void:
 				Audio.play("champion", 1.5)
 			"summon":
 				_fx.ring(Vector3(e[1], 0.1, -e[2]), 1.0, Color(0.4, 1.0, 0.6))
+			"charge":
+				announce.emit(Loc.t("charge"), Color(1.0, 0.3, 0.22))
+				Audio.play("boss")
+				_shake = maxf(_shake, 0.35)
 			"fever":
 				announce.emit(Loc.t("fever"), Color(1.0, 0.65, 0.15))
 				Audio.play("champion", 1.3)

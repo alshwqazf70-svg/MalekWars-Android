@@ -21,10 +21,10 @@
   {
    "x": 2.6,
    "z": 27,
-   "hp": 6780,
+   "hp": 9150,
    "spawn": {
     "interval": 2.6,
-    "count": 72,
+    "count": 101,
     "type": "hexer",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": -2.6,
    "z": 27,
-   "hp": 6780,
+   "hp": 9150,
    "spawn": {
     "interval": 2.4,
-    "count": 88,
+    "count": 123,
     "type": "imp",
     "delay": 3.0
    }
@@ -287,6 +287,137 @@
    "count": 24,
    "x": 0.0,
    "z": 11.6
+  },
+  {
+   "t": 8.0,
+   "type": "imp",
+   "count": 194,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 9.5,
+   "type": "sprinter",
+   "count": 34,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 19.0,
+   "type": "imp",
+   "count": 212,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 20.5,
+   "type": "sprinter",
+   "count": 37,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 230,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 32.5,
+   "type": "sprinter",
+   "count": 40,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 44.0,
+   "type": "imp",
+   "count": 248,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 45.5,
+   "type": "sprinter",
+   "count": 43,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 58.0,
+   "type": "imp",
+   "count": 266,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 59.5,
+   "type": "sprinter",
+   "count": 46,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 74.0,
+   "type": "imp",
+   "count": 284,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 75.5,
+   "type": "sprinter",
+   "count": 49,
+   "x": 0.0,
+   "z": 16.0
+  },
+  {
+   "t": 92.0,
+   "type": "imp",
+   "count": 302,
+   "x": 0.0,
+   "z": 17.4,
+   "charge": true
+  },
+  {
+   "t": 93.5,
+   "type": "sprinter",
+   "count": 52,
+   "x": 0.0,
+   "z": 16.0
   }
- ]
+ ],
+ "horde": {
+  "z0": 14.5,
+  "z1": 25.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 18.18,
+    "hp_mult": 5.8
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 21.18,
+    "hp_mult": 3.0
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 21.18,
+    "hp_mult": 3.0
+   }
+  ]
+ }
 }

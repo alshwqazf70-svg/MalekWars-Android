@@ -21,10 +21,10 @@
   {
    "x": -3.2,
    "z": 28,
-   "hp": 5380,
+   "hp": 7260,
    "spawn": {
     "interval": 2.8,
-    "count": 75,
+    "count": 105,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 0,
    "z": 29,
-   "hp": 6320,
+   "hp": 8530,
    "spawn": {
     "interval": 2.4,
-    "count": 33,
+    "count": 46,
     "type": "brute",
     "delay": 6
    }
@@ -43,10 +43,10 @@
   {
    "x": 3.2,
    "z": 28,
-   "hp": 5380,
+   "hp": 7260,
    "spawn": {
     "interval": 2.8,
-    "count": 75,
+    "count": 105,
     "type": "imp",
     "delay": 4
    }
@@ -283,6 +283,137 @@
    "count": 25,
    "x": -0.0,
    "z": 12.4
+  },
+  {
+   "t": 8.0,
+   "type": "imp",
+   "count": 194,
+   "x": 0.0,
+   "z": 18.6,
+   "charge": true
+  },
+  {
+   "t": 9.5,
+   "type": "sprinter",
+   "count": 34,
+   "x": 0.0,
+   "z": 17.1
+  },
+  {
+   "t": 19.0,
+   "type": "imp",
+   "count": 212,
+   "x": 0.0,
+   "z": 18.6,
+   "charge": true
+  },
+  {
+   "t": 20.5,
+   "type": "sprinter",
+   "count": 37,
+   "x": 0.0,
+   "z": 17.1
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 230,
+   "x": 0.0,
+   "z": 18.6,
+   "charge": true
+  },
+  {
+   "t": 32.5,
+   "type": "sprinter",
+   "count": 40,
+   "x": 0.0,
+   "z": 17.1
+  },
+  {
+   "t": 44.0,
+   "type": "imp",
+   "count": 248,
+   "x": 0.0,
+   "z": 18.6,
+   "charge": true
+  },
+  {
+   "t": 45.5,
+   "type": "sprinter",
+   "count": 43,
+   "x": 0.0,
+   "z": 17.1
+  },
+  {
+   "t": 58.0,
+   "type": "imp",
+   "count": 266,
+   "x": 0.0,
+   "z": 18.6,
+   "charge": true
+  },
+  {
+   "t": 59.5,
+   "type": "sprinter",
+   "count": 46,
+   "x": 0.0,
+   "z": 17.1
+  },
+  {
+   "t": 74.0,
+   "type": "imp",
+   "count": 284,
+   "x": 0.0,
+   "z": 18.6,
+   "charge": true
+  },
+  {
+   "t": 75.5,
+   "type": "sprinter",
+   "count": 49,
+   "x": 0.0,
+   "z": 17.1
+  },
+  {
+   "t": 92.0,
+   "type": "imp",
+   "count": 302,
+   "x": 0.0,
+   "z": 18.6,
+   "charge": true
+  },
+  {
+   "t": 93.5,
+   "type": "sprinter",
+   "count": 52,
+   "x": 0.0,
+   "z": 17.1
   }
- ]
+ ],
+ "horde": {
+  "z0": 15.5,
+  "z1": 26.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 19.18,
+    "hp_mult": 5.8
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 22.18,
+    "hp_mult": 3.0
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 22.18,
+    "hp_mult": 3.0
+   }
+  ]
+ }
 }
