@@ -70,6 +70,7 @@ func setup(font: Font, p_quality: int) -> void:
 		l.font = font
 		l.font_size = 72
 		l.outline_size = 18
+		l.text_direction = TextServer.DIRECTION_LTR
 		l.pixel_size = 0.008
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.no_depth_test = true

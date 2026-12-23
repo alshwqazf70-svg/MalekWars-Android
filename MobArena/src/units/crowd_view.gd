@@ -8,7 +8,9 @@ const UT := preload("res://src/units/unit_types.gd")
 const Meshes := preload("res://src/units/mesh_library.gd")
 const Store := preload("res://src/units/unit_store.gd")
 
-const STRIDE := 16
+## 12 transform + 4 colour (always white) + 4 custom floats. The colour block is
+## required: without it the Compatibility renderer corrupts vertex COLOR.
+const STRIDE := 20
 const CORPSES := 96
 const CORPSE_TIME := 0.38
 
@@ -75,6 +77,7 @@ func setup(blue: Color, shadows: bool = true) -> void:
 		var cap: int = 4 if UT.is_big(t) else (Store.CAP_BLUE if team == 0 else Store.CAP_RED) + CORPSES
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
 		mm.use_custom_data = true
 		mm.mesh = Meshes.unit_mesh(t)
 		mm.instance_count = cap
@@ -104,6 +107,9 @@ func setup(blue: Color, shadows: bool = true) -> void:
 		_mm.append(mm)
 		var buf := PackedFloat32Array()
 		buf.resize(cap * STRIDE)
+		for k in cap:
+			for c in 4:
+				buf[k * STRIDE + 12 + c] = 1.0
 		_buf.append(buf)
 	_shadow = MultiMesh.new()
 	_shadow.transform_format = MultiMesh.TRANSFORM_3D
@@ -174,10 +180,10 @@ func update_from(store, alpha: float, delta: float) -> void:
 			continue
 		var o := k * STRIDE
 		_put(buf, o, basis, p)
-		buf[o + 12] = store.phase[i]
-		buf[o + 13] = 1.0 if store.flags[i] & Store.F_FIGHTING else 0.0
-		buf[o + 14] = maxf(0.0, store.hurt[i])
-		buf[o + 15] = 2.0 if store.flags[i] & Store.F_FIRE else (1.0 if store.flags[i] & Store.F_SHIELD else 0.0)
+		buf[o + 16] = store.phase[i]
+		buf[o + 17] = 1.0 if store.flags[i] & Store.F_FIGHTING else 0.0
+		buf[o + 18] = maxf(0.0, store.hurt[i])
+		buf[o + 19] = 2.0 if store.flags[i] & Store.F_FIRE else (1.0 if store.flags[i] & Store.F_SHIELD else 0.0)
 		_cnt[t] = k + 1
 		var so := shadow_n * 12
 		_put(_sbuf, so, Basis.from_scale(Vector3(sc, 1, sc)), Vector3(x, 0.02, -z))
@@ -197,10 +203,10 @@ func update_from(store, alpha: float, delta: float) -> void:
 			continue
 		var o := k * STRIDE
 		_put(buf, o, basis, _corpse_pos[c] + Vector3(0, sin(f * PI) * 0.45, 0))
-		buf[o + 12] = 0.0
-		buf[o + 13] = 1.0
-		buf[o + 14] = 0.3 * (1.0 - f)
-		buf[o + 15] = 0.0
+		buf[o + 16] = 0.0
+		buf[o + 17] = 1.0
+		buf[o + 18] = 0.3 * (1.0 - f)
+		buf[o + 19] = 0.0
 		_cnt[t] = k + 1
 	for t in UT.COUNT:
 		if _cnt[t] > 0:

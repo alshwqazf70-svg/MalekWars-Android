@@ -236,6 +236,7 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.pixel_size = 0.0075
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.text = GateEffects.label(g["effects"], gate_words)
+	label.text_direction = TextServer.DIRECTION_LTR
 	label.position = Vector3(0, 0.66, 0.12)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
