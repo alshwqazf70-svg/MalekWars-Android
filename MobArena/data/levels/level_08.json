@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 26,
-   "hp": 1740,
+   "hp": 1880,
    "spawn": {
     "interval": 3.0,
-    "count": 27,
+    "count": 31,
     "type": "imp",
     "delay": 3.0
    }
@@ -76,77 +76,120 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 13,
+   "count": 15,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 14,
+   "count": 16,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 16,
+   "count": 19,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 18,
+   "count": 21,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 19,
+   "count": 22,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 21,
+   "count": 24,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 22,
+   "count": 26,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 24,
+   "count": 28,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 26,
+   "count": 30,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 27,
+   "count": 32,
    "x": 3.9,
    "z": 12.2
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 1,
+   "x": -2.0,
+   "z": 14.9
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": 2.0,
+   "z": 10.8
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 1,
+   "x": 2.0,
+   "z": 14.9
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": -2.0,
+   "z": 10.8
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 1,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": -0.0,
+   "z": 10.8
   }
  ],
  "boss": {
   "type": "warlord",
   "z": 21.0,
-  "hp_mult": 1.8
+  "hp_mult": 2.34,
+  "kind": "warlord"
  }
 }

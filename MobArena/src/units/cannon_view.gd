@@ -7,6 +7,8 @@ var _barrels: Node3D
 var _wheels: Array[Node3D] = []
 var _flash: MeshInstance3D
 var _recoil := 0.0
+var _orb: MeshInstance3D
+var _time := 0.0
 var _flash_t := 0.0
 var _last_x := 0.0
 
@@ -76,16 +78,42 @@ func setup(kind: String, team: Color) -> void:
 			bb.lathe([Vector2(rr * 0.9, length * ring - 0.04), Vector2(rr, length * ring), Vector2(rr * 0.9, length * ring + 0.04)],
 				18, forward)
 		bb.sphere(Vector3(0, 0.04, 0.5), r * 0.42, 10, 6)
+		_dragon_head(bb, r, length)
 		var m := _add(bb.commit(), metal, _barrels)
 		m.position.x = list[i]
 		if angles.has(kind):
 			m.rotation.y = angles[kind][i]
+	# A soul crystal floats over the breech.
+	var gm := StandardMaterial3D.new()
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gm.albedo_color = team.lightened(0.55)
+	var orb := SphereMesh.new()
+	orb.radius = 0.17
+	orb.height = 0.5
+	orb.radial_segments = 6
+	orb.rings = 2
+	_orb = _add(orb, gm, self)
+	_orb.position = Vector3(0, 1.35, 0.45)
 	var fm := StandardMaterial3D.new()
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fm.albedo_color = Color(1.0, 0.92, 0.45)
 	_flash = _add(Meshes.shard_mesh(), fm, self)
 	_flash.position = Vector3(0, 0.72, -1.05)
 	_flash.visible = false
+
+## Gilded dragon head around the muzzle: brow, horns, fangs and burning eyes.
+func _dragon_head(b, r: float, length: float) -> void:
+	var tip := 0.42 - length
+	b.style(BRASS)
+	b.sphere(Vector3(0, 0.04 + r * 0.75, tip + 0.22), r * 0.75, 10, 6)
+	for side: float in [-1.0, 1.0]:
+		b.style(BRASS)
+		b.capsule(Vector3(side * r * 0.6, 0.04 + r * 1.2, tip + 0.28), Vector3(side * r * 1.7, 0.04 + r * 2.3, tip + 0.85), r * 0.22, 8)
+		b.capsule(Vector3(side * r * 0.95, 0.04, tip + 0.25), Vector3(side * r * 1.9, 0.04 + r * 0.5, tip + 0.6), r * 0.14, 6)
+		b.style(Color(0.97, 0.95, 0.85))
+		b.capsule(Vector3(side * r * 0.62, 0.04 - r * 0.5, tip + 0.02), Vector3(side * r * 0.55, 0.04 - r * 1.25, tip - 0.08), r * 0.1, 6)
+		b.style(Color(1.0, 0.35, 0.08))
+		b.sphere(Vector3(side * r * 0.45, 0.04 + r * 1.22, tip - 0.02 + 0.1), r * 0.2, 8, 5)
 
 static func _tube(r: float, from: float, to: float) -> Array:
 	return [Vector2(0, from), Vector2(r, from), Vector2(r, to), Vector2(0, to)]
@@ -119,7 +147,13 @@ func update(x: float, delta: float) -> void:
 	for w in _wheels:
 		w.rotate_x(-spin)
 	_recoil = maxf(0.0, _recoil - delta)
-	_barrels.position.z = 0.1 + _recoil * 1.8
+	_barrels.position.z = 0.1 + _recoil * 2.8
+	# Squash and stretch with every volley.
+	var kick := _recoil * 1.6
+	_barrels.scale = Vector3(1.0 + kick, 1.0 + kick, 1.0 - kick * 0.8)
+	_time += delta
+	_orb.position.y = 1.35 + sin(_time * 3.0) * 0.08
+	_orb.rotation.y = _time * 2.5
 	_flash_t -= delta
 	_flash.visible = _flash_t > 0.0
-	_flash.scale = Vector3.ONE * (2.0 + randf())
+	_flash.scale = Vector3.ONE * (3.0 + randf() * 2.0)

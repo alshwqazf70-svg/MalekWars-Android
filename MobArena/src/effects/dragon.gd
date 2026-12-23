@@ -4,12 +4,12 @@ extends Node3D
 
 const Meshes := preload("res://src/units/mesh_library.gd")
 
-const SCALES := Color(0.3, 0.12, 0.6)
-const BACK := Color(0.15, 0.05, 0.36)
-const BELLY := Color(1.0, 0.76, 0.3)
-const HORN := Color(1.0, 0.92, 0.7)
-const MEMBRANE := Color(0.8, 0.12, 0.42)
-const EDGE := Color(1.0, 0.55, 0.16)
+var SCALES := Color(0.3, 0.12, 0.6)
+var BACK := Color(0.15, 0.05, 0.36)
+var BELLY := Color(1.0, 0.76, 0.3)
+var HORN := Color(1.0, 0.92, 0.7)
+var MEMBRANE := Color(0.8, 0.12, 0.42)
+var EDGE := Color(1.0, 0.55, 0.16)
 
 var _wings: Array[Node3D] = []
 var _tips: Array[Node3D] = []
@@ -19,7 +19,14 @@ var _head: Node3D
 var _mat: StandardMaterial3D
 var _time := 0.0
 
-func _init() -> void:
+func _init(foe: bool = false) -> void:
+	if foe: # the enemy wyrm: black scales, blood and embers
+		SCALES = Color(0.55, 0.06, 0.07)
+		BACK = Color(0.16, 0.03, 0.05)
+		BELLY = Color(1.0, 0.45, 0.08)
+		HORN = Color(0.95, 0.85, 0.7)
+		MEMBRANE = Color(0.35, 0.03, 0.08)
+		EDGE = Color(1.0, 0.3, 0.04)
 	_mat = StandardMaterial3D.new()
 	_mat.vertex_color_use_as_albedo = true
 	_mat.vertex_color_is_srgb = true

@@ -18,6 +18,10 @@ const MAX_EVENTS := 160
 const ESCALATE_AFTER := 25.0
 const ESCALATE_PERIOD := 30.0
 const DRAGON_TIME := 3.2
+const SPECIAL_EVERY := 3.6
+## Enemy keeps shell the cannon: a marked spot, then the fireball lands.
+const SHELL_WARNING := 1.3
+const SHELL_RADIUS := 1.15
 const BLAST_RADIUS := 1.4
 const BLAST_DAMAGE := 4.0
 const SUMMON_INTERVAL := 3.5
@@ -59,6 +63,17 @@ var ult_charge := 0
 ## Seconds since the dragon took off; negative when it is not in the air.
 var dragon_t := -1.0
 var _dragon_power := 1.0
+## "warlord" (stomp), "dragon" (fire breath) or "necro" (raises the dead).
+var boss_kind := "warlord"
+var boss_enraged := false
+var _boss_next := 0.0
+var _boss_full := 1.0
+## Next special attack of each champion on the field, by pool slot.
+var _special_next := {}
+## Fireballs in the air: {x, t} with t the landing time.
+var shells: Array = []
+var _shell_next := 0.0
+var _shell_every := 0.0 # 0 = this battle has no bombardment
 var stun_until := 0.0
 var bonus_score := 0
 var boss_index := -1
@@ -135,12 +150,24 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 		waves.append(w.duplicate())
 	waves.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
 	cannon_x = 0.0
+	shells = []
+	_shell_next = 9.0
+	_shell_every = 0.0
+	var shell_level := int(level.get("id", 0))
+	if mode == "endless":
+		_shell_every = 4.5
+	elif mode != "bonus" and shell_level >= 4:
+		_shell_every = maxf(2.8, 7.0 - shell_level * 0.13)
 	cannon_target_x = 0.0
 	firing = false
 	_fire_timer = 0.0
 	champion_charge = 0
 	ult_charge = 0
 	dragon_t = -1.0
+	boss_kind = "warlord"
+	boss_enraged = false
+	_boss_next = 5.0
+	_special_next = {}
 	stun_until = 0.0
 	bonus_score = 0
 	boss_index = -1
@@ -156,6 +183,8 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 		boss_index = store.spawn(UT.id_of(str(b.get("type", "warlord"))), float(b.get("x", 0.0)), float(b.get("z", length - 4.0)))
 		if boss_index >= 0:
 			store.hp[boss_index] *= float(b.get("hp_mult", 1.0))
+			_boss_full = store.hp[boss_index]
+			boss_kind = str(b.get("kind", "warlord"))
 	for u in level.get("initial", []):
 		_spawn_block(UT.id_of(str(u["type"])), float(u["x"]), float(u["z"]), int(u["count"]))
 
@@ -189,6 +218,7 @@ func release_champion() -> bool:
 		return false
 	store.hp[i] *= float(loadout["champ_power"])
 	champion_charge = 0
+	_special_next[i] = time + 1.2
 	stats["champions"] += 1
 	_event(["champion", cannon_x, CANNON_Z])
 	return true
@@ -262,9 +292,122 @@ func step(dt: float) -> void:
 	_update_spawners(dt)
 	_build_grids()
 	_update_dragon(dt)
+	_update_specials()
+	_update_shells()
+	_update_boss()
 	_update_units(dt)
 	_update_turrets(dt)
 	_check_end()
+
+func _update_shells() -> void:
+	var standing := false
+	for t in towers:
+		if not t["destroyed"]:
+			standing = true
+	if _shell_every > 0.0 and standing and time >= _shell_next:
+		_shell_next = time + _shell_every
+		var hw := LevelData.half_width(lane, CANNON_Z) - 0.5
+		var spots := [cannon_x]
+		# Late keeps also cover one escape route.
+		if int(level.get("id", 0)) >= 18:
+			spots.append(clampf(cannon_x + (-3.4 if cannon_x > 0.0 else 3.4), -hw, hw))
+		for x: float in spots:
+			shells.append({"x": x, "t": time + SHELL_WARNING})
+			_event(["incoming", x, SHELL_WARNING])
+	for k in range(shells.size() - 1, -1, -1):
+		var shell: Dictionary = shells[k]
+		if time < float(shell["t"]):
+			continue
+		shells.remove_at(k)
+		var hit := absf(cannon_x - float(shell["x"])) < SHELL_RADIUS
+		if hit:
+			var dmg := player_max_hp * 0.11
+			player_hp = maxf(0.0, player_hp - dmg)
+			_event(["base_hit", dmg])
+		_splash(0, float(shell["x"]), CANNON_Z + 0.8, 1.6, 4.0, 14)
+		_event(["impact", float(shell["x"]), hit])
+
+## Every champion periodically unleashes its own signature attack.
+func _update_specials() -> void:
+	for i in _special_next.keys():
+		if (store.flags[i] & 1) == 0 or not UT.is_champion(store.type[i]):
+			_special_next.erase(i)
+			continue
+		if time < float(_special_next[i]):
+			continue
+		_special_next[i] = time + SPECIAL_EVERY
+		var x: float = store.x[i]
+		var z: float = store.z[i]
+		var power := float(loadout["champ_power"])
+		match store.type[i]:
+			UT.CHAMP_TITAN:
+				_area_attack(x, z + 1.0, 2.8, 2.8, 7.0 * power, 14.0 * power)
+				_event(["special", "slam", x, z + 1.0])
+			UT.CHAMP_MECHA:
+				_area_attack(x, z + 5.0, 0.8, 5.0, 6.0 * power, 18.0 * power)
+				_event(["special", "laser", x, z])
+			UT.CHAMP_ARCHER:
+				var c := _densest_red()
+				_area_attack(c.x, c.y, 2.2, 2.2, 5.0 * power, 10.0 * power)
+				_event(["special", "rain", c.x, c.y])
+			_:
+				_area_attack(x, z + 3.0, 2.6, 3.0, 6.0 * power, 16.0 * power)
+				_event(["special", "inferno", x, z + 3.0])
+	_resolve_blasts()
+
+## Hurts every enemy inside an ellipse, and any keep it touches.
+func _area_attack(cx: float, cz: float, rx: float, rz: float, dmg: float, tower_dmg: float) -> void:
+	var rng := store.team_range(1)
+	for j in range(rng.x, rng.y):
+		if store.flags[j] & 1:
+			var dx: float = (store.x[j] - cx) / rx
+			var dz: float = (store.z[j] - cz) / rz
+			if dx * dx + dz * dz <= 1.0:
+				for k in mini(store.count[j], 8):
+					_damage(j, dmg)
+	for k in towers.size():
+		var dx: float = (towers[k]["x"] - cx) / (rx + 0.8)
+		var dz: float = (towers[k]["z"] - cz) / (rz + 0.8)
+		if not towers[k]["destroyed"] and dx * dx + dz * dz <= 1.0:
+			_hit_tower(k, tower_dmg)
+
+func _update_boss() -> void:
+	if not boss_alive():
+		return
+	var i := boss_index
+	if not boss_enraged and store.hp[i] < _boss_full * 0.5:
+		boss_enraged = true
+		_event(["enrage", store.x[i], store.z[i]])
+	if time < _boss_next or time < stun_until:
+		return
+	var x: float = store.x[i]
+	var z: float = store.z[i]
+	var every := 6.0
+	match boss_kind:
+		"dragon":
+			every = 5.0
+			var rng := store.team_range(0)
+			for j in range(rng.x, rng.y):
+				if (store.flags[j] & 1) and absf(store.x[j] - x) < 1.7 and store.z[j] < z and store.z[j] > z - 8.0:
+					var n: int = mini(store.count[j], 6)
+					for k in n:
+						_damage(j, 2.0)
+			# Close to home the flames reach the base too.
+			if z < 10.0:
+				player_hp = maxf(0.0, player_hp - 6.0)
+				_event(["base_hit", 6.0])
+			_event(["boss_breath", x, z])
+		"necro":
+			every = 7.0
+			var hw := LevelData.half_width(lane, z) - 1.2
+			for side: float in [-1.0, 1.0]:
+				_spawn_block(UT.IMP, clampf(x + side * 2.2, -hw, hw), z - 1.5, 9)
+				_event(["summon", clampf(x + side * 2.2, -hw, hw), z - 1.5])
+			_event(["boss_raise", x, z])
+		_:
+			_splash(0, x, z - 0.8, 3.0, 3.0, 36)
+			_event(["boss_stomp", x, z])
+	_boss_next = time + every * (0.6 if boss_enraged else 1.0)
 
 ## Depth of the dragon's fire front; it travels the whole lane once.
 func dragon_front() -> float:
@@ -330,7 +473,7 @@ func _update_cannon(dt: float) -> void:
 		for off in spec["streams"]:
 			for n in VOLLEY:
 				var jitter := (float((stats["fired"] * 37) % 11) / 11.0 - 0.5) * 0.18
-				var side := (n - (VOLLEY - 1) * 0.5) * 0.3
+				var side := (n - (VOLLEY - 1) * 0.5) * 0.4
 				var ux := clampf(cannon_x + float(off) + side + jitter, -hw, hw)
 				store.spawn(t, ux, CANNON_Z + 0.5, 1, 0, Store.F_HASTE if fever else 0)
 				stats["fired"] += 1
@@ -350,9 +493,9 @@ func _spawn_block(t: int, ux: float, uz: float, n: int) -> void:
 	for k in agents:
 		var col := k % per_row
 		var row := k / per_row
-		var ox := (col - (per_row - 1) * 0.5) * 0.42 + (row % 2) * 0.1
+		var ox := (col - (per_row - 1) * 0.5) * 0.48 + (row % 2) * 0.1
 		var hw := LevelData.half_width(lane, uz) - 0.3
-		store.spawn(t, clampf(ux + ox, -hw, hw), uz + row * 0.42, per + (1 if k < rem else 0))
+		store.spawn(t, clampf(ux + ox, -hw, hw), uz + row * 0.48, per + (1 if k < rem else 0))
 
 func fever_active() -> bool:
 	return time < fever_until

@@ -16,7 +16,11 @@ const Store := preload("res://src/units/unit_store.gd")
 const STRIDE := 12
 const CORPSES := 96
 ## Chunkier soldiers so the crowd reads as one dense mass.
-const SMALL_SCALE := 1.55
+const SMALL_SCALE := 1.9
+const CHAMP_SCALE := 1.45
+## Depth of the cannon muzzle, and how far a fresh soldier flies from it.
+const MUZZLE_Z := 1.0
+const FLIGHT := 2.4
 const CORPSE_TIME := 0.38
 
 const SHADER := """
@@ -82,6 +86,11 @@ var _corpse_t := PackedFloat32Array()
 var _corpse_pos := PackedVector3Array()
 var _corpse_type := PackedInt32Array()
 var _corpse_next := 0
+## Pool slot -> seconds since a giant appeared (for its landing from the sky).
+var _landing := {}
+var _clock := 0.0
+## Slot drawn by someone else (the dragon boss has its own model).
+var hidden_slot := -1
 
 func setup(blue: Color, shadows: bool = true) -> void:
 	team_colors[0] = blue
@@ -203,9 +212,13 @@ static func _put(buf: PackedFloat32Array, o: int, basis: Basis, p: Vector3) -> v
 
 func update_from(store, alpha: float, delta: float) -> void:
 	_cnt.fill(0)
+	_clock += delta
 	var shadow_n := 0
 	for i in Store.CAPACITY:
 		if (store.flags[i] & 1) == 0:
+			_landing.erase(i)
+			continue
+		if i == hidden_slot:
 			continue
 		var t: int = store.type[i]
 		var team: int = UT.team_of(t)
@@ -213,8 +226,11 @@ func update_from(store, alpha: float, delta: float) -> void:
 		var z: float = lerpf(store.pz[i], store.z[i], alpha)
 		var p := Vector3(x, 0.0, -z)
 		var sc: float = UT.TABLE[t][11]
+		var seed: float = store.phase[i]
 		if not UT.is_big(t):
-			sc *= SMALL_SCALE
+			sc *= SMALL_SCALE * (0.9 + 0.2 * seed / TAU)
+		elif UT.is_champion(t):
+			sc *= CHAMP_SCALE
 		var n: int = store.count[i]
 		if n > 1:
 			sc *= 1.0 + minf(0.35, log(float(n)) * 0.08)
@@ -226,6 +242,20 @@ func update_from(store, alpha: float, delta: float) -> void:
 		var f: int = store.flags[i]
 		if f & (Store.F_FIRE | Store.F_SHIELD):
 			sc *= 1.15
+		if UT.is_big(t):
+			var age: float = _landing.get(i, 0.0) + delta
+			_landing[i] = age
+			if age < 0.45:
+				var fall := 1.0 - age / 0.45
+				p.y = fall * fall * 7.0
+		elif not (f & Store.F_FIGHTING):
+			# Every runner hops to its own beat.
+			p.y = absf(sin(_clock * 9.0 + seed)) * 0.11
+			if team == 0 and z < MUZZLE_Z + FLIGHT:
+				# Shot out of the cannon: a high arc, growing as it flies.
+				var k := clampf((z - MUZZLE_Z) / FLIGHT, 0.0, 1.0)
+				p.y += sin(k * PI) * 0.8 + (1.0 - k) * 0.55
+				sc *= 0.65 + 0.35 * k
 		var basis := Basis(Vector3.UP, yaw)
 		var slot := t * 2 + (1 if f & Store.F_FIGHTING else 0)
 		var hurt := maxf(0.0, store.hurt[i]) * 2.2

@@ -21,10 +21,10 @@
   {
    "x": -2.2,
    "z": 24,
-   "hp": 1920,
+   "hp": 2120,
    "spawn": {
     "interval": 2.6,
-    "count": 31,
+    "count": 37,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 2.2,
    "z": 24,
-   "hp": 1920,
+   "hp": 2120,
    "spawn": {
     "interval": 2.6,
-    "count": 31,
+    "count": 37,
     "type": "imp",
     "delay": 4
    }
@@ -91,97 +91,97 @@
   {
    "t": 14,
    "type": "sprinter",
-   "count": 40,
+   "count": 48,
    "x": 0.0
   },
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 16,
+   "count": 19,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 16,
+   "count": 19,
    "x": 3.9,
    "z": 11.7
   },
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 19,
+   "count": 23,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 25.0,
    "type": "brute",
-   "count": 6,
+   "count": 7,
    "x": 3.9,
    "z": 13.7
   },
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 19,
+   "count": 23,
    "x": 3.9,
    "z": 11.7
   },
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 22,
+   "count": 27,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 22,
+   "count": 27,
    "x": 3.9,
    "z": 11.7
   },
   {
    "t": 49.0,
    "type": "brute",
-   "count": 6,
+   "count": 7,
    "x": -3.9,
    "z": 13.7
   },
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 26,
+   "count": 31,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 26,
+   "count": 31,
    "x": 3.9,
    "z": 11.7
   },
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 29,
+   "count": 35,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 73.0,
    "type": "brute",
-   "count": 6,
+   "count": 7,
    "x": 3.9,
    "z": 13.7
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 29,
+   "count": 35,
    "x": 3.9,
    "z": 11.7
   },
@@ -198,6 +198,48 @@
    "count": 1,
    "x": 2.6,
    "z": 21.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 1,
+   "x": -2.0,
+   "z": 14.3
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": 2.0,
+   "z": 10.4
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 1,
+   "x": 2.0,
+   "z": 14.3
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": -2.0,
+   "z": 10.4
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 1,
+   "x": 0.0,
+   "z": 14.3
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": -0.0,
+   "z": 10.4
   }
  ]
 }

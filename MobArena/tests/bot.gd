@@ -17,6 +17,25 @@ static func _gate_value(g: Dictionary) -> float:
 	return v
 
 static func choose_x(sim) -> float:
+	var want := _aim(sim)
+	# Step out of marked fireball spots: the safe x closest to where we want to be.
+	if sim.shells.is_empty():
+		return want
+	var best := want
+	var best_d := INF
+	var hw: float = LevelData.half_width(sim.lane, 0.6) - 0.3
+	for k in range(-20, 21):
+		var x := k / 20.0 * hw
+		var safe := true
+		for shell in sim.shells:
+			if absf(x - float(shell["x"])) < 1.3:
+				safe = false
+		if safe and absf(x - want) < best_d:
+			best_d = absf(x - want)
+			best = x
+	return best
+
+static func _aim(sim) -> float:
 	# Urgent defence: aim at the closest enemy near our line.
 	var rng: Vector2i = sim.store.team_range(1)
 	var danger_x := 0.0

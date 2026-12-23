@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 28,
-   "hp": 7960,
+   "hp": 9620,
    "spawn": {
     "interval": 2.0,
-    "count": 70,
+    "count": 96,
     "type": "imp",
     "delay": 3.0
    }
@@ -112,97 +112,97 @@
   {
    "t": 20,
    "type": "brute",
-   "count": 50,
+   "count": 71,
    "x": 0.0
   },
   {
    "t": 7.0,
-   "type": "sprinter",
-   "count": 24,
-   "x": -3.9,
-   "z": 13.5
-  },
-  {
-   "t": 15.0,
-   "type": "sprinter",
-   "count": 26,
-   "x": 3.9,
-   "z": 13.5
-  },
-  {
-   "t": 23.0,
-   "type": "sprinter",
-   "count": 27,
-   "x": -3.9,
-   "z": 13.5
-  },
-  {
-   "t": 25.0,
-   "type": "brute",
-   "count": 10,
-   "x": 3.9,
-   "z": 15.5
-  },
-  {
-   "t": 31.0,
-   "type": "sprinter",
-   "count": 29,
-   "x": 3.9,
-   "z": 13.5
-  },
-  {
-   "t": 39.0,
-   "type": "sprinter",
-   "count": 30,
-   "x": -3.9,
-   "z": 13.5
-  },
-  {
-   "t": 47.0,
-   "type": "sprinter",
-   "count": 32,
-   "x": 3.9,
-   "z": 13.5
-  },
-  {
-   "t": 49.0,
-   "type": "brute",
-   "count": 10,
-   "x": -3.9,
-   "z": 15.5
-  },
-  {
-   "t": 55.0,
    "type": "sprinter",
    "count": 34,
    "x": -3.9,
    "z": 13.5
   },
   {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 37,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 38,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 14,
+   "x": 3.9,
+   "z": 15.5
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 41,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 45,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 14,
+   "x": -3.9,
+   "z": 15.5
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 48,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
    "t": 63.0,
    "type": "sprinter",
-   "count": 35,
+   "count": 50,
    "x": 3.9,
    "z": 13.5
   },
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 37,
+   "count": 52,
    "x": -3.9,
    "z": 13.5
   },
   {
    "t": 73.0,
    "type": "brute",
-   "count": 10,
+   "count": 14,
    "x": 3.9,
    "z": 15.5
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 38,
+   "count": 54,
    "x": 3.9,
    "z": 13.5
   },
@@ -219,6 +219,48 @@
    "count": 1,
    "x": 2.6,
    "z": 25.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 16.5
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": 2.0,
+   "z": 12.0
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 16.5
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": -2.0,
+   "z": 12.0
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0,
+   "z": 16.5
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": -0.0,
+   "z": 12.0
   }
  ]
 }

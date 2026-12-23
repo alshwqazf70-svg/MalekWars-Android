@@ -21,10 +21,10 @@
   {
    "x": -3.0,
    "z": 30,
-   "hp": 5520,
+   "hp": 6900,
    "spawn": {
     "interval": 2.8,
-    "count": 50,
+    "count": 72,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 3.0,
    "z": 30,
-   "hp": 5520,
+   "hp": 6900,
    "spawn": {
     "interval": 2.8,
-    "count": 50,
+    "count": 72,
     "type": "imp",
     "delay": 5
    }
@@ -103,91 +103,91 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 27,
+   "count": 40,
    "x": -4.1,
    "z": 14.4
   },
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 29,
+   "count": 44,
    "x": 4.1,
    "z": 14.4
   },
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 30,
+   "count": 45,
    "x": -4.1,
    "z": 14.4
   },
   {
    "t": 25.0,
    "type": "brute",
-   "count": 10,
+   "count": 15,
    "x": 4.1,
    "z": 16.4
   },
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 32,
+   "count": 48,
    "x": 4.1,
    "z": 14.4
   },
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 34,
+   "count": 51,
    "x": -4.1,
    "z": 14.4
   },
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 35,
+   "count": 52,
    "x": 4.1,
    "z": 14.4
   },
   {
    "t": 49.0,
    "type": "brute",
-   "count": 10,
+   "count": 15,
    "x": -4.1,
    "z": 16.4
   },
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 37,
+   "count": 56,
    "x": -4.1,
    "z": 14.4
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 38,
+   "count": 57,
    "x": 4.1,
    "z": 14.4
   },
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 40,
+   "count": 60,
    "x": -4.1,
    "z": 14.4
   },
   {
    "t": 73.0,
    "type": "brute",
-   "count": 10,
+   "count": 15,
    "x": 4.1,
    "z": 16.4
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 42,
+   "count": 63,
    "x": 4.1,
    "z": 14.4
   },
@@ -204,11 +204,54 @@
    "count": 1,
    "x": 2.6,
    "z": 27.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 3,
+   "x": -2.0,
+   "z": 17.6
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 23,
+   "x": 2.0,
+   "z": 12.8
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 3,
+   "x": 2.0,
+   "z": 17.6
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 23,
+   "x": -2.0,
+   "z": 12.8
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 3,
+   "x": 0.0,
+   "z": 17.6
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 23,
+   "x": -0.0,
+   "z": 12.8
   }
  ],
  "boss": {
   "type": "warlord",
   "z": 26.0,
-  "hp_mult": 4.32
+  "hp_mult": 5.62,
+  "kind": "necro"
  }
 }

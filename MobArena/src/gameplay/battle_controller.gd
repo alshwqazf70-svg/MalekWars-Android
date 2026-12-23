@@ -34,6 +34,12 @@ var _aura_t := 0.0
 var _show_t := 0.0
 var _shots := 0
 var _fire_t := 0.0
+var _foe: Node3D # the dragon boss
+var _combo := 0
+var _warned := false
+var _combo_t := 0.0
+var _dmg := {}
+var _dmg_t := 0.0
 var _showcase := false
 var _showcase_t := 0.0
 var _camera: Camera3D
@@ -77,6 +83,12 @@ func setup(level_data: Dictionary) -> void:
 	_dragon.visible = false
 	_dragon.scale = Vector3.ONE * 1.25
 	add_child(_dragon)
+	if sim.boss_index >= 0 and sim.boss_kind == "dragon":
+		_foe = Dragon.new(true)
+		_foe.scale = Vector3.ONE * 1.6
+		_foe.rotation.y = PI
+		add_child(_foe)
+		_crowd.hidden_slot = sim.boss_index
 	_camera = Camera3D.new()
 	_camera.keep_aspect = Camera3D.KEEP_WIDTH
 	_camera.far = 120.0
@@ -165,6 +177,8 @@ func set_paused(v: bool) -> void:
 	_fx.process_mode = mode
 	_magic.process_mode = mode
 	_dragon.process_mode = mode
+	if _foe:
+		_foe.process_mode = mode
 
 func release_champion() -> void:
 	if not paused and sim.release_champion():
@@ -193,6 +207,7 @@ func _process(delta: float) -> void:
 	else:
 		_fly_dragon(delta)
 	_auras(delta)
+	_feel(delta)
 	if _end_timer > 0.0 and sim.result == "win":
 		_celebrate(delta)
 	if _shake > 0.0:
@@ -247,6 +262,114 @@ func _auras(delta: float) -> void:
 			_magic.flame(at + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.4, 0.4)),
 				Vector3(0, 2.2, 0), Color(1.0, 0.78, 0.2), 0.34, 0.6, -0.5)
 
+## Running commentary of the fight: damage numbers, kill streaks, boss auras.
+func _feel(delta: float) -> void:
+	_dmg_t -= delta
+	if _dmg_t <= 0.0:
+		_dmg_t = 0.45
+		for k in _dmg:
+			var t: Dictionary = sim.towers[k]
+			_fx.floating(Vector3(t["x"] + randf_range(-0.8, 0.8), 2.6, -t["z"] + 1.0), "-%d" % int(_dmg[k]), Color(1.0, 0.85, 0.25))
+		_dmg.clear()
+	_combo_t -= delta
+	if _combo_t <= 0.0 and _combo > 0:
+		if _combo >= 25:
+			var key := "combo_3" if _combo >= 90 else ("combo_2" if _combo >= 50 else "combo_1")
+			announce.emit(Loc.tf(key, _combo), Color(1.0, 0.8, 0.15))
+			_shake_by(0.3)
+			Platform.vibrate(40)
+		_combo = 0
+	if sim.boss_index < 0 or not sim.boss_alive():
+		if _foe and _foe.visible:
+			_foe.visible = false
+		return
+	var i: int = sim.boss_index
+	var at := Vector3(sim.store.x[i], 0.2, -sim.store.z[i])
+	if _foe:
+		_foe.position = at + Vector3(sin(sim.time * 1.4) * 0.3, 2.0 + sin(sim.time * 3.0) * 0.25, 0)
+	var glow := Color(1.0, 0.2, 0.05) if sim.boss_enraged else (Color(0.65, 0.25, 1.0) if sim.boss_kind == "necro" else Color(1.0, 0.5, 0.1))
+	if randf() < delta * (40.0 if sim.boss_enraged else 18.0):
+		_magic.flame(at + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-0.8, 0.8)), Vector3(0, 2.6, 0), glow, 0.6, 0.8, -0.4)
+
+func _slow_motion(seconds: float) -> void:
+	Engine.time_scale = 0.3
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+## Red warning circle on the ground and a fireball falling onto it.
+func _shell_fx(x: float, warning: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.1, 0.05, 0.5)
+	var disc := CylinderMesh.new()
+	disc.top_radius = BattleSim.SHELL_RADIUS
+	disc.bottom_radius = BattleSim.SHELL_RADIUS
+	disc.height = 0.02
+	var mark := MeshInstance3D.new()
+	mark.mesh = disc
+	mark.material_override = mat
+	mark.position = Vector3(x, 0.08, -1.0)
+	mark.scale = Vector3(0.3, 1.0, 0.3)
+	add_child(mark)
+	var ball_mat := StandardMaterial3D.new()
+	ball_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ball_mat.albedo_color = Color(1.0, 0.55, 0.1)
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.4
+	sphere.height = 0.8
+	var ball := MeshInstance3D.new()
+	ball.mesh = sphere
+	ball.material_override = ball_mat
+	ball.position = Vector3(x * 0.3, 10.0, -12.0)
+	add_child(ball)
+	var from := ball.position
+	var to := Vector3(x, 0.3, -1.0)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(mark, "scale", Vector3.ONE, warning)
+	tw.tween_method(func(k: float) -> void:
+		ball.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 3.0, 0)
+		_magic.flame(ball.position, Vector3(0, 0.6, 0), Color(1.0, 0.35, 0.05), 0.7, 0.35, -0.4)
+	, 0.0, 1.0, warning)
+	tw.set_parallel(false)
+	tw.tween_callback(mark.queue_free)
+	tw.tween_callback(ball.queue_free)
+	Audio.play("boss", 2.0)
+
+func _special(e: Array) -> void:
+	var at := Vector3(e[2], 0.15, -e[3])
+	match e[1]:
+		"slam":
+			_fx.ring(at, 3.0, Color(1.0, 0.85, 0.3))
+			_fx.burst(at, Color(0.8, 0.65, 0.45), 26, 5.0, 1.6)
+			_magic.spark(at, Color(1.0, 0.75, 0.2), 45, 7.0, 0.45, 0.7)
+			_magic.smoke(at, 8, 1.1, Color(0.6, 0.5, 0.4, 0.5))
+			_shake_by(0.5)
+			Audio.play("tower_hit", 0.55)
+		"laser":
+			for k in 44:
+				_magic.flame(at + Vector3(0, 1.1, -k * 0.23), Vector3(0, 0.3, -4.0), Color(0.25, 0.95, 1.0), 0.75, 0.35, -0.6)
+			_magic.spark(at + Vector3(0, 0.3, -9.0), Color(0.5, 1.0, 1.0), 24, 6.0, 0.35, 0.5)
+			_shake_by(0.3)
+			Audio.play("ult", 1.7)
+		"rain":
+			for k in 30:
+				var from := at + Vector3(randf_range(-2.0, 2.0), randf_range(5.0, 8.0), randf_range(-2.0, 2.0))
+				_magic.flame(from, Vector3(0, -17.0, 0), Color(1.0, 0.9, 0.35), 0.45, 0.45, -0.5)
+			_fx.ring(at, 2.4, Color(1.0, 0.9, 0.35))
+			Audio.play("tower_hit", 1.4)
+		"inferno":
+			for k in 40:
+				_magic.flame(at + Vector3(randf_range(-2.4, 2.4), 0, randf_range(-2.4, 2.4)), Vector3(0, randf_range(2.0, 4.5), 0),
+					Color(0.85, 0.3, 1.0) if k % 2 else Color(1.0, 0.4, 0.7), 0.9, 0.7, -0.4)
+			_fx.ring(at, 2.8, Color(0.85, 0.35, 1.0))
+			_shake_by(0.35)
+			Audio.play("ult", 1.3)
+
 func _celebrate(delta: float) -> void:
 	_show_t -= delta
 	if _show_t > 0.0:
@@ -265,6 +388,7 @@ func _handle_events() -> void:
 			"fire":
 				_cannon.fired()
 				_shots += 1
+				_shake_by(0.035)
 				if _shots % 3 == 0:
 					_magic.spark(Vector3(sim.cannon_x, 0.9, -sim.CANNON_Z - 1.1), Color(1.0, 0.75, 0.25), 3, 2.5, 0.22, 0.25)
 				Audio.play("fire", randf_range(0.92, 1.08))
@@ -277,6 +401,45 @@ func _handle_events() -> void:
 				_shake_by(0.45)
 			"ult":
 				_on_ult(e)
+			"incoming":
+				_shell_fx(float(e[1]), float(e[2]))
+				if not _warned:
+					_warned = true
+					announce.emit(Loc.t("shell_warning"), Color(1.0, 0.35, 0.2))
+			"impact":
+				var at := Vector3(e[1], 0.15, -1.0)
+				_fx.ring(at, 2.0, Color(1.0, 0.45, 0.1))
+				_magic.spark(at, Color(1.0, 0.6, 0.15), 34, 7.0, 0.45, 0.7)
+				_magic.smoke(at, 6, 1.0, Color(0.25, 0.2, 0.2, 0.6))
+				_shake_by(0.8 if e[2] else 0.25)
+				Audio.play("tower_hit", 0.6)
+				if e[2]:
+					Platform.vibrate(120)
+			"special":
+				_special(e)
+			"boss_breath":
+				var mouth: Vector3 = _foe.mouth() if _foe else Vector3(e[1], 2.0, -e[2])
+				for k in 46:
+					var to := Vector3(e[1] + randf_range(-1.7, 1.7), 0.2, -e[2] + randf_range(1.0, 8.0))
+					_magic.flame(mouth, (to - mouth) / 0.5, Color(1.0, 0.3 + randf() * 0.4, 0.03), 0.95, 0.5)
+				_shake_by(0.5)
+				Audio.play("boss", 1.4)
+			"boss_stomp":
+				var at := Vector3(e[1], 0.15, -e[2])
+				_fx.ring(at, 3.6, Color(1.0, 0.3, 0.2))
+				_fx.burst(at, Color(0.55, 0.4, 0.35), 30, 5.0, 1.8)
+				_magic.smoke(at, 12, 1.3, Color(0.4, 0.3, 0.28, 0.55))
+				_shake_by(0.7)
+				Audio.play("tower_down", 1.4)
+			"boss_raise":
+				_magic.pillar(Vector3(e[1], 0.1, -e[2]), Color(0.6, 0.2, 1.0))
+				_magic.spark(Vector3(e[1], 1.0, -e[2]), Color(0.45, 1.0, 0.5), 40, 6.0, 0.4, 0.9, 1.0)
+				Audio.play("boss", 0.8)
+			"enrage":
+				announce.emit(Loc.t("enrage"), Color(1.0, 0.2, 0.1))
+				_magic.pillar(Vector3(e[1], 0.1, -e[2]), Color(1.0, 0.15, 0.05))
+				_shake_by(0.8)
+				Audio.play("boss", 1.2)
 			"gate":
 				_on_gate(e[1], e[2], e[3], e[4])
 			"shot":
@@ -288,6 +451,9 @@ func _handle_events() -> void:
 				Audio.play("hit")
 			"die":
 				_crowd.pop(e[1], e[2], e[4])
+				if e[3] == 1:
+					_combo += 1
+					_combo_t = 0.5
 				var col: Color = Profile.skin_color() if e[3] == 0 else Color(0.95, 0.28, 0.22)
 				_fx.burst(Vector3(e[1], 0.35, -e[2]), col, 3, 2.2, 0.8)
 				Audio.play("pop", randf_range(0.85, 1.2))
@@ -296,9 +462,13 @@ func _handle_events() -> void:
 				_fx.ring(Vector3(e[1], 0.1, -e[2]), 3.5, Color(1.0, 0.85, 0.3))
 				_shake_by(1.0)
 				Audio.play("tower_down", 0.8)
+				_slow_motion(0.6)
+				for k in 4:
+					_magic.firework(Vector3(e[1] + randf_range(-2, 2), 2.0 + k, -e[2]), Color(1.0, 0.75, 0.2))
 				Platform.vibrate(200)
 			"tower_hit":
 				_view.shake_tower(e[1])
+				_dmg[e[1]] = float(_dmg.get(e[1], 0.0)) + float(e[2])
 				Audio.play("tower_hit", randf_range(0.9, 1.1))
 				var t: Dictionary = sim.towers[e[1]]
 				_fx.burst(Vector3(t["x"] + randf_range(-0.7, 0.7), randf_range(0.4, 1.8), -t["z"] + 0.7), Color(0.75, 0.55, 0.45), 2, 2.5)
@@ -311,6 +481,7 @@ func _handle_events() -> void:
 				_fx.ring(Vector3(e[2], 0.1, -e[3]), 3.0, Color(1.0, 0.75, 0.3))
 				_shake_by(0.8)
 				Audio.play("tower_down")
+				_slow_motion(0.35)
 				var at := Vector3(e[2], 0.6, -e[3])
 				_magic.spark(at, Color(1.0, 0.55, 0.1), 90, 9.0, 0.45, 1.1)
 				_magic.smoke(at, 24, 1.5)

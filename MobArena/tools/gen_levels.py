@@ -371,9 +371,37 @@ def swarm(d: dict) -> dict:
     return d
 
 
+# The war got harder: larger hordes, tougher keeps, and heavy assault squads
+# that march on the cannon. Bosses have their own powers.
+BOSS_KINDS = {8: "warlord", 16: "necro", 24: "dragon", 30: "necro", 36: "dragon"}
+
+
+def siege(d: dict) -> dict:
+    n = d["id"]
+    if d["mode"] == "bonus" or n < 3:
+        return d
+    hard = min(n, 24) / 24.0
+    for t in d["towers"]:
+        t["hp"] = int(round(t["hp"] * (1.0 + 0.25 * hard) / 10.0) * 10)
+        if "spawn" in t:
+            t["spawn"]["count"] = int(round(t["spawn"]["count"] * (1.0 + 0.45 * hard)))
+    for w in d["waves"]:
+        if w["type"] in ("imp", "sprinter", "brute"):
+            w["count"] = int(round(w["count"] * (1.0 + 0.5 * hard)))
+    if n >= 6:
+        for i, t in enumerate([20.0, 38.0, 56.0]):
+            x = [-2.0, 2.0, 0.0][i]
+            d["waves"].append(wave(t, "golem", 1 + n // 14, x=x, z=round(d["length"] * 0.55, 1)))
+            d["waves"].append(wave(t + 4.0, "sprinter", 8 + n // 2, x=-x, z=round(d["length"] * 0.4, 1)))
+    if "boss" in d:
+        d["boss"]["kind"] = BOSS_KINDS.get(n, "warlord")
+        d["boss"]["hp_mult"] = round(d["boss"]["hp_mult"] * 1.3, 2)
+    return d
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for d in map(lambda x: swarm(json.loads(json.dumps(enrich(scaled(x))))), LEVELS):
+    for d in map(lambda x: siege(swarm(json.loads(json.dumps(enrich(scaled(x)))))), LEVELS):
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {len(LEVELS)} levels to {OUT}")

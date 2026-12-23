@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 24,
-   "hp": 3060,
+   "hp": 3350,
    "spawn": {
     "interval": 2.2,
-    "count": 41,
+    "count": 48,
     "type": "imp",
     "delay": 3.0
    }
@@ -93,97 +93,97 @@
   {
    "t": 12,
    "type": "brute",
-   "count": 13,
+   "count": 15,
    "x": 0.0
   },
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 14,
+   "count": 17,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 16,
+   "count": 19,
    "x": 3.9,
    "z": 11.7
   },
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 18,
+   "count": 21,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 25.0,
    "type": "brute",
-   "count": 5,
+   "count": 6,
    "x": 3.9,
    "z": 13.7
   },
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 19,
+   "count": 23,
    "x": 3.9,
    "z": 11.7
   },
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 21,
+   "count": 25,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 22,
+   "count": 26,
    "x": 3.9,
    "z": 11.7
   },
   {
    "t": 49.0,
    "type": "brute",
-   "count": 5,
+   "count": 6,
    "x": -3.9,
    "z": 13.7
   },
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 24,
+   "count": 28,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 26,
+   "count": 31,
    "x": 3.9,
    "z": 11.7
   },
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 27,
+   "count": 32,
    "x": -3.9,
    "z": 11.7
   },
   {
    "t": 73.0,
    "type": "brute",
-   "count": 5,
+   "count": 6,
    "x": 3.9,
    "z": 13.7
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 29,
+   "count": 34,
    "x": 3.9,
    "z": 11.7
   },
@@ -221,6 +221,48 @@
    "count": 3,
    "x": 1.8,
    "z": 15.6
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 1,
+   "x": -2.0,
+   "z": 14.3
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": 2.0,
+   "z": 10.4
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 1,
+   "x": 2.0,
+   "z": 14.3
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": -2.0,
+   "z": 10.4
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 1,
+   "x": 0.0,
+   "z": 14.3
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": -0.0,
+   "z": 10.4
   }
  ],
  "hint_ar": "البوابات الحمراء تقلل جيشك",

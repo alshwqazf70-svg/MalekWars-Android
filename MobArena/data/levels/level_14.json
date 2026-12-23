@@ -29,10 +29,10 @@
   {
    "x": 0,
    "z": 25,
-   "hp": 4340,
+   "hp": 4970,
    "spawn": {
     "interval": 2.0,
-    "count": 50,
+    "count": 63,
     "type": "imp",
     "delay": 3.0
    }
@@ -85,97 +85,97 @@
   {
    "t": 18,
    "type": "brute",
-   "count": 32,
+   "count": 41,
    "x": 0.0
   },
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 19,
+   "count": 25,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 21,
+   "count": 27,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 22,
+   "count": 28,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 25.0,
    "type": "brute",
-   "count": 6,
+   "count": 8,
    "x": 3.9,
    "z": 14.2
   },
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 24,
+   "count": 31,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 26,
+   "count": 34,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 27,
+   "count": 35,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 49.0,
    "type": "brute",
-   "count": 6,
+   "count": 8,
    "x": -3.9,
    "z": 14.2
   },
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 29,
+   "count": 37,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 30,
+   "count": 39,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 32,
+   "count": 41,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 73.0,
    "type": "brute",
-   "count": 6,
+   "count": 8,
    "x": 3.9,
    "z": 14.2
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 34,
+   "count": 44,
    "x": 3.9,
    "z": 12.2
   },
@@ -213,6 +213,48 @@
    "count": 3,
    "x": 1.8,
    "z": 16.2
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 14.9
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 2.0,
+   "z": 10.8
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 14.9
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -2.0,
+   "z": 10.8
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -0.0,
+   "z": 10.8
   }
  ],
  "hint_ar": "الحرس أبطأ لكنه أقوى",
