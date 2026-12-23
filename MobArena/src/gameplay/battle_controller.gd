@@ -56,6 +56,7 @@ func setup(level_data: Dictionary) -> void:
 	add_child(_cannon)
 	_cannon.setup(str(sim.loadout["cannon"]), Profile.skin_color())
 	_cannon.position.z = -sim.CANNON_Z + 0.3
+	_cannon.scale = Vector3.ONE * 1.3
 	_fx = Fx.new()
 	add_child(_fx)
 	_fx.setup(UIKit.font(), quality)
@@ -78,7 +79,7 @@ func _fit_camera() -> void:
 	var aspect := size.y / maxf(1.0, size.x)
 	var hw := LevelData.half_width(sim.lane, 1.0) + 0.6
 	var near_z: float = -0.5
-	var far_z: float = sim.length + 1.0
+	var far_z: float = sim.length + 4.0
 	var fov := 36.0
 	while true:
 		var tan_h := tan(deg_to_rad(fov) * 0.5)

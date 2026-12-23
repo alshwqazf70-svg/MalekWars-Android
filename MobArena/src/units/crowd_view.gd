@@ -43,16 +43,17 @@ void vertex() {
 	VERTEX = mix(texelFetch(pos_tex, fa, 0).xyz, texelFetch(pos_tex, fb, 0).xyz, w);
 	NORMAL = normalize(mix(texelFetch(nrm_tex, fa, 0).xyz, texelFetch(nrm_tex, fb, 0).xyz, w));
 	v_color = COLOR;
+	v_color.rgb *= 0.62 + 0.38 * smoothstep(0.0, 0.62, VERTEX.y);
 }
 void fragment() {
 	float lum = dot(v_color.rgb, vec3(0.3, 0.59, 0.11));
-	vec3 c = mix(v_color.rgb, team * (0.5 + lum * 1.15), v_color.a);
+	vec3 c = mix(v_color.rgb, team * (0.22 + lum * 1.35), v_color.a);
 	vec3 base = pow(c, vec3(2.2));
 	ALBEDO = base;
-	EMISSION = base * (0.14 + glow);
+	EMISSION = base * (0.03 + glow);
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.4;
-	RIM = 0.3;
+	RIM = 0.45;
 	RIM_TINT = 0.7;
 }
 """

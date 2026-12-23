@@ -8,10 +8,10 @@ const Models := preload("res://src/units/model_library.gd")
 const GateEffects := preload("res://src/gates/gate_effects.gd")
 
 const THEMES := {
-	"oasis": {"sky": Color(0.55, 0.78, 0.96), "road": Color(0.86, 0.8, 0.68), "ground": Color(0.42, 0.62, 0.22), "ground_tex": "grass", "edge": Color(0.55, 0.5, 0.44), "water": Color(0.08, 0.46, 0.62), "sun": Color(1.0, 0.94, 0.82), "amb": Color(0.55, 0.66, 0.85), "sun_energy": 1.15, "rock": "mountain_A_grass_trees", "flora": "trees_A_large"},
-	"dunes": {"sky": Color(0.96, 0.8, 0.58), "road": Color(0.8, 0.66, 0.5), "ground": Color(0.93, 0.74, 0.45), "ground_tex": "sand", "edge": Color(0.66, 0.46, 0.3), "water": Color(0.1, 0.5, 0.56), "sun": Color(1.0, 0.88, 0.68), "amb": Color(0.62, 0.6, 0.66), "sun_energy": 1.1, "rock": "mountain_B", "flora": "tree_single_A"},
-	"canyon": {"sky": Color(0.72, 0.62, 0.78), "road": Color(0.78, 0.68, 0.62), "ground": Color(0.66, 0.36, 0.25), "ground_tex": "sand", "edge": Color(0.45, 0.28, 0.24), "water": Color(0.14, 0.36, 0.48), "sun": Color(1.0, 0.82, 0.68), "amb": Color(0.55, 0.52, 0.72), "sun_energy": 1.1, "rock": "mountain_B", "flora": "rock_single_C"},
-	"night": {"sky": Color(0.12, 0.16, 0.34), "road": Color(0.72, 0.74, 0.82), "ground": Color(0.2, 0.34, 0.3), "ground_tex": "grass", "edge": Color(0.34, 0.34, 0.45), "water": Color(0.05, 0.14, 0.32), "sun": Color(0.74, 0.8, 1.0), "amb": Color(0.5, 0.54, 0.82), "sun_energy": 0.95, "rock": "mountain_C_grass", "flora": "trees_B_large"},
+	"oasis": {"sky": Color(0.55, 0.78, 0.96), "road": Color(0.66, 0.61, 0.52), "ground": Color(0.42, 0.62, 0.22), "ground_tex": "grass", "edge": Color(0.55, 0.5, 0.44), "water": Color(0.08, 0.46, 0.62), "sun": Color(1.0, 0.94, 0.82), "amb": Color(0.55, 0.66, 0.85), "sun_energy": 1.0, "rock": "mountain_A_grass_trees", "flora": "trees_A_large"},
+	"dunes": {"sky": Color(0.96, 0.8, 0.58), "road": Color(0.62, 0.5, 0.37), "ground": Color(0.93, 0.74, 0.45), "ground_tex": "sand", "edge": Color(0.66, 0.46, 0.3), "water": Color(0.1, 0.5, 0.56), "sun": Color(1.0, 0.88, 0.68), "amb": Color(0.62, 0.6, 0.66), "sun_energy": 0.95, "rock": "mountain_B", "flora": "tree_single_A"},
+	"canyon": {"sky": Color(0.72, 0.62, 0.78), "road": Color(0.58, 0.49, 0.45), "ground": Color(0.66, 0.36, 0.25), "ground_tex": "sand", "edge": Color(0.45, 0.28, 0.24), "water": Color(0.14, 0.36, 0.48), "sun": Color(1.0, 0.82, 0.68), "amb": Color(0.55, 0.52, 0.72), "sun_energy": 0.95, "rock": "mountain_B", "flora": "rock_single_C"},
+	"night": {"sky": Color(0.12, 0.16, 0.34), "road": Color(0.44, 0.46, 0.56), "ground": Color(0.2, 0.34, 0.3), "ground_tex": "grass", "edge": Color(0.34, 0.34, 0.45), "water": Color(0.05, 0.14, 0.32), "sun": Color(0.74, 0.8, 1.0), "amb": Color(0.5, 0.54, 0.82), "sun_energy": 0.7, "rock": "mountain_C_grass", "flora": "trees_B_large"},
 }
 
 const WATER_SHADER := """
@@ -79,14 +79,14 @@ func _build_environment(shadows: bool) -> void:
 	env.background_color = theme["sky"]
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = theme["amb"]
-	env.ambient_light_energy = 0.75
+	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 1.4
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 30.0
+	env.fog_depth_begin = 40.0
 	env.fog_depth_end = 70.0
 	env.fog_light_color = theme["sky"]
 	var we := WorldEnvironment.new()
@@ -266,20 +266,20 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	var b := Meshes.Builder.new()
 	for s: float in [-1.0, 1.0]:
 		b.style(col.darkened(0.25))
-		b.capsule(Vector3(s * w * 0.5, 0.05, 0), Vector3(s * w * 0.5, 1.05, 0), 0.09, 8)
+		b.capsule(Vector3(s * w * 0.5, 0.05, 0), Vector3(s * w * 0.5, 1.55, 0), 0.11, 8)
 		b.style(Color(1, 1, 1, 1.0))
-		b.sphere(Vector3(s * w * 0.5, 1.2, 0), 0.1, 8, 5)
+		b.sphere(Vector3(s * w * 0.5, 1.72, 0), 0.15, 8, 5)
 	b.style(col.darkened(0.3))
 	b.rbox(Vector3(0, 0.04, 0), Vector3(w, 0.08, 0.25), 0.02)
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
 	var quad := QuadMesh.new()
-	quad.size = Vector2(w, 1.25)
+	quad.size = Vector2(w, 1.6)
 	var pm := StandardMaterial3D.new()
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	pm.albedo_color = Color(col.r, col.g, col.b, 0.42)
-	_mesh_node(quad, pm, Vector3(0, 0.72, 0), node, false)
+	_mesh_node(quad, pm, Vector3(0, 0.9, 0), node, false)
 	var label := Label3D.new()
 	label.font = font
 	label.font_size = 132
@@ -289,7 +289,10 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
 	label.language = "en"
 	label.text_direction = TextServer.DIRECTION_LTR
-	label.position = Vector3(0, 0.66, 0.12)
+	label.no_depth_test = true
+	label.render_priority = 3
+	label.outline_render_priority = 2
+	label.position = Vector3(0, 1.45, 0.12)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
 
@@ -386,7 +389,7 @@ func _tower_scale(stage: int, chest: bool, big: bool) -> float:
 		return 1.5
 	if stage == 2:
 		return 1.45
-	return (1.0 if big else 1.35) * (0.93 if stage == 1 else 1.0)
+	return (1.45 if big else 1.7) * (0.93 if stage == 1 else 1.0)
 
 func _make_tower(t: Dictionary, chest: bool, big: bool) -> Dictionary:
 	var node := Node3D.new()
@@ -401,10 +404,10 @@ func _make_tower(t: Dictionary, chest: bool, big: bool) -> Dictionary:
 	label.pixel_size = 0.0085
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.position = Vector3(0, 4.55, 0)
+	label.position = Vector3(0, 1.3, 2.2)
 	node.add_child(label)
-	var bar_bg := _bar(node, Color(0.08, 0.05, 0.08), 1.5, Vector3(0, 4.15, 0), 0)
-	var bar := _bar(node, Color(1.0, 0.3, 0.22), 1.44, Vector3(0, 4.15, 0), 1)
+	var bar_bg := _bar(node, Color(0.08, 0.05, 0.08), 1.5, Vector3(0, 0.75, 2.2), 0)
+	var bar := _bar(node, Color(1.0, 0.3, 0.22), 1.44, Vector3(0, 0.75, 2.2), 1)
 	return {"node": node, "mesh": mi, "label": label, "bar": bar, "bar_bg": bar_bg, "stage": 0, "shake": 0.0, "chest": chest, "big": big}
 
 func _bar(parent: Node3D, col: Color, width: float, pos: Vector3, priority: int) -> MeshInstance3D:

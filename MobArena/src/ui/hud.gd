@@ -71,8 +71,10 @@ func setup(p_battle) -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(spacer)
 	_boss_box = UIKit.vbox(2)
+	_boss_box.custom_minimum_size = Vector2(340, 0)
+	_boss_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_boss_box.add_child(UIKit.label(Loc.t("boss"), 28, UIKit.GOLD))
-	_boss_bar = UIKit.progress(1, 1, UIKit.PURPLE, 24)
+	_boss_bar = UIKit.progress(1, 1, UIKit.PURPLE, 16)
 	_boss_box.add_child(_boss_bar)
 	_boss_box.visible = sim.boss_index >= 0
 	top.add_child(_boss_box)
