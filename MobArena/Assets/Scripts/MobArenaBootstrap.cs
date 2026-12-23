@@ -43,6 +43,7 @@ namespace MobArena
         private void Awake()
         {
             Application.targetFrameRate = 60;
+            Screen.orientation = ScreenOrientation.Portrait;
             BuildWorld();
             BuildPool();
         }
@@ -152,16 +153,16 @@ namespace MobArena
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 var mob = _active[i];
-                if (mob == null || !mob.gameObject.activeSelf)
+                if (mob.Object == null || !mob.Object.activeSelf)
                 {
                     _active.RemoveAt(i);
                     continue;
                 }
 
-                mob.transform.position += Vector3.forward * (MobSpeed * Time.deltaTime);
+                mob.Object.transform.position += Vector3.forward * (MobSpeed * Time.deltaTime);
                 CheckGates(mob);
 
-                if (mob.transform.position.z >= 17.0f)
+                if (mob.Object.transform.position.z >= 17.0f)
                 {
                     _baseHealth = Mathf.Max(0f, _baseHealth - 1f);
                     _defeated++;
@@ -236,9 +237,7 @@ namespace MobArena
             var mob = _pool.Dequeue();
             mob.transform.position = new Vector3(x, 0.48f, z);
             mob.SetActive(true);
-            var agent = mob.GetComponent<MobAgent>();
-            if (agent == null) agent = mob.AddComponent<MobAgent>();
-            agent.ResetForRun();
+            var agent = new MobAgent(mob, 0);
             _active.Add(agent);
             _spawned++;
         }
@@ -256,16 +255,27 @@ namespace MobArena
                 for (int i = 0; i < extras; i++)
                 {
                     float spread = (i - (extras - 1) * 0.5f) * 0.32f;
-                    SpawnMob(Mathf.Clamp(p.x + spread, MinX, MaxX), p.z - 0.18f);
+                    SpawnMobFromGate(Mathf.Clamp(p.x + spread, MinX, MaxX),
+                        p.z - 0.18f, mob.GateIndex + 1);
                 }
             }
             mob.GateIndex++;
         }
 
+        private void SpawnMobFromGate(float x, float z, int nextGateIndex)
+        {
+            if (_active.Count >= MaxActiveMobs || _pool.Count == 0) return;
+            var go = _pool.Dequeue();
+            go.transform.position = new Vector3(x, 0.48f, z);
+            go.SetActive(true);
+            _active.Add(new MobAgent(go, nextGateIndex));
+            _spawned++;
+        }
+
         private void Recycle(MobAgent agent)
         {
             _active.Remove(agent);
-            var go = agent.gameObject;
+            var go = agent.Object;
             go.SetActive(false);
             if (_pool.Count < PoolCapacity) _pool.Enqueue(go);
             else Destroy(go);
@@ -276,10 +286,10 @@ namespace MobArena
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 var agent = _active[i];
-                if (agent != null)
+                if (agent.Object != null)
                 {
-                    agent.gameObject.SetActive(false);
-                    _pool.Enqueue(agent.gameObject);
+                    agent.Object.SetActive(false);
+                    _pool.Enqueue(agent.Object);
                 }
             }
             _active.Clear();
@@ -311,10 +321,16 @@ namespace MobArena
             GUI.color = old;
         }
 
-        private sealed class MobAgent : MonoBehaviour
+        private sealed class MobAgent
         {
-            public int GateIndex { get; private set; }
-            public void ResetForRun() { GateIndex = 0; }
+            public readonly GameObject Object;
+            public int GateIndex;
+
+            public MobAgent(GameObject gameObject, int nextGateIndex)
+            {
+                Object = gameObject;
+                GateIndex = nextGateIndex;
+            }
         }
 
         private readonly struct GateData
