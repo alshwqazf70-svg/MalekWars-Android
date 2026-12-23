@@ -59,7 +59,8 @@ func setup(p_battle) -> void:
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(mid)
 	var endless: bool = sim.mode == "endless"
-	_title = UIKit.label(Loc.t("endless") if endless else Loc.tf("level", int(battle.level["id"])), 30)
+	_title = UIKit.label(Loc.t("endless") if endless else (Loc.t("raid_of") % battle.level["rival"]
+		if battle.level.has("raid") else Loc.tf("level", int(battle.level["id"]))), 30)
 	mid.add_child(_title)
 	_enemy_bar = UIKit.progress(1, 1, UIKit.RED, 26)
 	mid.add_child(_enemy_bar)
@@ -84,7 +85,7 @@ func setup(p_battle) -> void:
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 190
 	bottom.offset_right = -190
-	bottom.offset_top = -170
+	bottom.offset_top = -240
 	bottom.offset_bottom = -30
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom)

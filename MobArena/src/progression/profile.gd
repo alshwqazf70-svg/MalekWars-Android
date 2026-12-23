@@ -39,6 +39,13 @@ const ACHIEVEMENTS := {
 	"bosses": [1, 3, 10],
 	"gates": [500, 5000, 25000],
 }
+const BUILDINGS := {"logistics": 0.06, "defense": 0.05, "arsenal": 0.03}
+const MAX_BUILDING := 30
+const MAX_CARD := 20
+const PACKS := {"bronze": {"cards": 3, "weights": [85, 14, 1]}, "silver": {"cards": 5, "weights": [65, 30, 5]},
+	"gold": {"cards": 8, "weights": [45, 38, 17]}}
+const LEAGUES := [0, 30, 80, 160, 300, 500]
+const BOTS := [12, 25, 44, 70, 105, 150, 210, 290, 420, 640]
 const DAILY_GIFTS := [100, 125, 150, 175, 200, 250, 350]
 const HISTORY_SIZE := 20
 
@@ -53,6 +60,13 @@ static func defaults() -> Dictionary:
 		"coins": 0,
 		"stars": {},
 		"best_endless": 0,
+		"bricks": 0,
+		"raids": 0,
+		"league_stars": 0,
+		"buildings": {"logistics": 0, "defense": 0, "arsenal": 0},
+		"packs": {"bronze": 1, "silver": 0, "gold": 0},
+		"card_lv": {},
+		"card_n": {},
 		"owned": {"cannon": ["basic"], "mob": ["sprite"], "champion": ["champ_titan"], "ultimate": ["meteor"], "skin": ["azure"]},
 		"equipped": {"cannon": "basic", "mob": "sprite", "champion": "champ_titan", "ultimate": "meteor", "skin": "azure"},
 		"upgrades": {"fire_rate": 0, "mob_power": 0, "mob_hp": 0, "champ_power": 0, "ult_power": 0, "base_hp": 0},
@@ -191,7 +205,117 @@ func loadout() -> Dictionary:
 		d[k] = eq[k]
 	for k in UPGRADES:
 		d[k] = 1.0 + UPGRADES[k] * upgrade_level(k)
+	d["fire_rate"] *= 1.0 + 0.015 * (card_level(eq["cannon"]) - 1)
+	var mob_bonus := 1.0 + 0.03 * (card_level(eq["mob"]) - 1)
+	d["mob_power"] *= mob_bonus * (1.0 + BUILDINGS["arsenal"] * building("arsenal"))
+	d["mob_hp"] *= mob_bonus
+	d["champ_power"] *= 1.0 + 0.06 * (card_level(eq["champion"]) - 1)
+	d["ult_power"] *= 1.0 + 0.04 * (card_level(eq["ultimate"]) - 1)
+	d["base_hp"] *= 1.0 + BUILDINGS["defense"] * building("defense")
 	return d
+
+# ------------------------------------------------------------------- cards
+
+func card_level(id: String) -> int:
+	return int(data["card_lv"].get(id, 1))
+
+func card_count(id: String) -> int:
+	return int(data["card_n"].get(id, 0))
+
+func card_need(id: String) -> int:
+	return card_level(id) * 2
+
+func card_cost(id: String) -> int:
+	var lv := card_level(id)
+	return 60 + lv * lv * 30
+
+func can_level_card(id: String) -> bool:
+	return card_level(id) < MAX_CARD and card_count(id) >= card_need(id) and coins() >= card_cost(id)
+
+func level_card(id: String) -> bool:
+	if not can_level_card(id):
+		return false
+	add_coins(-card_cost(id))
+	data["card_n"][id] = card_count(id) - card_need(id)
+	data["card_lv"][id] = card_level(id) + 1
+	save()
+	changed.emit()
+	return true
+
+func kind_of(id: String) -> String:
+	for kind in ["cannon", "mob", "champion", "ultimate"]:
+		if id in catalog(kind):
+			return kind
+	return ""
+
+## Opens one pack. A card for a locked item unlocks it; extras level it up.
+## Returns [{id, new}] (empty when no pack of that type is held).
+func open_pack(type: String, rng: RandomNumberGenerator = null) -> Array:
+	if int(data["packs"].get(type, 0)) <= 0:
+		return []
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	data["packs"][type] -= 1
+	var weights: Array = PACKS[type]["weights"]
+	var out: Array = []
+	for i in int(PACKS[type]["cards"]):
+		var roll := rng.randi_range(1, 100)
+		var rarity := 0 if roll <= weights[0] else (1 if roll <= weights[0] + weights[1] else 2)
+		var pool: Array = []
+		for id in Loadout.RARITY:
+			if Loadout.RARITY[id] == rarity:
+				pool.append(id)
+		var id: String = pool[rng.randi_range(0, pool.size() - 1)]
+		var kind := kind_of(id)
+		var fresh := not owns(kind, id)
+		if fresh:
+			data["owned"][kind].append(id)
+		else:
+			data["card_n"][id] = card_count(id) + 1
+		out.append({"id": id, "new": fresh})
+	save()
+	changed.emit()
+	return out
+
+# -------------------------------------------------------- base and league
+
+func building(key: String) -> int:
+	return int(data["buildings"][key])
+
+func building_cost(key: String) -> int:
+	return 40 + building(key) * 35
+
+func build(key: String) -> bool:
+	if building(key) >= MAX_BUILDING or int(data["bricks"]) < building_cost(key):
+		return false
+	data["bricks"] -= building_cost(key)
+	data["buildings"][key] += 1
+	data["league_stars"] += 1
+	save()
+	changed.emit()
+	return true
+
+func league() -> int:
+	var tier := 0
+	for i in LEAGUES.size():
+		if int(data["league_stars"]) >= LEAGUES[i]:
+			tier = i
+	return tier
+
+## 1-based position among the offline rivals.
+func league_rank() -> int:
+	var rank := 1
+	for stars in BOTS:
+		if stars > int(data["league_stars"]):
+			rank += 1
+	return rank
+
+## Extra coins won on the result wheel.
+func add_bonus(n: int) -> void:
+	add_coins(n)
+	save()
+	changed.emit()
 
 func skin_color() -> Color:
 	return SKINS[data["equipped"]["skin"]]["color"]
@@ -226,6 +350,17 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 		var kills := int(stats.get("kills", 0))
 		data["best_endless"] = maxi(int(data["best_endless"]), kills)
 		reward = mini(600, 20 + kills / 5)
+	elif level.has("raid"):
+		var stage := int(level["raid"])
+		if won:
+			reward = 120 + stage * 15
+			data["bricks"] += 60 + stage * 8 + stars * 10
+			data["league_stars"] += 3 + stars
+			data["raids"] = stage + 1
+			data["packs"]["silver" if stage % 3 == 2 else "bronze"] += 1
+		else:
+			reward = 20
+			data["bricks"] += 10 + int(stats.get("kills", 0)) / 20
 	elif won:
 		reward = 60 + id * 8 + stars * 20
 		if stars_for(id) == 0:
@@ -234,10 +369,19 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 				reward += 200
 		if level.get("mode", "siege") == "bonus":
 			reward = 80 + mini(bonus_score, 600)
+		data["league_stars"] += maxi(0, stars - stars_for(id))
+		data["bricks"] += 15 + stars * 5
+		var pack := "bronze"
+		if level.has("boss") and stars_for(id) == 0:
+			pack = "gold"
+		elif stars == 3 and stars_for(id) < 3:
+			pack = "silver"
+		data["packs"][pack] += 1
 		data["stars"][str(id)] = maxi(stars_for(id), stars)
 	else:
 		# Partial progress is never wasted.
 		reward = mini(40 + id * 2, 10 + int(stats.get("kills", 0)) / 4)
+	reward = int(round(reward * (1.0 + BUILDINGS["logistics"] * building("logistics"))))
 	add_coins(reward)
 	var gains := {
 		"kills": int(stats.get("kills", 0)),
@@ -254,7 +398,8 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 	refresh_daily(today())
 	for m in data["daily"]["missions"]:
 		m["progress"] = mini(m["target"], m["progress"] + gains.get(m["id"], 0))
-	data["history"].push_front({"level": id, "result": result, "stars": stars, "coins": reward, "date": today()})
+	if id > 0:
+		data["history"].push_front({"level": id, "result": result, "stars": stars, "coins": reward, "date": today()})
 	if data["history"].size() > HISTORY_SIZE:
 		data["history"].resize(HISTORY_SIZE)
 	save()

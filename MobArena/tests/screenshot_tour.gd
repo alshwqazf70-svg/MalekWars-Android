@@ -28,11 +28,11 @@ func _tour() -> void:
 	root.add_child(_main)
 	await _wait(1.0)
 	await _shot("menu")
-	for screen in ["levels", "armory", "missions", "settings"]:
+	for screen in ["levels", "base", "armory", "missions", "settings"]:
 		_main.goto(screen)
 		await _wait(0.5)
 		await _shot(screen)
-	for spec in [[1, [3.0]], [5, [8.0]], [8, [6.0, 16.0]], [12, [8.0]], [19, [10.0]], [23, [12.0]], [0, [20.0]]]:
+	for spec in [[1, [3.0]], [5, [8.0]], [8, [6.0, 16.0]], [12, [8.0]], [19, [10.0]], [23, [12.0]], [0, [20.0]], [-1, [12.0]]]:
 		await _battle(spec[0], spec[1])
 	profile.set_setting("lang", "en")
 	_main.goto("menu")
@@ -43,7 +43,7 @@ func _tour() -> void:
 	quit(0)
 
 func _battle(level: int, times: Array) -> void:
-	_main.goto("battle", level)
+	_main.goto("raid" if level < 0 else "battle", level)
 	await _wait(0.2)
 	var battle: Node = _main.get("_battle")
 	var frames := 0

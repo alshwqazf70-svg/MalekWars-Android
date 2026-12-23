@@ -327,6 +327,54 @@ static func _build_unit(t: int) -> ArrayMesh:
 			b.capsule(Vector3(0.43, 0.28, -0.1), Vector3(0.43, 0.75, -0.3), 0.035, 5)
 			b.style(Color(1.0, 0.35, 0.1, 0.9), 0.0, PART_ARM)
 			b.sphere(Vector3(0.43, 0.82, -0.33), 0.11, 7, 4)
+		UT.GIANT:
+			# Big golden brawler.
+			var gold := Color(1.0, 0.74, 0.08)
+			for side in [-1.0, 1.0]:
+				b.style(gold.darkened(0.2), 0.0, PART_LEG_L if side < 0 else PART_LEG_R)
+				b.capsule(Vector3(side * 0.12, 0.26, 0), Vector3(side * 0.12, 0.08, -0.02), 0.085, 6)
+			b.style(gold)
+			b.sphere(Vector3(0, 0.45, 0), 0.25, 10, 7, Vector3(1.15, 1.05, 0.95))
+			b.sphere(Vector3(0, 0.76, -0.03), 0.16, 10, 6)
+			_eyes(b, 0.78, -0.16, 0.055, 0.032)
+			for side in [-1.0, 1.0]:
+				b.style(gold, 0.0, PART_ARM)
+				b.capsule(Vector3(side * 0.27, 0.54, 0), Vector3(side * 0.36, 0.24, -0.08), 0.095, 7)
+		UT.CHAMP_DINO:
+			# Flame-breathing lizard.
+			_legs(b, 0.14, 0.24, 0.085)
+			b.style(Color(1, 1, 1), 1.0)
+			b.sphere(Vector3(0, 0.42, 0.04), 0.24, 10, 7, Vector3(1.0, 0.95, 1.2))
+			b.capsule(Vector3(0, 0.55, -0.08), Vector3(0, 0.78, -0.2), 0.12, 8)
+			b.sphere(Vector3(0, 0.84, -0.3), 0.16, 10, 6, Vector3(0.95, 0.85, 1.35))
+			b.capsule(Vector3(0, 0.34, 0.24), Vector3(0, 0.14, 0.58), 0.09, 6)
+			_eyes(b, 0.92, -0.42, 0.07, 0.032)
+			b.style(Color(1.0, 0.8, 0.2, 0.6))
+			for k in 6:
+				var at := Vector3(0, 0.98 - k * 0.11, -0.2 + k * 0.11)
+				b.lathe([Vector2(0.045, 0), Vector2(0, 0.14)], 4, Transform3D(Basis(Vector3.RIGHT, 0.5), at))
+			b.style(Color(1.0, 0.4, 0.05, 1.0))
+			b.sphere(Vector3(0, 0.78, -0.5), 0.05, 6, 4)
+			for side in [-1.0, 1.0]:
+				b.style(Color(0.9, 0.9, 0.9), 1.0, PART_ARM)
+				b.capsule(Vector3(side * 0.2, 0.48, -0.1), Vector3(side * 0.26, 0.36, -0.3), 0.05, 5)
+		UT.CHAMP_MECHA:
+			# Plated war machine with twin blades.
+			_legs(b, 0.14, 0.3, 0.075)
+			b.style(METAL)
+			b.rbox(Vector3(0, 0.48, 0), Vector3(0.46, 0.34, 0.3), 0.07)
+			b.style(Color(1, 1, 1), 1.0)
+			b.rbox(Vector3(0, 0.74, -0.03), Vector3(0.24, 0.18, 0.22), 0.06)
+			for side in [-1.0, 1.0]:
+				b.rbox(Vector3(side * 0.31, 0.6, 0), Vector3(0.2, 0.18, 0.28), 0.06)
+			b.style(Color(0.4, 1.0, 1.0, 1.0))
+			b.rbox(Vector3(0, 0.75, -0.145), Vector3(0.19, 0.04, 0.02), 0.008)
+			b.sphere(Vector3(0, 0.5, -0.16), 0.06, 8, 5)
+			for side in [-1.0, 1.0]:
+				b.style(DARK, 0.0, PART_ARM)
+				b.capsule(Vector3(side * 0.33, 0.54, 0), Vector3(side * 0.37, 0.3, -0.06), 0.065, 6)
+				b.style(Color(0.5, 0.95, 1.0, 0.9), 0.0, PART_ARM)
+				b.rbox(Vector3(side * 0.38, 0.28, -0.28), Vector3(0.04, 0.09, 0.42), 0.015)
 	return b.commit()
 
 ## Copy of a unit mesh with the team colour multiplied into the tintable parts.

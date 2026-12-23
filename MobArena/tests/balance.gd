@@ -43,6 +43,14 @@ func _init() -> void:
 		# The naive run is a report only; it is allowed to lose.
 		if r["result"] != "win" and not naive:
 			failed += 1
+	if only.is_empty():
+		for stage in [0, 2, 5, 10]:
+			var sim := Sim.new()
+			sim.setup(LevelData.raid(stage), expected_loadout(mini(24, 2 + stage * 2)))
+			var r := Bot.play(sim, 180.0, 1.0 / 30.0, naive)
+			print("raid %d | %s | %.1f | %.0f%%" % [stage, r["result"], r["time"], r["hp"] * 100.0])
+			if r["result"] != "win" and not naive:
+				failed += 1
 	if passive:
 		# Doing nothing must lose on every siege level with spawners.
 		var sim := Sim.new()

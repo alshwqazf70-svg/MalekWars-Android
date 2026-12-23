@@ -4,6 +4,8 @@ extends RefCounted
 
 const UIKit := preload("res://src/ui/ui_kit.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
+const MetaScreens := preload("res://src/ui/meta_screens.gd")
+const Wheel := preload("res://src/ui/wheel.gd")
 
 static func _root(with_background := true) -> Control:
 	var c := Control.new()
@@ -81,6 +83,19 @@ static func menu(nav: Callable) -> Control:
 	var endless := UIKit.button("%s\n%s" % [Loc.t("endless"), Loc.tf("best", int(Profile.data["best_endless"]))], UIKit.RED.darkened(0.15), 32, Vector2(0, 110))
 	endless.pressed.connect(func(): nav.call("endless", null))
 	col.add_child(endless)
+	var meta := UIKit.hbox()
+	col.add_child(meta)
+	var keep := UIKit.button(Loc.t("base_screen"), UIKit.BLUE.darkened(0.1), 34, Vector2(0, 96))
+	keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	keep.pressed.connect(func(): nav.call("base", null))
+	meta.add_child(keep)
+	var held := 0
+	for type in Profile.PACKS:
+		held += int(Profile.data["packs"][type])
+	var packs := UIKit.button("%s (%d)" % [Loc.t("packs"), held], UIKit.GOLD.darkened(0.25), 34, Vector2(0, 96))
+	packs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	packs.pressed.connect(func(): nav.call("armory", "packs"))
+	meta.add_child(packs)
 	var row := UIKit.hbox()
 	col.add_child(row)
 	for spec in [["levels", UIKit.BLUE], ["armory", UIKit.PURPLE]]:
@@ -147,6 +162,14 @@ static func levels(nav: Callable) -> Control:
 		grid.add_child(b)
 	return root
 
+# -------------------------------------------------------------------- base
+
+static func base(nav: Callable) -> Control:
+	var root := _root()
+	var col := _page(root, Loc.t("base_screen"), nav)
+	MetaScreens.base(_scroll(col), nav)
+	return root
+
 # ------------------------------------------------------------------ armory
 
 static func armory(nav: Callable, tab = null) -> Control:
@@ -154,18 +177,20 @@ static func armory(nav: Callable, tab = null) -> Control:
 	var root := _root()
 	var col := _page(root, Loc.t("armory"), nav)
 	var tabs := GridContainer.new()
-	tabs.columns = 3
+	tabs.columns = 4
 	tabs.add_theme_constant_override("h_separation", 10)
 	tabs.add_theme_constant_override("v_separation", 10)
 	col.add_child(tabs)
-	var names := {"upgrades": "upgrades", "cannon": "cannons", "mob": "mobs", "champion": "champions", "ultimate": "ultimates", "skin": "skins"}
+	var names := {"upgrades": "upgrades", "cannon": "cannons", "mob": "mobs", "champion": "champions", "ultimate": "ultimates", "skin": "skins", "packs": "packs"}
 	for k in names:
 		var b := UIKit.button(Loc.t(names[k]), UIKit.PURPLE if k == current else UIKit.CARD, 28, Vector2(0, 70))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func(): nav.call("armory", k))
 		tabs.add_child(b)
 	var list := _scroll(col)
-	if current == "upgrades":
+	if current == "packs":
+		MetaScreens.pack_list(list, nav)
+	elif current == "upgrades":
 		for key in Profile.UPGRADES:
 			list.add_child(_upgrade_card(key, nav))
 	else:
@@ -208,6 +233,9 @@ static func _upgrade_card(key: String, nav: Callable) -> Control:
 static func _item_card(kind: String, id: String, nav: Callable) -> Control:
 	var key := ("skin_" + id) if kind == "skin" else (id if kind == "champion" else ("%s_%s" % [{"cannon": "cannon", "mob": "mob", "ultimate": "ult"}[kind], id]))
 	var detail := "" if kind == "skin" else Loc.t(key + "_d")
+	if kind != "skin":
+		detail += "\n%s  •  %s  •  %s" % [Loc.t("rare_%d" % Profile.Loadout.RARITY[id]),
+			Loc.tf("lv", Profile.card_level(id)), Loc.t("cards") % [Profile.card_count(id), Profile.card_need(id)]]
 	var c := _card(Loc.t(key), detail)
 	if kind == "skin":
 		var swatch := ColorRect.new()
@@ -231,7 +259,17 @@ static func _item_card(kind: String, id: String, nav: Callable) -> Control:
 				nav.call("armory", kind)
 			else:
 				b.text = Loc.t("no_coins"))
-	c[1].add_child(b)
+	var actions := UIKit.vbox(8)
+	actions.add_child(b)
+	if kind != "skin" and Profile.owns(kind, id) and Profile.card_level(id) < Profile.MAX_CARD:
+		var up := UIKit.button(Loc.tf("card_up", Profile.card_cost(id)), UIKit.GREEN, 26, Vector2(210, 70))
+		up.disabled = not Profile.can_level_card(id)
+		up.pressed.connect(func():
+			if Profile.level_card(id):
+				Audio.play("coin")
+				nav.call("armory", kind))
+		actions.add_child(up)
+	c[1].add_child(actions)
 	return c[0]
 
 # ---------------------------------------------------------------- missions
@@ -346,6 +384,7 @@ static func result(level: Dictionary, won: bool, stars: int, reward: int, stats:
 	var v: VBoxContainer = root.get_meta("body")
 	var id := int(level["id"])
 	var endless: bool = level.get("mode", "") == "endless"
+	var raid: bool = level.has("raid")
 	var heading := "endless_over" if endless else ("victory" if won else "defeat")
 	v.add_child(UIKit.label(Loc.t(heading), 64, UIKit.GOLD if won or endless else Color(1.0, 0.5, 0.45)))
 	if won:
@@ -368,12 +407,26 @@ static func result(level: Dictionary, won: bool, stars: int, reward: int, stats:
 	row.add_child(UIKit.label("%s +%d" % [Loc.t("reward"), reward], 40, UIKit.GOLD))
 	row.add_child(UIKit.icon("coin", 48))
 	v.add_child(row)
-	if won and id < LevelData.count():
+	if raid:
+		v.add_child(UIKit.label(Loc.t("raid_of") % level["rival"], 30))
+	if won:
+		var wheel := Wheel.new()
+		wheel.setup(reward)
+		v.add_child(wheel)
+	if won and raid:
+		var home := UIKit.button(Loc.t("base_screen"), UIKit.GREEN, 40, Vector2(440, 100))
+		home.pressed.connect(func(): nav.call("base", null))
+		v.add_child(home)
+	elif won and id > 0 and id < LevelData.count():
 		var next := UIKit.button(Loc.t("next"), UIKit.GREEN, 42, Vector2(440, 110))
 		next.pressed.connect(func(): nav.call("battle", id + 1))
 		v.add_child(next)
 	var retry := UIKit.button(Loc.t("retry" if not won else "restart"), UIKit.BLUE if won else UIKit.GREEN, 34, Vector2(440, 96))
-	retry.pressed.connect(func(): nav.call("endless" if endless else "battle", null if endless else id))
+	retry.pressed.connect(func():
+		if raid:
+			nav.call("raid", null)
+		else:
+			nav.call("endless" if endless else "battle", null if endless else id))
 	v.add_child(retry)
 	var row2 := UIKit.hbox()
 	v.add_child(row2)

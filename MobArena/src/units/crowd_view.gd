@@ -13,6 +13,8 @@ const Store := preload("res://src/units/unit_store.gd")
 ## each mesh and animation state is encoded in the transform.
 const STRIDE := 12
 const CORPSES := 96
+## Chunkier soldiers so the crowd reads as one dense mass.
+const SMALL_SCALE := 1.45
 const CORPSE_TIME := 0.38
 
 const SHADER := """
@@ -41,7 +43,7 @@ void fragment() {
 	vec3 base = pow(v_color.rgb, vec3(2.2));
 	float glow = v_color.a < 0.99 ? v_color.a : 0.0;
 	ALBEDO = base;
-	EMISSION = base * (glow * 1.2 + 0.18);
+	EMISSION = base * (glow * 1.2 + 0.55) + vec3(0.015, 0.04, 0.06) * step(base.r, base.b);
 }
 """
 
@@ -65,7 +67,7 @@ func setup(blue: Color, shadows: bool = true) -> void:
 	_cnt.resize(UT.COUNT)
 	for t in UT.COUNT:
 		var team: int = UT.team_of(t)
-		var cap: int = 4 if UT.is_big(t) else (Store.CAP_BLUE if team == 0 else Store.CAP_RED) + CORPSES
+		var cap: int = 48 if UT.is_big(t) else (Store.CAP_BLUE if team == 0 else Store.CAP_RED) + CORPSES
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.instance_count = cap
@@ -151,6 +153,8 @@ func update_from(store, alpha: float, delta: float) -> void:
 		var z: float = lerpf(store.pz[i], store.z[i], alpha)
 		var p := Vector3(x, 0.0, -z)
 		var sc: float = UT.TABLE[t][11]
+		if not UT.is_big(t):
+			sc *= SMALL_SCALE
 		var n: int = store.count[i]
 		if n > 1:
 			sc *= 1.0 + minf(0.35, log(float(n)) * 0.08)

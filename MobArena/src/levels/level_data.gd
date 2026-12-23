@@ -86,6 +86,43 @@ static func endless() -> Dictionary:
 		"obstacles": [], "turrets": [], "waves": [], "initial": [],
 	}
 
+const RIVALS := ["صقر الجبل", "ذئب الرمال", "نمر الوادي", "عقاب الليل", "أسد القلعة", "فهد الصحراء", "ريح الشمال", "حارس السد"]
+
+## A raid on a rival keep. Deterministic per stage; difficulty grows with it.
+static func raid(stage: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9176 + stage * 131
+	var k := minf(float(stage), 40.0)
+	var themes := ["oasis", "dunes", "canyon", "night"]
+	var towers: Array = []
+	var xs := [0.0] if stage % 3 == 0 else [-2.6, 2.6]
+	for x in xs:
+		towers.append({"x": x, "z": 27.0, "hp": int((700 + k * 160) / xs.size()),
+			"spawn": {"interval": 2.4, "count": int(6 + k * 0.9), "type": "imp", "delay": 2.0}})
+	var gates: Array = []
+	for i in 3:
+		var x := rng.randf_range(-2.6, 2.6)
+		var kind := "multiply" if rng.randf() < 0.75 else "add"
+		var value: int = rng.randi_range(2, 4) if kind == "multiply" else rng.randi_range(2, 6) * 5
+		var g := {"x": snappedf(x, 0.1), "z": 7.0 + i * 5.5, "w": 2.0, "effects": [{"type": kind, "value": value}]}
+		if rng.randf() < 0.35:
+			g["move"] = {"amp": 1.4, "speed": 1.0, "phase": rng.randf() * 6.0}
+		gates.append(g)
+	var turrets: Array = []
+	if stage >= 2:
+		turrets = [{"x": -4.2, "z": 21.0, "hp": 30 + stage * 4, "range": 3.5, "interval": 0.8}]
+	var waves: Array = []
+	for i in 6:
+		waves.append({"t": 8.0 + i * 9.0, "type": "sprinter" if i % 2 == 0 else "brute",
+			"count": int(6 + k * 0.6) if i % 2 == 0 else int(3 + k * 0.3), "x": -3.0 if i % 4 < 2 else 3.0, "z": 16.0})
+	return {
+		"id": -1, "raid": stage, "rival": RIVALS[stage % RIVALS.size()], "name_ar": "غارة", "name_en": "Raid",
+		"theme": themes[stage % 4], "mode": "siege", "length": 30.0, "lane": [[0.0, 4.8], [30.0, 4.8]],
+		"player_hp": 90, "enemy_power": 1.0 + k * 0.012, "towers": towers, "gates": gates,
+		"obstacles": [], "turrets": turrets, "waves": waves,
+		"crates": [{"x": snappedf(rng.randf_range(-3.0, 3.0), 0.1), "z": 13.0, "hp": int(40 + k * 6), "reward": "soldiers", "value": 40}],
+	}
+
 ## Half width of the walkable lane at depth z (linear interpolation).
 static func half_width(lane: Array, uz: float) -> float:
 	if uz <= float(lane[0][0]):

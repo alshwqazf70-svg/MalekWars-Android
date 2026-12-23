@@ -29,10 +29,10 @@
   {
    "x": 0,
    "z": 28,
-   "hp": 4190,
+   "hp": 8380,
    "spawn": {
     "interval": 2.0,
-    "count": 43,
+    "count": 77,
     "type": "imp",
     "delay": 3.0
    }
@@ -117,7 +117,7 @@
   {
    "t": 10,
    "type": "brute",
-   "count": 27,
+   "count": 43,
    "x": 0.0
   },
   {
@@ -129,97 +129,97 @@
   {
    "t": 26,
    "type": "sprinter",
-   "count": 68,
+   "count": 109,
    "x": 0.0
   },
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 17,
+   "count": 27,
    "x": -2.7,
    "z": 13.5
   },
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 18,
+   "count": 29,
    "x": 2.7,
    "z": 13.5
   },
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 19,
+   "count": 30,
    "x": -2.7,
    "z": 13.5
   },
   {
    "t": 25.0,
    "type": "brute",
-   "count": 6,
+   "count": 10,
    "x": 2.7,
    "z": 15.5
   },
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 20,
+   "count": 32,
    "x": 2.7,
    "z": 13.5
   },
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 21,
+   "count": 34,
    "x": -2.7,
    "z": 13.5
   },
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 22,
+   "count": 35,
    "x": 2.7,
    "z": 13.5
   },
   {
    "t": 49.0,
    "type": "brute",
-   "count": 6,
+   "count": 10,
    "x": -2.7,
    "z": 15.5
   },
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 23,
+   "count": 37,
    "x": -2.7,
    "z": 13.5
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 24,
+   "count": 38,
    "x": 2.7,
    "z": 13.5
   },
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 25,
+   "count": 40,
    "x": -2.7,
    "z": 13.5
   },
   {
    "t": 73.0,
    "type": "brute",
-   "count": 6,
+   "count": 10,
    "x": 2.7,
    "z": 15.5
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 26,
+   "count": 42,
    "x": 2.7,
    "z": 13.5
   },
@@ -263,7 +263,7 @@
   {
    "x": 3.4,
    "z": 10,
-   "hp": 90,
+   "hp": 180,
    "reward": "soldiers",
    "value": 100
   }

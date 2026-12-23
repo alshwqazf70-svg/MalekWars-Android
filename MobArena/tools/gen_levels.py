@@ -286,9 +286,31 @@ def enrich(d: dict) -> dict:
     return d
 
 
+# The cannon fires pairs of soldiers, so the enemy side is scaled up to match:
+# bigger hordes and sturdier keeps read as a real clash of crowds.
+def swarm(d: dict) -> dict:
+    if d["mode"] == "bonus":
+        return d
+    for t in d["towers"]:
+        t["hp"] = int(t["hp"] * 2)
+        if "spawn" in t:
+            t["spawn"]["count"] = int(round(t["spawn"]["count"] * 1.8))
+    for w in d["waves"]:
+        if w["type"] in ("imp", "sprinter", "brute"):
+            w["count"] = int(round(w["count"] * 1.6))
+    for t in d.get("turrets", []):
+        t["hp"] = int(t["hp"] * 1.6)
+    for c in d.get("crates", []):
+        c = c
+        c["hp"] = int(c["hp"] * 2)
+    if "boss" in d:
+        d["boss"]["hp_mult"] = round(d["boss"].get("hp_mult", 1.0) * 1.8, 2)
+    return d
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for d in map(lambda x: enrich(scaled(x)), LEVELS):
+    for d in map(lambda x: swarm(json.loads(json.dumps(enrich(scaled(x))))), LEVELS):
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {len(LEVELS)} levels to {OUT}")

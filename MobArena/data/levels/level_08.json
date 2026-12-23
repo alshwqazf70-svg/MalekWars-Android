@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 26,
-   "hp": 870,
+   "hp": 1740,
    "spawn": {
     "interval": 3.0,
-    "count": 15,
+    "count": 27,
     "type": "imp",
     "delay": 3.0
    }
@@ -76,70 +76,70 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 8,
+   "count": 13,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 9,
+   "count": 14,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 10,
+   "count": 16,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 11,
+   "count": 18,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 12,
+   "count": 19,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 13,
+   "count": 21,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 14,
+   "count": 22,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 15,
+   "count": 24,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 16,
+   "count": 26,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 17,
+   "count": 27,
    "x": 3.9,
    "z": 12.2
   }
@@ -147,6 +147,6 @@
  "boss": {
   "type": "warlord",
   "z": 21.0,
-  "hp_mult": 1.0
+  "hp_mult": 1.8
  }
 }

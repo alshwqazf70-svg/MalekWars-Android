@@ -21,8 +21,8 @@ func _run() -> void:
 	for screen in ["levels", "armory", "missions", "settings", "menu"]:
 		main.goto(screen)
 		await _wait(0.2)
-	for level in [1, 8, 12, 23, 0]:
-		main.goto("endless" if level == 0 else "battle", level)
+	for level in [1, 8, 12, 23, 0, -1]:
+		main.goto("raid" if level < 0 else ("endless" if level == 0 else "battle"), level)
 		await _wait(0.2)
 		var battle: Node = main.get("_battle")
 		battle.sim.champion_charge = battle.sim.champion_cost()

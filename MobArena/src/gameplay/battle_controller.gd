@@ -219,6 +219,9 @@ func _handle_events() -> void:
 				_shake_by(0.35)
 				Audio.play("tower_hit", 0.6)
 				Platform.vibrate(40)
+			"giant":
+				_fx.ring(Vector3(e[1], 0.1, -sim.CANNON_Z), 1.2, Color(1.0, 0.8, 0.2))
+				Audio.play("champion", 1.5)
 			"summon":
 				_fx.ring(Vector3(e[1], 0.1, -e[2]), 1.0, Color(0.4, 1.0, 0.6))
 			"fever":

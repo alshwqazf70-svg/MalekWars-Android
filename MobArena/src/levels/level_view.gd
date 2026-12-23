@@ -10,7 +10,7 @@ const THEMES := {
 	"oasis": {"sky": Color(0.46, 0.76, 0.95), "floor": Color(0.93, 0.86, 0.71), "floor2": Color(0.88, 0.79, 0.62), "edge": Color(0.62, 0.45, 0.3), "below": Color(0.12, 0.62, 0.72), "sun": Color(1.0, 0.96, 0.88), "amb": Color(0.6, 0.68, 0.82)},
 	"dunes": {"sky": Color(0.98, 0.74, 0.48), "floor": Color(0.95, 0.79, 0.55), "floor2": Color(0.9, 0.72, 0.47), "edge": Color(0.66, 0.38, 0.22), "below": Color(0.82, 0.55, 0.3), "sun": Color(1.0, 0.9, 0.75), "amb": Color(0.68, 0.58, 0.55)},
 	"canyon": {"sky": Color(0.6, 0.52, 0.72), "floor": Color(0.82, 0.66, 0.57), "floor2": Color(0.76, 0.59, 0.5), "edge": Color(0.45, 0.22, 0.2), "below": Color(0.3, 0.14, 0.18), "sun": Color(1.0, 0.86, 0.76), "amb": Color(0.55, 0.5, 0.65)},
-	"night": {"sky": Color(0.08, 0.09, 0.2), "floor": Color(0.42, 0.44, 0.62), "floor2": Color(0.36, 0.38, 0.55), "edge": Color(0.2, 0.18, 0.34), "below": Color(0.05, 0.07, 0.17), "sun": Color(0.72, 0.76, 1.0), "amb": Color(0.45, 0.45, 0.7)},
+	"night": {"sky": Color(0.08, 0.09, 0.2), "floor": Color(0.74, 0.76, 0.84), "floor2": Color(0.68, 0.7, 0.8), "edge": Color(0.2, 0.18, 0.34), "below": Color(0.05, 0.07, 0.17), "sun": Color(0.72, 0.76, 1.0), "amb": Color(0.45, 0.45, 0.7)},
 }
 
 var theme: Dictionary
@@ -225,18 +225,18 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	b.rbox(Vector3(0, 0.04, 0), Vector3(w, 0.08, 0.25), 0.02)
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
 	var quad := QuadMesh.new()
-	quad.size = Vector2(w, 0.9)
+	quad.size = Vector2(w, 1.25)
 	var pm := StandardMaterial3D.new()
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
 	pm.albedo_color = Color(col.r, col.g, col.b, 0.42)
-	_mesh_node(quad, pm, Vector3(0, 0.55, 0), node, false)
+	_mesh_node(quad, pm, Vector3(0, 0.72, 0), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 96
-	label.outline_size = 24
-	label.pixel_size = 0.0075
+	label.font_size = 132
+	label.outline_size = 32
+	label.pixel_size = 0.0088
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
 	label.language = "en"

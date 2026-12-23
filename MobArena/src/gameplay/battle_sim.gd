@@ -20,7 +20,9 @@ const ESCALATE_PERIOD := 30.0
 const BLAST_RADIUS := 1.4
 const BLAST_DAMAGE := 4.0
 const SUMMON_INTERVAL := 3.5
-const FEVER_COST := 220
+## Every cannon stream fires this many soldiers side by side.
+const VOLLEY := 2
+const FEVER_COST := 400
 const FEVER_TIME := 6.0
 
 var level: Dictionary
@@ -165,7 +167,7 @@ func champion_cost() -> int:
 	return int(Loadout.CHAMPIONS[loadout["champion"]]["charge"])
 
 func ult_cost() -> int:
-	return int(Loadout.ULTIMATES[loadout["ultimate"]]["charge"])
+	return int(Loadout.ULTIMATES[loadout["ultimate"]]["charge"] * 1.5)
 
 func champion_ready() -> bool:
 	return result == "" and champion_charge >= champion_cost()
@@ -200,6 +202,16 @@ func use_ultimate() -> bool:
 				if not towers[k]["destroyed"]:
 					_hit_tower(k, 15.0 * power)
 			_event(["ult", "meteor", c.x, c.y])
+		"rockets":
+			var c := _densest_red()
+			for k in 9:
+				var ox := (k % 3 - 1) * 2.0
+				var oz := (k / 3 - 1) * 2.6
+				_blast(c.x + ox, c.y + oz, 1.6, 8.0 * power)
+				_event(["blast", c.x + ox, c.y + oz])
+			for k in towers.size():
+				if not towers[k]["destroyed"]:
+					_hit_tower(k, 30.0 * power)
 		"sandstorm":
 			stun_until = time + 4.0 * power
 			_event(["ult", "sandstorm", 0.0, length * 0.5])
@@ -281,10 +293,15 @@ func _update_cannon(dt: float) -> void:
 		_fire_timer += interval
 		var hw := LevelData.half_width(lane, CANNON_Z + 0.5) - 0.2
 		for off in spec["streams"]:
-			var jitter := (float((stats["fired"] * 37) % 11) / 11.0 - 0.5) * 0.24
-			var ux := clampf(cannon_x + float(off) + jitter, -hw, hw)
-			store.spawn(t, ux, CANNON_Z + 0.5, 1, 0, Store.F_HASTE if fever else 0)
-			stats["fired"] += 1
+			for n in VOLLEY:
+				var jitter := (float((stats["fired"] * 37) % 11) / 11.0 - 0.5) * 0.18
+				var side := (n - (VOLLEY - 1) * 0.5) * 0.3
+				var ux := clampf(cannon_x + float(off) + side + jitter, -hw, hw)
+				store.spawn(t, ux, CANNON_Z + 0.5, 1, 0, Store.F_HASTE if fever else 0)
+				stats["fired"] += 1
+				if spec.has("giant_every") and stats["fired"] % int(spec["giant_every"]) == 0:
+					store.spawn(UT.GIANT, cannon_x, CANNON_Z + 0.7)
+					_event(["giant", cannon_x])
 			champion_charge = mini(champion_charge + 1, champion_cost())
 		_event(["fire", cannon_x])
 
@@ -314,9 +331,9 @@ func _update_endless() -> void:
 	var w := endless_wave
 	var hw := LevelData.half_width(lane, length - 3.0) - 1.0
 	var x := hw * sin(w * 2.1)
-	_spawn_block(UT.IMP, x, length - 4.0, 10 + w * 5)
+	_spawn_block(UT.IMP, x, length - 4.0, 18 + w * 9)
 	if w % 2 == 0:
-		_spawn_block(UT.SPRINTER, -x, length * 0.55, 3 + w)
+		_spawn_block(UT.SPRINTER, -x, length * 0.55, 5 + w * 2)
 	if w % 3 == 0:
 		_spawn_block(UT.BRUTE, -x, length - 4.0, 2 + w / 2)
 	if w % 4 == 0:

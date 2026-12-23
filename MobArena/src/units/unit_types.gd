@@ -15,7 +15,10 @@ const HEXER := 9       # enemy ranged
 const WARLORD := 10    # enemy boss
 const BOMBER := 11     # enemy: explodes when killed or on reaching the base
 const SUMMONER := 12   # enemy: keeps calling imps until killed
-const COUNT := 13
+const CHAMP_DINO := 13   # player champion: flame breath
+const CHAMP_MECHA := 14  # player champion: fast melee
+const GIANT := 15        # player heavy ally fired by the Bertha cannon
+const COUNT := 16
 
 const TEAM_BLUE := 0
 const TEAM_RED := 1
@@ -35,6 +38,9 @@ const TABLE := [
 	["warlord", 1, 260.0, 8.0, 0.80, 0.55, 1.10, 1.60, 40.0, 2.2, 10, 4.6],
 	["bomber", 1, 3.0, 0.0, 1.00, 2.9, 0.26, 0.40, 6.0, 0.0, 1, 1.4],
 	["summoner", 1, 16.0, 1.0, 1.00, 0.9, 0.34, 0.60, 8.0, 0.0, 1, 1.7],
+	["champ_dino", 0, 130.0, 5.0, 0.70, 1.9, 0.80, 3.80, 22.0, 1.7, 10, 3.6],
+	["champ_mecha", 0, 70.0, 4.5, 0.28, 3.4, 0.65, 1.00, 14.0, 1.2, 6, 3.0],
+	["giant", 0, 24.0, 3.0, 0.50, 2.8, 0.45, 0.80, 8.0, 0.9, 3, 2.2],
 ]
 
 static func type_name(t: int) -> String:
@@ -50,10 +56,10 @@ static func team_of(t: int) -> int:
 	return TABLE[t][1]
 
 static func is_champion(t: int) -> bool:
-	return t == CHAMP_TITAN or t == CHAMP_ARCHER
+	return t == CHAMP_TITAN or t == CHAMP_ARCHER or t == CHAMP_DINO or t == CHAMP_MECHA
 
 static func is_big(t: int) -> bool:
-	return is_champion(t) or t == GOLEM or t == WARLORD
+	return is_champion(t) or t == GOLEM or t == WARLORD or t == GIANT
 
 static func is_ranged(t: int) -> bool:
-	return t == CHAMP_ARCHER or t == HEXER
+	return t == CHAMP_ARCHER or t == HEXER or t == CHAMP_DINO

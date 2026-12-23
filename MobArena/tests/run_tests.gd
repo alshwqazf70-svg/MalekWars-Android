@@ -304,8 +304,8 @@ func test_crate_breaks_and_rewards() -> void:
 
 func test_fever_triggers_from_gates() -> void:
 	var s = _sim({"gates": [_gate([_fx("multiply", 3)])]})
-	for i in 80:
-		s.store.spawn(UT.SPRITE, -2.0 + 0.05 * i, 5.0, 3)
+	for i in 150:
+		s.store.spawn(UT.SPRITE, -2.0 + 0.027 * i, 5.0, 3)
 	_run(s, 0.6)
 	check(s.fever_active(), "fever")
 
@@ -319,6 +319,63 @@ func test_endless_only_ends_by_losing() -> void:
 	s.player_hp = 0.0
 	s.step(DT)
 	eq(s.result, "lose")
+
+# ---------------------------------------------------------- collection and base
+
+func _profile():
+	var p = load("res://src/progression/profile.gd").new()
+	p.autosave = false
+	p.data = p.defaults()
+	return p
+
+func test_pack_opening_unlocks_and_levels() -> void:
+	var p = _profile()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	p.data["packs"]["gold"] = 6
+	var seen := 0
+	for i in 6:
+		seen += p.open_pack("gold", rng).size()
+	eq(seen, 48)
+	eq(p.open_pack("gold", rng), [])
+	check(p.data["owned"]["cannon"].size() > 1, "a new cannon was unlocked")
+	p.data["card_n"]["sprite"] = 10
+	p.add_coins(1000)
+	check(p.level_card("sprite"))
+	eq(p.card_level("sprite"), 2)
+	eq(p.card_count("sprite"), 8)
+	check(p.loadout()["mob_power"] > 1.0)
+	p.free()
+
+func test_building_spends_bricks() -> void:
+	var p = _profile()
+	check(not p.build("defense"), "no bricks yet")
+	p.data["bricks"] = 100
+	check(p.build("defense"))
+	eq(p.data["bricks"], 60)
+	check(p.loadout()["base_hp"] > 1.0)
+	p.free()
+
+func test_raid_levels_are_valid_and_pay_bricks() -> void:
+	for stage in 30:
+		check(LevelData.validate(LevelData.raid(stage)).is_empty(), "raid %d" % stage)
+	var p = _profile()
+	p.record_battle(LevelData.raid(0), "win", 3, {}, 0)
+	check(p.data["bricks"] > 0)
+	eq(p.data["raids"], 1)
+	p.free()
+
+func test_new_champions_and_cannons_fight() -> void:
+	for champ in ["champ_dino", "champ_mecha"]:
+		var s = _sim({}, {"champion": champ, "cannon": "bertha", "ultimate": "rockets"})
+		s.champion_charge = s.champion_cost()
+		check(s.release_champion(), champ)
+		s.set_firing(true)
+		_run(s, 4.0)
+		check(s.stats["fired"] > 24)
+		s.ult_charge = s.ult_cost()
+		if s.result == "":
+			check(s.use_ultimate())
 
 # ------------------------------------------------------- save and profile
 

@@ -21,10 +21,10 @@
   {
    "x": -2.4,
    "z": 22,
-   "hp": 320,
+   "hp": 640,
    "spawn": {
     "interval": 3.0,
-    "count": 9,
+    "count": 16,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 2.4,
    "z": 22,
-   "hp": 320,
+   "hp": 640,
    "spawn": {
     "interval": 3.0,
-    "count": 9,
+    "count": 16,
     "type": "imp",
     "delay": 4.5
    }
@@ -85,7 +85,7 @@
   {
    "x": 0,
    "z": 11,
-   "hp": 12,
+   "hp": 24,
    "reward": "soldiers",
    "value": 20
   }

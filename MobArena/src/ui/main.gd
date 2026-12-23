@@ -3,6 +3,7 @@ extends Node
 
 const UIKit := preload("res://src/ui/ui_kit.gd")
 const Screens := preload("res://src/ui/screens.gd")
+const MetaScreens := preload("res://src/ui/meta_screens.gd")
 const Hud := preload("res://src/ui/hud.gd")
 const Battle := preload("res://src/gameplay/battle_controller.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
@@ -47,6 +48,17 @@ func _show(screen: String, arg) -> void:
 	if screen == "endless":
 		_start_battle(0)
 		return
+	if screen == "raid":
+		_start_battle(-1)
+		return
+	if screen == "open_pack":
+		var results := Profile.open_pack(str(arg))
+		_show("armory", "packs")
+		if not results.is_empty():
+			Audio.play("champion", 1.2)
+			_popup = MetaScreens.reveal(results, func(): goto("armory", "packs"))
+			_ui.add_child(_popup)
+		return
 	# The main menu keeps the last battlefield as a live backdrop.
 	if screen == "menu":
 		if _battle == null or _screen == "battle":
@@ -60,6 +72,8 @@ func _show(screen: String, arg) -> void:
 	match screen:
 		"levels":
 			view = Screens.levels(nav)
+		"base":
+			view = Screens.base(nav)
 		"armory":
 			view = Screens.armory(nav, arg)
 		"missions":
@@ -85,7 +99,13 @@ func _end_battle() -> void:
 
 func _make_battle(id: int) -> void:
 	_end_battle()
-	var level: Dictionary = LevelData.endless() if id == 0 else LevelData.load_level(id)
+	var level: Dictionary
+	if id < 0:
+		level = LevelData.raid(int(Profile.data["raids"]))
+	elif id == 0:
+		level = LevelData.endless()
+	else:
+		level = LevelData.load_level(id)
 	_battle = Battle.new()
 	add_child(_battle)
 	_battle.setup(level)
@@ -93,7 +113,7 @@ func _make_battle(id: int) -> void:
 	_battle.set_physics_process(false)
 
 func _start_battle(id: int) -> void:
-	_level_id = clampi(id, 0, LevelData.count())
+	_level_id = clampi(id, -1, LevelData.count())
 	_clear_screen()
 	_screen = "battle"
 	_make_battle(_level_id)
@@ -121,7 +141,7 @@ func _pause() -> void:
 		return
 	_battle.set_paused(true)
 	_popup = Screens.pause_menu(_resume,
-		func(): goto("endless" if _level_id == 0 else "battle", _level_id),
+		func(): goto("raid" if _level_id < 0 else ("endless" if _level_id == 0 else "battle"), _level_id),
 		func(): goto("menu"))
 	_ui.add_child(_popup)
 
