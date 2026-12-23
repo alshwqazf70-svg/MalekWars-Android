@@ -76,27 +76,32 @@ func setup(level_data: Dictionary) -> void:
 ## far end of the lane stays below the HUD, on any aspect ratio.
 func _fit_camera() -> void:
 	var size := get_viewport().get_visible_rect().size
-	var aspect := size.y / maxf(1.0, size.x)
-	var hw := LevelData.half_width(sim.lane, 1.0) + 0.6
-	var near_z: float = -0.5
-	var far_z: float = sim.length + 4.0
-	var fov := 36.0
-	while true:
-		var tan_h := tan(deg_to_rad(fov) * 0.5)
-		var tan_v := tan_h * aspect
-		var ta := tan(CAM_PITCH - atan(-0.58 * tan_v))
-		var tb := tan(CAM_PITCH - atan(0.6 * tan_v))
-		tb = maxf(tb, 0.12)
-		var cz := (ta * near_z + 1.5 - tb * far_z) / (tb - ta)
-		var cy := ta * (cz + near_z)
-		var depth := Vector2(cz + near_z, cy).length() * cos(atan(0.58 * tan_v))
-		if depth * tan_h >= hw or fov >= 70.0:
-			_camera.fov = fov
-			_cam_base = Transform3D(Basis(Vector3.RIGHT, -CAM_PITCH), Vector3(0, cy, cz))
-			_camera.transform = _cam_base
-			_units_per_px = 2.0 * depth * tan_h / size.x
-			return
-		fov += 2.0
+	var fit := camera_fit(LevelData.half_width(sim.lane, 1.0) + 0.6, sim.length + 4.0,
+		size.y / maxf(1.0, size.x))
+	_camera.fov = fit["fov"]
+	_cam_base = fit["transform"]
+	_camera.transform = _cam_base
+	_units_per_px = 2.0 * float(fit["depth"]) * tan(deg_to_rad(_camera.fov) * 0.5) / size.x
+
+## Frames the lane from the cannon to the enemy keep on any phone shape.
+static func camera_fit(half_width: float, far_z: float, aspect: float) -> Dictionary:
+	const FOV := 36.0
+	var near_z := -0.5
+	var tan_h := tan(deg_to_rad(FOV) * 0.5)
+	var tan_v := tan_h * aspect
+	var ta := tan(CAM_PITCH - atan(-0.58 * tan_v))
+	var tb := maxf(tan(CAM_PITCH - atan(0.6 * tan_v)), 0.12)
+	var cz := (ta * near_z + 1.5 - tb * far_z) / (tb - ta)
+	var cy := ta * (cz + near_z)
+	var depth := Vector2(cz + near_z, cy).length() * cos(atan(0.58 * tan_v))
+	var pos := Vector3(0, cy, cz)
+	# Too narrow for the lane: pull straight back (never widen the lens, that
+	# drops the camera onto the cannon) and keep the cannon low on the screen.
+	var extra := maxf(0.0, half_width / tan_h - depth)
+	pos += Vector3(0, sin(CAM_PITCH), cos(CAM_PITCH)) * extra
+	pos += Vector3(0, cos(CAM_PITCH), -sin(CAM_PITCH)) * (0.58 * tan_v * extra)
+	return {"fov": FOV, "depth": depth + extra,
+		"transform": Transform3D(Basis(Vector3.RIGHT, -CAM_PITCH), pos)}
 
 func _unhandled_input(event: InputEvent) -> void:
 	if paused or sim.result != "":

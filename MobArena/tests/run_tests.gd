@@ -379,6 +379,21 @@ func test_new_champions_and_cannons_fight() -> void:
 
 # ----------------------------------------------------------------------- art
 
+func test_camera_frames_the_battle_on_every_phone_shape() -> void:
+	var controller = load("res://src/gameplay/battle_controller.gd")
+	for half_width: float in [2.5, 4.0, 5.5]:
+		for length: float in [20.0, 28.0, 40.0]:
+			for aspect: float in [1.33, 1.78, 2.17, 2.4]:
+				var fit: Dictionary = controller.camera_fit(half_width, length + 4.0, aspect)
+				var xf: Transform3D = fit["transform"]
+				var tan_h := tan(deg_to_rad(float(fit["fov"])) * 0.5)
+				check(xf.origin.y > 8.0, "camera too low %s" % [[half_width, length, aspect]])
+				# The cannon sits in the lower part of the screen, fully inside it.
+				var p: Vector3 = xf.affine_inverse() * Vector3(0, 0, 0.5)
+				var y := p.y / (-p.z * tan_h * aspect)
+				check(y < -0.3 and y > -0.85, "cannon off place %s" % y)
+				check(-p.z * tan_h >= half_width * 0.8, "lane cut %s" % [[half_width, length, aspect]])
+
 func test_every_unit_has_an_animated_model() -> void:
 	var models = load("res://src/units/model_library.gd")
 	for t in UT.COUNT:

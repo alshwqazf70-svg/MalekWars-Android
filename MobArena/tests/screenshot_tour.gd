@@ -56,13 +56,15 @@ func _record(level: int, start: float, seconds: float) -> void:
 	_main.goto("battle", level)
 	await _wait(0.2)
 	var battle: Node = _main.get("_battle")
+	RenderingServer.render_loop_enabled = false
 	while battle.sim.time < start and battle.sim.result == "":
 		_play(battle)
 		await process_frame
 	for i in int(seconds * 30.0):
 		_play(battle)
+		RenderingServer.render_loop_enabled = i % 2 == 0 # 15 fps video
 		await process_frame
-		if i % 2 == 0: # 15 fps video
+		if i % 2 == 0:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [_out, i / 2], 0.92)
 
@@ -77,12 +79,14 @@ func _play(battle: Node) -> void:
 		battle.use_ultimate()
 
 func _battle(level: int, times: Array) -> void:
+	# Software rendering is slow: only draw the frames that become pictures.
 	_main.goto("raid" if level < 0 else "battle", level)
 	await _wait(0.2)
 	var battle: Node = _main.get("_battle")
 	var frames := 0
 	var t0 := Time.get_ticks_usec()
 	for until in times:
+		RenderingServer.render_loop_enabled = false
 		while battle.sim.time < until and battle.sim.result == "":
 			battle.sim.set_cannon_target(Bot.choose_x(battle.sim))
 			battle.sim.set_firing(true)
@@ -105,6 +109,7 @@ func _battle(level: int, times: Array) -> void:
 		await _wait(0.4)
 		await _shot("pause")
 	if level == 1:
+		RenderingServer.render_loop_enabled = false
 		while battle.sim.result == "" and battle.sim.time < 90.0:
 			battle.sim.set_cannon_target(Bot.choose_x(battle.sim))
 			battle.sim.set_firing(true)
@@ -116,6 +121,7 @@ func _wait(seconds: float) -> void:
 	await create_timer(seconds).timeout
 
 func _shot(name: String) -> void:
+	RenderingServer.render_loop_enabled = true
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()

@@ -11,12 +11,12 @@ var _flash_t := 0.0
 var _last_x := 0.0
 
 const WOOD := Color(0.5, 0.31, 0.16)
-const IRON := Color(0.23, 0.25, 0.3)
+const IRON := Color(0.48, 0.53, 0.64)
 const BRASS := Color(0.95, 0.72, 0.28)
 
 func setup(kind: String, team: Color) -> void:
 	var wood := _material(0.0, 0.8)
-	var metal := _material(0.55, 0.3)
+	var metal := _material(0.12, 0.38)
 	# Wooden carriage with painted cheeks and iron straps.
 	var b := Meshes.Builder.new()
 	b.style(WOOD)
