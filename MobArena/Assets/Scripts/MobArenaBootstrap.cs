@@ -256,7 +256,8 @@ namespace MobArena
 
             if (Mathf.Abs(p.x - gate.X) <= 1.35f)
             {
-                int extras = Mathf.Min(gate.Multiplier - 1, MaxActiveMobs - _active.Count);
+                int extras = MobArenaMath.CalculateAdditionalMobs(
+                    _active.Count, MaxActiveMobs, gate.Multiplier);
                 for (int i = 0; i < extras; i++)
                 {
                     float spread = (i - (extras - 1) * 0.5f) * 0.32f;
