@@ -1,0 +1,89 @@
+{
+ "id": 12,
+ "name_ar": "كنز الواحة",
+ "name_en": "Oasis Treasure",
+ "theme": "oasis",
+ "mode": "bonus",
+ "length": 24.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   24.0,
+   4.8
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 21,
+   "hp": 100000
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.4,
+   "z": 7,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ],
+   "move": {
+    "amp": 1.0,
+    "speed": 1.4,
+    "phase": 0.0
+   }
+  },
+  {
+   "x": 2.4,
+   "z": 9,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 1.0,
+    "speed": 1.9,
+    "phase": 0.0
+   }
+  },
+  {
+   "x": 0,
+   "z": 13,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "add",
+     "value": 15
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 17,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [],
+ "hint_ar": "أوصل أكبر عدد إلى الصندوق",
+ "hint_en": "Get as many as you can to the chest",
+ "duration": 22.0
+}

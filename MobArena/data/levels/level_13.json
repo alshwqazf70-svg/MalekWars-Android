@@ -1,0 +1,171 @@
+{
+ "id": 13,
+ "name_ar": "أبراج الرصد",
+ "name_en": "Watch Spires",
+ "theme": "dunes",
+ "mode": "siege",
+ "length": 27.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   27.0,
+   4.6
+  ]
+ ],
+ "player_hp": 70,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 25,
+   "hp": 1500,
+   "spawn": {
+    "interval": 2.2,
+    "count": 27,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.4,
+   "z": 8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 18,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [
+  {
+   "x": -3.4,
+   "z": 14,
+   "hp": 25,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  },
+  {
+   "x": 3.4,
+   "z": 14,
+   "hp": 25,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  }
+ ],
+ "waves": [
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 14,
+   "x": 0.0
+  },
+  {
+   "t": 22,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 11,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": 3.9,
+   "z": 14.9
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": 3.9,
+   "z": 14.9
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 3.9,
+   "z": 14.9
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": 3.9,
+   "z": 14.9
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": 3.9,
+   "z": 14.9
+  }
+ ]
+}

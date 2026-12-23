@@ -1,0 +1,199 @@
+{
+ "id": 21,
+ "name_ar": "الحصن الثلاثي",
+ "name_en": "Triple Bastion",
+ "theme": "dunes",
+ "mode": "siege",
+ "length": 30.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   30.0,
+   4.8
+  ]
+ ],
+ "player_hp": 80,
+ "enemy_power": 1.15,
+ "towers": [
+  {
+   "x": -3.2,
+   "z": 27,
+   "hp": 1450,
+   "spawn": {
+    "interval": 2.6,
+    "count": 25,
+    "type": "imp",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": 0,
+   "z": 28,
+   "hp": 1720,
+   "spawn": {
+    "interval": 2.2,
+    "count": 12,
+    "type": "brute",
+    "delay": 6
+   }
+  },
+  {
+   "x": 3.2,
+   "z": 27,
+   "hp": 1450,
+   "spawn": {
+    "interval": 2.6,
+    "count": 25,
+    "type": "imp",
+    "delay": 4
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -3.0,
+   "z": 9,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 9,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 3.0,
+   "z": 9,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 18,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": -1.5,
+   "z": 12,
+   "w": 0.5,
+   "d": 4.0
+  },
+  {
+   "kind": "wall",
+   "x": 1.5,
+   "z": 12,
+   "w": 0.5,
+   "d": 4.0
+  }
+ ],
+ "turrets": [
+  {
+   "x": 0,
+   "z": 22,
+   "hp": 40,
+   "range": 3.5,
+   "interval": 1.2,
+   "splash": 0.8
+  }
+ ],
+ "waves": [
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -4.1,
+   "z": 16.5
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 4.1,
+   "z": 16.5
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": -4.1,
+   "z": 16.5
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": 4.1,
+   "z": 16.5
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -4.1,
+   "z": 16.5
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 21,
+   "x": 4.1,
+   "z": 16.5
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": -4.1,
+   "z": 16.5
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 23,
+   "x": 4.1,
+   "z": 16.5
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 24,
+   "x": -4.1,
+   "z": 16.5
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 25,
+   "x": 4.1,
+   "z": 16.5
+  }
+ ]
+}

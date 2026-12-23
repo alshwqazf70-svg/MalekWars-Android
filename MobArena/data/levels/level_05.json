@@ -1,0 +1,158 @@
+{
+ "id": 5,
+ "name_ar": "الجدار الأوسط",
+ "name_en": "The Divide",
+ "theme": "dunes",
+ "mode": "siege",
+ "length": 25.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   25.0,
+   4.6
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 23,
+   "hp": 750,
+   "spawn": {
+    "interval": 2.3,
+    "count": 16,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.4,
+   "z": 9,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 9,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "add",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 18,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 10,
+   "w": 0.6,
+   "d": 5.0
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 5,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 7,
+   "x": -3.9,
+   "z": 13.8
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 8,
+   "x": 3.9,
+   "z": 13.8
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 9,
+   "x": -3.9,
+   "z": 13.8
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 10,
+   "x": 3.9,
+   "z": 13.8
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 11,
+   "x": -3.9,
+   "z": 13.8
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": 3.9,
+   "z": 13.8
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": -3.9,
+   "z": 13.8
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": 3.9,
+   "z": 13.8
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -3.9,
+   "z": 13.8
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 3.9,
+   "z": 13.8
+  }
+ ],
+ "hint_ar": "اختر الممر بعناية",
+ "hint_en": "Pick your lane"
+}

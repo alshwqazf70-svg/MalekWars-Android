@@ -1,0 +1,214 @@
+{
+ "id": 18,
+ "name_ar": "غابة الأعمدة",
+ "name_en": "Pillar Grove",
+ "theme": "oasis",
+ "mode": "siege",
+ "length": 29.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   29.0,
+   4.6
+  ]
+ ],
+ "player_hp": 70,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 27,
+   "hp": 2520,
+   "spawn": {
+    "interval": 2.0,
+    "count": 37,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 0,
+   "z": 6,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": -2.8,
+   "z": 15,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 2.8,
+   "z": 15,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 21,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "post",
+   "x": -2,
+   "z": 9,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 0,
+   "z": 10.5,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 2,
+   "z": 9,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": -1,
+   "z": 12.5,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 1,
+   "z": 12.5,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": -3,
+   "z": 19,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 3,
+   "z": 19,
+   "r": 0.55
+  },
+  {
+   "kind": "post",
+   "x": 0,
+   "z": 18,
+   "r": 0.55
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 14,
+   "type": "golem",
+   "count": 3,
+   "x": 0.0
+  },
+  {
+   "t": 20,
+   "type": "sprinter",
+   "count": 46,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 3.9,
+   "z": 16.0
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 3.9,
+   "z": 16.0
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": 3.9,
+   "z": 16.0
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 21,
+   "x": 3.9,
+   "z": 16.0
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 23,
+   "x": 3.9,
+   "z": 16.0
+  }
+ ]
+}

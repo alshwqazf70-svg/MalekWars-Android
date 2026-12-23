@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""Authoring tool: writes data/levels/level_NN.json.
+
+The JSON files are what the game loads; edit them directly or edit this file
+and re-run `python3 tools/gen_levels.py`. Every level is validated by the test
+suite and played by the balance bot.
+"""
+import json
+import pathlib
+
+OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "levels"
+
+
+def lane(*pts):
+    return [[float(z), float(w)] for z, w in pts]
+
+
+def wide(length, w=4.6):
+    return lane((0, w), (length, w))
+
+
+def mul(x, z, v, w=2.2, **kw):
+    return dict(x=x, z=z, w=w, effects=[{"type": "multiply", "value": v}], **kw)
+
+
+def gate(x, z, effects, w=2.2, **kw):
+    return dict(x=x, z=z, w=w, effects=[{"type": t, "value": v} for t, v in effects], **kw)
+
+
+def move(amp, speed, phase=0.0):
+    return {"amp": amp, "speed": speed, "phase": phase}
+
+
+def tower(x, z, hp, every=None, n=4, kind="imp", delay=3.0):
+    t = {"x": x, "z": z, "hp": hp}
+    if every:
+        t["spawn"] = {"interval": every, "count": n, "type": kind, "delay": delay}
+    return t
+
+
+def wave(t, kind, count, x=0.0, z=None):
+    w = {"t": t, "type": kind, "count": count, "x": x}
+    if z is not None:
+        w["z"] = z
+    return w
+
+
+def wall(x, z, w, d=0.6, **kw):
+    return dict(kind="wall", x=x, z=z, w=w, d=d, **kw)
+
+
+def post(x, z, r=0.55, **kw):
+    return dict(kind="post", x=x, z=z, r=r, **kw)
+
+
+def rotor(x, z, length=1.6, speed=1.2, arms=2, **kw):
+    return dict(kind="rotor", x=x, z=z, len=length, speed=speed, arms=arms, **kw)
+
+
+def spikes(x, z, w, d, dps=3.0):
+    return dict(kind="spikes", x=x, z=z, w=w, d=d, dps=dps)
+
+
+def pad(x, z, w=1.6, d=1.4):
+    return dict(kind="speed", x=x, z=z, w=w, d=d)
+
+
+def turret(x, z, hp=20, rng=3.5, interval=0.8, splash=0.0):
+    return dict(x=x, z=z, hp=hp, range=rng, interval=interval, splash=splash)
+
+
+def level(n, ar, en, theme, length, lane_pts, towers, gates=(), obstacles=(), turrets=(), waves=(),
+          player_hp=60, mode="siege", boss=None, enemy_power=1.0, hint_ar="", hint_en="", **kw):
+    d = dict(id=n, name_ar=ar, name_en=en, theme=theme, mode=mode, length=float(length), lane=lane_pts,
+             player_hp=player_hp, enemy_power=enemy_power, towers=list(towers), gates=list(gates),
+             obstacles=list(obstacles), turrets=list(turrets), waves=list(waves))
+    if boss:
+        d["boss"] = boss
+    if hint_ar:
+        d["hint_ar"], d["hint_en"] = hint_ar, hint_en
+    d.update(kw)
+    return d
+
+
+LEVELS = [
+    level(1, "الدفعة الأولى", "First Surge", "oasis", 22, wide(22),
+          [tower(0, 20, 60, every=3.2, n=4, delay=4.0)],
+          gates=[mul(0, 8, 2, w=2.8)],
+          hint_ar="اضغط مطوّلاً للإطلاق واسحب لتحريك المدفع", hint_en="Hold to fire, drag to steer"),
+    level(2, "البوابتان", "Twin Arches", "oasis", 22, wide(22),
+          [tower(0, 20, 130, every=2.8, n=5, delay=3.0)],
+          gates=[mul(-2.0, 8, 2), mul(2.0, 8, 3, w=1.6)],
+          hint_ar="البوابة الأضيق تعطي أكثر", hint_en="The narrow gate pays more"),
+    level(3, "برجان", "Two Towers", "oasis", 24, wide(24),
+          [tower(-2.4, 22, 90, every=3.0, n=4), tower(2.4, 22, 90, every=3.0, n=4, delay=4.5)],
+          gates=[gate(-2.2, 7, [("add", 8)]), mul(2.2, 9, 2), mul(0, 15, 2, w=2.0)],
+          hint_ar="بوابة + تمنح جنوداً ثم تُعيد الشحن", hint_en="+ gates grant soldiers, then recharge"),
+    level(4, "القوس المتحرك", "Drifting Arch", "dunes", 24, wide(24),
+          [tower(0, 22, 200, every=2.4, n=6)],
+          gates=[mul(0, 9, 3, w=1.8, move=move(2.4, 1.1)), mul(0, 15, 2, w=2.6)]),
+    level(5, "الجدار الأوسط", "The Divide", "dunes", 25, wide(25),
+          [tower(0, 23, 220, every=2.3, n=6)],
+          gates=[mul(-2.4, 9, 4, w=1.8), gate(2.4, 9, [("add", 12)]), mul(0, 18, 2)],
+          obstacles=[wall(0, 10, 0.6, 5.0)],
+          waves=[wave(10, "brute", 3)], hint_ar="اختر الممر بعناية", hint_en="Pick your lane"),
+    level(6, "الجسر الضيق", "Narrow Span", "canyon", 26, lane((0, 4.6), (8, 4.6), (11, 1.8), (17, 1.8), (20, 4.2), (26, 4.2)),
+          [tower(0, 24, 240, every=2.2, n=6)],
+          gates=[mul(0, 7, 2, w=2.4), mul(0, 13.5, 3, w=3.0)],
+          waves=[wave(6, "imp", 24, z=17.0), wave(16, "brute", 4)], player_hp=60),
+    level(7, "الصخرة الحية", "Living Rock", "canyon", 26, wide(26),
+          [tower(-2.0, 24, 160, every=2.6, n=5), tower(2.0, 24, 160, every=2.6, n=5, delay=4.0)],
+          gates=[mul(-2.0, 9, 3, w=1.8), mul(2.0, 9, 3, w=1.8), mul(0, 14, 2)],
+          waves=[wave(8, "golem", 1), wave(20, "golem", 2)],
+          hint_ar="حرر البطل عند امتلاء العداد", hint_en="Release your champion when charged"),
+    level(8, "سيد الرماد", "The Ash Warlord", "night", 27, wide(27),
+          [tower(0, 26, 180, every=3.0, n=5)],
+          gates=[mul(-2.2, 8, 3), mul(2.2, 8, 3, move=move(1.0, 1.5)), mul(0, 13, 2)],
+          boss={"type": "warlord", "z": 21.0, "hp_mult": 1.0}, mode="boss", player_hp=80),
+    level(9, "الفخ الأحمر", "Red Snare", "dunes", 26, wide(26),
+          [tower(0, 24, 300, every=2.2, n=7)],
+          gates=[gate(-2.2, 8, [("subtract", 40)]), mul(1.8, 8, 2, w=2.4),
+                 mul(-2.2, 12, 5, w=1.6), gate(1.8, 16, [("divide", 3)], w=2.0), mul(-0.5, 18, 2)],
+          waves=[wave(12, "brute", 4)], hint_ar="البوابات الحمراء تقلل جيشك", hint_en="Red gates shrink your army"),
+    level(10, "الرحى الدوارة", "Spinning Mill", "canyon", 26, wide(26),
+          [tower(-2.2, 24, 180, every=2.6, n=5), tower(2.2, 24, 180, every=2.6, n=5, delay=4)],
+          gates=[mul(0, 7, 3, w=2.0), mul(-2.6, 17, 2), mul(2.6, 17, 2)],
+          obstacles=[rotor(0, 12, length=2.2, speed=1.3, arms=2)],
+          waves=[wave(14, "sprinter", 12)]),
+    level(11, "حقل الأشواك", "Thorn Fields", "night", 27, wide(27),
+          [tower(0, 25, 320, every=2.2, n=7)],
+          gates=[mul(-2.8, 7, 3, w=1.6), mul(2.8, 7, 3, w=1.6), mul(0, 16, 3, w=1.6)],
+          obstacles=[spikes(0, 10, 3.2, 3.0), spikes(-3.2, 17, 2.4, 2.0), spikes(3.2, 17, 2.4, 2.0)],
+          waves=[wave(9, "brute", 4), wave(18, "golem", 1)]),
+    level(12, "كنز الواحة", "Oasis Treasure", "oasis", 24, wide(24, 4.8),
+          [tower(0, 21, 100000)],
+          gates=[mul(-2.4, 7, 2, move=move(1.0, 1.4)), mul(2.4, 9, 3, move=move(1.0, 1.9)),
+                 gate(0, 13, [("add", 15)]), mul(0, 17, 2, w=3.0)],
+          mode="bonus", duration=22.0, hint_ar="أوصل أكبر عدد إلى الصندوق", hint_en="Get as many as you can to the chest"),
+    level(13, "أبراج الرصد", "Watch Spires", "dunes", 27, wide(27),
+          [tower(0, 25, 300, every=2.2, n=7)],
+          gates=[mul(-2.4, 8, 3, w=2.0), mul(2.4, 8, 3, w=2.0), mul(0, 18, 2)],
+          turrets=[turret(-3.4, 14, hp=25), turret(3.4, 14, hp=25)],
+          waves=[wave(10, "brute", 6), wave(22, "golem", 1)], player_hp=70),
+    level(14, "بوابة الحرس", "Guard Gate", "canyon", 27, lane((0, 4.6), (10, 4.6), (13, 3.0), (27, 3.6)),
+          [tower(0, 25, 340, every=2.0, n=7)],
+          gates=[gate(-2.3, 8, [("transform", "guardian")], w=2.0), mul(2.0, 8, 3, w=1.8), mul(0, 15, 3, w=2.4)],
+          waves=[wave(8, "golem", 1), wave(18, "brute", 8)],
+          hint_ar="الحرس أبطأ لكنه أقوى", hint_en="Guards are slower but tougher"),
+    level(15, "ريح العدّائين", "Runner's Gale", "dunes", 28, wide(28),
+          [tower(-2.5, 26, 180, every=1.8, n=5, kind="sprinter"), tower(2.5, 26, 180, every=1.8, n=5, kind="sprinter", delay=4)],
+          gates=[mul(-2.2, 9, 3, move=move(1.2, 1.2)), mul(2.2, 13, 3, move=move(1.2, 1.6, 2.0))],
+          obstacles=[pad(-2.2, 5), pad(2.2, 5), wall(0, 16, 1.6)]),
+    level(16, "الحارس القرمزي", "Crimson Keeper", "night", 28, wide(28),
+          [tower(-2.8, 26, 160, every=2.8, n=5), tower(2.8, 26, 160, every=2.8, n=5, delay=4.5)],
+          gates=[mul(-2.4, 8, 3), mul(2.4, 8, 3), mul(0, 13, 2, move=move(2.0, 1.0))],
+          boss={"type": "warlord", "z": 21.0, "hp_mult": 1.6}, mode="boss", player_hp=90,
+          waves=[wave(12, "golem", 1, x=-2.0)]),
+    level(17, "لهب الوادي", "Valley Flame", "canyon", 28, wide(28),
+          [tower(0, 26, 450, every=2.0, n=8)],
+          gates=[gate(-2.4, 8, [("multiply", 2), ("fire", 1)]), gate(2.4, 8, [("multiply", 3)], w=1.8),
+                 gate(0, 17, [("multiply", 2), ("haste", 1)], w=2.6)],
+          waves=[wave(8, "brute", 8), wave(16, "golem", 2), wave(24, "brute", 8)], player_hp=70),
+    level(18, "غابة الأعمدة", "Pillar Grove", "oasis", 29, wide(29),
+          [tower(0, 27, 420, every=2.0, n=8)],
+          gates=[mul(0, 6, 2), mul(-2.8, 15, 3, w=1.8), mul(2.8, 15, 3, w=1.8), mul(0, 21, 2)],
+          obstacles=[post(-2, 9), post(0, 10.5), post(2, 9), post(-1, 12.5), post(1, 12.5),
+                     post(-3, 19), post(3, 19), post(0, 18)],
+          waves=[wave(14, "golem", 1), wave(20, "sprinter", 16)], player_hp=70),
+    level(19, "رماة الظل", "Shade Slingers", "night", 29, wide(29),
+          [tower(-2.2, 27, 240, every=2.4, n=4, kind="hexer"), tower(2.2, 27, 240, every=2.4, n=6, delay=4)],
+          gates=[gate(-2.2, 8, [("multiply", 3), ("shield", 1)], w=2.0), mul(2.2, 8, 4, w=1.4), mul(0, 16, 2)],
+          obstacles=[wall(-2.5, 14, 1.8), wall(2.5, 14, 1.8)],
+          waves=[wave(10, "brute", 6), wave(22, "golem", 2)], player_hp=70, enemy_power=1.1),
+    level(20, "الأبواب المنزلقة", "Sliding Doors", "canyon", 30, wide(30),
+          [tower(0, 28, 500, every=2.0, n=8)],
+          gates=[mul(0, 7, 3, w=2.0, move=move(2.6, 0.9)), mul(0, 16, 3, w=2.0, move=move(2.6, 1.3, 3.0)),
+                 mul(0, 23, 2, w=3.0)],
+          obstacles=[wall(0, 11, 3.2, move=move(2.6, 1.2)), wall(0, 20, 3.0, move=move(2.6, 1.7, 1.5))],
+          waves=[wave(9, "golem", 1), wave(20, "brute", 10)], player_hp=70, enemy_power=1.1),
+    level(21, "الحصن الثلاثي", "Triple Bastion", "dunes", 30, wide(30, 4.8),
+          [tower(-3.2, 27, 220, every=2.6, n=5), tower(0, 28, 260, every=2.2, n=4, kind="brute", delay=6),
+           tower(3.2, 27, 220, every=2.6, n=5, delay=4)],
+          gates=[mul(-3.0, 9, 4, w=1.6), mul(0, 9, 2, w=2.0), mul(3.0, 9, 4, w=1.6), mul(0, 18, 3, w=2.0)],
+          obstacles=[wall(-1.5, 12, 0.5, 4.0), wall(1.5, 12, 0.5, 4.0)],
+          turrets=[turret(0, 22, hp=40, splash=0.8, interval=1.2)], player_hp=80, enemy_power=1.15),
+    level(22, "المرآة الحمراء", "Red Mirror", "night", 30, wide(30),
+          [tower(0, 28, 420, every=2.4, n=4, delay=5)],
+          gates=[mul(-2.4, 9, 3), mul(2.4, 9, 3), mul(0, 14, 3, w=1.6),
+                 gate(-2.4, 20, [("multiply", 2)], team=1), gate(2.4, 20, [("multiply", 2)], team=1)],
+          waves=[wave(12, "golem", 2), wave(26, "golem", 2)], player_hp=80, enemy_power=1.1,
+          hint_ar="بوابات العدو تضاعف جنوده", hint_en="Enemy gates multiply the foe"),
+    level(23, "نصل العاصفة", "Storm Blades", "canyon", 30, lane((0, 4.6), (9, 4.6), (13, 3.4), (30, 4.4)),
+          [tower(0, 28, 480, every=2.0, n=8)],
+          gates=[mul(0, 7, 4, w=2.0), mul(-2.0, 17, 3), mul(2.0, 17, 3), mul(0, 23, 2)],
+          obstacles=[rotor(-1.7, 13, length=1.4, speed=1.8, arms=1, lethal=True),
+                     rotor(1.7, 13, length=1.4, speed=-1.8, arms=1, lethal=True),
+                     rotor(0, 20, length=1.6, speed=1.0, arms=2)],
+          waves=[wave(10, "brute", 8), wave(18, "golem", 2), wave(26, "sprinter", 20)], player_hp=80, enemy_power=1.15),
+    level(24, "قلعة الفجر المظلم", "The Dark Dawn Keep", "night", 32, wide(32, 4.8),
+          [tower(-3.0, 30, 300, every=2.6, n=6), tower(3.0, 30, 300, every=2.6, n=4, kind="brute", delay=5)],
+          gates=[mul(-2.8, 8, 4, w=1.6), mul(2.8, 8, 4, w=1.6), gate(0, 12, [("multiply", 2), ("fire", 1)], w=2.4),
+                 mul(0, 18, 3, w=1.8, move=move(2.6, 1.2))],
+          obstacles=[post(-1.6, 15), post(1.6, 15), rotor(0, 22, length=2.0, speed=0.9)],
+          turrets=[turret(-4.2, 20, hp=30), turret(4.2, 20, hp=30)],
+          boss={"type": "warlord", "z": 26.0, "hp_mult": 2.4}, mode="boss", player_hp=110, enemy_power=1.15,
+          waves=[wave(14, "golem", 2), wave(30, "brute", 12)]),
+]
+
+
+# Difficulty curve. Level layouts above describe shape and relative strength;
+# these factors set absolute strength and were tuned with tests/balance.gd.
+def curve(n: int):
+    k = (n - 1) / 23.0
+    return {
+        "tower_hp": 2.6 + 4.6 * k,
+        "spawn": 2.0 + 3.5 * k,
+        "waves": 1.2 + 2.3 * k,
+    }
+
+
+def scaled(d: dict) -> dict:
+    d = json.loads(json.dumps(d))
+    if d["mode"] == "bonus":
+        return d
+    c = curve(d["id"])
+    for t in d["towers"]:
+        t["hp"] = int(round(t["hp"] * c["tower_hp"] / 10.0) * 10)
+        if "spawn" in t:
+            sp = t["spawn"]
+            f = c["spawn"]
+            if sp["type"] == "brute":
+                f = 1.0 + (f - 1.0) * 0.5
+            sp["count"] = int(round(sp["count"] * f))
+    for w in d["waves"]:
+        w["count"] = max(1, int(round(w["count"] * c["waves"])))
+    # From level 4 on, runners periodically break in from alternating flanks so
+    # the cannon has to move to defend.
+    n = d["id"]
+    if n >= 4:
+        for i in range(10):
+            z = d["length"] * 0.55
+            half = min(p[1] for p in d["lane"] if p[0] <= z)
+            x = (half - 0.7) * (1 if i % 2 else -1)
+            count = int(round(4 + n * 0.55 + i))
+            d["waves"].append(wave(7.0 + i * 9.0, "sprinter", count, x=round(x, 2), z=round(z, 1)))
+    return d
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    for d in map(scaled, LEVELS):
+        path = OUT / f"level_{d['id']:02d}.json"
+        path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {len(LEVELS)} levels to {OUT}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,785 @@
+extends RefCounted
+## Deterministic battle simulation with no Node/scene dependencies, so the same
+## code runs in the game, in headless tests and in the balance bot.
+## Coordinates: x = lateral, z = depth (0 = player line, length = enemy end).
+
+const UT := preload("res://src/units/unit_types.gd")
+const Store := preload("res://src/units/unit_store.gd")
+const Grid := preload("res://src/units/spatial_grid.gd")
+const GateEffects := preload("res://src/gates/gate_effects.gd")
+const LevelData := preload("res://src/levels/level_data.gd")
+const Loadout := preload("res://src/gameplay/loadout.gd")
+
+const CANNON_Z := 0.9
+const BASE_LINE := 0.7
+const TOWER_RADIUS := 1.25
+const SENSE := 2.6
+const MAX_EVENTS := 160
+const ESCALATE_AFTER := 25.0
+const ESCALATE_PERIOD := 30.0
+
+var level: Dictionary
+var loadout: Dictionary
+var store = Store.new()
+var _grid_blue = Grid.new(Store.CAPACITY)
+var _grid_red = Grid.new(Store.CAPACITY)
+
+var gates: Array = []
+var obstacles: Array = []
+var towers: Array = []
+var turrets: Array = []
+var waves: Array = []
+var lane: Array = []
+var length := 24.0
+var mode := "siege"
+
+var cannon_x := 0.0
+var cannon_target_x := 0.0
+var firing := false
+var _fire_timer := 0.0
+
+var player_hp := 100.0
+var player_max_hp := 100.0
+var champion_charge := 0
+var ult_charge := 0
+var stun_until := 0.0
+var bonus_score := 0
+var boss_index := -1
+var boss_required := false
+var enemy_power := 1.0
+
+var _pending_target := PackedInt32Array()
+var _pending_damage := PackedFloat32Array()
+var _pending_type := PackedInt32Array()
+var _pending_count := 0
+
+var time := 0.0
+var tick := 0
+var result := "" # "", "win", "lose"
+var events: Array = []
+var stats := {"fired": 0, "kills": 0, "gate_passes": 0, "champions": 0, "ultimates": 0, "towers": 0, "losses": 0, "bosses": 0}
+
+func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
+	level = level_data.duplicate(true)
+	_pending_target.resize(Store.CAPACITY)
+	_pending_damage.resize(Store.CAPACITY)
+	_pending_type.resize(Store.CAPACITY)
+	loadout = Loadout.default_loadout()
+	loadout.merge(p_loadout, true)
+	store.clear()
+	lane = level["lane"]
+	length = float(level["length"])
+	mode = level.get("mode", "siege")
+	enemy_power = float(level.get("enemy_power", 1.0))
+	player_max_hp = float(level["player_hp"]) * float(loadout["base_hp"])
+	player_hp = player_max_hp
+	gates = []
+	var id := 0
+	for g in level.get("gates", []):
+		gates.append({
+			"id": id, "x": float(g["x"]), "base_x": float(g["x"]), "z": float(g["z"]),
+			"half_w": float(g.get("w", 2.0)) * 0.5, "effects": g["effects"],
+			"team": int(g.get("team", 0)), "move": g.get("move", {}), "broken": false,
+		})
+		id += 1
+	obstacles = []
+	for o in level.get("obstacles", []):
+		var ob: Dictionary = o.duplicate()
+		ob["base_x"] = float(o["x"])
+		ob["x"] = float(o["x"])
+		ob["z"] = float(o["z"])
+		ob["angle"] = float(o.get("angle", 0.0))
+		obstacles.append(ob)
+	towers = []
+	for t in level.get("towers", []):
+		var sp: Dictionary = t.get("spawn", {})
+		towers.append({
+			"x": float(t["x"]), "z": float(t["z"]), "hp": float(t["hp"]), "max_hp": float(t["hp"]),
+			"spawn": sp, "timer": float(sp.get("delay", 1.0)), "destroyed": false,
+		})
+	turrets = []
+	for t in level.get("turrets", []):
+		turrets.append({
+			"x": float(t["x"]), "z": float(t["z"]), "range": float(t.get("range", 3.5)),
+			"interval": float(t.get("interval", 0.8)), "timer": 1.0,
+			"hp": float(t.get("hp", 20)), "max_hp": float(t.get("hp", 20)), "splash": float(t.get("splash", 0.0)),
+		})
+	waves = []
+	for w in level.get("waves", []):
+		waves.append(w.duplicate())
+	waves.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
+	cannon_x = 0.0
+	cannon_target_x = 0.0
+	firing = false
+	_fire_timer = 0.0
+	champion_charge = 0
+	ult_charge = 0
+	stun_until = 0.0
+	bonus_score = 0
+	boss_index = -1
+	boss_required = level.has("boss")
+	time = 0.0
+	tick = 0
+	result = ""
+	events = []
+	for k in stats:
+		stats[k] = 0
+	if boss_required:
+		var b: Dictionary = level["boss"]
+		boss_index = store.spawn(UT.id_of(str(b.get("type", "warlord"))), float(b.get("x", 0.0)), float(b.get("z", length - 4.0)))
+		if boss_index >= 0:
+			store.hp[boss_index] *= float(b.get("hp_mult", 1.0))
+	for u in level.get("initial", []):
+		_spawn_block(UT.id_of(str(u["type"])), float(u["x"]), float(u["z"]), int(u["count"]))
+
+# ---------------------------------------------------------------- input API
+
+func set_cannon_target(x_pos: float) -> void:
+	var hw := LevelData.half_width(lane, CANNON_Z) - 0.6
+	cannon_target_x = clampf(x_pos, -hw, hw)
+
+func set_firing(v: bool) -> void:
+	firing = v
+
+func champion_cost() -> int:
+	return int(Loadout.CHAMPIONS[loadout["champion"]]["charge"])
+
+func ult_cost() -> int:
+	return int(Loadout.ULTIMATES[loadout["ultimate"]]["charge"])
+
+func champion_ready() -> bool:
+	return result == "" and champion_charge >= champion_cost()
+
+func ult_ready() -> bool:
+	return result == "" and ult_charge >= ult_cost()
+
+func release_champion() -> bool:
+	if not champion_ready():
+		return false
+	var t := UT.id_of(str(loadout["champion"]))
+	var i := store.spawn(t, cannon_x, CANNON_Z + 0.4)
+	if i < 0:
+		return false
+	store.hp[i] *= float(loadout["champ_power"])
+	champion_charge = 0
+	stats["champions"] += 1
+	_event(["champion", cannon_x, CANNON_Z])
+	return true
+
+func use_ultimate() -> bool:
+	if not ult_ready():
+		return false
+	ult_charge = 0
+	stats["ultimates"] += 1
+	var power := float(loadout["ult_power"])
+	match str(loadout["ultimate"]):
+		"meteor":
+			var c := _densest_red()
+			_blast(c.x, c.y, 3.0, 12.0 * power)
+			for k in towers.size():
+				if not towers[k]["destroyed"]:
+					_hit_tower(k, 15.0 * power)
+			_event(["ult", "meteor", c.x, c.y])
+		"sandstorm":
+			stun_until = time + 4.0 * power
+			_event(["ult", "sandstorm", 0.0, length * 0.5])
+		"portal":
+			var z := minf(length * 0.35, 7.0)
+			var gate := {
+				"x": cannon_x, "base_x": cannon_x, "z": z, "half_w": 1.2 * power,
+				"effects": [{"type": "multiply", "value": 3}], "team": 0, "move": {}, "broken": false,
+				"expires": time + 6.0,
+			}
+			var id := _runtime_gate_slot()
+			gate["id"] = id
+			if id == gates.size():
+				gates.append(gate)
+			else:
+				gates[id] = gate
+			_event(["ult", "portal", cannon_x, z, id])
+	return true
+
+## Reuse an expired portal slot so the 64-bit gate mask never runs out of bits.
+func _runtime_gate_slot() -> int:
+	for i in gates.size():
+		if gates[i].has("expires") and gates[i]["broken"]:
+			var keep: int = ~(1 << i)
+			for j in Store.CAPACITY:
+				store.gates[j] &= keep
+			return i
+	return gates.size()
+
+# ---------------------------------------------------------------- stepping
+
+func step(dt: float) -> void:
+	if result != "":
+		return
+	time += dt
+	tick += 1
+	_update_movers(dt)
+	_update_cannon(dt)
+	_update_spawners(dt)
+	_build_grids()
+	_update_units(dt)
+	_update_turrets(dt)
+	_check_end()
+
+func _event(e: Array) -> void:
+	if events.size() < MAX_EVENTS:
+		events.append(e)
+
+func _update_movers(_dt: float) -> void:
+	for g in gates:
+		var m: Dictionary = g["move"]
+		if not m.is_empty():
+			g["x"] = g["base_x"] + sin(time * float(m.get("speed", 1.0)) + float(m.get("phase", 0.0))) * float(m.get("amp", 1.0))
+		if g.has("expires") and time >= g["expires"]:
+			g["broken"] = true
+	for o in obstacles:
+		var m: Dictionary = o.get("move", {})
+		if not m.is_empty():
+			o["x"] = o["base_x"] + sin(time * float(m.get("speed", 1.0)) + float(m.get("phase", 0.0))) * float(m.get("amp", 1.0))
+		if o["kind"] == "rotor":
+			o["angle"] = float(o.get("angle0", 0.0)) + time * float(o.get("speed", 1.2))
+
+func _update_cannon(dt: float) -> void:
+	cannon_x = lerpf(cannon_x, cannon_target_x, minf(1.0, dt * 22.0))
+	_fire_timer = maxf(_fire_timer - dt, -0.2)
+	if not firing:
+		_fire_timer = maxf(_fire_timer, 0.0)
+		return
+	var spec: Dictionary = Loadout.CANNONS[loadout["cannon"]]
+	var mob: String = loadout["mob"]
+	var interval: float = float(spec["interval"]) * float(Loadout.MOBS[mob]["interval_mult"]) / float(loadout["fire_rate"])
+	var t := UT.id_of(mob)
+	var volleys := 0
+	while _fire_timer <= 0.0 and volleys < 3:
+		volleys += 1
+		_fire_timer += interval
+		var hw := LevelData.half_width(lane, CANNON_Z + 0.5) - 0.2
+		for off in spec["streams"]:
+			var jitter := (float((stats["fired"] * 37) % 11) / 11.0 - 0.5) * 0.24
+			var ux := clampf(cannon_x + float(off) + jitter, -hw, hw)
+			store.spawn(t, ux, CANNON_Z + 0.5)
+			stats["fired"] += 1
+			champion_charge = mini(champion_charge + 1, champion_cost())
+		_event(["fire", cannon_x])
+
+func _spawn_block(t: int, ux: float, uz: float, n: int) -> void:
+	if t < 0 or n <= 0:
+		return
+	var per_row := 6
+	var agents := mini(n, 40)
+	var per := n / agents
+	var rem := n % agents
+	for k in agents:
+		var col := k % per_row
+		var row := k / per_row
+		var ox := (col - (per_row - 1) * 0.5) * 0.42 + (row % 2) * 0.1
+		var hw := LevelData.half_width(lane, uz) - 0.3
+		store.spawn(t, clampf(ux + ox, -hw, hw), uz + row * 0.42, per + (1 if k < rem else 0))
+
+func _update_spawners(dt: float) -> void:
+	while waves.size() > 0 and time >= float(waves[0]["t"]):
+		var w: Dictionary = waves.pop_front()
+		_spawn_block(UT.id_of(str(w["type"])), float(w.get("x", 0.0)), float(w.get("z", length - 2.0)), int(w.get("count", 1)))
+	if time < stun_until:
+		return
+	for t in towers:
+		if t["destroyed"] or t["spawn"].is_empty():
+			continue
+		t["timer"] -= dt
+		if t["timer"] <= 0.0:
+			var sp: Dictionary = t["spawn"]
+			t["timer"] += float(sp.get("interval", 2.0))
+			# Escalation: long stalemates are not possible, pressure keeps rising.
+			var rage := 1.0 + maxf(0.0, time - ESCALATE_AFTER) / ESCALATE_PERIOD
+			_spawn_block(UT.id_of(str(sp.get("type", "imp"))), t["x"], t["z"] - 1.6, int(round(int(sp.get("count", 4)) * rage)))
+
+func _build_grids() -> void:
+	_grid_blue.clear()
+	_grid_red.clear()
+	for i in Store.CAP_BLUE:
+		if store.flags[i] & 1:
+			_grid_blue.insert(i, store.x[i], store.z[i])
+	for i in range(Store.CAP_BLUE, Store.CAPACITY):
+		if store.flags[i] & 1:
+			_grid_red.insert(i, store.x[i], store.z[i])
+
+func _nearest_in(grid, ux: float, uz: float, radius: float) -> int:
+	var c0: int = grid.col_of(ux - radius)
+	var c1: int = grid.col_of(ux + radius)
+	var r0: int = grid.row_of(uz - radius)
+	var r1: int = grid.row_of(uz + radius)
+	var best := -1
+	var best_d := radius * radius
+	var sx: PackedFloat32Array = store.x
+	var sz: PackedFloat32Array = store.z
+	var visited := 0
+	for r in range(r0, r1 + 1):
+		for c in range(c0, c1 + 1):
+			var j: int = grid.head[r * grid.cols + c]
+			while j >= 0:
+				if store.flags[j] & 1:
+					var dx := sx[j] - ux
+					var dz := sz[j] - uz
+					var d := dx * dx + dz * dz
+					if d < best_d:
+						best_d = d
+						best = j
+					visited += 1
+					if visited > 48 and best >= 0:
+						return best
+				j = grid.next[j]
+	return best
+
+func _update_units(dt: float) -> void:
+	var half := tick % 2
+	# Snapshot positions so both armies judge attack range from the same state.
+	for i in Store.CAPACITY:
+		store.px[i] = store.x[i]
+		store.pz[i] = store.z[i]
+	_pending_count = 0
+	for i in Store.CAPACITY:
+		if (store.flags[i] & 1) == 0:
+			continue
+		var t: int = store.type[i]
+		var row: Array = UT.TABLE[t]
+		var team: int = row[1]
+		var ux: float = store.x[i]
+		var uz: float = store.z[i]
+		if store.hurt[i] > 0.0:
+			store.hurt[i] -= dt
+		if store.cd[i] > 0.0:
+			store.cd[i] -= dt
+		var stunned := team == 1 and time < stun_until
+		var enemy_grid = _grid_red if team == 0 else _grid_blue
+		var rng: float = row[7]
+		var radius: float = row[6]
+		# --- target acquisition (staggered for performance)
+		var tgt: int = store.target[i]
+		if tgt >= 0 and ((store.flags[tgt] & 1) == 0 or UT.team_of(store.type[tgt]) == team):
+			tgt = -1
+		if (i + tick) % 4 == 0 or (tgt < 0 and (i + tick) % 2 == 0):
+			var sense := maxf(SENSE, rng + 0.5) if team == 0 else maxf(3.2, rng + 0.5)
+			tgt = _nearest_in(enemy_grid, ux, uz, sense)
+		store.target[i] = tgt
+		var vx := 0.0
+		var vz := 1.0 if team == 0 else -1.0
+		var fighting := false
+		if tgt >= 0:
+			var dx: float = store.px[tgt] - ux
+			var dz: float = store.pz[tgt] - uz
+			var d := sqrt(dx * dx + dz * dz)
+			if d <= rng + float(UT.TABLE[store.type[tgt]][6]):
+				fighting = true
+				if store.cd[i] <= 0.0 and not stunned:
+					_attack(i, tgt)
+			elif d > 0.001:
+				vx = dx / d
+				vz = dz / d
+		else:
+			if team == 0:
+				var k := _nearest_tower(ux, uz)
+				if k >= 0 and uz > towers[k]["z"] - 5.0:
+					var dx: float = towers[k]["x"] - ux
+					var dz: float = towers[k]["z"] - uz
+					var d := maxf(0.001, sqrt(dx * dx + dz * dz))
+					vx = dx / d
+					vz = dz / d
+			elif uz < 6.0:
+				var dx := cannon_x * 0.6 - ux
+				var dz := 0.0 - uz
+				var d := maxf(0.001, sqrt(dx * dx + dz * dz))
+				vx = dx / d
+				vz = dz / d
+		if store.flags[i] & Store.F_FIGHTING and not fighting:
+			store.flags[i] &= ~Store.F_FIGHTING
+		elif fighting:
+			store.flags[i] |= Store.F_FIGHTING
+		var speed: float = row[5]
+		if store.flags[i] & Store.F_HASTE:
+			speed *= 1.45
+		if stunned:
+			speed *= 0.15
+		if fighting:
+			speed = 0.0
+		var nx := ux + vx * speed * dt
+		var nz := uz + vz * speed * dt
+		# --- separation (half of the agents each tick)
+		if i % 2 == half and not UT.is_big(t):
+			var own = _grid_blue if team == 0 else _grid_red
+			var c: int = own.col_of(nx)
+			var r: int = own.row_of(nz)
+			var checked := 0
+			var push_x := 0.0
+			var push_z := 0.0
+			for rr in range(maxi(r - 1, 0), mini(r + 2, own.rows)):
+				for cc in range(maxi(c - 1, 0), mini(c + 2, own.cols)):
+					var j: int = own.head[rr * own.cols + cc]
+					while j >= 0 and checked < 7:
+						if j != i:
+							var dx: float = nx - store.x[j]
+							var dz: float = nz - store.z[j]
+							var d2 := dx * dx + dz * dz
+							var md: float = radius + float(UT.TABLE[store.type[j]][6])
+							if d2 < md * md:
+								checked += 1
+								if d2 > 0.0001:
+									var d := sqrt(d2)
+									var f := (md - d) / d * 0.5
+									push_x += dx * f
+									push_z += dz * f * 0.4
+								else:
+									push_x += 0.05 if i % 4 < 2 else -0.05
+						j = own.next[j]
+			nx += clampf(push_x, -0.12, 0.12)
+			nz += clampf(push_z, -0.06, 0.06)
+		# --- obstacles
+		for o in obstacles:
+			match o["kind"]:
+				"wall":
+					var hw: float = float(o.get("w", 1.0)) * 0.5 + radius
+					var hd: float = float(o.get("d", 0.6)) * 0.5 + radius
+					var ox: float = nx - o["x"]
+					var oz: float = nz - o["z"]
+					if absf(ox) < hw and absf(oz) < hd:
+						var pen_x := hw - absf(ox)
+						var pen_z := hd - absf(oz)
+						if pen_x < pen_z:
+							nx = o["x"] + (hw if ox >= 0.0 else -hw)
+						else:
+							nz = o["z"] + (hd if oz >= 0.0 else -hd)
+							var side := 1.0 if ox >= 0.0 else -1.0
+							var lhw := LevelData.half_width(lane, nz)
+							# Don't slide into the lane edge: go the other way.
+							if absf(o["x"] + side * hw) > lhw - radius:
+								side = -side
+							nx += side * speed * dt
+				"post":
+					var pr: float = float(o.get("r", 0.5)) + radius
+					var ox: float = nx - o["x"]
+					var oz: float = nz - o["z"]
+					var d2 := ox * ox + oz * oz
+					if d2 < pr * pr:
+						var d := maxf(0.001, sqrt(d2))
+						if d2 < 0.0004:
+							ox = 0.02 if i % 2 == 0 else -0.02
+							d = 0.02
+						nx = o["x"] + ox / d * pr
+						nz = o["z"] + oz / d * pr
+						nx += (0.6 if ox >= 0.0 else -0.6) * speed * dt
+				"rotor":
+					var L: float = float(o.get("len", 1.5))
+					var arms := int(o.get("arms", 2))
+					var ox: float = nx - o["x"]
+					var oz: float = nz - o["z"]
+					if ox * ox + oz * oz < (L + radius) * (L + radius):
+						for a in arms:
+							var ang: float = o["angle"] + a * PI / arms
+							var ax := cos(ang)
+							var az := sin(ang)
+							var along := clampf(ox * ax + oz * az, -L, L)
+							var cx := ox - along * ax
+							var cz := oz - along * az
+							var cd2 := cx * cx + cz * cz
+							var th := 0.14 + radius
+							if cd2 < th * th:
+								if o.get("lethal", false) and not UT.is_big(t):
+									_damage(i, 50.0)
+								else:
+									var cdl := maxf(0.001, sqrt(cd2))
+									var sgn := 1.0 if cd2 > 0.00001 else 0.0
+									nx += (cx / cdl if sgn > 0.0 else -az) * (th - cdl)
+									nz += (cz / cdl if sgn > 0.0 else ax) * (th - cdl)
+				"spikes":
+					if absf(nx - o["x"]) < float(o.get("w", 1.0)) * 0.5 and absf(nz - o["z"]) < float(o.get("d", 1.0)) * 0.5:
+						_damage(i, float(o.get("dps", 3.0)) * dt)
+				"speed":
+					if absf(nx - o["x"]) < float(o.get("w", 1.5)) * 0.5 and absf(nz - o["z"]) < float(o.get("d", 1.2)) * 0.5:
+						if team == 0:
+							store.flags[i] |= Store.F_HASTE
+		if (store.flags[i] & 1) == 0:
+			continue
+		var lhw2 := LevelData.half_width(lane, nz) - radius
+		nx = clampf(nx, -lhw2, lhw2)
+		nz = clampf(nz, 0.0, length + 0.5)
+		store.x[i] = nx
+		store.z[i] = nz
+		# --- gates
+		if not UT.is_big(t) and nz != uz:
+			_cross_gates(i, team, ux, uz, nx, nz)
+			if (store.flags[i] & 1) == 0:
+				continue
+		# --- objectives
+		if team == 0:
+			_hit_objectives(i, t)
+		elif nz <= BASE_LINE:
+			_hit_base(i, t)
+	_resolve_attacks()
+
+## Segment test between previous and new depth, so fast units can never skip a
+## gate; the per-agent bit mask guarantees each gate applies only once.
+func _cross_gates(i: int, team: int, ux: float, uz: float, nx: float, nz: float) -> void:
+	for g in gates:
+		if g["team"] != team or g["broken"]:
+			continue
+		var gz: float = g["z"]
+		var crossed := (uz < gz and nz >= gz) if team == 0 else (uz > gz and nz <= gz)
+		if not crossed:
+			continue
+		var f := (gz - uz) / (nz - uz)
+		var cx := lerpf(ux, nx, f)
+		if absf(cx - g["x"]) > g["half_w"]:
+			continue
+		var bit: int = 1 << int(g["id"])
+		if store.gates[i] & bit:
+			continue
+		store.gates[i] |= bit
+		var before: int = store.logical[team]
+		var n: int = store.count[i]
+		GateEffects.apply(g, store, i, time)
+		stats["gate_passes"] += n
+		_event(["gate", g["id"], store.logical[team] - before, cx, gz])
+		if (store.flags[i] & 1) == 0:
+			return
+
+## Attacks are queued during movement and resolved together, so neither army
+## gets a first-strike advantage from its position in the pool.
+func _attack(i: int, tgt: int) -> void:
+	var t: int = store.type[i]
+	var row: Array = UT.TABLE[t]
+	store.cd[i] = row[4]
+	var dmg: float = row[3] * mini(store.count[i], 3)
+	if row[1] == 0:
+		dmg *= float(loadout["mob_power"]) if not UT.is_champion(t) else float(loadout["champ_power"])
+	if store.flags[i] & Store.F_FIRE:
+		dmg *= 2.0
+	if UT.is_ranged(t):
+		_event(["shot", store.x[i], store.z[i], store.x[tgt], store.z[tgt], row[1]])
+	_pending_target[_pending_count] = tgt
+	_pending_damage[_pending_count] = dmg
+	_pending_type[_pending_count] = t
+	_pending_count += 1
+
+func _resolve_attacks() -> void:
+	for k in _pending_count:
+		var tgt: int = _pending_target[k]
+		var t: int = _pending_type[k]
+		var row: Array = UT.TABLE[t]
+		var cleave: float = row[9]
+		if cleave > 0.0:
+			var cx: float = store.x[tgt]
+			var cz: float = store.z[tgt]
+			_splash(1 - int(row[1]), cx, cz, cleave, _pending_damage[k], int(row[10]))
+			if UT.is_big(t):
+				_event(["smash", cx, cz, row[1]])
+		else:
+			_damage(tgt, _pending_damage[k])
+
+func _splash(team: int, cx: float, cz: float, radius: float, dmg: float, max_targets: int) -> void:
+	var grid = _grid_blue if team == 0 else _grid_red
+	var hits := 0
+	var r2 := radius * radius
+	for r in range(grid.row_of(cz - radius), grid.row_of(cz + radius) + 1):
+		for c in range(grid.col_of(cx - radius), grid.col_of(cx + radius) + 1):
+			var j: int = grid.head[r * grid.cols + c]
+			while j >= 0:
+				var nxt: int = grid.next[j]
+				if store.flags[j] & 1:
+					var dx: float = store.x[j] - cx
+					var dz: float = store.z[j] - cz
+					if dx * dx + dz * dz <= r2:
+						_damage(j, dmg)
+						hits += 1
+						if hits >= max_targets:
+							return
+				j = nxt
+
+func _blast(cx: float, cz: float, radius: float, dmg: float) -> void:
+	var rng := store.team_range(1)
+	for j in range(rng.x, rng.y):
+		if store.flags[j] & 1:
+			var dx: float = store.x[j] - cx
+			var dz: float = store.z[j] - cz
+			if dx * dx + dz * dz <= radius * radius:
+				var n: int = store.count[j]
+				for k in mini(n, 8):
+					_damage(j, dmg)
+
+func _damage(i: int, amount: float) -> void:
+	if (store.flags[i] & 1) == 0:
+		return
+	var team := UT.team_of(store.type[i])
+	if team == 0:
+		amount /= float(loadout["mob_hp"]) if not UT.is_champion(store.type[i]) else 1.0
+	else:
+		amount /= enemy_power
+	var x_pos: float = store.x[i]
+	var z_pos: float = store.z[i]
+	var t: int = store.type[i]
+	var killed: int = store.damage(i, amount)
+	if killed > 0:
+		if team == 1:
+			stats["kills"] += killed
+			ult_charge = mini(ult_charge + killed, ult_cost())
+			if t == UT.WARLORD and (store.flags[i] & 1) == 0:
+				stats["bosses"] += 1
+				_event(["boss_down", x_pos, z_pos])
+		else:
+			stats["losses"] += killed
+		_event(["die", x_pos, z_pos, team, t])
+
+func _nearest_tower(ux: float, uz: float) -> int:
+	var best := -1
+	var bd := INF
+	for k in towers.size():
+		var t: Dictionary = towers[k]
+		if t["destroyed"]:
+			continue
+		var d := absf(t["x"] - ux) + absf(t["z"] - uz)
+		if d < bd:
+			bd = d
+			best = k
+	return best
+
+func _hit_tower(k: int, dmg: float) -> void:
+	var t: Dictionary = towers[k]
+	if t["destroyed"]:
+		return
+	t["hp"] = maxf(0.0, t["hp"] - dmg)
+	_event(["tower_hit", k, dmg])
+	if t["hp"] <= 0.0:
+		t["destroyed"] = true
+		stats["towers"] += 1
+		_event(["tower_down", k, t["x"], t["z"]])
+
+func _hit_objectives(i: int, t: int) -> void:
+	var ux: float = store.x[i]
+	var uz: float = store.z[i]
+	var row: Array = UT.TABLE[t]
+	for k in towers.size():
+		var tw: Dictionary = towers[k]
+		if tw["destroyed"]:
+			continue
+		var dx: float = tw["x"] - ux
+		var dz: float = tw["z"] - uz
+		var reach: float = TOWER_RADIUS + float(row[6])
+		if dx * dx + dz * dz <= reach * reach:
+			var dmg: float = row[8] * float(loadout["mob_power"])
+			if UT.is_champion(t):
+				if store.cd[i] <= 0.0:
+					store.cd[i] = row[4]
+					_hit_tower(k, dmg * 0.4 * float(loadout["champ_power"]))
+					store.damage(i, float(row[2]) * 0.06)
+			else:
+				var n: int = store.count[i]
+				if mode == "bonus":
+					bonus_score += n
+				_hit_tower(k, dmg * n)
+				store.remove(i, n)
+			return
+	for tr in turrets:
+		if tr["hp"] <= 0.0:
+			continue
+		var dx: float = tr["x"] - ux
+		var dz: float = tr["z"] - uz
+		if dx * dx + dz * dz <= pow(0.6 + float(row[6]), 2):
+			if UT.is_champion(t):
+				if store.cd[i] <= 0.0:
+					store.cd[i] = row[4]
+					tr["hp"] = maxf(0.0, tr["hp"] - row[3] * 3.0)
+			else:
+				var n := mini(store.count[i], int(ceil(tr["hp"] / row[3])))
+				tr["hp"] = maxf(0.0, tr["hp"] - row[3] * n)
+				store.remove(i, n)
+			if tr["hp"] <= 0.0:
+				_event(["turret_down", tr["x"], tr["z"]])
+			return
+
+func _hit_base(i: int, t: int) -> void:
+	var row: Array = UT.TABLE[t]
+	var dmg: float = row[8]
+	if t == UT.WARLORD:
+		if store.cd[i] <= 0.0:
+			store.cd[i] = 1.0
+			player_hp -= dmg
+			_event(["base_hit", dmg])
+	else:
+		var n: int = store.count[i]
+		player_hp -= dmg * n
+		store.remove(i, n)
+		_event(["base_hit", dmg * n])
+	player_hp = maxf(0.0, player_hp)
+
+func _update_turrets(dt: float) -> void:
+	if time < stun_until:
+		return
+	for tr in turrets:
+		if tr["hp"] <= 0.0:
+			continue
+		tr["timer"] -= dt
+		if tr["timer"] > 0.0:
+			continue
+		var j := _nearest_in(_grid_blue, tr["x"], tr["z"], tr["range"])
+		if j < 0:
+			tr["timer"] = 0.1
+			continue
+		tr["timer"] = tr["interval"]
+		_event(["shot", tr["x"], tr["z"], store.x[j], store.z[j], 1])
+		if tr["splash"] > 0.0:
+			_splash(0, store.x[j], store.z[j], tr["splash"], 2.0, 6)
+		else:
+			_damage(j, 2.0)
+
+func _densest_red() -> Vector2:
+	var best := Vector2(0.0, length * 0.6)
+	var best_n := 0
+	var rng := store.team_range(1)
+	for j in range(rng.x, rng.y, 3):
+		if (store.flags[j] & 1) == 0:
+			continue
+		var n := 0
+		for k in range(rng.x, rng.y, 2):
+			if (store.flags[k] & 1) and absf(store.x[k] - store.x[j]) < 2.0 and absf(store.z[k] - store.z[j]) < 2.0:
+				n += store.count[k]
+		if store.type[j] == UT.WARLORD:
+			n += 40
+		if n > best_n:
+			best_n = n
+			best = Vector2(store.x[j], store.z[j])
+	return best
+
+func towers_alive() -> int:
+	var n := 0
+	for t in towers:
+		if not t["destroyed"]:
+			n += 1
+	return n
+
+func boss_alive() -> bool:
+	return boss_required and boss_index >= 0 and (store.flags[boss_index] & 1) != 0 and store.type[boss_index] == UT.WARLORD
+
+func _check_end() -> void:
+	if mode == "bonus":
+		if time >= float(level.get("duration", 30.0)) or towers_alive() == 0:
+			_finish("win")
+		return
+	if player_hp <= 0.0:
+		_finish("lose")
+	elif towers_alive() == 0 and not boss_alive():
+		_finish("win")
+
+func _finish(r: String) -> void:
+	result = r
+	firing = false
+	_event(["end", r])
+
+## 0..3 stars based on remaining base health.
+func stars() -> int:
+	if result != "win":
+		return 0
+	if mode == "bonus":
+		return 3 if bonus_score >= 250 else (2 if bonus_score >= 120 else 1)
+	var f := player_hp / player_max_hp
+	return 3 if f >= 0.8 else (2 if f >= 0.45 else 1)

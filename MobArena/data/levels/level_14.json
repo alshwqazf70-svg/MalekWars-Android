@@ -1,0 +1,164 @@
+{
+ "id": 14,
+ "name_ar": "بوابة الحرس",
+ "name_en": "Guard Gate",
+ "theme": "canyon",
+ "mode": "siege",
+ "length": 27.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   10.0,
+   4.6
+  ],
+  [
+   13.0,
+   3.0
+  ],
+  [
+   27.0,
+   3.6
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 25,
+   "hp": 1770,
+   "spawn": {
+    "interval": 2.0,
+    "count": 28,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.3,
+   "z": 8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "transform",
+     "value": "guardian"
+    }
+   ]
+  },
+  {
+   "x": 2.0,
+   "z": 8,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 15,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 8,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0
+  },
+  {
+   "t": 18,
+   "type": "brute",
+   "count": 20,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": -2.3,
+   "z": 14.9
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": 2.3,
+   "z": 14.9
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -2.3,
+   "z": 14.9
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 2.3,
+   "z": 14.9
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.3,
+   "z": 14.9
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 2.3,
+   "z": 14.9
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": -2.3,
+   "z": 14.9
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": 2.3,
+   "z": 14.9
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -2.3,
+   "z": 14.9
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 21,
+   "x": 2.3,
+   "z": 14.9
+  }
+ ],
+ "hint_ar": "الحرس أبطأ لكنه أقوى",
+ "hint_en": "Guards are slower but tougher"
+}

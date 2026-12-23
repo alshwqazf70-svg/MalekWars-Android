@@ -1,0 +1,179 @@
+{
+ "id": 11,
+ "name_ar": "حقل الأشواك",
+ "name_en": "Thorn Fields",
+ "theme": "night",
+ "mode": "siege",
+ "length": 27.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   27.0,
+   4.6
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 25,
+   "hp": 1470,
+   "spawn": {
+    "interval": 2.2,
+    "count": 25,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.8,
+   "z": 7,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 2.8,
+   "z": 7,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 16,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "spikes",
+   "x": 0,
+   "z": 10,
+   "w": 3.2,
+   "d": 3.0,
+   "dps": 3.0
+  },
+  {
+   "kind": "spikes",
+   "x": -3.2,
+   "z": 17,
+   "w": 2.4,
+   "d": 2.0,
+   "dps": 3.0
+  },
+  {
+   "kind": "spikes",
+   "x": 3.2,
+   "z": 17,
+   "w": 2.4,
+   "d": 2.0,
+   "dps": 3.0
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 9,
+   "type": "brute",
+   "count": 9,
+   "x": 0.0
+  },
+  {
+   "t": 18,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 10,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 11,
+   "x": 3.9,
+   "z": 14.9
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": 3.9,
+   "z": 14.9
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 3.9,
+   "z": 14.9
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 3.9,
+   "z": 14.9
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": -3.9,
+   "z": 14.9
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": 3.9,
+   "z": 14.9
+  }
+ ]
+}

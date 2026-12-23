@@ -1,0 +1,57 @@
+extends SceneTree
+## Plays every level with the bot. Usage:
+##   godot --headless --path MobArena --script res://tests/balance.gd [-- --levels=1,2 --upgrades=1.2]
+## Exit code 1 if a level cannot be won with the upgrade budget expected there.
+
+const Sim := preload("res://src/gameplay/battle_sim.gd")
+const LevelData := preload("res://src/levels/level_data.gd")
+const Bot := preload("res://tests/bot.gd")
+const Loadout := preload("res://src/gameplay/loadout.gd")
+
+## Upgrades a typical player has bought by level n (from coin income model).
+static func expected_loadout(n: int) -> Dictionary:
+	var k := float(n - 1) / 23.0
+	var l := Loadout.default_loadout()
+	l["fire_rate"] = 1.0 + 0.30 * k
+	l["mob_power"] = 1.0 + 0.30 * k
+	l["mob_hp"] = 1.0 + 0.30 * k
+	l["champ_power"] = 1.0 + 0.5 * k
+	l["base_hp"] = 1.0 + 0.3 * k
+	return l
+
+func _init() -> void:
+	var only: Array = []
+	var passive := false
+	var naive := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--levels="):
+			for s in a.trim_prefix("--levels=").split(","):
+				only.append(int(s))
+		if a == "--passive":
+			passive = true
+		if a == "--naive":
+			naive = true
+	var failed := 0
+	print("level | result | time | baseHP | stars | peakAgents | peakSoldiers | avg ms/tick | worst ms")
+	for n in range(1, LevelData.count() + 1):
+		if not only.is_empty() and not only.has(n):
+			continue
+		var sim := Sim.new()
+		sim.setup(LevelData.load_level(n), expected_loadout(n))
+		var r := Bot.play(sim, 180.0, 1.0 / 30.0, naive)
+		print("%5d | %-6s | %5.1f | %4.0f%% | %d | %4d | %5d | %5.2f | %6.2f%s" % [n, r["result"], r["time"], r["hp"] * 100.0, r["stars"], r["peak_agents"], r["peak_logical"], r["avg_ms"], r["worst_ms"], "  bonus=%d" % r["bonus"] if r["bonus"] > 0 else ""])
+		# The naive run is a report only; it is allowed to lose.
+		if r["result"] != "win" and not naive:
+			failed += 1
+	if passive:
+		# Doing nothing must lose on every siege level with spawners.
+		var sim := Sim.new()
+		sim.setup(LevelData.load_level(1))
+		while sim.result == "" and sim.time < 200.0:
+			sim.step(1.0 / 30.0)
+			sim.events.clear()
+		print("passive level 1 -> ", sim.result)
+		if sim.result != "lose":
+			failed += 1
+	print("BALANCE_FAILED=%d" % failed if failed > 0 else "BALANCE_PASSED")
+	quit(1 if failed > 0 else 0)

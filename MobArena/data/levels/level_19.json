@@ -1,0 +1,184 @@
+{
+ "id": 19,
+ "name_ar": "رماة الظل",
+ "name_en": "Shade Slingers",
+ "theme": "night",
+ "mode": "siege",
+ "length": 29.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   29.0,
+   4.6
+  ]
+ ],
+ "player_hp": 70,
+ "enemy_power": 1.1,
+ "towers": [
+  {
+   "x": -2.2,
+   "z": 27,
+   "hp": 1490,
+   "spawn": {
+    "interval": 2.4,
+    "count": 19,
+    "type": "hexer",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": 2.2,
+   "z": 27,
+   "hp": 1490,
+   "spawn": {
+    "interval": 2.4,
+    "count": 28,
+    "type": "imp",
+    "delay": 4
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.2,
+   "z": 8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    },
+    {
+     "type": "shield",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "x": 2.2,
+   "z": 8,
+   "w": 1.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 16,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": -2.5,
+   "z": 14,
+   "w": 1.8,
+   "d": 0.6
+  },
+  {
+   "kind": "wall",
+   "x": 2.5,
+   "z": 14,
+   "w": 1.8,
+   "d": 0.6
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 18,
+   "x": 0.0
+  },
+  {
+   "t": 22,
+   "type": "golem",
+   "count": 6,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 3.9,
+   "z": 16.0
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 3.9,
+   "z": 16.0
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": 3.9,
+   "z": 16.0
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 21,
+   "x": 3.9,
+   "z": 16.0
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": -3.9,
+   "z": 16.0
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 23,
+   "x": 3.9,
+   "z": 16.0
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+{
+ "id": 6,
+ "name_ar": "الجسر الضيق",
+ "name_en": "Narrow Span",
+ "theme": "canyon",
+ "mode": "siege",
+ "length": 26.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   8.0,
+   4.6
+  ],
+  [
+   11.0,
+   1.8
+  ],
+  [
+   17.0,
+   1.8
+  ],
+  [
+   20.0,
+   4.2
+  ],
+  [
+   26.0,
+   4.2
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 24,
+   "hp": 860,
+   "spawn": {
+    "interval": 2.2,
+    "count": 17,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 0,
+   "z": 7,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 13.5,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 6,
+   "type": "imp",
+   "count": 41,
+   "x": 0.0,
+   "z": 17.0
+  },
+  {
+   "t": 16,
+   "type": "brute",
+   "count": 7,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 7,
+   "x": -1.1,
+   "z": 14.3
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 8,
+   "x": 1.1,
+   "z": 14.3
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 9,
+   "x": -1.1,
+   "z": 14.3
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 10,
+   "x": 1.1,
+   "z": 14.3
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 11,
+   "x": -1.1,
+   "z": 14.3
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": 1.1,
+   "z": 14.3
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": -1.1,
+   "z": 14.3
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": 1.1,
+   "z": 14.3
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -1.1,
+   "z": 14.3
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 1.1,
+   "z": 14.3
+  }
+ ]
+}

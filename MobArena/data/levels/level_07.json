@@ -1,0 +1,167 @@
+{
+ "id": 7,
+ "name_ar": "الصخرة الحية",
+ "name_en": "Living Rock",
+ "theme": "canyon",
+ "mode": "siege",
+ "length": 26.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   26.0,
+   4.6
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": -2.0,
+   "z": 24,
+   "hp": 610,
+   "spawn": {
+    "interval": 2.6,
+    "count": 15,
+    "type": "imp",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": 2.0,
+   "z": 24,
+   "hp": 610,
+   "spawn": {
+    "interval": 2.6,
+    "count": 15,
+    "type": "imp",
+    "delay": 4.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.0,
+   "z": 9,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 2.0,
+   "z": 9,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 14,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 8,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0
+  },
+  {
+   "t": 20,
+   "type": "golem",
+   "count": 4,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 8,
+   "x": -3.9,
+   "z": 14.3
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 9,
+   "x": 3.9,
+   "z": 14.3
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 10,
+   "x": -3.9,
+   "z": 14.3
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 11,
+   "x": 3.9,
+   "z": 14.3
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": -3.9,
+   "z": 14.3
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": 3.9,
+   "z": 14.3
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -3.9,
+   "z": 14.3
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 3.9,
+   "z": 14.3
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -3.9,
+   "z": 14.3
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 3.9,
+   "z": 14.3
+  }
+ ],
+ "hint_ar": "حرر البطل عند امتلاء العداد",
+ "hint_en": "Release your champion when charged"
+}

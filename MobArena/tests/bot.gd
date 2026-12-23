@@ -1,0 +1,85 @@
+extends RefCounted
+## Scripted player used for balance testing: steers toward the most valuable
+## reachable gate, fires continuously, and uses champion/ultimate when ready.
+
+const LevelData := preload("res://src/levels/level_data.gd")
+
+static func _gate_value(g: Dictionary) -> float:
+	var v := 1.0
+	for e in g["effects"]:
+		match e["type"]:
+			"multiply": v *= float(e["value"])
+			"add": v += 0.6
+			"subtract", "divide": v *= 0.3
+			"fire", "shield": v *= 1.3
+			"haste": v *= 1.1
+			"transform": v *= 1.1
+	return v
+
+static func choose_x(sim) -> float:
+	# Urgent defence: aim at the closest enemy near our line.
+	var rng: Vector2i = sim.store.team_range(1)
+	var danger_x := 0.0
+	var danger_z := 7.0
+	for j in range(rng.x, rng.y):
+		if sim.store.flags[j] & 1 and sim.store.z[j] < danger_z:
+			danger_z = sim.store.z[j]
+			danger_x = sim.store.x[j]
+	if danger_z < 4.5:
+		return danger_x
+	var best_x := 0.0
+	var best := 0.0
+	for g in sim.gates:
+		if g["team"] != 0 or g["broken"]:
+			continue
+		var score: float = _gate_value(g) / (1.0 + g["z"] * 0.08)
+		# Prefer unobstructed gates.
+		for o in sim.obstacles:
+			if o["kind"] == "wall" or o["kind"] == "spikes":
+				if o["z"] < g["z"] and absf(o["x"] - g["x"]) < float(o.get("w", 1.0)) * 0.5:
+					score *= 0.5
+		if score > best:
+			best = score
+			best_x = g["x"]
+	if sim.gates.is_empty():
+		for t in sim.towers:
+			if not t["destroyed"]:
+				return t["x"]
+	# Sweep a little to break stalemates.
+	return best_x + sin(sim.time * 1.3) * 0.35
+
+## Plays a full level. Returns a result dictionary.
+static func play(sim, max_time: float = 180.0, dt: float = 1.0 / 30.0, naive: bool = false) -> Dictionary:
+	var peak_agents := 0
+	var peak_logical := 0
+	var steps := 0
+	var t0 := Time.get_ticks_usec()
+	var worst := 0
+	while sim.result == "" and sim.time < max_time:
+		# A naive player only holds the trigger: no steering, no abilities.
+		sim.set_cannon_target(0.0 if naive else choose_x(sim))
+		sim.set_firing(true)
+		if not naive and sim.champion_ready():
+			sim.release_champion()
+		if not naive and sim.ult_ready():
+			sim.use_ultimate()
+		var s0 := Time.get_ticks_usec()
+		sim.step(dt)
+		worst = maxi(worst, Time.get_ticks_usec() - s0)
+		sim.events.clear()
+		steps += 1
+		peak_agents = maxi(peak_agents, sim.store.alive_agents[0] + sim.store.alive_agents[1])
+		peak_logical = maxi(peak_logical, sim.store.logical[0] + sim.store.logical[1])
+	var total := Time.get_ticks_usec() - t0
+	return {
+		"result": sim.result if sim.result != "" else "timeout",
+		"time": sim.time,
+		"hp": sim.player_hp / sim.player_max_hp,
+		"stars": sim.stars(),
+		"peak_agents": peak_agents,
+		"peak_logical": peak_logical,
+		"avg_ms": float(total) / maxf(1, steps) / 1000.0,
+		"worst_ms": float(worst) / 1000.0,
+		"stats": sim.stats.duplicate(),
+		"bonus": sim.bonus_score,
+	}

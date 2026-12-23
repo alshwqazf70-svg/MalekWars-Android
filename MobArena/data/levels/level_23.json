@@ -1,0 +1,206 @@
+{
+ "id": 23,
+ "name_ar": "نصل العاصفة",
+ "name_en": "Storm Blades",
+ "theme": "canyon",
+ "mode": "siege",
+ "length": 30.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   9.0,
+   4.6
+  ],
+  [
+   13.0,
+   3.4
+  ],
+  [
+   30.0,
+   4.4
+  ]
+ ],
+ "player_hp": 80,
+ "enemy_power": 1.15,
+ "towers": [
+  {
+   "x": 0,
+   "z": 28,
+   "hp": 3360,
+   "spawn": {
+    "interval": 2.0,
+    "count": 43,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 0,
+   "z": 7,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": -2.0,
+   "z": 17,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 2.0,
+   "z": 17,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 23,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "rotor",
+   "x": -1.7,
+   "z": 13,
+   "len": 1.4,
+   "speed": 1.8,
+   "arms": 1,
+   "lethal": true
+  },
+  {
+   "kind": "rotor",
+   "x": 1.7,
+   "z": 13,
+   "len": 1.4,
+   "speed": -1.8,
+   "arms": 1,
+   "lethal": true
+  },
+  {
+   "kind": "rotor",
+   "x": 0,
+   "z": 20,
+   "len": 1.6,
+   "speed": 1.0,
+   "arms": 2
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 27,
+   "x": 0.0
+  },
+  {
+   "t": 18,
+   "type": "golem",
+   "count": 7,
+   "x": 0.0
+  },
+  {
+   "t": 26,
+   "type": "sprinter",
+   "count": 68,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": -2.7,
+   "z": 16.5
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": 2.7,
+   "z": 16.5
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": -2.7,
+   "z": 16.5
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": 2.7,
+   "z": 16.5
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 21,
+   "x": -2.7,
+   "z": 16.5
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": 2.7,
+   "z": 16.5
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 23,
+   "x": -2.7,
+   "z": 16.5
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 24,
+   "x": 2.7,
+   "z": 16.5
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 25,
+   "x": -2.7,
+   "z": 16.5
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 26,
+   "x": 2.7,
+   "z": 16.5
+  }
+ ]
+}

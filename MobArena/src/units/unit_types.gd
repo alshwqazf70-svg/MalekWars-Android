@@ -1,0 +1,55 @@
+extends RefCounted
+## Static unit catalogue. Index = type id stored in the unit pool.
+## hp/dmg are per single soldier; a pooled agent may stand for `count` soldiers.
+
+const SPRITE := 0      # player basic
+const GUARDIAN := 1    # player tank
+const DASHER := 2      # player runner
+const CHAMP_TITAN := 3 # player champion: melee cleave
+const CHAMP_ARCHER := 4 # player champion: ranged splash
+const IMP := 5         # enemy basic
+const BRUTE := 6       # enemy tough
+const SPRINTER := 7    # enemy fast
+const GOLEM := 8       # enemy heavy
+const HEXER := 9       # enemy ranged
+const WARLORD := 10    # enemy boss
+const COUNT := 11
+
+const TEAM_BLUE := 0
+const TEAM_RED := 1
+
+## name, team, hp, dmg, attack_cooldown, speed, radius, range, tower_dmg, cleave_radius, cleave_targets, scale
+const TABLE := [
+	["sprite", 0, 1.0, 1.0, 0.35, 4.2, 0.20, 0.45, 1.0, 0.0, 1, 1.0],
+	["guardian", 0, 4.0, 1.5, 0.45, 3.0, 0.27, 0.55, 2.0, 0.0, 1, 1.3],
+	["dasher", 0, 0.8, 1.0, 0.30, 6.0, 0.18, 0.45, 1.0, 0.0, 1, 0.9],
+	["champ_titan", 0, 90.0, 6.0, 0.60, 2.6, 0.75, 1.20, 25.0, 1.6, 8, 3.4],
+	["champ_archer", 0, 45.0, 3.0, 0.50, 2.4, 0.55, 5.50, 15.0, 1.2, 5, 2.4],
+	["imp", 1, 1.0, 1.0, 0.35, 2.3, 0.20, 0.45, 1.0, 0.0, 1, 1.0],
+	["brute", 1, 5.0, 2.0, 0.55, 1.8, 0.30, 0.60, 3.0, 0.0, 1, 1.45],
+	["sprinter", 1, 1.0, 1.0, 0.30, 4.4, 0.18, 0.45, 1.0, 0.0, 1, 0.85],
+	["golem", 1, 30.0, 4.0, 0.90, 1.2, 0.60, 0.90, 10.0, 1.1, 4, 2.6],
+	["hexer", 1, 2.0, 1.0, 1.20, 1.6, 0.24, 4.50, 1.0, 0.0, 1, 1.15],
+	["warlord", 1, 260.0, 8.0, 0.80, 0.55, 1.10, 1.60, 40.0, 2.2, 10, 4.6],
+]
+
+static func type_name(t: int) -> String:
+	return TABLE[t][0]
+
+static func id_of(n: String) -> int:
+	for i in COUNT:
+		if TABLE[i][0] == n:
+			return i
+	return -1
+
+static func team_of(t: int) -> int:
+	return TABLE[t][1]
+
+static func is_champion(t: int) -> bool:
+	return t == CHAMP_TITAN or t == CHAMP_ARCHER
+
+static func is_big(t: int) -> bool:
+	return is_champion(t) or t == GOLEM or t == WARLORD
+
+static func is_ranged(t: int) -> bool:
+	return t == CHAMP_ARCHER or t == HEXER

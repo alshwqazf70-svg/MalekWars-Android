@@ -1,0 +1,174 @@
+{
+ "id": 15,
+ "name_ar": "ريح العدّائين",
+ "name_en": "Runner's Gale",
+ "theme": "dunes",
+ "mode": "siege",
+ "length": 28.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   28.0,
+   4.6
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": -2.5,
+   "z": 26,
+   "hp": 970,
+   "spawn": {
+    "interval": 1.8,
+    "count": 21,
+    "type": "sprinter",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": 2.5,
+   "z": 26,
+   "hp": 970,
+   "spawn": {
+    "interval": 1.8,
+    "count": 21,
+    "type": "sprinter",
+    "delay": 4
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.2,
+   "z": 9,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 1.2,
+    "speed": 1.2,
+    "phase": 0.0
+   }
+  },
+  {
+   "x": 2.2,
+   "z": 13,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 1.2,
+    "speed": 1.6,
+    "phase": 2.0
+   }
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "speed",
+   "x": -2.2,
+   "z": 5,
+   "w": 1.6,
+   "d": 1.4
+  },
+  {
+   "kind": "speed",
+   "x": 2.2,
+   "z": 5,
+   "w": 1.6,
+   "d": 1.4
+  },
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 16,
+   "w": 1.6,
+   "d": 0.6
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": -3.9,
+   "z": 15.4
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": 3.9,
+   "z": 15.4
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -3.9,
+   "z": 15.4
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 3.9,
+   "z": 15.4
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -3.9,
+   "z": 15.4
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": 3.9,
+   "z": 15.4
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 18,
+   "x": -3.9,
+   "z": 15.4
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 19,
+   "x": 3.9,
+   "z": 15.4
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -3.9,
+   "z": 15.4
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 21,
+   "x": 3.9,
+   "z": 15.4
+  }
+ ]
+}

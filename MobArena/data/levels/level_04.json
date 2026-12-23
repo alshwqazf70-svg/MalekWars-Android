@@ -1,0 +1,136 @@
+{
+ "id": 4,
+ "name_ar": "القوس المتحرك",
+ "name_en": "Drifting Arch",
+ "theme": "dunes",
+ "mode": "siege",
+ "length": 24.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   24.0,
+   4.6
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 22,
+   "hp": 640,
+   "spawn": {
+    "interval": 2.4,
+    "count": 15,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 0,
+   "z": 9,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 2.4,
+    "speed": 1.1,
+    "phase": 0.0
+   }
+  },
+  {
+   "x": 0,
+   "z": 15,
+   "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 6,
+   "x": -3.9,
+   "z": 13.2
+  },
+  {
+   "t": 16.0,
+   "type": "sprinter",
+   "count": 7,
+   "x": 3.9,
+   "z": 13.2
+  },
+  {
+   "t": 25.0,
+   "type": "sprinter",
+   "count": 8,
+   "x": -3.9,
+   "z": 13.2
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 9,
+   "x": 3.9,
+   "z": 13.2
+  },
+  {
+   "t": 43.0,
+   "type": "sprinter",
+   "count": 10,
+   "x": -3.9,
+   "z": 13.2
+  },
+  {
+   "t": 52.0,
+   "type": "sprinter",
+   "count": 11,
+   "x": 3.9,
+   "z": 13.2
+  },
+  {
+   "t": 61.0,
+   "type": "sprinter",
+   "count": 12,
+   "x": -3.9,
+   "z": 13.2
+  },
+  {
+   "t": 70.0,
+   "type": "sprinter",
+   "count": 13,
+   "x": 3.9,
+   "z": 13.2
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -3.9,
+   "z": 13.2
+  },
+  {
+   "t": 88.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 3.9,
+   "z": 13.2
+  }
+ ]
+}

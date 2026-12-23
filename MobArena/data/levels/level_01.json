@@ -1,0 +1,51 @@
+{
+ "id": 1,
+ "name_ar": "الدفعة الأولى",
+ "name_en": "First Surge",
+ "theme": "oasis",
+ "mode": "siege",
+ "length": 22.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   22.0,
+   4.6
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 20,
+   "hp": 160,
+   "spawn": {
+    "interval": 3.2,
+    "count": 8,
+    "type": "imp",
+    "delay": 4.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 0,
+   "z": 8,
+   "w": 2.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [],
+ "hint_ar": "اضغط مطوّلاً للإطلاق واسحب لتحريك المدفع",
+ "hint_en": "Hold to fire, drag to steer"
+}

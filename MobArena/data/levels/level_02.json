@@ -1,0 +1,62 @@
+{
+ "id": 2,
+ "name_ar": "البوابتان",
+ "name_en": "Twin Arches",
+ "theme": "oasis",
+ "mode": "siege",
+ "length": 22.0,
+ "lane": [
+  [
+   0.0,
+   4.6
+  ],
+  [
+   22.0,
+   4.6
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.0,
+ "towers": [
+  {
+   "x": 0,
+   "z": 20,
+   "hp": 360,
+   "spawn": {
+    "interval": 2.8,
+    "count": 11,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.0,
+   "z": 8,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 2.0,
+   "z": 8,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [],
+ "hint_ar": "البوابة الأضيق تعطي أكثر",
+ "hint_en": "The narrow gate pays more"
+}
