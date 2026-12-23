@@ -414,7 +414,9 @@ def pipes(d: dict) -> dict:
     return d
 
 
-THEMES = ["oasis", "dunes", "canyon", "night", "volcano", "crystal"]
+THEMES = ["oasis", "beach", "night", "dunes", "canyon", "volcano", "crystal"]
+# Meadow, beach, snow, desert and sea bridge, so no two neighbours look alike.
+WORLDS = ["oasis", "beach", "night", "dunes", "canyon"]
 
 
 def mirrored(src: dict, n: int) -> dict:
@@ -440,6 +442,9 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
     # Levels 37-60: remixes of the siege levels from 13 upwards.
+    for d in built:
+        if d["id"] <= 24:
+            d["theme"] = WORLDS[(d["id"] - 1) % len(WORLDS)]
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
     for d in built:

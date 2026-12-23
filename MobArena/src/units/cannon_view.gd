@@ -12,8 +12,8 @@ var _time := 0.0
 var _flash_t := 0.0
 var _last_x := 0.0
 
-const WOOD := Color(0.5, 0.31, 0.16)
-const IRON := Color(0.68, 0.74, 0.86)
+const WOOD := Color(0.12, 0.2, 0.45)
+const IRON := Color(0.2, 0.23, 0.32)
 const BRASS := Color(0.95, 0.72, 0.28)
 
 func setup(kind: String, team: Color) -> void:
@@ -66,11 +66,12 @@ func setup(kind: String, team: Color) -> void:
 		var forward := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.04, 0.42))
 		var bb := Meshes.Builder.new()
 		# Classic muzzle-loader profile: thick breech, tapered chase, flared mouth.
-		bb.style(IRON)
+		# Glossy barrels in the army's colour, readable at a glance.
+		bb.style(team)
 		bb.lathe([Vector2(0, -0.02), Vector2(r * 0.8, 0.0), Vector2(r * 1.08, 0.1), Vector2(r * 0.95, length * 0.4),
 			Vector2(r * 0.78, length * 0.86), Vector2(r * 1.05, length * 0.9), Vector2(r * 1.1, length),
 			Vector2(r * 0.7, length), Vector2(r * 0.6, length * 0.82), Vector2(0, length * 0.82)], 18, forward)
-		bb.style(team.lightened(0.2))
+		bb.style(team.lightened(0.45))
 		bb.lathe([Vector2(r * 0.99, length * 0.34), Vector2(r * 0.93, length * 0.62)], 18, forward)
 		bb.style(BRASS)
 		for ring: float in [0.1, 0.32, 0.64]:
@@ -100,6 +101,19 @@ func setup(kind: String, team: Color) -> void:
 	_flash = _add(Meshes.shard_mesh(), fm, self)
 	_flash.position = Vector3(0, 0.72, -1.05)
 	_flash.visible = false
+	# A glowing pad under the carriage.
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.82
+	ring.outer_radius = 0.98
+	ring.rings = 32
+	ring.ring_segments = 4
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.albedo_color = Color(0.45, 0.85, 1.0, 0.75)
+	var pad := _add(ring, rm, self)
+	pad.position = Vector3(0, 0.02, 0.2)
+	pad.scale = Vector3(1.0, 0.15, 1.0)
 
 ## Gilded dragon head around the muzzle: brow, horns, fangs and burning eyes.
 func _dragon_head(b, r: float, length: float) -> void:

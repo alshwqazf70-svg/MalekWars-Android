@@ -16,8 +16,8 @@ const Store := preload("res://src/units/unit_store.gd")
 const STRIDE := 12
 const CORPSES := 96
 ## Soldiers stay small enough to be told apart inside the crowd.
-const SMALL_SCALE := 1.42
-const CHAMP_SCALE := 1.55
+const SMALL_SCALE := 1.62
+const CHAMP_SCALE := 1.25
 ## Depth of the cannon muzzle, and how far a fresh soldier flies from it.
 const MUZZLE_Z := 1.0
 const FLIGHT := 2.4
@@ -35,6 +35,7 @@ uniform float seconds = 1.0;
 uniform vec3 team = vec3(1.0);
 uniform float glow = 0.0;
 uniform float min_tint = 0.0;
+uniform float matte = 0.0;
 varying vec4 v_color;
 varying float v_shade;
 void vertex() {
@@ -49,8 +50,8 @@ void vertex() {
 	VERTEX = mix(texelFetch(pos_tex, fa, 0).xyz, texelFetch(pos_tex, fb, 0).xyz, w);
 	NORMAL = normalize(mix(texelFetch(nrm_tex, fa, 0).xyz, texelFetch(nrm_tex, fb, 0).xyz, w));
 	v_color = COLOR;
-	v_shade = 0.86 + 0.28 * fract(float(INSTANCE_ID) * 0.7548);
-	v_color.rgb *= 0.74 + 0.26 * smoothstep(0.0, 0.62, VERTEX.y);
+	v_shade = 0.92 + 0.16 * fract(float(INSTANCE_ID) * 0.7548);
+	v_color.rgb *= 0.82 + 0.18 * smoothstep(0.0, 0.55, VERTEX.y);
 }
 void fragment() {
 	float lum = dot(v_color.rgb, vec3(0.3, 0.59, 0.11));
@@ -58,12 +59,12 @@ void fragment() {
 	vec3 base = pow(c, vec3(2.2));
 	// Darkened silhouette edges separate neighbours inside a packed crowd.
 	float edge = smoothstep(0.0, 0.5, abs(dot(normalize(NORMAL), VIEW)));
-	base *= mix(0.66, 1.0, edge) * v_shade;
-	ALBEDO = base;
-	EMISSION = base * (0.22 + glow);
-	ROUGHNESS = 0.6;
-	SPECULAR = 0.4;
-	RIM = 0.2;
+	base *= mix(0.74, 1.0, edge) * v_shade;
+	ALBEDO = base * 0.82;
+	EMISSION = base * (0.2 + glow);
+	ROUGHNESS = 0.32;
+	SPECULAR = 0.5;
+	RIM = 0.12;
 	RIM_TINT = 0.7;
 }
 """
@@ -73,11 +74,12 @@ void fragment() {
 static func outline_code() -> String:
 	var head: String = SHADER.substr(0, SHADER.find("void fragment()"))
 	head = head.replace("render_mode diffuse_burley, specular_schlick_ggx;", "render_mode unshaded, cull_front;")
-	head = head.replace("\tv_color = COLOR;", "\tVERTEX += NORMAL * 0.026;\n\tv_color = COLOR;")
-	return head + "void fragment() {\n\tALBEDO = team * 0.09;\n}\n"
+	head = head.replace("\tv_color = COLOR;", "\tVERTEX += NORMAL * 0.012;\n\tv_color = COLOR;")
+	return head + "void fragment() {\n\tALBEDO = team * 0.22;\n}\n"
 
 var team_colors := [Color(0.18, 0.62, 1.0), Color(0.95, 0.26, 0.22)]
 var _mm: Array[MultiMesh] = []
+var _mm_material: Array[ShaderMaterial] = []
 var _buf: Array[PackedFloat32Array] = []
 var _cnt := PackedInt32Array()
 var _shadow: MultiMesh
@@ -112,6 +114,7 @@ func setup(blue: Color, shadows: bool = true) -> void:
 			mm.visible_instance_count = 0
 			var mat := ShaderMaterial.new()
 			mat.shader = shader
+			mat.set_shader_parameter("matte", 0.0 if UT.is_big(t) else 1.0)
 			mat.set_shader_parameter("pos_tex", model["pos"])
 			mat.set_shader_parameter("nrm_tex", model["nrm"])
 			mat.set_shader_parameter("rows", model["rows"])
@@ -121,9 +124,8 @@ func setup(blue: Color, shadows: bool = true) -> void:
 			mat.set_shader_parameter("seconds", seconds if state == 0 else minf(seconds, float(UT.TABLE[t][4]) * 1.6))
 			var col := _team_color(t)
 			mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
-			# Champions wear dark leather and fur: paint them firmly in team colour.
-			mat.set_shader_parameter("min_tint", 0.8 if UT.is_big(t) and UT.team_of(t) == 0 else 0.0)
-			mat.set_shader_parameter("glow", 0.25 if t == UT.BOMBER or t == UT.GIANT or UT.is_champion(t) else 0.0)
+			mat.set_shader_parameter("min_tint", 0.0)
+			mat.set_shader_parameter("glow", 0.14 if t == UT.BOMBER or UT.is_champion(t) else 0.0)
 			if shadows: # skipped on the low quality setting
 				var line := ShaderMaterial.new()
 				line.shader = ink
@@ -133,6 +135,7 @@ func setup(blue: Color, shadows: bool = true) -> void:
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.material_override = mat
+			_mm_material.append(mat)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and UT.is_big(t) \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.custom_aabb = AABB(Vector3(-10, -1, -45), Vector3(20, 8, 55))
@@ -177,6 +180,53 @@ func setup(blue: Color, shadows: bool = true) -> void:
 		ring.visible = false
 		add_child(ring)
 		_halo.append(ring)
+
+## The enemy reserve massed behind the keeps. Pure scenery (the battle itself
+## is the simulation's): it thins out as the keeps lose health.
+var _reserve: MultiMesh
+var _reserve_total := 0
+
+func set_reserve(lane_half: float, towers: Array, far_z: float) -> void:
+	if towers.is_empty():
+		return
+	var front := 1.0e9
+	for t in towers:
+		front = minf(front, float(t["z"]))
+	var spots: Array[Vector3] = []
+	var z := far_z
+	var row := 0
+	while z > front + 1.3:
+		var x := -lane_half + 0.45 + (0.25 if row % 2 == 1 else 0.0)
+		while x <= lane_half - 0.45:
+			var blocked := false
+			for t in towers:
+				if absf(x - float(t["x"])) < 1.5 and z < float(t["z"]) + 1.9:
+					blocked = true
+			if not blocked:
+				var seed := fposmod(x * 12.9898 + z * 78.233, 1.0)
+				spots.append(Vector3(x + (seed - 0.5) * 0.12, 0.0, -z))
+			x += 0.5
+		z -= 0.55
+		row += 1
+	var model := Models.unit("imp")
+	_reserve = MultiMesh.new()
+	_reserve.transform_format = MultiMesh.TRANSFORM_3D
+	_reserve.mesh = model["mesh"]
+	_reserve.instance_count = spots.size()
+	_reserve_total = spots.size()
+	var basis := Basis(Vector3.UP, PI).scaled(Vector3.ONE * float(UT.TABLE[UT.IMP][11]) * SMALL_SCALE)
+	for i in spots.size():
+		_reserve.set_instance_transform(i, Transform3D(basis, spots[i]))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = _reserve
+	mi.material_override = _mm_material[UT.IMP * 2]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+## Fraction of the keeps' health still standing.
+func set_reserve_strength(f: float) -> void:
+	if _reserve:
+		_reserve.visible_instance_count = int(ceil(_reserve_total * clampf(f, 0.0, 1.0)))
 
 func _team_color(t: int) -> Color:
 	var blue: Color = team_colors[0]
@@ -278,8 +328,8 @@ func update_from(store, alpha: float, delta: float) -> void:
 				sc *= 0.65 + 0.35 * k
 		if not UT.is_big(t):
 			# Drawn slightly off the rank so every soldier stays distinct.
-			p.x += (fposmod(seed * 7.31, 1.0) - 0.5) * 0.3
-			p.z += (fposmod(seed * 3.77, 1.0) - 0.5) * 0.22
+			p.x += (fposmod(seed * 7.31, 1.0) - 0.5) * 0.62
+			p.z += (fposmod(seed * 3.77, 1.0) - 0.5) * 0.3
 		elif (UT.is_champion(t) or t == UT.GIANT) and halo_n < _halo.size():
 			var ring := _halo[halo_n]
 			ring.visible = true

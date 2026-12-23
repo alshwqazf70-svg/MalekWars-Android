@@ -7,24 +7,50 @@ const LevelData := preload("res://src/levels/level_data.gd")
 const Models := preload("res://src/units/model_library.gd")
 const GateEffects := preload("res://src/gates/gate_effects.gd")
 
+## Bright toy-like worlds. "land" decides what lies beside the road:
+## solid ground, or water far below a bridge.
 const THEMES := {
-	"oasis": {"sky": Color(0.55, 0.78, 0.96), "road": Color(0.66, 0.61, 0.52), "ground": Color(0.42, 0.62, 0.22), "ground_tex": "grass", "edge": Color(0.55, 0.5, 0.44), "water": Color(0.08, 0.46, 0.62), "sun": Color(1.0, 0.94, 0.82), "amb": Color(0.55, 0.66, 0.85), "sun_energy": 1.0, "rock": "mountain_A_grass_trees", "flora": "trees_A_large"},
-	"dunes": {"sky": Color(0.96, 0.8, 0.58), "road": Color(0.62, 0.5, 0.37), "ground": Color(0.93, 0.74, 0.45), "ground_tex": "sand", "edge": Color(0.66, 0.46, 0.3), "water": Color(0.1, 0.5, 0.56), "sun": Color(1.0, 0.88, 0.68), "amb": Color(0.62, 0.6, 0.66), "sun_energy": 0.95, "rock": "mountain_B", "flora": "tree_single_A"},
-	"canyon": {"sky": Color(0.72, 0.62, 0.78), "road": Color(0.58, 0.49, 0.45), "ground": Color(0.66, 0.36, 0.25), "ground_tex": "sand", "edge": Color(0.45, 0.28, 0.24), "water": Color(0.14, 0.36, 0.48), "sun": Color(1.0, 0.82, 0.68), "amb": Color(0.55, 0.52, 0.72), "sun_energy": 0.95, "rock": "mountain_B", "flora": "rock_single_C"},
-	"night": {"sky": Color(0.12, 0.16, 0.34), "road": Color(0.44, 0.46, 0.56), "ground": Color(0.2, 0.34, 0.3), "ground_tex": "grass", "edge": Color(0.34, 0.34, 0.45), "water": Color(0.05, 0.14, 0.32), "sun": Color(0.74, 0.8, 1.0), "amb": Color(0.5, 0.54, 0.82), "sun_energy": 0.7, "rock": "mountain_C_grass", "flora": "trees_B_large"},
-	"volcano": {"sky": Color(0.2, 0.07, 0.1), "road": Color(0.42, 0.34, 0.36), "ground": Color(0.24, 0.17, 0.19), "ground_tex": "sand", "edge": Color(0.25, 0.18, 0.2), "water": Color(1.0, 0.36, 0.02), "sun": Color(1.0, 0.8, 0.66), "amb": Color(0.72, 0.45, 0.45), "sun_energy": 0.9, "rock": "mountain_B", "flora": "rock_single_A", "lava": true, "crystal": Color(1.0, 0.42, 0.08)},
-	"crystal": {"sky": Color(0.17, 0.08, 0.36), "road": Color(0.5, 0.45, 0.66), "ground": Color(0.3, 0.2, 0.5), "ground_tex": "grass", "edge": Color(0.42, 0.32, 0.64), "water": Color(0.45, 0.12, 0.85), "sun": Color(0.92, 0.86, 1.0), "amb": Color(0.6, 0.5, 0.95), "sun_energy": 0.85, "rock": "mountain_C_grass", "flora": "trees_B_large", "crystal": Color(0.3, 0.95, 1.0)},
+	"oasis": {"sky": Color(0.62, 0.84, 1.0), "road": Color(0.55, 0.57, 0.62), "ground": Color(0.45, 0.80, 0.22), "ground2": Color(0.36, 0.70, 0.20), "fence": Color(0.66, 0.42, 0.20), "rock": Color(0.62, 0.66, 0.72), "leaf": Color(0.30, 0.66, 0.16), "land": "ground", "props": ["tree", "bush", "bush", "rock", "flowers", "tree"]},
+	"beach": {"sky": Color(0.62, 0.86, 1.0), "road": Color(0.57, 0.57, 0.60), "ground": Color(1.0, 0.86, 0.55), "ground2": Color(0.96, 0.78, 0.46), "fence": Color(0.62, 0.36, 0.17), "rock": Color(0.84, 0.66, 0.48), "leaf": Color(0.20, 0.68, 0.24), "water": Color(0.05, 0.66, 0.82), "land": "coast", "props": ["palm", "rock", "palm", "bush", "flowers"]},
+	"night": {"sky": Color(0.68, 0.84, 1.0), "road": Color(0.60, 0.64, 0.72), "ground": Color(0.93, 0.96, 1.0), "ground2": Color(0.80, 0.88, 0.98), "fence": Color(0.42, 0.45, 0.55), "rock": Color(0.55, 0.62, 0.76), "leaf": Color(0.10, 0.45, 0.36), "land": "ground", "snow": true, "props": ["pine", "pine", "rock", "pine", "bush"]},
+	"dunes": {"sky": Color(1.0, 0.86, 0.62), "road": Color(0.56, 0.53, 0.54), "ground": Color(0.96, 0.70, 0.34), "ground2": Color(0.88, 0.58, 0.26), "fence": Color(0.55, 0.30, 0.14), "rock": Color(0.84, 0.48, 0.24), "leaf": Color(0.28, 0.60, 0.22), "land": "ground", "props": ["cactus", "cliff", "rock", "cactus", "cliff"]},
+	"canyon": {"sky": Color(0.70, 0.88, 1.0), "road": Color(0.58, 0.60, 0.66), "ground": Color(0.74, 0.72, 0.70), "ground2": Color(0.62, 0.60, 0.62), "fence": Color(0.82, 0.84, 0.90), "rock": Color(0.72, 0.72, 0.76), "leaf": Color(0.3, 0.6, 0.2), "water": Color(0.03, 0.58, 0.76), "land": "bridge", "props": ["pillar"]},
+	"volcano": {"sky": Color(0.30, 0.08, 0.10), "road": Color(0.34, 0.28, 0.32), "ground": Color(0.30, 0.16, 0.16), "ground2": Color(0.22, 0.12, 0.13), "fence": Color(0.20, 0.14, 0.16), "rock": Color(0.34, 0.22, 0.24), "leaf": Color(0.3, 0.2, 0.2), "water": Color(1.0, 0.36, 0.02), "land": "coast", "lava": true, "crystal": Color(1.0, 0.45, 0.08), "props": ["cliff", "rock", "crystals", "cliff"]},
+	"crystal": {"sky": Color(0.22, 0.10, 0.46), "road": Color(0.52, 0.48, 0.70), "ground": Color(0.42, 0.28, 0.66), "ground2": Color(0.34, 0.20, 0.56), "fence": Color(0.66, 0.56, 0.92), "rock": Color(0.52, 0.40, 0.80), "leaf": Color(0.5, 0.3, 0.8), "water": Color(0.45, 0.12, 0.85), "land": "coast", "crystal": Color(0.3, 0.95, 1.0), "props": ["crystals", "rock", "crystals", "cliff"]},
 }
 
 ## Drifting motes of each world: [colour, upward drift, per second, size].
 const AIR := {
 	"oasis": [Color(1.0, 0.95, 0.55, 0.8), 0.25, 9.0, 0.16],
+	"beach": [Color(1.0, 1.0, 1.0, 0.6), 0.2, 7.0, 0.13],
 	"dunes": [Color(1.0, 0.82, 0.45, 0.6), 0.1, 14.0, 0.14],
 	"canyon": [Color(1.0, 0.55, 0.65, 0.7), -0.15, 14.0, 0.18],
-	"night": [Color(0.65, 1.0, 0.45, 1.0), 0.15, 18.0, 0.2],
+	"night": [Color(1.0, 1.0, 1.0, 0.9), -0.7, 30.0, 0.12],
 	"volcano": [Color(1.0, 0.45, 0.08, 1.0), 1.1, 34.0, 0.2],
 	"crystal": [Color(0.55, 0.85, 1.0, 1.0), 0.45, 26.0, 0.22],
 }
+
+## Smooth asphalt with a faint grain, so soldiers stand out crisply on it.
+const ROAD_SHADER := """
+shader_type spatial;
+render_mode diffuse_lambert, specular_disabled;
+uniform vec3 base : source_color;
+varying vec3 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5);
+}
+void fragment() {
+	float grain = hash(floor(world.xz * 14.0)) * 0.06 - 0.03;
+	float patchy = sin(world.x * 0.7 + 1.3) * sin(world.z * 0.45) * 0.025;
+	ALBEDO = base * (1.0 + grain + patchy);
+}
+"""
+
+## How far the road continues behind the enemy keep.
+const FAR := 10.0
 
 const LAVA_SHADER := """
 shader_type spatial;
@@ -116,33 +142,35 @@ func _build_environment(shadows: bool) -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = theme["sky"]
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = theme["amb"]
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.4
+	env.ambient_light_color = Color(0.78, 0.84, 1.0)
+	env.ambient_light_energy = 0.62
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
+	env.adjustment_saturation = 1.18
+	env.adjustment_contrast = 1.04
 	# Fire and magic bloom on capable phones.
 	env.glow_enabled = shadows
-	env.glow_intensity = 0.55
-	env.glow_strength = 0.9
+	env.glow_intensity = 0.45
+	env.glow_strength = 0.85
 	env.glow_bloom = 0.0
-	env.glow_hdr_threshold = 0.95
+	env.glow_hdr_threshold = 1.05
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 40.0
-	env.fog_depth_end = 70.0
+	env.fog_depth_begin = 55.0
+	env.fog_depth_end = 100.0
 	env.fog_light_color = theme["sky"]
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-52, -35, 0)
-	sun.light_color = theme["sun"]
-	sun.light_energy = theme["sun_energy"]
+	sun.rotation_degrees = Vector3(-55, -32, 0)
+	var dark := theme_name == "volcano" or theme_name == "crystal"
+	sun.light_color = Color(1.0, 0.82, 0.68) if dark else Color(1.0, 0.96, 0.9)
+	sun.light_energy = 0.75 if dark else 0.82
 	sun.shadow_enabled = shadows
+	sun.shadow_opacity = 0.6
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 45.0
+	sun.directional_shadow_max_distance = 50.0
 	add_child(sun)
 
 func _mesh_node(mesh: Mesh, mat: Material, pos := Vector3.ZERO, parent: Node = null, casts := true) -> MeshInstance3D:
@@ -155,26 +183,13 @@ func _mesh_node(mesh: Mesh, mat: Material, pos := Vector3.ZERO, parent: Node = n
 	(parent if parent else self).add_child(mi)
 	return mi
 
-func _ground_material(tex: String, tint: Color, scale: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = tint
-	m.albedo_texture = load("res://assets/textures/%s.png" % tex)
-	m.normal_enabled = true
-	m.normal_texture = load("res://assets/textures/%s_n.png" % tex)
-	m.normal_scale = 0.8
-	m.roughness = 0.9
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * scale
-	return m
-
 ## Flat strip between lateral offsets from the lane edges, following its shape.
 func _strip(lane: Array, length: float, y: float, inner: float, outer: float, side: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var z := -6.0
-	while z < length + 4.0:
-		var z1 := minf(z + 1.0, length + 4.0)
+	while z < length + FAR:
+		var z1 := minf(z + 1.0, length + FAR)
 		var w0 := LevelData.half_width(lane, clampf(z, 0.0, length))
 		var w1 := LevelData.half_width(lane, clampf(z1, 0.0, length))
 		var a := Vector3(side * (w0 + inner) if side != 0.0 else -w0 - outer, y, -z)
@@ -194,37 +209,71 @@ func _strip(lane: Array, length: float, y: float, inner: float, outer: float, si
 		z = z1
 	return st.commit()
 
+func _flat(col: Color, rough := 0.95) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = rough
+	m.metallic_specular = 0.1
+	return m
+
 func _build_ground(lane: Array, length: float) -> void:
-	# Cobbled road, stone kerbs, then land, a river and more land on each side.
-	_mesh_node(_strip(lane, length, 0.0, 0.0, 0.15, 0.0), _ground_material("cobble", theme["road"], 0.34),
-		Vector3.ZERO, null, false)
-	var land := _ground_material(theme["ground_tex"], theme["ground"], 0.16)
+	var road := ShaderMaterial.new()
+	var road_shader := Shader.new()
+	road_shader.code = ROAD_SHADER
+	road.shader = road_shader
+	road.set_shader_parameter("base", theme["road"])
+	_mesh_node(_strip(lane, length, 0.0, 0.0, 0.3, 0.0), road, Vector3.ZERO, null, false)
+	var paint := _flat(Color(0.93, 0.94, 0.96))
 	for side: float in [-1.0, 1.0]:
-		_mesh_node(_strip(lane, length, -0.05, 0.15, 2.6, side), land, Vector3.ZERO, null, false)
-	var water := ShaderMaterial.new()
-	var shader := Shader.new()
-	shader.code = LAVA_SHADER if theme.has("lava") else WATER_SHADER
-	water.shader = shader
-	water.set_shader_parameter("deep", theme["water"])
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(120, 140)
-	_mesh_node(plane, water, Vector3(0, -0.45, -30), null, false)
+		_mesh_node(_strip(lane, length, 0.006, -0.34, -0.22, side), paint, Vector3.ZERO, null, false)
+	var kind: String = theme["land"]
+	var land := _flat(theme["ground"])
+	var land2 := _flat(theme["ground2"])
 	for side: float in [-1.0, 1.0]:
-		_mesh_node(_strip(lane, length, -0.1, 4.2, 30.0, side), land, Vector3.ZERO, null, false)
+		var bridge := kind == "bridge" or (kind == "coast" and side > 0.0)
+		if bridge:
+			_mesh_node(_strip(lane, length, -0.04, 0.3, 0.85, side), land, Vector3.ZERO, null, false)
+		else:
+			_mesh_node(_strip(lane, length, -0.04, 0.3, 30.0, side), land, Vector3.ZERO, null, false)
+			# A darker verge and soft patches break up the flat colour.
+			_mesh_node(_strip(lane, length, -0.03, 0.3, 0.9, side), land2, Vector3.ZERO, null, false)
+	if theme.has("water"):
+		var water := ShaderMaterial.new()
+		var shader := Shader.new()
+		shader.code = LAVA_SHADER if theme.has("lava") else WATER_SHADER
+		water.shader = shader
+		water.set_shader_parameter("deep", theme["water"])
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(140, 160)
+		_mesh_node(plane, water, Vector3(0, -1.6, -30), null, false)
 	var b := Meshes.Builder.new()
-	var z := -3.0
-	while z < length + 3.0:
-		var z1 := z + 1.0
+	# Dashed centre line.
+	b.style(Color(0.95, 0.96, 0.98))
+	var z := 1.0
+	while z < length + FAR - 1.0:
+		b.rbox(Vector3(0, 0.0, -z), Vector3(0.14, 0.02, 0.8), 0.005)
+		z += 2.0
+	# Fences (or stone parapets over water) and the walls of the raised road.
+	var fence: Color = theme["fence"]
+	z = -3.0
+	var n := 0
+	while z < length + FAR - 1.0:
 		var w0 := LevelData.half_width(lane, clampf(z, 0.0, length))
-		var w1 := LevelData.half_width(lane, clampf(z1, 0.0, length))
+		var w1 := LevelData.half_width(lane, clampf(z + 1.0, 0.0, length))
 		for s: float in [-1.0, 1.0]:
-			b.style(theme["edge"].lightened(_rng.randf_range(0.0, 0.18)))
-			b.rbox(Vector3(s * ((w0 + w1) * 0.5 + 0.28), 0.1, -(z + 0.5)), Vector3(0.3, 0.3, 0.88), 0.09)
-			# Banks down to the river.
-			b.style(theme["edge"].darkened(0.15))
-			b.rbox(Vector3(s * ((w0 + w1) * 0.5 + 2.62), -0.3, -(z + 0.5)), Vector3(0.24, 0.55, 1.02), 0.08)
-			b.rbox(Vector3(s * ((w0 + w1) * 0.5 + 4.18), -0.35, -(z + 0.5)), Vector3(0.24, 0.55, 1.02), 0.08)
-		z = z1
+			var p0 := Vector3(s * (w0 + 0.36), 0, -z)
+			var p1 := Vector3(s * (w1 + 0.36), 0, -(z + 1.0))
+			b.style(fence.lightened(0.08) if n % 2 == 0 else fence)
+			b.lathe([Vector2(0.13, 0), Vector2(0.12, 0.46), Vector2(0.15, 0.48), Vector2(0.1, 0.6), Vector2(0, 0.62)], 7,
+				Transform3D(Basis.IDENTITY, p0))
+			b.style(fence.darkened(0.12))
+			b.capsule(p0 + Vector3(0, 0.36, 0), p1 + Vector3(0, 0.36, 0), 0.055, 5)
+			b.capsule(p0 + Vector3(0, 0.17, 0), p1 + Vector3(0, 0.17, 0), 0.045, 5)
+			if kind == "bridge" or (kind == "coast" and s > 0.0):
+				b.style((theme["rock"] as Color).darkened(0.12 + 0.08 * float(n % 2)))
+				b.rbox(Vector3(s * ((w0 + w1) * 0.5 + 0.62), -0.85, -(z + 0.5)), Vector3(0.45, 1.62, 1.02), 0.07)
+		z += 1.0
+		n += 1
 	_mesh_node(b.commit(), _prop_material)
 
 func _prop(name: String, pos: Vector3, scale := 1.0, yaw := 0.0, parent: Node = null, casts := true) -> MeshInstance3D:
@@ -233,106 +282,199 @@ func _prop(name: String, pos: Vector3, scale := 1.0, yaw := 0.0, parent: Node = 
 	mi.rotation.y = yaw
 	return mi
 
-func _build_decor(lane: Array, length: float) -> void:
-	var houses := ["building_home_A_blue", "building_home_B_blue", "building_windmill_blue",
-		"building_church_blue", "building_market_blue", "building_blacksmith_blue"]
-	var z := 1.5
-	var row := 0
-	while z < length + 4.0:
-		for s: float in [-1.0, 1.0]:
-			var w := LevelData.half_width(lane, clampf(z, 0.0, length))
-			# Small things on the near bank, so the road stays readable.
-			var near := Vector3(s * (w + _rng.randf_range(0.9, 2.0)), -0.05, -z + _rng.randf_range(-0.9, 0.9))
-			var r := _rng.randf()
-			if r < 0.3:
-				_prop("tree_single_A", near, _rng.randf_range(0.9, 1.3), _rng.randf() * TAU)
-			elif r < 0.45:
-				_prop("rock_single_C", near, _rng.randf_range(1.5, 2.6), _rng.randf() * TAU)
-			elif r < 0.55:
-				_prop("barrel", near, 2.4)
-			elif r < 0.62:
-				_prop("tent", near, 1.6, _rng.randf() * TAU)
-			# Village and forest across the river.
-			var far := Vector3(s * (w + _rng.randf_range(5.0, 6.4)), -0.1, -z + _rng.randf_range(-0.6, 0.6))
-			if row % 3 == int(s > 0):
-				_prop(houses[_rng.randi() % houses.size()], far, _rng.randf_range(1.2, 1.6), -s * PI * 0.5, null, false)
-			else:
-				_prop(theme["flora"], far, _rng.randf_range(1.2, 1.7), _rng.randf() * TAU, null, false)
-			_prop(theme["rock"], far + Vector3(s * 3.2, 0, _rng.randf_range(-1.0, 1.0)), _rng.randf_range(1.3, 2.3),
-				_rng.randf() * TAU, null, false)
-		z += 2.5
-		row += 1
-	if theme.has("crystal"):
-		_build_crystals(lane, length)
-	# Enemy rampart and mountains behind it.
-	var w_end := LevelData.half_width(lane, length)
-	var x := -w_end - 4.0
-	while x <= w_end + 4.0:
-		if absf(x) > w_end - 0.5:
-			_prop("wall_straight", Vector3(x, -0.05, -length - 2.0), 1.0, 0.0, null, false)
-		x += 2.0
-	for k in 7:
-		_prop(theme["rock"], Vector3(-12.0 + k * 4.0 + _rng.randf_range(-1.0, 1.0), -0.3, -length - 8.0 - _rng.randf() * 3.0),
-			_rng.randf_range(2.6, 4.2), _rng.randf() * TAU, null, false)
-	for k in (0 if theme.has("crystal") else 3):
-		_prop("cloud_big", Vector3(-9.0 + k * 9.0, 5.0, -length - 7.0), _rng.randf_range(0.8, 1.2), 0.0, null, false)
-
-## Glowing crystal clusters on the banks and giant shards floating above.
-func _build_crystals(lane: Array, length: float) -> void:
-	var tint: Color = theme["crystal"]
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.vertex_color_use_as_albedo = true
-	glow.vertex_color_is_srgb = true
+## Low-poly scenery built in code; one mesh per kind, drawn with MultiMesh.
+func _scenery(kind: String) -> ArrayMesh:
 	var b := Meshes.Builder.new()
-	for k in 5:
-		var h := 1.0 if k == 0 else _rng.randf_range(0.45, 0.75)
-		var lean := Basis(Vector3.FORWARD, 0.0 if k == 0 else _rng.randf_range(-0.6, 0.6)) \
-			* Basis(Vector3.RIGHT, 0.0 if k == 0 else _rng.randf_range(-0.6, 0.6))
-		var at := Vector3.ZERO if k == 0 else Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3))
-		b.style(tint.lightened(0.45) if k % 2 == 0 else tint)
-		b.lathe([Vector2(0, 0), Vector2(0.17, 0.0), Vector2(0.21, h * 0.72), Vector2(0, h)], 6, Transform3D(lean, at))
-	var cluster := b.commit()
-	var z := 2.0
-	while z < length + 2.0:
-		for s: float in [-1.0, 1.0]:
+	var leaf: Color = theme["leaf"]
+	var rock: Color = theme["rock"]
+	var snow: bool = theme.has("snow")
+	var wood := Color(0.55, 0.33, 0.16)
+	match kind:
+		"tree":
+			b.style(wood)
+			b.lathe([Vector2(0.17, 0), Vector2(0.11, 0.7), Vector2(0, 0.72)], 7)
+			b.style(leaf)
+			b.sphere(Vector3(0, 1.15, 0), 0.62, 9, 6)
+			b.style(leaf.lightened(0.14))
+			b.sphere(Vector3(-0.22, 1.5, 0.12), 0.4, 8, 5)
+			b.sphere(Vector3(0.36, 1.05, 0.22), 0.34, 8, 5)
+		"bush":
+			b.style(leaf.lightened(0.1))
+			b.sphere(Vector3(0, 0.22, 0), 0.4, 9, 5, Vector3(1, 0.85, 1))
+			b.style(leaf)
+			b.sphere(Vector3(0.34, 0.14, 0.1), 0.28, 8, 5)
+			b.sphere(Vector3(-0.3, 0.13, -0.08), 0.26, 8, 5)
+			if snow:
+				b.style(Color(0.97, 0.99, 1.0))
+				b.sphere(Vector3(0, 0.44, 0), 0.28, 8, 4, Vector3(1, 0.6, 1))
+		"pine":
+			b.style(wood.darkened(0.2))
+			b.lathe([Vector2(0.14, 0), Vector2(0.1, 0.45), Vector2(0, 0.46)], 6)
+			for k in 3:
+				var y := 0.35 + k * 0.45
+				var r := 0.68 - k * 0.16
+				b.style(leaf.lightened(k * 0.07))
+				b.lathe([Vector2(0, y), Vector2(r, y), Vector2(0, y + 0.72)], 8)
+				b.style(Color(0.96, 0.98, 1.0))
+				b.lathe([Vector2(r * 0.52, y + 0.37), Vector2(0, y + 0.75)], 8)
+		"palm":
+			var at := Vector3.ZERO
+			b.style(Color(0.66, 0.44, 0.22))
+			for k in 5:
+				var nx := at + Vector3(0.06 + k * 0.035, 0.34, 0)
+				b.capsule(at, nx, 0.11 - k * 0.008, 7)
+				at = nx
+			for k in 6:
+				var ang := TAU * k / 6.0 + 0.3
+				var dir := Vector3(cos(ang), 0, sin(ang))
+				var mid := at + dir * 0.45 + Vector3(0, 0.12, 0)
+				var tip := at + dir * 0.95 + Vector3(0, -0.28, 0)
+				b.style(leaf if k % 2 == 0 else leaf.lightened(0.12))
+				for seg in [[at, mid, 0.34], [mid, tip, 0.26]]:
+					var from: Vector3 = seg[0]
+					var to: Vector3 = seg[1]
+					var across := dir.cross(Vector3.UP).normalized() * float(seg[2]) * 0.6
+					var half := from.lerp(to, 0.5)
+					var up := Vector3.UP
+					b.tri(from, half + across, to, up, up, up)
+					b.tri(from, to, half - across, up, up, up)
+					b.tri(from, to, half + across, up, up, up)
+					b.tri(from, half - across, to, up, up, up)
+			b.style(Color(0.45, 0.27, 0.12))
+			b.sphere(at + Vector3(0.1, -0.1, 0.06), 0.11, 7, 4)
+			b.sphere(at + Vector3(-0.09, -0.1, -0.05), 0.11, 7, 4)
+		"cactus":
+			b.style(leaf)
+			b.capsule(Vector3(0, 0, 0), Vector3(0, 1.05, 0), 0.18, 9)
+			b.capsule(Vector3(0, 0.5, 0), Vector3(0.36, 0.52, 0), 0.1, 7)
+			b.capsule(Vector3(0.36, 0.52, 0), Vector3(0.36, 0.9, 0), 0.1, 7)
+			b.capsule(Vector3(0, 0.34, 0), Vector3(-0.32, 0.36, 0), 0.09, 7)
+			b.capsule(Vector3(-0.32, 0.36, 0), Vector3(-0.32, 0.64, 0), 0.09, 7)
+			b.style(Color(1.0, 0.45, 0.6))
+			b.sphere(Vector3(0, 1.24, 0), 0.08, 7, 4)
+		"rock":
+			b.style(rock)
+			b.sphere(Vector3(0, 0.16, 0), 0.46, 6, 4, Vector3(1.1, 0.75, 0.9))
+			b.style(rock.lightened(0.14))
+			b.sphere(Vector3(0.34, 0.08, 0.22), 0.24, 5, 3)
+			if snow:
+				b.style(Color(0.97, 0.99, 1.0))
+				b.sphere(Vector3(0, 0.42, 0), 0.3, 6, 3, Vector3(1.1, 0.5, 0.9))
+		"cliff":
+			for k in 3:
+				var r := 0.95 - k * 0.2
+				b.style(rock.darkened(0.14) if k % 2 == 0 else rock.lightened(0.08))
+				b.lathe([Vector2(r * 1.08, k * 0.55), Vector2(r, k * 0.55 + 0.55), Vector2(0, k * 0.55 + 0.6)], 6)
+			b.style(rock.lightened(0.2))
+			b.lathe([Vector2(0.45, 0), Vector2(0.34, 1.0), Vector2(0, 1.05)], 5, Transform3D(Basis.IDENTITY, Vector3(0.85, 0, 0.35)))
+		"flowers":
+			var cols := [Color(1.0, 1.0, 1.0), Color(1.0, 0.85, 0.2), Color(1.0, 0.4, 0.5)]
+			for k in 7:
+				var p := Vector3(cos(k * 2.4) * 0.12 * k * 0.6, 0.08, sin(k * 2.4) * 0.12 * k * 0.6)
+				b.style(cols[k % 3])
+				b.sphere(p, 0.075, 6, 3, Vector3(1, 0.55, 1))
+				b.style(leaf.darkened(0.1))
+				b.sphere(p + Vector3(0.06, -0.05, 0.03), 0.07, 5, 3, Vector3(1, 0.4, 1))
+		"pillar":
+			b.style(rock)
+			b.lathe([Vector2(0.55, -1.7), Vector2(0.5, 0.35), Vector2(0.68, 0.42), Vector2(0.68, 0.7), Vector2(0, 0.74)], 8)
+			b.style(Color(0.2, 0.55, 0.95))
+			b.lathe([Vector2(0.69, 0.48), Vector2(0.69, 0.62)], 8)
+		"crystals":
+			var tint: Color = theme.get("crystal", Color(0.4, 0.9, 1.0))
+			for k in 4:
+				var h := 1.2 if k == 0 else 0.65
+				var lean := Basis(Vector3.FORWARD, (k - 1.5) * 0.35 if k > 0 else 0.0)
+				b.style(tint.lightened(0.35) if k % 2 == 0 else tint)
+				b.lathe([Vector2(0, 0), Vector2(0.19, 0.0), Vector2(0.23, h * 0.72), Vector2(0, h)], 6,
+					Transform3D(lean, Vector3((k - 1.5) * 0.2, 0, (k % 2) * 0.2)))
+	return b.commit()
+
+func _scatter(mesh: Mesh, xforms: Array, casts: bool) -> void:
+	if xforms.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xforms.size()
+	for i in xforms.size():
+		mm.set_instance_transform(i, xforms[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = _prop_material
+	if not casts:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+func _place(out: Dictionary, kind: String, pos: Vector3, scale: float) -> void:
+	if not out.has(kind):
+		out[kind] = []
+	var yaw := 0.0 if kind == "pillar" else _rng.randf() * TAU
+	out[kind].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), pos))
+
+func _build_decor(lane: Array, length: float) -> void:
+	var kinds: Array = theme["props"]
+	var land: String = theme["land"]
+	var near := {}
+	var far := {}
+	for s: float in [-1.0, 1.0]:
+		var bridge := land == "bridge" or (land == "coast" and s > 0.0)
+		var z := -3.0
+		while z < length + FAR:
 			var w := LevelData.half_width(lane, clampf(z, 0.0, length))
-			var c := _mesh_node(cluster, glow, Vector3(s * (w + _rng.randf_range(1.0, 2.1)), -0.1, -z), null, false)
-			c.scale = Vector3.ONE * _rng.randf_range(0.6, 1.25)
-			c.rotation.y = _rng.randf() * TAU
-		z += 4.5
-	for k in 8:
-		var side := -1.0 if k % 2 == 0 else 1.0
-		var shard := _mesh_node(cluster, glow, Vector3(side * _rng.randf_range(7.5, 10.0), _rng.randf_range(1.5, 4.0),
-			-length * (k / 8.0) - 3.0), null, false)
-		shard.scale = Vector3.ONE * _rng.randf_range(1.2, 2.4)
-		var bob := shard.create_tween().set_loops()
-		bob.tween_property(shard, "position:y", shard.position.y + 0.7, 1.6 + k * 0.15).set_trans(Tween.TRANS_SINE)
-		bob.tween_property(shard, "position:y", shard.position.y, 1.6 + k * 0.15).set_trans(Tween.TRANS_SINE)
+			if bridge:
+				if land == "bridge":
+					_place(near, "pillar", Vector3(s * (w + 1.0), -0.1, -z), 0.9)
+					z += 4.0
+					continue
+				# Rocks and spires standing in the sea or lava.
+				_place(far, "rock", Vector3(s * (w + _rng.randf_range(2.2, 7.0)), -1.6, -z), _rng.randf_range(1.6, 3.2))
+				if theme.has("crystal"):
+					_place(far, "crystals", Vector3(s * (w + _rng.randf_range(1.8, 4.5)), -1.5, -z - 1.0), _rng.randf_range(1.3, 2.4))
+				z += 2.6
+				continue
+			var kind: String = kinds[_rng.randi() % kinds.size()]
+			var big := kind == "cliff" or kind == "tree" or kind == "pine" or kind == "palm"
+			var off := _rng.randf_range(1.5, 2.2) if big else _rng.randf_range(0.85, 1.7)
+			_place(near, kind, Vector3(s * (w + off), -0.05, -z + _rng.randf_range(-0.4, 0.4)), _rng.randf_range(0.75, 1.15))
+			# A denser second and third row further out.
+			for row: float in [3.0, 4.9]:
+				var k2: String = kinds[_rng.randi() % kinds.size()]
+				_place(far, k2, Vector3(s * (w + row + _rng.randf_range(-0.5, 0.7)), -0.05, -z + _rng.randf_range(-0.7, 0.7)),
+					_rng.randf_range(1.0, 1.55))
+			if _rng.randf() < 0.5:
+				_place(near, "flowers" if kinds.has("flowers") else "rock",
+					Vector3(s * (w + _rng.randf_range(0.8, 1.3)), -0.05, -z - 0.8), _rng.randf_range(0.5, 0.8))
+			z += 1.55
+	for kind in near:
+		_scatter(_scenery(kind), near[kind], true)
+	for kind in far:
+		_scatter(_scenery(kind), far[kind], false)
 
 func _build_player_line(lane: Array) -> void:
 	var w := LevelData.half_width(lane, 0.7)
 	var b := Meshes.Builder.new()
-	b.style(Color(0.2, 0.65, 1.0, 1.0))
-	b.rbox(Vector3(0, 0.02, -0.55), Vector3(w * 2.0, 0.04, 0.12), 0.01)
-	_mesh_node(b.commit(), _prop_material)
+	b.style(Color(0.2, 0.72, 1.0, 1.0))
+	b.rbox(Vector3(0, 0.012, -0.55), Vector3(w * 2.0, 0.02, 0.14), 0.005)
+	_mesh_node(b.commit(), _glow_material, Vector3.ZERO, null, false)
 	for s: float in [-1.0, 1.0]:
-		_prop("building_tower_A_blue", Vector3(s * (w + 1.05), -0.05, -0.2), 1.1, -s * 0.4)
+		_prop("building_tower_A_blue", Vector3(s * (w + 1.15), -0.05, -0.2), 1.1, -s * 0.4)
 
 # ------------------------------------------------------------------- gates
 
 func _gate_color(effects: Array) -> Color:
 	if GateEffects.is_negative(effects):
-		return Color(1.0, 0.2, 0.2)
+		return Color(1.0, 0.16, 0.2)
 	for e in effects:
 		if e["type"] in ["fire", "shield", "haste", "transform"]:
-			return Color(0.72, 0.35, 1.0)
+			return Color(1.0, 0.45, 0.05)
+	# Blue adds, purple multiplies, gold for the huge ones.
 	for e in effects:
-		if e["type"] == "add":
-			return Color(1.0, 0.72, 0.15)
 		if e["type"] == "multiply" and int(e["value"]) >= 4:
-			return Color(0.6, 0.3, 1.0)
-	return Color(0.15, 0.55, 1.0)
+			return Color(1.0, 0.66, 0.04)
+		if e["type"] == "multiply":
+			return Color(0.66, 0.18, 0.96)
+	return Color(0.08, 0.52, 1.0)
 
 func _make_gate(g: Dictionary) -> Dictionary:
 	var node := Node3D.new()
@@ -344,26 +486,31 @@ func _make_gate(g: Dictionary) -> Dictionary:
 		col = Color(1.0, 0.35, 0.1)
 	var b := Meshes.Builder.new()
 	for s: float in [-1.0, 1.0]:
-		b.style(col.darkened(0.25))
-		b.capsule(Vector3(s * w * 0.5, 0.05, 0), Vector3(s * w * 0.5, 1.55, 0), 0.11, 8)
-		b.style(Color(1, 1, 1, 1.0))
-		b.sphere(Vector3(s * w * 0.5, 1.72, 0), 0.15, 8, 5)
-	b.style(col.darkened(0.3))
-	b.rbox(Vector3(0, 0.04, 0), Vector3(w, 0.08, 0.25), 0.02)
+		var x := s * (w * 0.5 + 0.02)
+		b.style(col.darkened(0.35))
+		b.lathe([Vector2(0.2, 0), Vector2(0.2, 0.14), Vector2(0.14, 0.18), Vector2(0.13, 1.08), Vector2(0, 1.1)], 10,
+			Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+		b.style(Color(0.96, 0.97, 1.0))
+		b.lathe([Vector2(0.17, 1.08), Vector2(0.17, 1.22), Vector2(0, 1.3)], 10, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+	b.style(col.lightened(0.45))
+	b.rbox(Vector3(0, 1.0, 0), Vector3(w - 0.22, 0.09, 0.2), 0.035)
+	b.style(col.darkened(0.2))
+	b.rbox(Vector3(0, 0.17, 0), Vector3(w - 0.22, 0.09, 0.2), 0.035)
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
-	var quad := QuadMesh.new()
-	quad.size = Vector2(w, 1.6)
+	var slab := BoxMesh.new()
+	slab.size = Vector3(w - 0.24, 0.76, 0.12)
 	var pm := StandardMaterial3D.new()
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	pm.albedo_color = Color(col.r, col.g, col.b, 0.42)
-	_mesh_node(quad, pm, Vector3(0, 0.9, 0), node, false)
+	pm.cull_mode = BaseMaterial3D.CULL_BACK
+	pm.albedo_color = Color(col.r, col.g, col.b, 0.84)
+	_mesh_node(slab, pm, Vector3(0, 0.585, 0), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 132
-	label.outline_size = 32
-	label.pixel_size = 0.0088
+	label.font_size = 140
+	label.outline_size = 40
+	label.outline_modulate = col.darkened(0.75)
+	label.pixel_size = 0.0075
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
 	label.language = "en"
@@ -371,7 +518,7 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.outline_render_priority = 2
-	label.position = Vector3(0, 1.45, 0.12)
+	label.position = Vector3(0, 0.72, 0.16)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
 
@@ -394,7 +541,7 @@ func _make_obstacle(o: Dictionary) -> Node3D:
 	node.position = Vector3(o["x"], 0, -o["z"])
 	add_child(node)
 	var b := Meshes.Builder.new()
-	var stone: Color = theme["edge"].lerp(Color(0.25, 0.26, 0.34), 0.55)
+	var stone: Color = (theme["rock"] as Color).lerp(Color(0.24, 0.26, 0.4), 0.55)
 	match o["kind"]:
 		"wall":
 			var w: float = o.get("w", 1.0)
@@ -576,7 +723,7 @@ func sync(sim, delta: float) -> void:
 		var col: Color = v["color"]
 		var pm: StandardMaterial3D = v["panel"]
 		var cooling: bool = g.has("ready_at") and sim.time < g["ready_at"]
-		pm.albedo_color = Color(0.5, 0.5, 0.55, 0.25) if cooling else Color(col.r, col.g, col.b, 0.42 + maxf(0.0, v["pulse"]) * 2.0)
+		pm.albedo_color = Color(0.5, 0.5, 0.55, 0.3) if cooling else Color(col.r, col.g, col.b, 0.84).lightened(maxf(0.0, v["pulse"]) * 2.5)
 		if g.has("pool"):
 			v["label"].text = "\u200e-%d" % g["pool"]
 	for i in mini(_obstacle_nodes.size(), sim.obstacles.size()):

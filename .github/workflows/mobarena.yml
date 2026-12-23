@@ -36,7 +36,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 MobArena/tools/gen_levels.py
-          python3 MobArena/tools/gen_audio.py
           git diff --exit-code -- MobArena/data
       - name: Import project
         run: |

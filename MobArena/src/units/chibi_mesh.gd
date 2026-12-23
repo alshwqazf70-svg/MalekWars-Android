@@ -8,8 +8,9 @@ const RUN_FRAMES := 8
 const ATTACK_FRAMES := 8
 const TEX_W := 1024
 
-const TEAM := Color(1, 1, 1, 1)
-const TEAM_DARK := Color(0.45, 0.45, 0.5, 1)
+## Vertex grey is brightened by the tint shader: mid grey stays saturated.
+const TEAM := Color(0.38, 0.38, 0.38, 1)
+const TEAM_DARK := Color(0.08, 0.08, 0.1, 1)
 const SKIN := Color(1.0, 0.82, 0.62, 0)
 const WHITE := Color(1, 1, 1, 0)
 const INK := Color(0.05, 0.05, 0.1, 0)
@@ -17,43 +18,118 @@ const GOLD := Color(1.0, 0.8, 0.2, 0)
 const STEEL := Color(0.85, 0.9, 1.0, 0)
 const BONE := Color(1.0, 0.93, 0.75, 0)
 
-const KINDS := ["sprite", "guardian", "dasher", "imp", "brute", "sprinter"]
+const KINDS := ["sprite", "guardian", "dasher", "imp", "brute", "sprinter",
+	"champ_titan", "champ_archer", "champ_mecha", "champ_dino", "giant", "golem", "warlord"]
+const BIG := ["champ_titan", "champ_archer", "champ_mecha", "champ_dino", "giant", "golem", "warlord"]
+const CAPE := Color(0.12, 0.36, 0.95, 0)
+const RUBY := Color(1.0, 0.16, 0.2, 0)
 
 ## Model faces -Z. Each part: centre, radii, colour, motion, segments, rings.
 static func _parts(kind: String) -> Array:
+	if BIG.has(kind):
+		return _big_parts(kind)
 	var foe := kind == "imp" or kind == "brute" or kind == "sprinter"
+	# A glossy toy soldier: a big round head on a small body, so a packed
+	# crowd still reads as hundreds of separate little figures.
 	var p := [
-		[Vector3(0, 0.17, 0), Vector3(0.115, 0.12, 0.095), TEAM, "body", 9, 6],
-		[Vector3(0, 0.355, 0), Vector3(0.15, 0.135, 0.14), TEAM if foe else SKIN, "head", 10, 7],
-		[Vector3(-0.07, 0.04, 0), Vector3(0.05, 0.045, 0.07), TEAM_DARK, "foot_l", 6, 4],
-		[Vector3(0.07, 0.04, 0), Vector3(0.05, 0.045, 0.07), TEAM_DARK, "foot_r", 6, 4],
-		[Vector3(-0.145, 0.18, 0), Vector3(0.042, 0.042, 0.042), TEAM if foe else SKIN, "hand_l", 5, 4],
-		[Vector3(0.145, 0.18, 0), Vector3(0.042, 0.042, 0.042), TEAM if foe else SKIN, "hand_r", 5, 4],
+		[Vector3(0, 0.185, 0), Vector3(0.11, 0.135, 0.095), TEAM, "body", 9, 6],
+		[Vector3(0, 0.41, 0), Vector3(0.16, 0.152, 0.152), TEAM, "head", 12, 8],
+		[Vector3(-0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_l", 7, 4],
+		[Vector3(0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_r", 7, 4],
+		[Vector3(-0.145, 0.2, 0), Vector3(0.048, 0.072, 0.05), TEAM, "hand_l", 6, 4],
+		[Vector3(0.145, 0.2, 0), Vector3(0.048, 0.072, 0.05), TEAM, "hand_r", 6, 4],
 	]
 	for side: float in [-1.0, 1.0]:
-		p.append([Vector3(side * 0.058, 0.36, -0.122), Vector3(0.043, 0.052, 0.025), Color(1.0, 0.95, 0.35, 0) if foe else WHITE, "head", 6, 4])
-		p.append([Vector3(side * 0.052, 0.355, -0.145), Vector3(0.019, 0.027, 0.012), INK, "head", 5, 4])
+		p.append([Vector3(side * 0.058, 0.42, -0.135), Vector3(0.042, 0.048, 0.024), WHITE, "head", 7, 5])
+		p.append([Vector3(side * 0.05, 0.415, -0.157), Vector3(0.02, 0.027, 0.012), INK, "head", 6, 4])
 	if foe:
 		for side: float in [-1.0, 1.0]:
-			p.append([Vector3(side * 0.095, 0.475, 0), Vector3(0.036, 0.075, 0.036), BONE, "head", 5, 4])
-			p.append([Vector3(side * 0.125, 0.535, -0.01), Vector3(0.019, 0.04, 0.019), BONE, "head", 4, 3])
-			# Angry brows.
-			p.append([Vector3(side * 0.06, 0.415, -0.128), Vector3(0.05, 0.014, 0.015), INK, "head", 4, 3])
+			p.append([Vector3(side * 0.1, 0.545, 0), Vector3(0.036, 0.07, 0.036), BONE, "head", 6, 4])
+			p.append([Vector3(side * 0.062, 0.482, -0.13), Vector3(0.05, 0.015, 0.018), INK, "head", 4, 3])
 	else:
-		p.append([Vector3(0, 0.43, 0.012), Vector3(0.165, 0.095, 0.158), TEAM, "head", 10, 5])
-		p.append([Vector3(0, 0.53, 0.04), Vector3(0.032, 0.062, 0.095), WHITE, "head", 6, 4])
-		p.append([Vector3(0, 0.2, 0.1), Vector3(0.075, 0.075, 0.035), GOLD, "body", 6, 4])
+		# Legion crest, so our soldiers are never mistaken for anyone else's.
+		p.append([Vector3(0, 0.565, 0.01), Vector3(0.028, 0.06, 0.11), WHITE, "head", 7, 5])
 	match kind:
 		"guardian":
 			p.append([Vector3(-0.17, 0.2, -0.08), Vector3(0.095, 0.125, 0.028), GOLD, "hand_l", 8, 5])
-			p.append([Vector3(0.0, 0.53, 0.0), Vector3(0.05, 0.05, 0.05), GOLD, "head", 6, 4])
 		"brute":
-			p.append([Vector3(0.19, 0.27, -0.04), Vector3(0.062, 0.1, 0.062), STEEL, "hand_r", 6, 4])
+			p.append([Vector3(0.2, 0.27, -0.04), Vector3(0.07, 0.11, 0.07), STEEL, "hand_r", 7, 5])
 		"dasher", "sprinter":
-			p.append([Vector3(0, 0.26, 0.13), Vector3(0.09, 0.028, 0.09), WHITE if kind == "dasher" else GOLD, "body", 6, 3])
-		_:
-			if not foe:
-				p.append([Vector3(0.155, 0.29, -0.035), Vector3(0.02, 0.115, 0.014), STEEL, "hand_r", 5, 4])
+			p.append([Vector3(0, 0.26, 0.13), Vector3(0.09, 0.028, 0.09), GOLD, "body", 6, 3])
+	return p
+
+static func _eyes(p: Array, y: float, z: float, gap: float, size: float, iris: Color) -> void:
+	for side: float in [-1.0, 1.0]:
+		p.append([Vector3(side * gap, y, z), Vector3(size, size * 1.05, size * 0.55), WHITE, "head", 9, 6])
+		p.append([Vector3(side * gap * 0.9, y - size * 0.1, z - size * 0.45), Vector3(size * 0.52, size * 0.65, size * 0.3), iris, "head", 8, 5])
+
+## Giants: the heroes (golden armour) and the enemy titans.
+static func _big_parts(kind: String) -> Array:
+	var p := [
+		[Vector3(-0.11, 0.09, 0), Vector3(0.085, 0.12, 0.11), TEAM_DARK, "foot_l", 10, 7],
+		[Vector3(0.11, 0.09, 0), Vector3(0.085, 0.12, 0.11), TEAM_DARK, "foot_r", 10, 7],
+		[Vector3(0, 0.34, 0), Vector3(0.22, 0.2, 0.16), TEAM, "body", 16, 10],
+		[Vector3(0, 0.2, 0), Vector3(0.17, 0.07, 0.13), TEAM_DARK, "body", 14, 6],
+		[Vector3(0, 0.6, -0.02), Vector3(0.14, 0.13, 0.13), TEAM, "head", 16, 10],
+	]
+	for side: float in [-1.0, 1.0]:
+		var hand := "hand_l" if side < 0.0 else "hand_r"
+		p.append([Vector3(side * 0.25, 0.45, 0), Vector3(0.11, 0.1, 0.11), TEAM, "body", 12, 8])
+		p.append([Vector3(side * 0.31, 0.32, -0.01), Vector3(0.07, 0.11, 0.07), TEAM_DARK, hand, 9, 6])
+		p.append([Vector3(side * 0.33, 0.2, -0.05), Vector3(0.1, 0.095, 0.11), TEAM, hand, 12, 8])
+	match kind:
+		"champ_titan", "giant":
+			p.append([Vector3(0, 0.33, 0.17), Vector3(0.2, 0.25, 0.04), CAPE, "body", 12, 8])
+			p.append([Vector3(0, 0.72, 0), Vector3(0.035, 0.09, 0.14), RUBY, "head", 9, 6])
+			p.append([Vector3(0, 0.37, -0.155), Vector3(0.065, 0.065, 0.025), Color(0.3, 0.95, 1.0, 0), "body", 10, 6])
+			p.append([Vector3(0, 0.615, -0.125), Vector3(0.11, 0.028, 0.03), INK, "head", 10, 5])
+			for side: float in [-1.0, 1.0]:
+				p.append([Vector3(side * 0.05, 0.615, -0.15), Vector3(0.025, 0.014, 0.01), Color(0.5, 1.0, 1.0, 0), "head", 6, 4])
+				p.append([Vector3(side * 0.3, 0.52, 0), Vector3(0.04, 0.08, 0.04), STEEL, "body", 7, 5])
+		"champ_archer":
+			p.append([Vector3(0, 0.66, 0.02), Vector3(0.165, 0.11, 0.165), CAPE, "head", 14, 8])
+			p.append([Vector3(0, 0.34, 0.17), Vector3(0.18, 0.24, 0.04), CAPE, "body", 12, 8])
+			_eyes(p, 0.6, -0.135, 0.055, 0.032, Color(0.1, 0.5, 0.2, 0))
+			for k in 7:
+				var t := (k - 3) / 3.0
+				p.append([Vector3(-0.38, 0.28 + t * 0.26, -0.1 + t * t * 0.13), Vector3(0.022, 0.05, 0.022), Color(0.55, 0.3, 0.12, 0), "hand_l", 6, 4])
+			p.append([Vector3(-0.37, 0.28, 0.03), Vector3(0.006, 0.26, 0.006), WHITE, "hand_l", 4, 4])
+		"champ_mecha":
+			p.append([Vector3(0, 0.61, -0.12), Vector3(0.11, 0.035, 0.04), Color(0.3, 1.0, 0.95, 0), "head", 12, 6])
+			p.append([Vector3(0, 0.36, -0.15), Vector3(0.09, 0.09, 0.03), STEEL, "body", 10, 6])
+			p.append([Vector3(0, 0.36, -0.175), Vector3(0.04, 0.04, 0.015), RUBY, "body", 8, 5])
+			for side: float in [-1.0, 1.0]:
+				p.append([Vector3(side * 0.09, 0.74, 0), Vector3(0.012, 0.075, 0.012), STEEL, "head", 6, 4])
+				p.append([Vector3(side * 0.09, 0.82, 0), Vector3(0.028, 0.028, 0.028), RUBY, "head", 7, 5])
+				p.append([Vector3(side * 0.13, 0.42, 0.18), Vector3(0.055, 0.13, 0.055), STEEL, "body", 9, 6])
+		"champ_dino":
+			p.append([Vector3(0, 0.57, -0.14), Vector3(0.105, 0.075, 0.13), TEAM, "head", 12, 8])
+			p.append([Vector3(0, 0.54, -0.2), Vector3(0.085, 0.02, 0.085), INK, "head", 10, 5])
+			_eyes(p, 0.66, -0.12, 0.065, 0.036, INK)
+			for side: float in [-1.0, 1.0]:
+				p.append([Vector3(side * 0.05, 0.535, -0.245), Vector3(0.014, 0.025, 0.014), WHITE, "head", 5, 4])
+			for k in 4:
+				p.append([Vector3(0, 0.7 - k * 0.14, 0.12 + k * 0.035), Vector3(0.025, 0.07, 0.05), Color(0.2, 0.85, 0.35, 0), "body", 7, 5])
+				p.append([Vector3(0, 0.22 - k * 0.04, 0.18 + k * 0.085), Vector3(0.09 - k * 0.018, 0.075 - k * 0.014, 0.09), TEAM, "body", 9, 6])
+		"golem":
+			for spot in [Vector3(-0.22, 0.54, 0), Vector3(0.24, 0.55, 0.02), Vector3(0, 0.5, 0.13)]:
+				p.append([spot, Vector3(0.09, 0.09, 0.09), TEAM_DARK, "body", 6, 4])
+			p.append([Vector3(0, 0.37, -0.15), Vector3(0.07, 0.09, 0.03), Color(1.0, 0.75, 0.1, 0), "body", 6, 4])
+			_eyes(p, 0.62, -0.125, 0.055, 0.032, RUBY)
+			p.append([Vector3(0, 0.55, -0.12), Vector3(0.07, 0.018, 0.02), INK, "head", 8, 4])
+		"warlord":
+			_eyes(p, 0.63, -0.12, 0.057, 0.036, RUBY)
+			p.append([Vector3(0, 0.55, -0.11), Vector3(0.08, 0.035, 0.035), INK, "head", 10, 5])
+			for side: float in [-1.0, 1.0]:
+				p.append([Vector3(side * 0.06, 0.68, -0.12), Vector3(0.055, 0.018, 0.02), INK, "head", 6, 4])
+				p.append([Vector3(side * 0.05, 0.562, -0.14), Vector3(0.016, 0.034, 0.016), BONE, "head", 6, 4])
+				p.append([Vector3(side * 0.15, 0.72, 0), Vector3(0.05, 0.085, 0.05), BONE, "head", 9, 6])
+				p.append([Vector3(side * 0.2, 0.81, -0.01), Vector3(0.028, 0.06, 0.028), BONE, "head", 7, 5])
+				p.append([Vector3(side * 0.28, 0.54, 0), Vector3(0.045, 0.09, 0.045), BONE, "body", 7, 5])
+			p.append([Vector3(0, 0.2, 0), Vector3(0.2, 0.045, 0.15), GOLD, "body", 14, 5])
+			p.append([Vector3(0, 0.37, -0.155), Vector3(0.075, 0.075, 0.025), GOLD, "body", 10, 6])
+			p.append([Vector3(0, 0.37, -0.175), Vector3(0.035, 0.035, 0.015), RUBY, "body", 8, 5])
+			p.append([Vector3(0, 0.34, 0.17), Vector3(0.2, 0.26, 0.04), Color(0.3, 0.05, 0.4, 0), "body", 12, 8])
 	return p
 
 static func _offset(motion: String, attack: bool, k: float) -> Vector3:
@@ -140,5 +216,5 @@ static func build(kind: String) -> Dictionary:
 		"mesh": mesh,
 		"pos": ImageTexture.create_from_image(pos_img), "nrm": ImageTexture.create_from_image(nrm_img),
 		"rows": rows, "run_frames": RUN_FRAMES, "attack_frames": ATTACK_FRAMES,
-		"run_seconds": 0.5, "attack_seconds": 0.5,
+		"run_seconds": 0.75 if BIG.has(kind) else 0.5, "attack_seconds": 0.7 if BIG.has(kind) else 0.5,
 	}

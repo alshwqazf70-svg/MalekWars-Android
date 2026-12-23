@@ -755,6 +755,10 @@ func _update_units(dt: float) -> void:
 						ux = nx
 						store.px[i] = nx
 						store.pz[i] = nz
+						# The crystal arc is worth the gates it skips: the soldier
+						# comes out tripled and sprinting.
+						store.flags[i] |= Store.F_HASTE
+						store.spawn(t, nx + 0.3, nz - 0.3, store.count[i] * 2, store.gates[i], Store.F_HASTE)
 						_event(["pipe", o["x"], o["z"], o["to_x"], o["to_z"]])
 				"speed":
 					if absf(nx - o["x"]) < float(o.get("w", 1.5)) * 0.5 and absf(nz - o["z"]) < float(o.get("d", 1.2)) * 0.5:

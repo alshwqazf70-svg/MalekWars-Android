@@ -68,6 +68,8 @@ func setup(level_data: Dictionary) -> void:
 	_crowd = CrowdView.new()
 	add_child(_crowd)
 	_crowd.setup(Profile.skin_color(), quality > 0)
+	if level.get("mode", "siege") != "bonus":
+		_crowd.set_reserve(LevelData.half_width(sim.lane, sim.length), sim.towers, sim.length + 8.0)
 	_cannon = CannonView.new()
 	add_child(_cannon)
 	_cannon.setup(str(sim.loadout["cannon"]), Profile.skin_color())
@@ -105,7 +107,7 @@ func setup(level_data: Dictionary) -> void:
 ## far end of the lane stays below the HUD, on any aspect ratio.
 func _fit_camera() -> void:
 	var size := get_viewport().get_visible_rect().size
-	var fit := camera_fit(LevelData.half_width(sim.lane, 1.0) + 0.6, sim.length + 4.0,
+	var fit := camera_fit(LevelData.half_width(sim.lane, 1.0) + 1.1, sim.length + 4.5,
 		size.y / maxf(1.0, size.x))
 	_camera.fov = fit["fov"]
 	_cam_base = fit["transform"]
@@ -200,6 +202,12 @@ func _process(delta: float) -> void:
 		return
 	var alpha := Engine.get_physics_interpolation_fraction() if sim.result == "" else 1.0
 	_crowd.update_from(sim.store, alpha, delta)
+	var keep_hp := 0.0
+	var keep_max := 0.0
+	for t in sim.towers:
+		keep_hp += maxf(0.0, t["hp"])
+		keep_max += t["max_hp"]
+	_crowd.set_reserve_strength(keep_hp / maxf(1.0, keep_max))
 	_view.sync(sim, delta)
 	_cannon.update(sim.cannon_x, delta)
 	if _showcase:

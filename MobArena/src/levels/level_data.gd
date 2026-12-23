@@ -93,7 +93,7 @@ static func raid(stage: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9176 + stage * 131
 	var k := minf(float(stage), 40.0)
-	var themes := ["oasis", "dunes", "canyon", "night", "volcano", "crystal"]
+	var themes := ["oasis", "beach", "night", "dunes", "canyon", "volcano", "crystal"]
 	var towers: Array = []
 	var xs := [0.0] if stage % 3 == 0 else [-2.6, 2.6]
 	for x in xs:
