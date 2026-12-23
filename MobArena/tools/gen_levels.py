@@ -445,6 +445,23 @@ def mirrored(src: dict, n: int) -> dict:
     return d
 
 
+def widen_gates(d: dict) -> dict:
+    """Broad banner gates like the genre's, without overlapping a neighbour."""
+    gates = d.get("gates", [])
+    half = min(p[1] for p in d["lane"])
+    old = [(g["x"], g["z"], g.get("w", 2.2)) for g in gates]
+    for i, g in enumerate(gates):
+        if g.get("move"):
+            continue
+        w = old[i][2]
+        room = min(w * 1.4, 2.0 * (half - abs(g["x"]) - 0.05))
+        for j, (x, z, _) in enumerate(old):
+            if j != i and abs(z - g["z"]) < 1.0:
+                room = min(room, abs(x - g["x"]) - 0.1)
+        g["w"] = round(max(w, room), 2)
+    return d
+
+
 def horde(d: dict) -> dict:
     """The massed red legion on the road, its giants and periodic assaults."""
     if d["mode"] == "bonus" or not d["towers"]:
@@ -483,7 +500,7 @@ def main() -> None:
             d["theme"] = WORLDS[(d["id"] - 1) % len(WORLDS)]
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
-    built = [horde(d) for d in built]
+    built = [widen_gates(horde(d)) for d in built]
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

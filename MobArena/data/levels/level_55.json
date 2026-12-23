@@ -34,7 +34,7 @@
   {
    "x": 0,
    "z": 7,
-   "w": 2.0,
+   "w": 2.8,
    "effects": [
     {
      "type": "multiply",
@@ -77,7 +77,7 @@
   {
    "x": 0,
    "z": 21,
-   "w": 2.4,
+   "w": 3.36,
    "effects": [
     {
      "type": "multiply",

@@ -10,13 +10,13 @@ const GateEffects := preload("res://src/gates/gate_effects.gd")
 ## Bright toy-like worlds. "land" decides what lies beside the road:
 ## solid ground, or water far below a bridge.
 const THEMES := {
-	"oasis": {"sky": Color(0.62, 0.84, 1.0), "road": Color(0.42, 0.44, 0.50), "ground": Color(0.45, 0.80, 0.22), "ground2": Color(0.36, 0.70, 0.20), "fence": Color(0.66, 0.42, 0.20), "rock": Color(0.62, 0.66, 0.72), "leaf": Color(0.30, 0.66, 0.16), "land": "ground", "props": ["tree", "bush", "bush", "rock", "flowers", "tree"]},
+	"oasis": {"sky": Color(0.62, 0.84, 1.0), "road": Color(0.42, 0.44, 0.50), "ground": Color(0.38, 0.64, 0.24), "ground2": Color(0.30, 0.55, 0.21), "fence": Color(0.66, 0.42, 0.20), "rock": Color(0.62, 0.66, 0.72), "leaf": Color(0.30, 0.66, 0.16), "land": "ground", "props": ["tree", "bush", "bush", "rock", "flowers", "tree"]},
 	"beach": {"sky": Color(0.62, 0.86, 1.0), "road": Color(0.45, 0.45, 0.49), "ground": Color(1.0, 0.86, 0.55), "ground2": Color(0.96, 0.78, 0.46), "fence": Color(0.62, 0.36, 0.17), "rock": Color(0.84, 0.66, 0.48), "leaf": Color(0.20, 0.68, 0.24), "water": Color(0.05, 0.66, 0.82), "land": "coast", "props": ["palm", "rock", "palm", "bush", "flowers"]},
-	"night": {"sky": Color(0.68, 0.84, 1.0), "road": Color(0.45, 0.50, 0.60), "ground": Color(0.82, 0.88, 0.98), "ground2": Color(0.66, 0.76, 0.93), "fence": Color(0.42, 0.45, 0.55), "rock": Color(0.55, 0.62, 0.76), "leaf": Color(0.10, 0.45, 0.36), "land": "ground", "snow": true, "props": ["pine", "pine", "rock", "pine", "bush"]},
-	"dunes": {"sky": Color(1.0, 0.86, 0.62), "road": Color(0.45, 0.41, 0.43), "ground": Color(0.96, 0.70, 0.34), "ground2": Color(0.88, 0.58, 0.26), "fence": Color(0.55, 0.30, 0.14), "rock": Color(0.84, 0.48, 0.24), "leaf": Color(0.28, 0.60, 0.22), "land": "ground", "props": ["cactus", "cliff", "rock", "cactus", "cliff"]},
+	"night": {"sky": Color(0.68, 0.84, 1.0), "road": Color(0.45, 0.50, 0.60), "ground": Color(0.76, 0.83, 0.95), "ground2": Color(0.60, 0.70, 0.89), "fence": Color(0.42, 0.45, 0.55), "rock": Color(0.55, 0.62, 0.76), "leaf": Color(0.10, 0.45, 0.36), "land": "ground", "snow": true, "props": ["pine", "pine", "rock", "pine", "bush"]},
+	"dunes": {"sky": Color(1.0, 0.86, 0.62), "road": Color(0.45, 0.41, 0.43), "ground": Color(0.83, 0.60, 0.35), "ground2": Color(0.72, 0.49, 0.27), "fence": Color(0.55, 0.30, 0.14), "rock": Color(0.84, 0.48, 0.24), "leaf": Color(0.28, 0.60, 0.22), "land": "ground", "props": ["cactus", "cliff", "rock", "cactus", "cliff"]},
 	"canyon": {"sky": Color(0.70, 0.88, 1.0), "road": Color(0.44, 0.47, 0.54), "ground": Color(0.74, 0.72, 0.70), "ground2": Color(0.62, 0.60, 0.62), "fence": Color(0.82, 0.84, 0.90), "rock": Color(0.72, 0.72, 0.76), "leaf": Color(0.3, 0.6, 0.2), "water": Color(0.03, 0.58, 0.76), "land": "bridge", "props": ["pillar"]},
 	"volcano": {"sky": Color(0.30, 0.08, 0.10), "road": Color(0.34, 0.28, 0.32), "ground": Color(0.30, 0.16, 0.16), "ground2": Color(0.22, 0.12, 0.13), "fence": Color(0.20, 0.14, 0.16), "rock": Color(0.34, 0.22, 0.24), "leaf": Color(0.3, 0.2, 0.2), "water": Color(1.0, 0.36, 0.02), "land": "coast", "lava": true, "crystal": Color(1.0, 0.45, 0.08), "props": ["cliff", "rock", "crystals", "cliff"]},
-	"crystal": {"sky": Color(0.22, 0.10, 0.46), "road": Color(0.52, 0.48, 0.70), "ground": Color(0.42, 0.28, 0.66), "ground2": Color(0.34, 0.20, 0.56), "fence": Color(0.66, 0.56, 0.92), "rock": Color(0.52, 0.40, 0.80), "leaf": Color(0.5, 0.3, 0.8), "water": Color(0.45, 0.12, 0.85), "land": "coast", "crystal": Color(0.3, 0.95, 1.0), "props": ["crystals", "rock", "crystals", "cliff"]},
+	"crystal": {"sky": Color(0.22, 0.10, 0.46), "road": Color(0.38, 0.35, 0.53), "ground": Color(0.32, 0.21, 0.52), "ground2": Color(0.34, 0.20, 0.56), "fence": Color(0.66, 0.56, 0.92), "rock": Color(0.52, 0.40, 0.80), "leaf": Color(0.5, 0.3, 0.8), "water": Color(0.45, 0.12, 0.85), "land": "coast", "crystal": Color(0.3, 0.95, 1.0), "props": ["crystals", "rock", "crystals", "cliff"]},
 }
 
 ## Drifting motes of each world: [colour, upward drift, per second, size].
@@ -146,7 +146,7 @@ func _build_environment(shadows: bool) -> void:
 	env.ambient_light_energy = 0.48
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.18
+	env.adjustment_saturation = 1.08
 	env.adjustment_contrast = 1.04
 	# Fire and magic bloom on capable phones.
 	env.glow_enabled = shadows
@@ -507,7 +507,7 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	_mesh_node(slab, pm, Vector3(0, 0.71, 0), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 140
+	label.font_size = 170
 	label.outline_size = 40
 	label.outline_modulate = col.darkened(0.75)
 	label.pixel_size = 0.0088

@@ -16,8 +16,8 @@ const Store := preload("res://src/units/unit_store.gd")
 const STRIDE := 12
 const CORPSES := 96
 ## Soldiers stay small enough to be told apart inside the crowd.
-const SMALL_SCALE := 1.62
-const CHAMP_SCALE := 0.98
+const SMALL_SCALE := 1.72
+const CHAMP_SCALE := 0.84
 ## Depth of the cannon muzzle, and how far a fresh soldier flies from it.
 const MUZZLE_Z := 1.0
 const FLIGHT := 2.4
@@ -140,7 +140,7 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 			mat.set_shader_parameter("seconds", seconds if state == 0 else minf(seconds, float(UT.TABLE[t][4]) * 1.6))
 			var col := _team_color(t)
 			mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
-			mat.set_shader_parameter("min_tint", 0.0)
+			mat.set_shader_parameter("min_tint", 0.82 if t == UT.GOLEM else 0.0)
 			mat.set_shader_parameter("glow", 0.14 if t == UT.BOMBER or UT.is_champion(t) else 0.0)
 			if shadows: # skipped on the low quality setting
 				var line := ShaderMaterial.new()
