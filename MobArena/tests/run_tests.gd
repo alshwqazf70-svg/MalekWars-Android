@@ -377,6 +377,17 @@ func test_new_champions_and_cannons_fight() -> void:
 		if s.result == "":
 			check(s.use_ultimate())
 
+# ----------------------------------------------------------------------- art
+
+func test_every_unit_has_an_animated_model() -> void:
+	var models = load("res://src/units/model_library.gd")
+	for t in UT.COUNT:
+		var m: Dictionary = models.unit(UT.type_name(t))
+		check(not m.is_empty() and m["mesh"].get_surface_count() == 1, UT.type_name(t))
+		check(m["run_frames"] > 1 and m["attack_frames"] > 1)
+		eq(m["pos"].get_height(), m["rows"] * (m["run_frames"] + m["attack_frames"]))
+	check(models.prop("building_castle_red").get_surface_count() == 1)
+
 # ------------------------------------------------------- save and profile
 
 func _isolate_save() -> Node:

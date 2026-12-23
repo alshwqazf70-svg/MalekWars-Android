@@ -1,11 +1,13 @@
 extends Node3D
-## Renders every soldier with one MultiMesh per unit type (GPU instancing).
+## Renders every soldier with two MultiMeshes per unit type (running and
+## attacking), animated on the GPU from vertex-animation textures.
 ## Transforms are written into a single preallocated buffer per type — no
 ## per-unit nodes, no per-frame allocations. Also draws blob shadows and the
 ## short "pop" death animation from a fixed pool.
 
 const UT := preload("res://src/units/unit_types.gd")
 const Meshes := preload("res://src/units/mesh_library.gd")
+const Models := preload("res://src/units/model_library.gd")
 const Store := preload("res://src/units/unit_store.gd")
 
 ## Plain 3x4 transforms only: no per-instance colour or custom data, which the
@@ -14,42 +16,48 @@ const Store := preload("res://src/units/unit_store.gd")
 const STRIDE := 12
 const CORPSES := 96
 ## Chunkier soldiers so the crowd reads as one dense mass.
-const SMALL_SCALE := 1.45
+const SMALL_SCALE := 1.4
 const CORPSE_TIME := 0.38
 
 const SHADER := """
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled;
-uniform float walk_speed = 11.0;
-uniform float stride = 0.08;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D pos_tex : filter_nearest, repeat_disable;
+uniform sampler2D nrm_tex : filter_nearest, repeat_disable;
+uniform int rows = 1;
+uniform int first_frame = 0;
+uniform int frames = 1;
+uniform float seconds = 1.0;
+uniform vec3 team = vec3(1.0);
+uniform float glow = 0.0;
 varying vec4 v_color;
 void vertex() {
-	float part = UV.y;
-	float ph = float(INSTANCE_ID) * 2.39996;
-	float s = sin(TIME * walk_speed + ph);
-	if (part > 0.5 && part < 1.5) {
-		VERTEX.z += s * stride;
-		VERTEX.y += max(0.0, s) * stride * 0.5;
-	} else if (part > 1.5 && part < 2.5) {
-		VERTEX.z -= s * stride;
-		VERTEX.y += max(0.0, -s) * stride * 0.5;
-	} else if (part > 2.5) {
-		VERTEX.z -= s * 0.05;
-	}
-	VERTEX.y += abs(cos(TIME * walk_speed + ph)) * 0.035;
+	int vid = int(UV2.x + 0.5);
+	float t = fract(TIME / seconds + float(INSTANCE_ID) * 0.618) * float(frames);
+	int a = int(t) % frames;
+	int b = (a + 1) % frames;
+	float w = fract(t);
+	ivec2 cell = ivec2(vid % 1024, vid / 1024);
+	ivec2 fa = cell + ivec2(0, (first_frame + a) * rows);
+	ivec2 fb = cell + ivec2(0, (first_frame + b) * rows);
+	VERTEX = mix(texelFetch(pos_tex, fa, 0).xyz, texelFetch(pos_tex, fb, 0).xyz, w);
+	NORMAL = normalize(mix(texelFetch(nrm_tex, fa, 0).xyz, texelFetch(nrm_tex, fb, 0).xyz, w));
 	v_color = COLOR;
 }
 void fragment() {
-	vec3 base = pow(v_color.rgb, vec3(2.2));
-	float glow = v_color.a < 0.99 ? v_color.a : 0.0;
+	float lum = dot(v_color.rgb, vec3(0.3, 0.59, 0.11));
+	vec3 c = mix(v_color.rgb, team * (0.5 + lum * 1.15), v_color.a);
+	vec3 base = pow(c, vec3(2.2));
 	ALBEDO = base;
-	EMISSION = base * (glow * 1.2 + 0.55) + vec3(0.015, 0.04, 0.06) * step(base.r, base.b);
+	EMISSION = base * (0.14 + glow);
+	ROUGHNESS = 0.6;
+	SPECULAR = 0.4;
+	RIM = 0.3;
+	RIM_TINT = 0.7;
 }
 """
 
 var team_colors := [Color(0.18, 0.62, 1.0), Color(0.95, 0.26, 0.22)]
-var champion_colors := [Color(0.3, 0.85, 1.0), Color(0.7, 0.1, 0.2)]
-var _time := 0.0
 var _mm: Array[MultiMesh] = []
 var _buf: Array[PackedFloat32Array] = []
 var _cnt := PackedInt32Array()
@@ -64,40 +72,39 @@ func setup(blue: Color, shadows: bool = true) -> void:
 	team_colors[0] = blue
 	var shader := Shader.new()
 	shader.code = SHADER
-	_cnt.resize(UT.COUNT)
+	_cnt.resize(UT.COUNT * 2)
 	for t in UT.COUNT:
-		var team: int = UT.team_of(t)
-		var cap: int = 48 if UT.is_big(t) else (Store.CAP_BLUE if team == 0 else Store.CAP_RED) + CORPSES
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.instance_count = cap
-		mm.visible_instance_count = 0
-		var mat := ShaderMaterial.new()
-		mat.shader = shader
-		var col: Color = team_colors[team]
-		if UT.is_champion(t):
-			col = champion_colors[0]
-		elif t == UT.WARLORD:
-			col = champion_colors[1]
-		elif t == UT.BRUTE:
-			col = col.darkened(0.2)
-		elif t == UT.SPRINTER:
-			col = Color(1.0, 0.45, 0.15)
-		elif t == UT.HEXER:
-			col = Color(0.75, 0.2, 0.55)
-		mm.mesh = Meshes.tinted(t, col)
-		mat.set_shader_parameter("walk_speed", 14.0 if t in [UT.DASHER, UT.SPRINTER] else (6.0 if UT.is_big(t) else 10.0))
-		mat.set_shader_parameter("stride", 0.1 if UT.is_big(t) else 0.075)
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = AABB(Vector3(-10, -1, -45), Vector3(20, 8, 55))
-		add_child(mi)
-		_mm.append(mm)
-		var buf := PackedFloat32Array()
-		buf.resize(cap * STRIDE)
-		_buf.append(buf)
+		var model := Models.unit(UT.type_name(t))
+		var cap: int = 48 if UT.is_big(t) else (Store.CAP_BLUE if UT.team_of(t) == 0 else Store.CAP_RED) + CORPSES
+		for state in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = model["mesh"]
+			mm.instance_count = cap
+			mm.visible_instance_count = 0
+			var mat := ShaderMaterial.new()
+			mat.shader = shader
+			mat.set_shader_parameter("pos_tex", model["pos"])
+			mat.set_shader_parameter("nrm_tex", model["nrm"])
+			mat.set_shader_parameter("rows", model["rows"])
+			mat.set_shader_parameter("first_frame", 0 if state == 0 else model["run_frames"])
+			mat.set_shader_parameter("frames", model["run_frames" if state == 0 else "attack_frames"])
+			var seconds: float = model["run_seconds" if state == 0 else "attack_seconds"]
+			mat.set_shader_parameter("seconds", seconds if state == 0 else minf(seconds, float(UT.TABLE[t][4]) * 1.6))
+			var col := _team_color(t)
+			mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
+			mat.set_shader_parameter("glow", 0.25 if t == UT.BOMBER or t == UT.GIANT else 0.0)
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and UT.is_big(t) \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.custom_aabb = AABB(Vector3(-10, -1, -45), Vector3(20, 8, 55))
+			add_child(mi)
+			_mm.append(mm)
+			var buf := PackedFloat32Array()
+			buf.resize(cap * STRIDE)
+			_buf.append(buf)
 	_shadow = MultiMesh.new()
 	_shadow.transform_format = MultiMesh.TRANSFORM_3D
 	_shadow.mesh = Meshes.disc_mesh(0.22)
@@ -117,6 +124,33 @@ func setup(blue: Color, shadows: bool = true) -> void:
 	_corpse_t.resize(CORPSES)
 	_corpse_pos.resize(CORPSES)
 	_corpse_type.resize(CORPSES)
+
+func _team_color(t: int) -> Color:
+	var blue: Color = team_colors[0]
+	match t:
+		UT.GIANT:
+			return Color(1.0, 0.76, 0.1)
+		UT.GUARDIAN:
+			return blue.darkened(0.2)
+		UT.DASHER:
+			return blue.lightened(0.3)
+		UT.IMP:
+			return Color(0.95, 0.24, 0.18)
+		UT.BRUTE:
+			return Color(0.7, 0.12, 0.12)
+		UT.SPRINTER:
+			return Color(1.0, 0.45, 0.12)
+		UT.HEXER:
+			return Color(0.7, 0.2, 0.75)
+		UT.BOMBER:
+			return Color(1.0, 0.55, 0.05)
+		UT.SUMMONER:
+			return Color(0.2, 0.85, 0.45)
+		UT.GOLEM:
+			return Color(0.62, 0.2, 0.14)
+		UT.WARLORD:
+			return Color(0.6, 0.06, 0.16)
+	return blue
 
 func pop(x: float, z: float, t: int) -> void:
 	if UT.is_big(t):
@@ -142,7 +176,6 @@ static func _put(buf: PackedFloat32Array, o: int, basis: Basis, p: Vector3) -> v
 
 func update_from(store, alpha: float, delta: float) -> void:
 	_cnt.fill(0)
-	_time += delta
 	var shadow_n := 0
 	for i in Store.CAPACITY:
 		if (store.flags[i] & 1) == 0:
@@ -167,20 +200,16 @@ func update_from(store, alpha: float, delta: float) -> void:
 		if f & (Store.F_FIRE | Store.F_SHIELD):
 			sc *= 1.15
 		var basis := Basis(Vector3.UP, yaw)
-		if f & Store.F_FIGHTING:
-			# Lunge: lean into the enemy and snap back.
-			var hit := maxf(0.0, sin(store.phase[i] + _time * 13.0))
-			basis = basis * Basis(Vector3.RIGHT, -0.45 * hit)
-			p += basis.z * (-0.14 * hit)
+		var slot := t * 2 + (1 if f & Store.F_FIGHTING else 0)
 		var hurt := maxf(0.0, store.hurt[i]) * 2.2
 		basis = basis.scaled(Vector3(sc * (1.0 + hurt), sc * (1.0 - hurt * 0.6), sc * (1.0 + hurt)))
-		var buf := _buf[t]
-		var k: int = _cnt[t]
+		var buf := _buf[slot]
+		var k: int = _cnt[slot]
 		if k * STRIDE >= buf.size():
 			continue
 		var o := k * STRIDE
 		_put(buf, o, basis, p)
-		_cnt[t] = k + 1
+		_cnt[slot] = k + 1
 		var so := shadow_n * 12
 		_put(_sbuf, so, Basis.from_scale(Vector3(sc, 1, sc)), Vector3(x, 0.02, -z))
 		shadow_n += 1
@@ -193,14 +222,14 @@ func update_from(store, alpha: float, delta: float) -> void:
 		var f := 1.0 - maxf(0.0, _corpse_t[c]) / CORPSE_TIME
 		var sc: float = UT.TABLE[t][11] * (1.0 - f * 0.6)
 		var basis := Basis(Vector3.RIGHT, f * 1.8).scaled(Vector3(sc * (1.0 + f * 0.5), sc * (1.0 - f * 0.5), sc))
-		var k: int = _cnt[t]
-		var buf := _buf[t]
+		var k: int = _cnt[t * 2]
+		var buf := _buf[t * 2]
 		if k * STRIDE >= buf.size():
 			continue
 		var o := k * STRIDE
 		_put(buf, o, basis, _corpse_pos[c] + Vector3(0, sin(f * PI) * 0.45, 0))
-		_cnt[t] = k + 1
-	for t in UT.COUNT:
+		_cnt[t * 2] = k + 1
+	for t in UT.COUNT * 2:
 		if _cnt[t] > 0:
 			_mm[t].buffer = _buf[t]
 		_mm[t].visible_instance_count = _cnt[t]

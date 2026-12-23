@@ -1,0 +1,7 @@
+Characters and buildings in this folder are converted (decimated and baked) from
+KayKit asset packs by Kay Lousberg (https://kaylousberg.com), released under
+Creative Commons Zero 1.0 (http://creativecommons.org/publicdomain/zero/1.0/):
+  - KayKit Character Pack: Adventurers 1.0
+  - KayKit Character Pack: Skeletons 1.0
+  - KayKit Medieval Hexagon Pack 1.0
+Regenerate with tools/bake_models.py.

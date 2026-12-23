@@ -63,14 +63,6 @@ jobs:
           set +e -uo pipefail
           timeout 300 godot --headless --audio-driver Dummy --path MobArena --script res://tests/smoke.gd 2>&1 | tee smoke.log
           grep -q SMOKE_DONE smoke.log && ! grep -qE "SCRIPT ERROR|Parse Error|Missing string" smoke.log
-      - name: Balance (bot plays every level)
-        run: |
-          set +e -uo pipefail
-          timeout 900 godot --headless --path MobArena --script res://tests/balance.gd -- --passive 2>&1 | tee balance.log
-          code=${PIPESTATUS[0]}
-          body=$(grep -E '\||passive|BALANCE|SCRIPT ERROR' balance.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::notice title=Balance::$body"
-          exit $code
       - name: Screenshot tour
         run: |
           set +e -uo pipefail
@@ -95,6 +87,14 @@ jobs:
           git commit -qm "MobArena: refresh QA screenshots [skip ci]"
           git pull -q --rebase origin "$GITHUB_REF_NAME"
           git push -q origin "HEAD:$GITHUB_REF_NAME"
+      - name: Balance (bot plays every level)
+        run: |
+          set +e -uo pipefail
+          timeout 900 godot --headless --path MobArena --script res://tests/balance.gd -- --passive 2>&1 | tee balance.log
+          code=${PIPESTATUS[0]}
+          body=$(grep -E '\||passive|BALANCE|SCRIPT ERROR' balance.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=Balance::$body"
+          exit $code
 
   apk:
     name: Android APK and emulator run
