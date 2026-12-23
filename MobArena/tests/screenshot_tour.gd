@@ -3,17 +3,21 @@ extends SceneTree
 ## played by the bot. Needs a display (CI uses xvfb + Mesa):
 ##   godot --rendering-driver opengl3 --path MobArena --resolution 540x960 \
 ##     --script res://tests/screenshot_tour.gd -- --out=/tmp/shots
-## Also prints frame statistics (only meaningful on real hardware).
+## With --clip=LEVEL,START,SECONDS it records numbered JPEG frames of one battle
+## instead; run it with --fixed-fps 30 so the video plays at true speed.
 
 const Bot := preload("res://tests/bot.gd")
 
 var _out := "user://shots"
 var _main: Node
+var _clip := PackedStringArray()
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			_out = a.trim_prefix("--out=")
+		elif a.begins_with("--clip="):
+			_clip = a.trim_prefix("--clip=").split(",")
 	DirAccess.make_dir_recursive_absolute(_out)
 	_tour.call_deferred()
 
@@ -27,6 +31,12 @@ func _tour() -> void:
 	_main = load("res://src/ui/main.tscn").instantiate()
 	root.add_child(_main)
 	await _wait(1.0)
+	if _clip.size() == 3:
+		await _record(int(_clip[0]), float(_clip[1]), float(_clip[2]))
+		save.erase()
+		print("TOUR_DONE")
+		quit(0)
+		return
 	await _shot("menu")
 	for screen in ["levels", "base", "armory", "missions", "settings"]:
 		_main.goto(screen)
@@ -41,6 +51,30 @@ func _tour() -> void:
 	save.erase()
 	print("TOUR_DONE")
 	quit(0)
+
+func _record(level: int, start: float, seconds: float) -> void:
+	_main.goto("battle", level)
+	await _wait(0.2)
+	var battle: Node = _main.get("_battle")
+	while battle.sim.time < start and battle.sim.result == "":
+		_play(battle)
+		await process_frame
+	for i in int(seconds * 30.0):
+		_play(battle)
+		await process_frame
+		if i % 2 == 0: # 15 fps video
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [_out, i / 2], 0.92)
+
+func _play(battle: Node) -> void:
+	if battle.sim.result != "":
+		return
+	battle.sim.set_cannon_target(Bot.choose_x(battle.sim))
+	battle.sim.set_firing(true)
+	if battle.sim.champion_ready():
+		battle.release_champion()
+	if battle.sim.ult_ready():
+		battle.use_ultimate()
 
 func _battle(level: int, times: Array) -> void:
 	_main.goto("raid" if level < 0 else "battle", level)

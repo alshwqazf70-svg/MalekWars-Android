@@ -2,6 +2,11 @@ name: Build Android APK
 
 on:
   push:
+    paths-ignore:
+      # Surge Legion has its own workflow; its changes never affect this game.
+      - "MobArena/**"
+      - ".github/workflows/mobarena.yml"
+      - ".github/actions/mobarena-godot/**"
   workflow_dispatch:
 
 permissions:

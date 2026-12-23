@@ -32,7 +32,7 @@ godot --rendering-driver opengl3 --path MobArena --script res://tests/screenshot
 ```
 
 ## بناء APK
-من GitHub: سير العمل **Surge Legion (MobArena)** يختبر ويبني ويشغّل على محاكي، ويرفع
+من GitHub: سير العمل **Surge Legion (MobArena)** يختبر ويبني ويُنتج صفحة المعاينة docs/preview.html بالتوازي، ويرفع
 `SurgeLegion-APK`.
 
 محلياً: ثبّت قوالب التصدير 4.7.2 وAndroid SDK (build-tools 36.1.0) وJava 17، ثم:

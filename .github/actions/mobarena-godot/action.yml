@@ -1,0 +1,18 @@
+name: Install Godot
+description: Godot editor, optionally with a virtual display for rendering.
+inputs:
+  display:
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        curl -fL --retry 5 -o "$RUNNER_TEMP/godot.zip" "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+        unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP"
+        sudo mv "$RUNNER_TEMP/Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+        if [ "${{ inputs.display }}" = "true" ]; then
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null
+        fi
