@@ -67,6 +67,8 @@ func _show(screen: String, arg) -> void:
 		_end_battle()
 	_clear_screen()
 	_screen = screen
+	if screen == "menu" and _battle:
+		_battle.showcase()
 	var nav := Callable(self, "goto")
 	var view: Control
 	match screen:

@@ -1,0 +1,239 @@
+{
+ "id": 33,
+ "name_ar": "دوامة النجوم",
+ "name_en": "Star Vortex",
+ "theme": "crystal",
+ "mode": "siege",
+ "length": 32.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   32.0,
+   4.8
+  ]
+ ],
+ "player_hp": 100,
+ "enemy_power": 1.15,
+ "towers": [
+  {
+   "x": 0,
+   "z": 30,
+   "hp": 11560,
+   "spawn": {
+    "interval": 2.0,
+    "count": 83,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.6,
+   "z": 7,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 2.6,
+   "z": 7,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 16,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 2.6,
+    "speed": 1.2,
+    "phase": 0.0
+   }
+  },
+  {
+   "x": 0,
+   "z": 24,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "rotor",
+   "x": -2.0,
+   "z": 12,
+   "len": 1.8,
+   "speed": 1.3,
+   "arms": 2
+  },
+  {
+   "kind": "rotor",
+   "x": 2.0,
+   "z": 12,
+   "len": 1.8,
+   "speed": -1.3,
+   "arms": 2
+  },
+  {
+   "kind": "rotor",
+   "x": 0,
+   "z": 20,
+   "len": 2.2,
+   "speed": 1.0,
+   "arms": 2
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 46,
+   "x": 0.0
+  },
+  {
+   "t": 22,
+   "type": "golem",
+   "count": 7,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 27,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 29,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 30,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 10,
+   "x": 4.1,
+   "z": 16.4
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 32,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 34,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 35,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 10,
+   "x": -4.1,
+   "z": 16.4
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 37,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 38,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 10,
+   "x": 4.1,
+   "z": 16.4
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 27.0
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 27.0
+  }
+ ],
+ "crates": [
+  {
+   "x": 3.6,
+   "z": 10,
+   "hp": 180,
+   "reward": "soldiers",
+   "value": 120
+  }
+ ]
+}

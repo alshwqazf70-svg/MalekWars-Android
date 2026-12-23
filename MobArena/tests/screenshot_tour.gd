@@ -3,7 +3,7 @@ extends SceneTree
 ## played by the bot. Needs a display (CI uses xvfb + Mesa):
 ##   godot --rendering-driver opengl3 --path MobArena --resolution 540x960 \
 ##     --script res://tests/screenshot_tour.gd -- --out=/tmp/shots
-## With --clip=LEVEL,START,SECONDS it records numbered JPEG frames of one battle
+## With --clip=LEVEL,START,SECONDS[,dragon] it records numbered JPEG frames of one battle
 ## instead; run it with --fixed-fps 30 so the video plays at true speed.
 
 const Bot := preload("res://tests/bot.gd")
@@ -31,8 +31,8 @@ func _tour() -> void:
 	_main = load("res://src/ui/main.tscn").instantiate()
 	root.add_child(_main)
 	await _wait(1.0)
-	if _clip.size() == 3:
-		await _record(int(_clip[0]), float(_clip[1]), float(_clip[2]))
+	if _clip.size() >= 3:
+		await _record(int(_clip[0]), float(_clip[1]), float(_clip[2]), _clip.size() > 3)
 		save.erase()
 		print("TOUR_DONE")
 		quit(0)
@@ -42,8 +42,9 @@ func _tour() -> void:
 		_main.goto(screen)
 		await _wait(0.5)
 		await _shot(screen)
-	for spec in [[1, [3.0, 9.0]], [5, [8.0]], [8, [6.0, 16.0]], [12, [8.0]], [19, [10.0]], [23, [12.0]], [0, [20.0]], [-1, [12.0]]]:
+	for spec in [[1, [3.0, 9.0]], [5, [8.0]], [8, [6.0, 16.0]], [12, [8.0]], [19, [10.0]], [23, [12.0]], [25, [9.0]], [31, [10.0]], [0, [20.0]], [-1, [12.0]]]:
 		await _battle(spec[0], spec[1])
+	await _dragon_shot(30)
 	profile.set_setting("lang", "en")
 	_main.goto("menu")
 	await _wait(0.8)
@@ -52,7 +53,23 @@ func _tour() -> void:
 	print("TOUR_DONE")
 	quit(0)
 
-func _record(level: int, start: float, seconds: float) -> void:
+## The dragon mid-flight (its charge is granted so the picture is repeatable).
+func _dragon_shot(level: int) -> void:
+	_main.goto("battle", level)
+	await _wait(0.2)
+	var battle: Node = _main.get("_battle")
+	RenderingServer.render_loop_enabled = false
+	while battle.sim.time < 7.0 and battle.sim.result == "":
+		_play(battle)
+		await process_frame
+	battle.sim.ult_charge = battle.sim.ult_cost()
+	battle.use_ultimate()
+	for i in 45:
+		_play(battle)
+		await process_frame
+	await _shot("dragon")
+
+func _record(level: int, start: float, seconds: float, dragon: bool) -> void:
 	_main.goto("battle", level)
 	await _wait(0.2)
 	var battle: Node = _main.get("_battle")
@@ -61,6 +78,9 @@ func _record(level: int, start: float, seconds: float) -> void:
 		_play(battle)
 		await process_frame
 	for i in int(seconds * 30.0):
+		if dragon and i == 30:
+			battle.sim.ult_charge = battle.sim.ult_cost()
+			battle.use_ultimate()
 		_play(battle)
 		RenderingServer.render_loop_enabled = i % 2 == 0 # 15 fps video
 		await process_frame

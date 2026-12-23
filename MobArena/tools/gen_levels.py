@@ -207,10 +207,66 @@ LEVELS = [
 ]
 
 
+# Worlds three: the Ember Peaks (volcano) and the Crystal Realm. Built from
+# a compact recipe so each keeps its own shape.
+def fantasy(n, ar, en, theme, towers, gates, obstacles=(), **kw):
+    length = max(t["z"] for t in towers) + 2
+    LEVELS.append(level(n, ar, en, theme, length, wide(length, kw.pop("w", 4.8)), towers,
+                        gates=list(gates), obstacles=list(obstacles), **kw))
+
+
+fantasy(25, "بوابة الجحيم", "Hellgate", "volcano", [tower(0, 28, 520, every=2.2, n=8)],
+        [mul(-2.4, 8, 3), mul(2.4, 10, 3), mul(0, 17, 3, move=move(2.4, 1.1))],
+        [pad(0, 5), rotor(0, 13, length=2.0, speed=1.0)], waves=[wave(10, "golem", 1)], player_hp=90, enemy_power=1.1)
+fantasy(26, "أنهار الحمم", "Lava Rivers", "volcano", [tower(-2.6, 27, 260, every=2.4, n=6), tower(2.6, 27, 260, every=2.4, n=6, delay=5)],
+        [mul(-2.6, 8, 4, w=1.6), mul(2.6, 8, 4, w=1.6), gate(0, 17, [("multiply", 2), ("fire", 1)], w=2.6)],
+        [wall(0, 11, 1.6, 4.0)], waves=[wave(12, "brute", 8), wave(24, "golem", 1)], player_hp=90, enemy_power=1.1)
+fantasy(27, "مطارق النار", "Fire Hammers", "volcano", [tower(0, 29, 560, every=2.2, n=8)],
+        [mul(0, 6, 3, w=2.6), mul(-2.4, 16, 3), mul(2.4, 16, 3)],
+        [rotor(-2.0, 11, length=1.6, speed=1.6, arms=1, lethal=True), rotor(2.0, 11, length=1.6, speed=-1.6, arms=1, lethal=True),
+         rotor(0, 22, length=2.4, speed=0.9)], turrets=[turret(-4.2, 21, hp=34)], player_hp=90, enemy_power=1.1)
+fantasy(28, "جيش الرماد", "Army of Ash", "volcano", [tower(-3.0, 28, 240, every=2.6, n=5, kind="brute"), tower(3.0, 28, 240, every=2.4, n=6)],
+        [mul(-2.4, 9, 3), mul(2.4, 9, 3), mul(0, 15, 4, w=1.6), mul(0, 22, 2, w=3.0)],
+        waves=[wave(9, "golem", 1), wave(19, "golem", 2), wave(29, "brute", 10)], player_hp=100, enemy_power=1.15)
+fantasy(29, "فوهة البركان", "The Crater", "volcano", [tower(0, 29, 600, every=2.0, n=8)],
+        [mul(-2.6, 7, 3, move=move(1.2, 1.3)), mul(2.6, 7, 3, move=move(1.2, 1.3, 3.0)), mul(0, 19, 3, w=2.2)],
+        [post(-2, 11), post(0, 12.5), post(2, 11), wall(0, 15, 2.4, move=move(2.6, 1.0))],
+        turrets=[turret(4.2, 22, hp=36)], waves=[wave(14, "golem", 2)], player_hp=100, enemy_power=1.15)
+fantasy(30, "سيد اللهب", "Lord of Flame", "volcano", [tower(-3.0, 30, 300, every=2.8, n=5), tower(3.0, 30, 300, every=2.8, n=5, delay=5)],
+        [mul(-2.6, 8, 4, w=1.8), mul(2.6, 8, 4, w=1.8), mul(0, 14, 3, w=2.0), gate(0, 20, [("multiply", 2), ("fire", 1)], w=2.6)],
+        boss={"type": "warlord", "z": 26.0, "hp_mult": 2.4}, mode="boss", player_hp=130, enemy_power=1.15,
+        waves=[wave(15, "golem", 2)])
+fantasy(31, "مملكة البلور", "Crystal Kingdom", "crystal", [tower(0, 28, 540, every=2.2, n=8)],
+        [mul(0, 7, 4, w=2.0), mul(-2.8, 15, 3, w=1.8, move=move(1.0, 1.4)), mul(2.8, 15, 3, w=1.8, move=move(1.0, 1.4, 3.0)),
+         gate(0, 21, [("multiply", 2), ("shield", 1)], w=2.4)],
+        [pad(-2.4, 10), pad(2.4, 10)], waves=[wave(11, "golem", 1)], player_hp=100, enemy_power=1.1)
+fantasy(32, "مرايا السحر", "Spell Mirrors", "crystal", [tower(-2.6, 27, 270, every=2.6, n=5, kind="hexer"), tower(2.6, 27, 270, every=2.4, n=6)],
+        [mul(-2.6, 8, 3), mul(2.6, 8, 3), mul(0, 13, 3, w=1.8), gate(0, 20, [("multiply", 2)], team=1, w=1.8)],
+        [wall(-3.4, 16, 1.8), wall(3.4, 16, 1.8)], waves=[wave(12, "golem", 2)], player_hp=100, enemy_power=1.1)
+fantasy(33, "دوامة النجوم", "Star Vortex", "crystal", [tower(0, 30, 620, every=2.0, n=8)],
+        [mul(-2.6, 7, 3), mul(2.6, 7, 3), mul(0, 16, 3, w=2.0, move=move(2.6, 1.2)), mul(0, 24, 2, w=3.0)],
+        [rotor(-2.0, 12, length=1.8, speed=1.3), rotor(2.0, 12, length=1.8, speed=-1.3), rotor(0, 20, length=2.2, speed=1.0, arms=2)],
+        waves=[wave(10, "brute", 8), wave(22, "golem", 2)], player_hp=100, enemy_power=1.15)
+fantasy(34, "الحصون العائمة", "Floating Bastions", "crystal",
+        [tower(-3.2, 28, 230, every=2.8, n=5), tower(0, 29, 270, every=2.4, n=4, kind="brute", delay=6), tower(3.2, 28, 230, every=2.8, n=5, delay=4)],
+        [mul(-3.0, 9, 4, w=1.6), mul(0, 9, 3, w=1.8), mul(3.0, 9, 4, w=1.6), mul(0, 19, 3, w=2.4)],
+        turrets=[turret(0, 23, hp=40, splash=0.8, interval=1.2)], waves=[wave(16, "golem", 2)], player_hp=110, enemy_power=1.15)
+fantasy(35, "حارس الأبدية", "Eternal Guard", "crystal", [tower(0, 30, 660, every=2.0, n=8)],
+        [mul(0, 7, 3, w=2.0, move=move(2.6, 1.0)), mul(-2.4, 14, 3), mul(2.4, 14, 3), mul(0, 23, 2, w=3.2)],
+        [wall(0, 11, 2.8, move=move(2.6, 1.4)), wall(0, 19, 2.6, move=move(2.6, 1.7, 1.5))],
+        turrets=[turret(-4.2, 22, hp=36), turret(4.2, 22, hp=36)], waves=[wave(12, "golem", 2), wave(24, "golem", 2)],
+        player_hp=110, enemy_power=1.15)
+fantasy(36, "عرش الأساطير", "Throne of Legends", "crystal", [tower(-3.0, 31, 330, every=2.8, n=5), tower(3.0, 31, 330, every=2.8, n=5, kind="brute", delay=6)],
+        [mul(-2.8, 8, 4, w=1.8), mul(2.8, 8, 4, w=1.8), gate(0, 13, [("multiply", 3), ("fire", 1)], w=2.4), mul(0, 21, 3, w=2.0, move=move(2.6, 1.1))],
+        boss={"type": "warlord", "z": 27.0, "hp_mult": 2.8}, mode="boss", player_hp=140, enemy_power=1.15,
+        waves=[wave(14, "golem", 2), wave(30, "golem", 2)])
+
+
 # Difficulty curve. Level layouts above describe shape and relative strength;
 # these factors set absolute strength and were tuned with tests/balance.gd.
 def curve(n: int):
-    k = (n - 1) / 23.0
+    # Past level 24 the growth slows to a gentle slope.
+    k = min(n - 1, 23) / 23.0 + max(0, n - 24) * 0.006
     return {
         "tower_hp": 3.0 + 6.0 * k,
         "spawn": 2.0 + 3.5 * k,
@@ -235,8 +291,8 @@ def scaled(d: dict) -> dict:
         w["count"] = max(1, int(round(w["count"] * c["waves"])))
     # From level 4 on, runners periodically break in from alternating flanks so
     # the cannon has to move to defend.
-    n = d["id"]
-    if n >= 4:
+    n = min(d["id"], 24)
+    if d["id"] >= 4:
         for i in range(10):
             z = d["length"] * 0.45
             half = min(p[1] for p in d["lane"] if p[0] <= z)
@@ -268,8 +324,15 @@ CRATES = {
     23: [crate(3.4, 10, 90, "soldiers", 100)],
     24: [crate(-3.6, 12, 90, "charge", 0), crate(3.6, 12, 90, "heal", 40)],
 }
-BOMBER_LEVELS = [6, 9, 11, 14, 16, 18, 19, 21, 22, 23, 24]
-SUMMONER_LEVELS = [10, 13, 15, 17, 20, 22, 24]
+CRATES.update({
+    26: [crate(0, 13, 90, "soldiers", 100)],
+    28: [crate(-3.6, 13, 90, "fever", 0), crate(3.6, 13, 90, "heal", 40)],
+    31: [crate(0, 12, 90, "charge", 0)],
+    33: [crate(3.6, 10, 90, "soldiers", 120)],
+    35: [crate(-3.6, 9, 90, "charge", 0)],
+})
+BOMBER_LEVELS = [27, 29, 32, 34, 36, 6, 9, 11, 14, 16, 18, 19, 21, 22, 23, 24]
+SUMMONER_LEVELS = [30, 33, 36, 10, 13, 15, 17, 20, 22, 24]
 
 
 def enrich(d: dict) -> dict:

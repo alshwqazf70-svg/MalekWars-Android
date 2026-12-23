@@ -67,8 +67,8 @@ static func defaults() -> Dictionary:
 		"packs": {"bronze": 1, "silver": 0, "gold": 0},
 		"card_lv": {},
 		"card_n": {},
-		"owned": {"cannon": ["basic"], "mob": ["sprite"], "champion": ["champ_titan"], "ultimate": ["meteor"], "skin": ["azure"]},
-		"equipped": {"cannon": "basic", "mob": "sprite", "champion": "champ_titan", "ultimate": "meteor", "skin": "azure"},
+		"owned": {"cannon": ["basic"], "mob": ["sprite"], "champion": ["champ_titan"], "ultimate": ["meteor", "dragon"], "skin": ["azure"]},
+		"equipped": {"cannon": "basic", "mob": "sprite", "champion": "champ_titan", "ultimate": "dragon", "skin": "azure"},
 		"upgrades": {"fire_rate": 0, "mob_power": 0, "mob_hp": 0, "champ_power": 0, "ult_power": 0, "base_hp": 0},
 		"totals": {"kills": 0, "gates": 0, "wins": 0, "champions": 0, "towers": 0, "ultimates": 0, "bosses": 0, "battles": 0},
 		"daily": {"date": "", "missions": []},
@@ -105,6 +105,10 @@ static func merge_typed(base, saved):
 func load_profile() -> void:
 	data = merge_typed(defaults(), SaveSystem.load_data())
 	for kind in ITEM_KINDS:
+		# Free items added by an update reach existing saves too.
+		for id in defaults()["owned"][kind]:
+			if not id in data["owned"][kind]:
+				data["owned"][kind].append(id)
 		if not data["equipped"][kind] in data["owned"][kind]:
 			data["equipped"][kind] = defaults()["equipped"][kind]
 	for m in data["daily"]["missions"]:

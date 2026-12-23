@@ -30,6 +30,7 @@ const ULTIMATES := {
 	"sandstorm": {"cost": 1200, "charge": 50},
 	"portal": {"cost": 2500, "charge": 70},
 	"rockets": {"cost": 3500, "charge": 80},
+	"dragon": {"cost": 0, "charge": 65},
 }
 
 ## Card rarity per item: 0 common, 1 rare, 2 epic.
@@ -37,7 +38,7 @@ const RARITY := {
 	"basic": 0, "twin": 0, "scatter": 1, "rapid": 1, "triple": 2, "bertha": 2,
 	"sprite": 0, "dasher": 0, "guardian": 1,
 	"champ_titan": 0, "champ_archer": 1, "champ_mecha": 1, "champ_dino": 2,
-	"meteor": 0, "sandstorm": 0, "portal": 1, "rockets": 2,
+	"meteor": 0, "sandstorm": 0, "portal": 1, "rockets": 2, "dragon": 2,
 }
 
 static func default_loadout() -> Dictionary:

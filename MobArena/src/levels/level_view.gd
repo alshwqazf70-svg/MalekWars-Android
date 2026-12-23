@@ -12,7 +12,37 @@ const THEMES := {
 	"dunes": {"sky": Color(0.96, 0.8, 0.58), "road": Color(0.62, 0.5, 0.37), "ground": Color(0.93, 0.74, 0.45), "ground_tex": "sand", "edge": Color(0.66, 0.46, 0.3), "water": Color(0.1, 0.5, 0.56), "sun": Color(1.0, 0.88, 0.68), "amb": Color(0.62, 0.6, 0.66), "sun_energy": 0.95, "rock": "mountain_B", "flora": "tree_single_A"},
 	"canyon": {"sky": Color(0.72, 0.62, 0.78), "road": Color(0.58, 0.49, 0.45), "ground": Color(0.66, 0.36, 0.25), "ground_tex": "sand", "edge": Color(0.45, 0.28, 0.24), "water": Color(0.14, 0.36, 0.48), "sun": Color(1.0, 0.82, 0.68), "amb": Color(0.55, 0.52, 0.72), "sun_energy": 0.95, "rock": "mountain_B", "flora": "rock_single_C"},
 	"night": {"sky": Color(0.12, 0.16, 0.34), "road": Color(0.44, 0.46, 0.56), "ground": Color(0.2, 0.34, 0.3), "ground_tex": "grass", "edge": Color(0.34, 0.34, 0.45), "water": Color(0.05, 0.14, 0.32), "sun": Color(0.74, 0.8, 1.0), "amb": Color(0.5, 0.54, 0.82), "sun_energy": 0.7, "rock": "mountain_C_grass", "flora": "trees_B_large"},
+	"volcano": {"sky": Color(0.2, 0.07, 0.1), "road": Color(0.42, 0.34, 0.36), "ground": Color(0.24, 0.17, 0.19), "ground_tex": "sand", "edge": Color(0.25, 0.18, 0.2), "water": Color(1.0, 0.36, 0.02), "sun": Color(1.0, 0.8, 0.66), "amb": Color(0.72, 0.45, 0.45), "sun_energy": 0.9, "rock": "mountain_B", "flora": "rock_single_A", "lava": true, "crystal": Color(1.0, 0.42, 0.08)},
+	"crystal": {"sky": Color(0.17, 0.08, 0.36), "road": Color(0.5, 0.45, 0.66), "ground": Color(0.3, 0.2, 0.5), "ground_tex": "grass", "edge": Color(0.42, 0.32, 0.64), "water": Color(0.45, 0.12, 0.85), "sun": Color(0.92, 0.86, 1.0), "amb": Color(0.6, 0.5, 0.95), "sun_energy": 0.85, "rock": "mountain_C_grass", "flora": "trees_B_large", "crystal": Color(0.3, 0.95, 1.0)},
 }
+
+## Drifting motes of each world: [colour, upward drift, per second, size].
+const AIR := {
+	"oasis": [Color(1.0, 0.95, 0.55, 0.8), 0.25, 9.0, 0.16],
+	"dunes": [Color(1.0, 0.82, 0.45, 0.6), 0.1, 14.0, 0.14],
+	"canyon": [Color(1.0, 0.55, 0.65, 0.7), -0.15, 14.0, 0.18],
+	"night": [Color(0.65, 1.0, 0.45, 1.0), 0.15, 18.0, 0.2],
+	"volcano": [Color(1.0, 0.45, 0.08, 1.0), 1.1, 34.0, 0.2],
+	"crystal": [Color(0.55, 0.85, 1.0, 1.0), 0.45, 26.0, 0.22],
+}
+
+const LAVA_SHADER := """
+shader_type spatial;
+render_mode unshaded;
+uniform vec3 deep : source_color;
+varying vec3 world;
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	vec2 p = world.xz;
+	p += vec2(sin(p.y * 0.9 + TIME * 0.5), cos(p.x * 1.1 - TIME * 0.4)) * 0.6;
+	float a = sin(p.x * 2.1 + TIME * 0.8) * sin(p.y * 1.7 - TIME * 0.6);
+	float b = sin(p.x * 4.3 - TIME * 1.1) * sin(p.y * 3.7 + TIME * 0.9);
+	float hot = smoothstep(-0.1, 0.9, a + b * 0.5);
+	ALBEDO = mix(deep * 0.45, vec3(1.0, 0.85, 0.25), hot * hot) + deep * 0.35;
+}
+"""
 
 const WATER_SHADER := """
 shader_type spatial;
@@ -35,6 +65,7 @@ void fragment() {
 """
 
 var theme: Dictionary
+var theme_name := "oasis"
 var font: Font
 var gate_words: Dictionary = {}
 var _gate_nodes: Array = []
@@ -48,7 +79,10 @@ var _rng := RandomNumberGenerator.new()
 
 func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	font = p_font
-	theme = THEMES.get(level.get("theme", "oasis"), THEMES["oasis"])
+	theme_name = str(level.get("theme", "oasis"))
+	if not THEMES.has(theme_name):
+		theme_name = "oasis"
+	theme = THEMES[theme_name]
 	_rng.seed = int(level.get("id", 1)) * 7919
 	_prop_material = StandardMaterial3D.new()
 	_prop_material.vertex_color_use_as_albedo = true
@@ -73,6 +107,10 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	for c in sim.crates:
 		_crate_nodes.append(_make_crate(c))
 
+func ambient() -> Dictionary:
+	var a: Array = AIR[theme_name]
+	return {"color": a[0], "drift": Vector3(0, a[1], 0), "rate": a[2], "size": a[3]}
+
 func _build_environment(shadows: bool) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -84,6 +122,12 @@ func _build_environment(shadows: bool) -> void:
 	env.tonemap_white = 1.4
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12
+	# Fire and magic bloom on capable phones.
+	env.glow_enabled = shadows
+	env.glow_intensity = 0.55
+	env.glow_strength = 0.9
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 0.95
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_depth_begin = 40.0
@@ -159,7 +203,7 @@ func _build_ground(lane: Array, length: float) -> void:
 		_mesh_node(_strip(lane, length, -0.05, 0.15, 2.6, side), land, Vector3.ZERO, null, false)
 	var water := ShaderMaterial.new()
 	var shader := Shader.new()
-	shader.code = WATER_SHADER
+	shader.code = LAVA_SHADER if theme.has("lava") else WATER_SHADER
 	water.shader = shader
 	water.set_shader_parameter("deep", theme["water"])
 	var plane := PlaneMesh.new()
@@ -218,6 +262,8 @@ func _build_decor(lane: Array, length: float) -> void:
 				_rng.randf() * TAU, null, false)
 		z += 2.5
 		row += 1
+	if theme.has("crystal"):
+		_build_crystals(lane, length)
 	# Enemy rampart and mountains behind it.
 	var w_end := LevelData.half_width(lane, length)
 	var x := -w_end - 4.0
@@ -228,8 +274,41 @@ func _build_decor(lane: Array, length: float) -> void:
 	for k in 7:
 		_prop(theme["rock"], Vector3(-12.0 + k * 4.0 + _rng.randf_range(-1.0, 1.0), -0.3, -length - 8.0 - _rng.randf() * 3.0),
 			_rng.randf_range(2.6, 4.2), _rng.randf() * TAU, null, false)
-	for k in 3:
+	for k in (0 if theme.has("crystal") else 3):
 		_prop("cloud_big", Vector3(-9.0 + k * 9.0, 5.0, -length - 7.0), _rng.randf_range(0.8, 1.2), 0.0, null, false)
+
+## Glowing crystal clusters on the banks and giant shards floating above.
+func _build_crystals(lane: Array, length: float) -> void:
+	var tint: Color = theme["crystal"]
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.vertex_color_use_as_albedo = true
+	glow.vertex_color_is_srgb = true
+	var b := Meshes.Builder.new()
+	for k in 5:
+		var h := 1.0 if k == 0 else _rng.randf_range(0.45, 0.75)
+		var lean := Basis(Vector3.FORWARD, 0.0 if k == 0 else _rng.randf_range(-0.6, 0.6)) \
+			* Basis(Vector3.RIGHT, 0.0 if k == 0 else _rng.randf_range(-0.6, 0.6))
+		var at := Vector3.ZERO if k == 0 else Vector3(_rng.randf_range(-0.3, 0.3), 0, _rng.randf_range(-0.3, 0.3))
+		b.style(tint.lightened(0.45) if k % 2 == 0 else tint)
+		b.lathe([Vector2(0, 0), Vector2(0.17, 0.0), Vector2(0.21, h * 0.72), Vector2(0, h)], 6, Transform3D(lean, at))
+	var cluster := b.commit()
+	var z := 2.0
+	while z < length + 2.0:
+		for s: float in [-1.0, 1.0]:
+			var w := LevelData.half_width(lane, clampf(z, 0.0, length))
+			var c := _mesh_node(cluster, glow, Vector3(s * (w + _rng.randf_range(1.0, 2.1)), -0.1, -z), null, false)
+			c.scale = Vector3.ONE * _rng.randf_range(0.6, 1.25)
+			c.rotation.y = _rng.randf() * TAU
+		z += 4.5
+	for k in 8:
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var shard := _mesh_node(cluster, glow, Vector3(side * _rng.randf_range(7.5, 10.0), _rng.randf_range(1.5, 4.0),
+			-length * (k / 8.0) - 3.0), null, false)
+		shard.scale = Vector3.ONE * _rng.randf_range(1.2, 2.4)
+		var bob := shard.create_tween().set_loops()
+		bob.tween_property(shard, "position:y", shard.position.y + 0.7, 1.6 + k * 0.15).set_trans(Tween.TRANS_SINE)
+		bob.tween_property(shard, "position:y", shard.position.y, 1.6 + k * 0.15).set_trans(Tween.TRANS_SINE)
 
 func _build_player_line(lane: Array) -> void:
 	var w := LevelData.half_width(lane, 0.7)

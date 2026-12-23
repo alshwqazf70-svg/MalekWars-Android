@@ -76,7 +76,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 ## The endless arena is defined in code; waves are produced by the simulation.
 static func endless() -> Dictionary:
 	return {
-		"id": 0, "name_ar": "التحدي اللانهائي", "name_en": "Endless Siege", "theme": "night", "mode": "endless",
+		"id": 0, "name_ar": "التحدي اللانهائي", "name_en": "Endless Siege", "theme": "crystal", "mode": "endless",
 		"length": 30.0, "lane": [[0.0, 4.8], [30.0, 4.8]], "player_hp": 100, "enemy_power": 1.0, "towers": [],
 		"gates": [
 			{"x": -2.4, "z": 7.0, "w": 2.0, "effects": [{"type": "multiply", "value": 3}]},
@@ -93,7 +93,7 @@ static func raid(stage: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9176 + stage * 131
 	var k := minf(float(stage), 40.0)
-	var themes := ["oasis", "dunes", "canyon", "night"]
+	var themes := ["oasis", "dunes", "canyon", "night", "volcano", "crystal"]
 	var towers: Array = []
 	var xs := [0.0] if stage % 3 == 0 else [-2.6, 2.6]
 	for x in xs:
@@ -117,7 +117,7 @@ static func raid(stage: int) -> Dictionary:
 			"count": int(6 + k * 0.6) if i % 2 == 0 else int(3 + k * 0.3), "x": -3.0 if i % 4 < 2 else 3.0, "z": 16.0})
 	return {
 		"id": -1, "raid": stage, "rival": RIVALS[stage % RIVALS.size()], "name_ar": "غارة", "name_en": "Raid",
-		"theme": themes[stage % 4], "mode": "siege", "length": 30.0, "lane": [[0.0, 4.8], [30.0, 4.8]],
+		"theme": themes[stage % themes.size()], "mode": "siege", "length": 30.0, "lane": [[0.0, 4.8], [30.0, 4.8]],
 		"player_hp": 90, "enemy_power": 1.0 + k * 0.012, "towers": towers, "gates": gates,
 		"obstacles": [], "turrets": turrets, "waves": waves,
 		"crates": [{"x": snappedf(rng.randf_range(-3.0, 3.0), 0.1), "z": 13.0, "hp": int(40 + k * 6), "reward": "soldiers", "value": 40}],

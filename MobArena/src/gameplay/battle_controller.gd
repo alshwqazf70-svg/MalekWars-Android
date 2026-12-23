@@ -10,6 +10,8 @@ const LevelView := preload("res://src/levels/level_view.gd")
 const CrowdView := preload("res://src/units/crowd_view.gd")
 const CannonView := preload("res://src/units/cannon_view.gd")
 const Fx := preload("res://src/effects/fx.gd")
+const MagicFx := preload("res://src/effects/magic_fx.gd")
+const Dragon := preload("res://src/effects/dragon.gd")
 const UIKit := preload("res://src/ui/ui_kit.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
 const UT := preload("res://src/units/unit_types.gd")
@@ -26,6 +28,13 @@ var _view: Node3D
 var _crowd: Node3D
 var _cannon: Node3D
 var _fx: Node3D
+var _magic: Node3D
+var _dragon: Node3D
+var _aura_t := 0.0
+var _show_t := 0.0
+var _shots := 0
+var _showcase := false
+var _showcase_t := 0.0
 var _camera: Camera3D
 var _cam_base: Transform3D
 var _shake := 0.0
@@ -51,7 +60,7 @@ func setup(level_data: Dictionary) -> void:
 	_view.build(level, sim, UIKit.font(), quality > 0)
 	_crowd = CrowdView.new()
 	add_child(_crowd)
-	_crowd.setup(Profile.skin_color(), true)
+	_crowd.setup(Profile.skin_color(), quality > 0)
 	_cannon = CannonView.new()
 	add_child(_cannon)
 	_cannon.setup(str(sim.loadout["cannon"]), Profile.skin_color())
@@ -60,6 +69,13 @@ func setup(level_data: Dictionary) -> void:
 	_fx = Fx.new()
 	add_child(_fx)
 	_fx.setup(UIKit.font(), quality)
+	_magic = MagicFx.new()
+	add_child(_magic)
+	_magic.set_ambient(_view.ambient(), sim.length)
+	_dragon = Dragon.new()
+	_dragon.visible = false
+	_dragon.scale = Vector3.ONE * 1.25
+	add_child(_dragon)
 	_camera = Camera3D.new()
 	_camera.keep_aspect = Camera3D.KEEP_WIDTH
 	_camera.far = 120.0
@@ -123,6 +139,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cannon_start = clampf(wanted, -hw, hw)
 		sim.set_cannon_target(wanted)
 
+## Main-menu backdrop: the dragon patrols the battlefield.
+func showcase() -> void:
+	_showcase = true
+	_dragon.visible = true
+	_patrol(0.0)
+
+func _patrol(delta: float) -> void:
+	_showcase_t += delta
+	var a := _showcase_t * 0.55
+	var centre := Vector3(0, 5.2, -sim.length * 0.72)
+	_dragon.position = centre + Vector3(sin(a) * 3.6, sin(a * 2.0) * 0.5, cos(a) * 2.6)
+	# Face the flight direction.
+	_dragon.rotation = Vector3(0, atan2(-cos(a) * 3.6, sin(a) * 2.6), -0.25)
+
 func release() -> void:
 	_drag_id = -1
 	sim.set_firing(false)
@@ -130,7 +160,10 @@ func release() -> void:
 func set_paused(v: bool) -> void:
 	paused = v
 	release()
-	_fx.process_mode = Node.PROCESS_MODE_DISABLED if v else Node.PROCESS_MODE_INHERIT
+	var mode := Node.PROCESS_MODE_DISABLED if v else Node.PROCESS_MODE_INHERIT
+	_fx.process_mode = mode
+	_magic.process_mode = mode
+	_dragon.process_mode = mode
 
 func release_champion() -> void:
 	if not paused and sim.release_champion():
@@ -154,6 +187,13 @@ func _process(delta: float) -> void:
 	_crowd.update_from(sim.store, alpha, delta)
 	_view.sync(sim, delta)
 	_cannon.update(sim.cannon_x, delta)
+	if _showcase:
+		_patrol(delta)
+	else:
+		_fly_dragon(delta)
+	_auras(delta)
+	if _end_timer > 0.0 and sim.result == "win":
+		_celebrate(delta)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 2.2)
 		_camera.transform = _cam_base.translated(Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.3)
@@ -163,6 +203,54 @@ func _process(delta: float) -> void:
 			_reported = true
 			finished.emit(sim.result, sim.stars(), sim.stats.duplicate(), sim.bonus_score)
 
+## The dragon sweeps in from behind the cannon; its fire lands on the same
+## depth the simulation is burning.
+func _fly_dragon(delta: float) -> void:
+	if sim.dragon_t < 0.0:
+		if _dragon.visible:
+			# Climb away and vanish.
+			_dragon.position += Vector3(0, 9.0, -9.0) * delta
+			_dragon.visible = _dragon.position.y < 12.0
+		return
+	_dragon.visible = true
+	var front: float = sim.dragon_front()
+	_dragon.position = Vector3(sin(sim.dragon_t * 2.3) * 1.3, 3.6 + sin(sim.dragon_t * 3.0) * 0.25, -front + 3.6)
+	var mouth: Vector3 = _dragon.mouth()
+	var aim := Vector3(_dragon.position.x, 0.2, -front)
+	var reach := 0.34
+	for k in 5:
+		var spread := Vector3(randf_range(-2.2, 2.2), 0, randf_range(-0.8, 0.8))
+		var hot: Color = [Color(1.0, 0.85, 0.3), Color(1.0, 0.5, 0.08), Color(0.95, 0.18, 0.05)][k % 3]
+		_magic.flame(mouth, (aim + spread - mouth) / reach, hot, 0.55, reach)
+	for k in 3:
+		var at := Vector3(randf_range(-3.6, 3.6), 0.15, -front + randf_range(-0.3, 0.6))
+		_magic.flame(at, Vector3(0, randf_range(1.0, 2.6), 0), Color(1.0, 0.45, 0.08), 0.8, 0.8, -0.3)
+	if randf() < delta * 14.0:
+		_magic.smoke(Vector3(randf_range(-3.0, 3.0), 0.3, -front + 1.0), 1, 0.9)
+	_shake_by(0.12)
+
+## Golden light under friendly champions so they stand out in the crowd.
+func _auras(delta: float) -> void:
+	_aura_t += delta
+	if _aura_t < 0.07:
+		return
+	_aura_t = 0.0
+	var range_blue: Vector2i = sim.store.team_range(0)
+	for i in range(range_blue.x, range_blue.y):
+		if (sim.store.flags[i] & 1) and UT.is_champion(sim.store.type[i]):
+			var at := Vector3(sim.store.x[i], 0.15, -sim.store.z[i])
+			_magic.flame(at + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.4, 0.4)),
+				Vector3(0, 2.2, 0), Color(1.0, 0.78, 0.2), 0.34, 0.6, -0.5)
+
+func _celebrate(delta: float) -> void:
+	_show_t -= delta
+	if _show_t > 0.0:
+		return
+	_show_t = 0.16
+	var colors := [Color(1.0, 0.8, 0.2), Color(0.25, 0.7, 1.0), Color(1.0, 0.3, 0.6), Color(0.4, 1.0, 0.45)]
+	_magic.firework(Vector3(randf_range(-4.5, 4.5), randf_range(2.5, 6.0), -randf_range(sim.length * 0.35, sim.length)),
+		colors[randi() % colors.size()])
+
 func _shake_by(v: float) -> void:
 	_shake = maxf(_shake, v)
 
@@ -171,11 +259,17 @@ func _handle_events() -> void:
 		match e[0]:
 			"fire":
 				_cannon.fired()
+				_shots += 1
+				if _shots % 3 == 0:
+					_magic.spark(Vector3(sim.cannon_x, 0.9, -sim.CANNON_Z - 1.1), Color(1.0, 0.75, 0.25), 3, 2.5, 0.22, 0.25)
 				Audio.play("fire", randf_range(0.92, 1.08))
 			"champion":
 				Audio.play("champion")
 				_fx.ring(Vector3(e[1], 0.1, -e[2]), 2.0, Color(0.4, 0.85, 1.0))
 				_fx.burst(Vector3(e[1], 0.5, -e[2]), Color(0.5, 0.85, 1.0), 18, 4.0, 1.3)
+				_magic.pillar(Vector3(e[1], 0.1, -e[2]), Color(0.35, 0.75, 1.0))
+				_magic.spark(Vector3(e[1], 0.6, -e[2]), Color(1.0, 0.85, 0.35), 30, 6.0, 0.3, 0.8)
+				_shake_by(0.45)
 			"ult":
 				_on_ult(e)
 			"gate":
@@ -203,12 +297,19 @@ func _handle_events() -> void:
 				Audio.play("tower_hit", randf_range(0.9, 1.1))
 				var t: Dictionary = sim.towers[e[1]]
 				_fx.burst(Vector3(t["x"] + randf_range(-0.7, 0.7), randf_range(0.4, 1.8), -t["z"] + 0.7), Color(0.75, 0.55, 0.45), 2, 2.5)
+				if randf() < 0.3:
+					_magic.spark(Vector3(t["x"] + randf_range(-0.8, 0.8), randf_range(0.4, 2.2), -t["z"] + 0.9),
+						Color(1.0, 0.7, 0.2), 4, 3.0, 0.2, 0.4)
 			"tower_down":
 				_fx.burst(Vector3(e[2], 1.0, -e[3]), Color(0.55, 0.22, 0.22), 50, 6.0, 2.2)
 				_fx.burst(Vector3(e[2], 1.4, -e[3]), Color(1.0, 0.65, 0.2), 30, 5.0, 1.4)
 				_fx.ring(Vector3(e[2], 0.1, -e[3]), 3.0, Color(1.0, 0.75, 0.3))
 				_shake_by(0.8)
 				Audio.play("tower_down")
+				var at := Vector3(e[2], 0.6, -e[3])
+				_magic.spark(at, Color(1.0, 0.55, 0.1), 90, 9.0, 0.45, 1.1)
+				_magic.smoke(at, 24, 1.5)
+				_magic.firework(at + Vector3(0, 3.0, 0), Color(1.0, 0.8, 0.3))
 				Platform.vibrate(120)
 			"turret_down":
 				_fx.burst(Vector3(e[1], 0.9, -e[2]), Color(1.0, 0.35, 0.6), 24, 4.0, 1.4)
@@ -221,6 +322,8 @@ func _handle_events() -> void:
 			"blast":
 				var p := Vector3(e[1], 0.3, -e[2])
 				_fx.burst(p, Color(1.0, 0.55, 0.1), 20, 5.0, 1.5)
+				_magic.spark(p, Color(1.0, 0.5, 0.1), 16, 5.0, 0.4, 0.6)
+				_magic.smoke(p, 4, 0.8)
 				_fx.ring(p, 1.5, Color(1.0, 0.6, 0.2))
 				_shake_by(0.35)
 				Audio.play("tower_hit", 0.6)
@@ -261,7 +364,15 @@ func _on_ult(e: Array) -> void:
 	Audio.play("ult")
 	var p := Vector3(e[2], 0.2, -e[3])
 	match e[1]:
+		"dragon":
+			_magic.pillar(Vector3(e[2], 0.1, -e[3]), Color(0.7, 0.35, 1.0))
+			announce.emit(Loc.t("ult_dragon") + "!", Color(1.0, 0.55, 0.2))
+			_shake_by(0.6)
 		"meteor":
+			for k in 40:
+				_magic.flame(p + Vector3(3, 12, 2) * (k / 40.0), Vector3.ZERO, Color(1.0, 0.45, 0.08), 1.1, 0.35 + k * 0.004)
+			_magic.spark(p, Color(1.0, 0.55, 0.1), 110, 11.0, 0.55, 1.0)
+			_magic.smoke(p, 26, 1.8)
 			_fx.tracer(p + Vector3(3, 12, 2), p)
 			_fx.burst(p, Color(1.0, 0.5, 0.1), 70, 7.0, 2.0)
 			_fx.ring(p, 3.2, Color(1.0, 0.6, 0.2))
@@ -282,5 +393,7 @@ func _on_gate(id: int, gain: int, x: float, z: float) -> void:
 		_gate_gain[id] = 0
 		_gate_next[id] = sim.time + 0.28
 		var good := n > 0
+		_magic.spark(Vector3(x, 1.0, -z), Color(0.4, 0.85, 1.0) if good else Color(1.0, 0.25, 0.2),
+			mini(14, 3 + absi(n) / 2), 3.5, 0.24, 0.55, 2.0)
 		_fx.floating(Vector3(x, 1.5, -z), ("+%d" % n) if good else str(n), Color(0.55, 0.95, 1.0) if good else Color(1.0, 0.4, 0.35))
 		Audio.play("gate" if good else "gate_bad", randf_range(0.95, 1.1))

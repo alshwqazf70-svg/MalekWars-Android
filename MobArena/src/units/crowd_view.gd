@@ -16,7 +16,7 @@ const Store := preload("res://src/units/unit_store.gd")
 const STRIDE := 12
 const CORPSES := 96
 ## Chunkier soldiers so the crowd reads as one dense mass.
-const SMALL_SCALE := 1.4
+const SMALL_SCALE := 1.55
 const CORPSE_TIME := 0.38
 
 const SHADER := """
@@ -64,6 +64,14 @@ void fragment() {
 }
 """
 
+## Ink line around every soldier: the same animated mesh, slightly inflated,
+## showing only its back faces.
+static func outline_code() -> String:
+	var head: String = SHADER.substr(0, SHADER.find("void fragment()"))
+	head = head.replace("render_mode diffuse_burley, specular_schlick_ggx;", "render_mode unshaded, cull_front;")
+	head = head.replace("\tv_color = COLOR;", "\tVERTEX += NORMAL * 0.026;\n\tv_color = COLOR;")
+	return head + "void fragment() {\n\tALBEDO = team * 0.09;\n}\n"
+
 var team_colors := [Color(0.18, 0.62, 1.0), Color(0.95, 0.26, 0.22)]
 var _mm: Array[MultiMesh] = []
 var _buf: Array[PackedFloat32Array] = []
@@ -79,6 +87,8 @@ func setup(blue: Color, shadows: bool = true) -> void:
 	team_colors[0] = blue
 	var shader := Shader.new()
 	shader.code = SHADER
+	var ink := Shader.new()
+	ink.code = outline_code()
 	_cnt.resize(UT.COUNT * 2)
 	for t in UT.COUNT:
 		var model := Models.unit(UT.type_name(t))
@@ -103,6 +113,12 @@ func setup(blue: Color, shadows: bool = true) -> void:
 			# Champions wear dark leather and fur: paint them firmly in team colour.
 			mat.set_shader_parameter("min_tint", 0.7 if UT.is_big(t) and UT.team_of(t) == 0 else 0.0)
 			mat.set_shader_parameter("glow", 0.25 if t == UT.BOMBER or t == UT.GIANT else 0.0)
+			if shadows: # skipped on the low quality setting
+				var line := ShaderMaterial.new()
+				line.shader = ink
+				for key in ["pos_tex", "nrm_tex", "rows", "first_frame", "frames", "seconds", "team"]:
+					line.set_shader_parameter(key, mat.get_shader_parameter(key))
+				mat.next_pass = line
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.material_override = mat

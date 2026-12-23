@@ -172,6 +172,8 @@ const S := {
 	"champ_mecha_d": ["سريع بنصلين", "Fast twin blades"],
 	"champ_dino": ["تنين اللهب", "Flame Drake"],
 	"champ_dino_d": ["ينفث النار على الحشود", "Breathes fire on crowds"],
+	"ult_dragon": ["التنين", "Dragon"],
+	"ult_dragon_d": ["تنين أسطوري يحرق الممر كله", "A legendary dragon sets the whole lane ablaze"],
 	"ult_rockets": ["وابل الصواريخ", "Rocket Barrage"],
 	"ult_rockets_d": ["تسعة انفجارات تدك الأبراج", "Nine blasts that batter towers"],
 	"coins": ["العملات", "Coins"],

@@ -1,0 +1,260 @@
+{
+ "id": 36,
+ "name_ar": "عرش الأساطير",
+ "name_en": "Throne of Legends",
+ "theme": "crystal",
+ "mode": "boss",
+ "length": 33.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   33.0,
+   4.8
+  ]
+ ],
+ "player_hp": 140,
+ "enemy_power": 1.15,
+ "towers": [
+  {
+   "x": -3.0,
+   "z": 31,
+   "hp": 6220,
+   "spawn": {
+    "interval": 2.8,
+    "count": 52,
+    "type": "imp",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": 3.0,
+   "z": 31,
+   "hp": 6220,
+   "spawn": {
+    "interval": 2.8,
+    "count": 31,
+    "type": "brute",
+    "delay": 6
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.8,
+   "z": 8,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 2.8,
+   "z": 8,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 13,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    },
+    {
+     "type": "fire",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 21,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 2.6,
+    "speed": 1.1,
+    "phase": 0.0
+   }
+  }
+ ],
+ "obstacles": [],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 14,
+   "type": "golem",
+   "count": 7,
+   "x": 0.0
+  },
+  {
+   "t": 30,
+   "type": "golem",
+   "count": 7,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 27,
+   "x": -4.1,
+   "z": 14.8
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 29,
+   "x": 4.1,
+   "z": 14.8
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 30,
+   "x": -4.1,
+   "z": 14.8
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 10,
+   "x": 4.1,
+   "z": 16.9
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 32,
+   "x": 4.1,
+   "z": 14.8
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 34,
+   "x": -4.1,
+   "z": 14.8
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 35,
+   "x": 4.1,
+   "z": 14.8
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 10,
+   "x": -4.1,
+   "z": 16.9
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 37,
+   "x": -4.1,
+   "z": 14.8
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 38,
+   "x": 4.1,
+   "z": 14.8
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": -4.1,
+   "z": 14.8
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 10,
+   "x": 4.1,
+   "z": 16.9
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": 4.1,
+   "z": 14.8
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 6,
+   "x": 1.8,
+   "z": 19.8
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 6,
+   "x": -1.8,
+   "z": 19.8
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 6,
+   "x": 1.8,
+   "z": 19.8
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 6,
+   "x": -1.8,
+   "z": 19.8
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 6,
+   "x": 1.8,
+   "z": 19.8
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 28.0
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 28.0
+  }
+ ],
+ "boss": {
+  "type": "warlord",
+  "z": 27.0,
+  "hp_mult": 5.04
+ }
+}

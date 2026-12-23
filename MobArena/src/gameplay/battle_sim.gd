@@ -17,6 +17,7 @@ const SENSE := 2.6
 const MAX_EVENTS := 160
 const ESCALATE_AFTER := 25.0
 const ESCALATE_PERIOD := 30.0
+const DRAGON_TIME := 3.2
 const BLAST_RADIUS := 1.4
 const BLAST_DAMAGE := 4.0
 const SUMMON_INTERVAL := 3.5
@@ -55,6 +56,9 @@ var player_hp := 100.0
 var player_max_hp := 100.0
 var champion_charge := 0
 var ult_charge := 0
+## Seconds since the dragon took off; negative when it is not in the air.
+var dragon_t := -1.0
+var _dragon_power := 1.0
 var stun_until := 0.0
 var bonus_score := 0
 var boss_index := -1
@@ -136,6 +140,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	_fire_timer = 0.0
 	champion_charge = 0
 	ult_charge = 0
+	dragon_t = -1.0
 	stun_until = 0.0
 	bonus_score = 0
 	boss_index = -1
@@ -212,6 +217,10 @@ func use_ultimate() -> bool:
 			for k in towers.size():
 				if not towers[k]["destroyed"]:
 					_hit_tower(k, 30.0 * power)
+		"dragon":
+			dragon_t = 0.0
+			_dragon_power = power
+			_event(["ult", "dragon", cannon_x, CANNON_Z])
 		"sandstorm":
 			stun_until = time + 4.0 * power
 			_event(["ult", "sandstorm", 0.0, length * 0.5])
@@ -252,9 +261,35 @@ func step(dt: float) -> void:
 	_update_cannon(dt)
 	_update_spawners(dt)
 	_build_grids()
+	_update_dragon(dt)
 	_update_units(dt)
 	_update_turrets(dt)
 	_check_end()
+
+## Depth of the dragon's fire front; it travels the whole lane once.
+func dragon_front() -> float:
+	return lerpf(0.0, length + 1.5, clampf(dragon_t / DRAGON_TIME, 0.0, 1.0))
+
+func _update_dragon(dt: float) -> void:
+	if dragon_t < 0.0:
+		return
+	var before := dragon_front() if dragon_t > 0.0 else -1.0
+	dragon_t += dt
+	var front := dragon_front()
+	var rng := store.team_range(1)
+	for j in range(rng.x, rng.y):
+		if store.flags[j] & 1:
+			var z_pos: float = store.z[j]
+			if z_pos > before and z_pos <= front:
+				for k in mini(store.count[j], 8):
+					_damage(j, 9.0 * _dragon_power)
+	for k in towers.size():
+		var tz: float = towers[k]["z"]
+		if not towers[k]["destroyed"] and tz > before and tz <= front + 0.01:
+			_hit_tower(k, 22.0 * _dragon_power)
+	_resolve_blasts()
+	if dragon_t >= DRAGON_TIME:
+		dragon_t = -1.0
 
 func _event(e: Array) -> void:
 	if events.size() < MAX_EVENTS:

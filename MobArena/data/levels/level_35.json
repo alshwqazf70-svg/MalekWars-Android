@@ -1,0 +1,242 @@
+{
+ "id": 35,
+ "name_ar": "حارس الأبدية",
+ "name_en": "Eternal Guard",
+ "theme": "crystal",
+ "mode": "siege",
+ "length": 32.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   32.0,
+   4.8
+  ]
+ ],
+ "player_hp": 110,
+ "enemy_power": 1.15,
+ "towers": [
+  {
+   "x": 0,
+   "z": 30,
+   "hp": 12400,
+   "spawn": {
+    "interval": 2.0,
+    "count": 83,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 0,
+   "z": 7,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 2.6,
+    "speed": 1.0,
+    "phase": 0.0
+   }
+  },
+  {
+   "x": -2.4,
+   "z": 14,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 14,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 23,
+   "w": 3.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 11,
+   "w": 2.8,
+   "d": 0.6,
+   "move": {
+    "amp": 2.6,
+    "speed": 1.4,
+    "phase": 0.0
+   }
+  },
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 19,
+   "w": 2.6,
+   "d": 0.6,
+   "move": {
+    "amp": 2.6,
+    "speed": 1.7,
+    "phase": 1.5
+   }
+  }
+ ],
+ "turrets": [
+  {
+   "x": -4.2,
+   "z": 22,
+   "hp": 57,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  },
+  {
+   "x": 4.2,
+   "z": 22,
+   "hp": 57,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  }
+ ],
+ "waves": [
+  {
+   "t": 12,
+   "type": "golem",
+   "count": 7,
+   "x": 0.0
+  },
+  {
+   "t": 24,
+   "type": "golem",
+   "count": 7,
+   "x": 0.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 27,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 29,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 30,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 10,
+   "x": 4.1,
+   "z": 16.4
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 32,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 34,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 35,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 10,
+   "x": -4.1,
+   "z": 16.4
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 37,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 38,
+   "x": 4.1,
+   "z": 14.4
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": -4.1,
+   "z": 14.4
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 10,
+   "x": 4.1,
+   "z": 16.4
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": 4.1,
+   "z": 14.4
+  }
+ ],
+ "crates": [
+  {
+   "x": -3.6,
+   "z": 9,
+   "hp": 180,
+   "reward": "charge",
+   "value": 0
+  }
+ ]
+}
