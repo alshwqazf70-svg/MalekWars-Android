@@ -1,0 +1,393 @@
+extends RefCounted
+## Menu screens. Each builder returns a full-screen Control; navigation goes
+## through the `nav` callable: nav.call(screen_name, argument).
+
+const UIKit := preload("res://src/ui/ui_kit.gd")
+const LevelData := preload("res://src/levels/level_data.gd")
+
+static func _root(with_background := true) -> Control:
+	var c := Control.new()
+	UIKit.full(c)
+	if with_background:
+		var bg := ColorRect.new()
+		bg.color = UIKit.INK
+		UIKit.full(bg)
+		c.add_child(bg)
+	return c
+
+static func _page(root: Control, title: String, nav: Callable, back_to := "menu") -> VBoxContainer:
+	var col := UIKit.vbox(16)
+	var m := UIKit.margin(col, 24)
+	UIKit.full(m)
+	root.add_child(m)
+	var head := UIKit.hbox()
+	col.add_child(head)
+	var back := UIKit.button(Loc.t("back"), UIKit.GREY, 28, Vector2(150, 76))
+	back.pressed.connect(func(): nav.call(back_to, null))
+	head.add_child(back)
+	var t := UIKit.label(title, 46, UIKit.GOLD)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(t)
+	head.add_child(coin_chip())
+	return col
+
+static func coin_chip() -> Control:
+	var p := UIKit.panel(UIKit.CARD, 40)
+	p.custom_minimum_size = Vector2(150, 64)
+	var h := UIKit.hbox(8)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	p.add_child(h)
+	h.add_child(UIKit.icon("coin", 40))
+	h.add_child(UIKit.label(str(Profile.coins()), 32))
+	return p
+
+static func _scroll(parent: Control) -> VBoxContainer:
+	var s := ScrollContainer.new()
+	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	parent.add_child(s)
+	var v := UIKit.vbox(16)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.add_child(v)
+	return v
+
+# ---------------------------------------------------------------- main menu
+
+static func menu(nav: Callable) -> Control:
+	var root := _root(false)
+	var shade := ColorRect.new()
+	shade.color = Color(0.05, 0.06, 0.15, 0.35)
+	UIKit.full(shade)
+	root.add_child(shade)
+	var col := UIKit.vbox(18)
+	var m := UIKit.margin(col, 48)
+	UIKit.full(m)
+	root.add_child(m)
+	var top := UIKit.hbox()
+	top.alignment = BoxContainer.ALIGNMENT_END
+	top.add_child(coin_chip())
+	col.add_child(top)
+	var title := UIKit.label(Loc.t("title"), 86, UIKit.GOLD)
+	title.add_theme_constant_override("outline_size", 22)
+	col.add_child(title)
+	col.add_child(UIKit.label(Loc.t("tagline"), 30))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(spacer)
+	var next := Profile.next_level()
+	var play := UIKit.button("%s\n%s" % [Loc.t("play"), Loc.tf("level", next)], UIKit.GREEN, 44, Vector2(0, 150))
+	play.pressed.connect(func(): nav.call("battle", next))
+	col.add_child(play)
+	var row := UIKit.hbox()
+	col.add_child(row)
+	for spec in [["levels", UIKit.BLUE], ["armory", UIKit.PURPLE]]:
+		row.add_child(_nav_button(spec[0], spec[1], nav))
+	var row2 := UIKit.hbox()
+	col.add_child(row2)
+	for spec in [["missions", UIKit.RED], ["settings", UIKit.GREY]]:
+		row2.add_child(_nav_button(spec[0], spec[1], nav))
+	var date := Profile.today()
+	if Profile.gift_available(date):
+		var gift := UIKit.button("%s — %s" % [Loc.t("daily_reward"), Loc.tf("claim", Profile.gift_amount(date))], UIKit.GOLD.darkened(0.2), 32)
+		gift.pressed.connect(func():
+			Profile.claim_gift(date)
+			Audio.play("coin")
+			nav.call("menu", null))
+		col.add_child(gift)
+	return root
+
+static func _nav_button(key: String, color: Color, nav: Callable) -> Button:
+	var b := UIKit.button(Loc.t(key), color, 34, Vector2(0, 96))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(func(): nav.call(key, null))
+	return b
+
+# ------------------------------------------------------------------ levels
+
+static func levels(nav: Callable) -> Control:
+	var root := _root()
+	var col := _page(root, Loc.t("levels"), nav)
+	var list := _scroll(col)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_child(grid)
+	for id in range(1, LevelData.count() + 1):
+		var level: Dictionary = LevelData.load_level(id)
+		var unlocked := Profile.is_unlocked(id)
+		var color := UIKit.BLUE
+		var tag := ""
+		if level.has("boss"):
+			color = UIKit.RED
+			tag = Loc.t("boss")
+		elif level.get("mode", "siege") == "bonus":
+			color = UIKit.GOLD.darkened(0.25)
+			tag = Loc.t("bonus")
+		var b := UIKit.button("", color if unlocked else UIKit.GREY, 40, Vector2(0, 150))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = not unlocked
+		var v := UIKit.vbox(2)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UIKit.full(v)
+		v.add_child(UIKit.label(str(id), 44))
+		if tag != "":
+			v.add_child(UIKit.label(tag, 22, UIKit.GOLD))
+		if unlocked:
+			v.add_child(UIKit.stars(Profile.stars_for(id), 30))
+		else:
+			v.add_child(UIKit.icon("lock", 44, Color.WHITE))
+		b.add_child(v)
+		b.pressed.connect(func(): nav.call("battle", id))
+		grid.add_child(b)
+	return root
+
+# ------------------------------------------------------------------ armory
+
+static func armory(nav: Callable, tab = null) -> Control:
+	var current: String = tab if tab is String else "upgrades"
+	var root := _root()
+	var col := _page(root, Loc.t("armory"), nav)
+	var tabs := GridContainer.new()
+	tabs.columns = 3
+	tabs.add_theme_constant_override("h_separation", 10)
+	tabs.add_theme_constant_override("v_separation", 10)
+	col.add_child(tabs)
+	var names := {"upgrades": "upgrades", "cannon": "cannons", "mob": "mobs", "champion": "champions", "ultimate": "ultimates", "skin": "skins"}
+	for k in names:
+		var b := UIKit.button(Loc.t(names[k]), UIKit.PURPLE if k == current else UIKit.CARD, 28, Vector2(0, 70))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func(): nav.call("armory", k))
+		tabs.add_child(b)
+	var list := _scroll(col)
+	if current == "upgrades":
+		for key in Profile.UPGRADES:
+			list.add_child(_upgrade_card(key, nav))
+	else:
+		for id in Profile.catalog(current):
+			list.add_child(_item_card(current, id, nav))
+	return root
+
+static func _card(title: String, detail: String) -> Array:
+	var p := UIKit.panel(UIKit.CARD, 28)
+	var h := UIKit.hbox(16)
+	p.add_child(h)
+	var v := UIKit.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	var t := UIKit.label(title, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	v.add_child(t)
+	var d := UIKit.label(detail, 24, Color(0.75, 0.8, 1.0), HORIZONTAL_ALIGNMENT_LEFT)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(d)
+	return [p, h, v]
+
+static func _upgrade_card(key: String, nav: Callable) -> Control:
+	var lv := Profile.upgrade_level(key)
+	var c := _card(Loc.t("up_" + key), "%s  •  +%d%%" % [Loc.tf("lv", lv), int(round(Profile.UPGRADES[key] * lv * 100))])
+	c[2].add_child(UIKit.progress(lv, Profile.MAX_UPGRADE, UIKit.GOLD, 14))
+	var b: Button
+	if lv >= Profile.MAX_UPGRADE:
+		b = UIKit.button(Loc.t("max"), UIKit.GREY, 28, Vector2(210, 84))
+		b.disabled = true
+	else:
+		var cost := Profile.upgrade_cost(key)
+		b = UIKit.button(Loc.tf("upgrade", cost), UIKit.GREEN if Profile.coins() >= cost else UIKit.GREY, 28, Vector2(210, 84))
+		b.pressed.connect(func():
+			if Profile.buy_upgrade(key):
+				Audio.play("coin")
+				nav.call("armory", "upgrades"))
+	c[1].add_child(b)
+	return c[0]
+
+static func _item_card(kind: String, id: String, nav: Callable) -> Control:
+	var key := ("skin_" + id) if kind == "skin" else (id if kind == "champion" else ("%s_%s" % [{"cannon": "cannon", "mob": "mob", "ultimate": "ult"}[kind], id]))
+	var detail := "" if kind == "skin" else Loc.t(key + "_d")
+	var c := _card(Loc.t(key), detail)
+	if kind == "skin":
+		var swatch := ColorRect.new()
+		swatch.color = Profile.SKINS[id]["color"]
+		swatch.custom_minimum_size = Vector2(72, 72)
+		c[1].add_child(swatch)
+		c[1].move_child(swatch, 0)
+	var b: Button
+	if Profile.data["equipped"][kind] == id:
+		b = UIKit.button(Loc.t("equipped"), UIKit.GREY, 28, Vector2(210, 84))
+		b.disabled = true
+	else:
+		var cost := Profile.item_cost(kind, id)
+		var owned := Profile.owns(kind, id)
+		var text := Loc.t("equip") if owned else Loc.tf("buy", cost)
+		var color := UIKit.BLUE if owned else (UIKit.GREEN if Profile.coins() >= cost else UIKit.GREY)
+		b = UIKit.button(text, color, 28, Vector2(210, 84))
+		b.pressed.connect(func():
+			if Profile.select_item(kind, id):
+				Audio.play("coin")
+				nav.call("armory", kind)
+			else:
+				b.text = Loc.t("no_coins"))
+	c[1].add_child(b)
+	return c[0]
+
+# ---------------------------------------------------------------- missions
+
+static func missions(nav: Callable) -> Control:
+	Profile.refresh_daily(Profile.today())
+	var root := _root()
+	var col := _page(root, Loc.t("missions"), nav)
+	var list := _scroll(col)
+	list.add_child(UIKit.label(Loc.t("daily_missions"), 36, UIKit.GOLD))
+	var daily: Array = Profile.data["daily"]["missions"]
+	for i in daily.size():
+		var m: Dictionary = daily[i]
+		list.add_child(_goal_card(Loc.tf("m_" + m["id"], m["target"]), m["progress"], m["target"], m["reward"], m["claimed"],
+			func():
+				if Profile.claim_mission(i) > 0:
+					Audio.play("coin")
+					nav.call("missions", null)))
+	list.add_child(UIKit.label(Loc.t("achievements"), 36, UIKit.GOLD))
+	for key in Profile.ACHIEVEMENTS:
+		var tiers: Array = Profile.ACHIEVEMENTS[key]
+		var tier := Profile.achievement_tier(key)
+		var done := tier >= tiers.size()
+		var idx := mini(tier, tiers.size() - 1)
+		list.add_child(_goal_card(Loc.tf("a_" + key, tiers[idx]), Profile.achievement_value(key), tiers[idx], Profile.achievement_reward(idx), done,
+			func():
+				if Profile.claim_achievement(key) > 0:
+					Audio.play("coin")
+					nav.call("missions", null)))
+	var history: Array = Profile.data["history"]
+	if not history.is_empty():
+		list.add_child(UIKit.label(Loc.t("history"), 36, UIKit.GOLD))
+		for h in history:
+			var row := UIKit.hbox()
+			var won: bool = h["result"] == "win"
+			var name := UIKit.label("%s — %s" % [Loc.tf("level", int(h["level"])), Loc.t("victory" if won else "defeat")], 26,
+				Color(0.6, 1.0, 0.7) if won else Color(1.0, 0.6, 0.55), HORIZONTAL_ALIGNMENT_LEFT)
+			name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(name)
+			row.add_child(UIKit.stars(int(h["stars"]), 26))
+			row.add_child(UIKit.label("+%d" % int(h["coins"]), 26, UIKit.GOLD))
+			list.add_child(row)
+	return root
+
+static func _goal_card(text: String, value: int, target: int, reward: int, claimed: bool, on_claim: Callable) -> Control:
+	var c := _card(text, "%d / %d" % [mini(value, target), target])
+	c[2].add_child(UIKit.progress(mini(value, target), target, UIKit.GREEN, 16))
+	var ready := value >= target and not claimed
+	var b := UIKit.button(Loc.t("claimed") if claimed else Loc.tf("claim", reward), UIKit.GREEN if ready else UIKit.GREY, 26, Vector2(200, 84))
+	b.disabled = not ready
+	b.pressed.connect(on_claim)
+	c[1].add_child(b)
+	return c[0]
+
+# ---------------------------------------------------------------- settings
+
+static func settings(nav: Callable) -> Control:
+	var root := _root()
+	var col := _page(root, Loc.t("settings"), nav)
+	var list := _scroll(col)
+	var toggle := func(key: String, value):
+		Profile.set_setting(key, value)
+		nav.call("settings", null)
+	list.add_child(_setting(Loc.t("language"), "العربية" if Loc.lang == "ar" else "English",
+		func(): toggle.call("lang", "en" if Loc.lang == "ar" else "ar")))
+	for key in ["music", "sfx", "haptics"]:
+		var on: bool = Profile.setting(key)
+		list.add_child(_setting(Loc.t(key), Loc.t("on" if on else "off"), func(): toggle.call(key, not on)))
+	var q: int = Profile.setting("quality")
+	list.add_child(_setting(Loc.t("quality"), Loc.t("q_high" if q > 0 else "q_low"), func(): toggle.call("quality", 0 if q > 0 else 1)))
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 40)
+	list.add_child(spacer)
+	var reset := UIKit.button(Loc.t("reset"), UIKit.RED, 30)
+	var armed := [false]
+	reset.pressed.connect(func():
+		if armed[0]:
+			Profile.reset()
+			nav.call("menu", null)
+		else:
+			armed[0] = true
+			reset.text = Loc.t("reset_confirm"))
+	list.add_child(reset)
+	return root
+
+static func _setting(name: String, value: String, action: Callable) -> Control:
+	var p := UIKit.panel(UIKit.CARD, 28)
+	var h := UIKit.hbox()
+	p.add_child(h)
+	var l := UIKit.label(name, 34, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	var b := UIKit.button(value, UIKit.BLUE, 30, Vector2(250, 80))
+	b.pressed.connect(action)
+	h.add_child(b)
+	return p
+
+# ------------------------------------------------------------ battle popups
+
+static func pause_menu(on_resume: Callable, on_restart: Callable, on_quit: Callable) -> Control:
+	var root := _popup()
+	var v: VBoxContainer = root.get_meta("body")
+	v.add_child(UIKit.label(Loc.t("pause"), 52, UIKit.GOLD))
+	for spec in [["resume", UIKit.GREEN, on_resume], ["restart", UIKit.BLUE, on_restart], ["quit_level", UIKit.GREY, on_quit]]:
+		var b := UIKit.button(Loc.t(spec[0]), spec[1], 36, Vector2(440, 100))
+		b.pressed.connect(spec[2])
+		v.add_child(b)
+	return root
+
+static func result(level: Dictionary, won: bool, stars: int, reward: int, stats: Dictionary, score: int, hp_fraction: float, nav: Callable) -> Control:
+	var root := _popup()
+	var v: VBoxContainer = root.get_meta("body")
+	var id := int(level["id"])
+	v.add_child(UIKit.label(Loc.t("victory" if won else "defeat"), 64, UIKit.GOLD if won else Color(1.0, 0.5, 0.45)))
+	if won:
+		v.add_child(UIKit.stars(stars, 96))
+	if level.get("mode", "siege") == "bonus":
+		v.add_child(UIKit.label(Loc.tf("score", score), 32))
+	else:
+		v.add_child(UIKit.label(Loc.tf("kills", int(stats.get("kills", 0))), 30))
+		if won:
+			v.add_child(UIKit.label(Loc.tf("survivors_hp", int(round(hp_fraction * 100))), 30))
+		else:
+			var tip := UIKit.label(Loc.t("tip_defeat"), 28, Color(0.8, 0.85, 1.0))
+			tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(tip)
+	var row := UIKit.hbox(10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(UIKit.label("%s +%d" % [Loc.t("reward"), reward], 40, UIKit.GOLD))
+	row.add_child(UIKit.icon("coin", 48))
+	v.add_child(row)
+	if won and id < LevelData.count():
+		var next := UIKit.button(Loc.t("next"), UIKit.GREEN, 42, Vector2(440, 110))
+		next.pressed.connect(func(): nav.call("battle", id + 1))
+		v.add_child(next)
+	var retry := UIKit.button(Loc.t("retry" if not won else "restart"), UIKit.BLUE if won else UIKit.GREEN, 34, Vector2(440, 96))
+	retry.pressed.connect(func(): nav.call("battle", id))
+	v.add_child(retry)
+	var row2 := UIKit.hbox()
+	v.add_child(row2)
+	for spec in [["armory", UIKit.PURPLE], ["menu", UIKit.GREY]]:
+		var b := _nav_button(spec[0], spec[1], nav)
+		row2.add_child(b)
+	return root
+
+static func _popup() -> Control:
+	var root := _root(false)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.1, 0.6)
+	UIKit.full(dim)
+	root.add_child(dim)
+	var center := CenterContainer.new()
+	UIKit.full(center)
+	root.add_child(center)
+	var p := UIKit.panel(UIKit.PANEL, 40)
+	p.custom_minimum_size = Vector2(600, 0)
+	center.add_child(p)
+	var v := UIKit.vbox(18)
+	var m := UIKit.margin(v, 30)
+	p.add_child(m)
+	root.set_meta("body", v)
+	return root

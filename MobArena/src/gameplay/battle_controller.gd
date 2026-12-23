@@ -1,0 +1,251 @@
+extends Node3D
+## Glue between the node-free BattleSim and everything the player sees, hears
+## and touches. The sim steps at the fixed physics rate; rendering interpolates.
+
+signal finished(result: String, stars: int, stats: Dictionary, bonus_score: int)
+
+const BattleSim := preload("res://src/gameplay/battle_sim.gd")
+const LevelView := preload("res://src/levels/level_view.gd")
+const CrowdView := preload("res://src/units/crowd_view.gd")
+const CannonView := preload("res://src/units/cannon_view.gd")
+const Fx := preload("res://src/effects/fx.gd")
+const UIKit := preload("res://src/ui/ui_kit.gd")
+const LevelData := preload("res://src/levels/level_data.gd")
+const UT := preload("res://src/units/unit_types.gd")
+
+const CAM_PITCH := deg_to_rad(47.0)
+const END_DELAY := 1.8
+
+var sim = BattleSim.new()
+var level: Dictionary
+var paused := false
+var boss_max_hp := 1.0
+
+var _view: Node3D
+var _crowd: Node3D
+var _cannon: Node3D
+var _fx: Node3D
+var _camera: Camera3D
+var _cam_base: Transform3D
+var _shake := 0.0
+var _end_timer := -1.0
+var _reported := false
+var _drag_id := -1
+var _drag_start := 0.0
+var _cannon_start := 0.0
+var _units_per_px := 0.02
+var _gate_gain := {}
+var _gate_next := {}
+
+func setup(level_data: Dictionary) -> void:
+	level = level_data
+	sim.setup(level, Profile.loadout())
+	var quality: int = Profile.setting("quality")
+	var vp := get_viewport()
+	vp.msaa_3d = Viewport.MSAA_2X if quality > 0 else Viewport.MSAA_DISABLED
+	vp.scaling_3d_scale = 1.0 if quality > 0 else 0.75
+	_view = LevelView.new()
+	_view.gate_words = Loc.gate_words()
+	add_child(_view)
+	_view.build(level, sim, UIKit.font(), quality > 0)
+	_crowd = CrowdView.new()
+	add_child(_crowd)
+	_crowd.setup(Profile.skin_color(), true)
+	_cannon = CannonView.new()
+	add_child(_cannon)
+	_cannon.setup(str(sim.loadout["cannon"]), Profile.skin_color())
+	_cannon.position.z = -sim.CANNON_Z + 0.3
+	_fx = Fx.new()
+	add_child(_fx)
+	_fx.setup(UIKit.font(), quality)
+	_camera = Camera3D.new()
+	_camera.keep_aspect = Camera3D.KEEP_WIDTH
+	_camera.far = 120.0
+	add_child(_camera)
+	_camera.current = true
+	_fit_camera()
+	get_viewport().size_changed.connect(_fit_camera)
+	if sim.boss_index >= 0:
+		boss_max_hp = sim.store.hp[sim.boss_index]
+		Audio.play("boss")
+	_crowd.update_from(sim.store, 1.0, 0.0)
+
+## Place the camera so the cannon sits near the bottom of the screen and the
+## far end of the lane stays below the HUD, on any aspect ratio.
+func _fit_camera() -> void:
+	var size := get_viewport().get_visible_rect().size
+	var aspect := size.y / maxf(1.0, size.x)
+	var hw := LevelData.half_width(sim.lane, 1.0) + 0.6
+	var near_z: float = -0.5
+	var far_z: float = sim.length + 1.0
+	var fov := 36.0
+	while true:
+		var tan_h := tan(deg_to_rad(fov) * 0.5)
+		var tan_v := tan_h * aspect
+		var ta := tan(CAM_PITCH - atan(-0.58 * tan_v))
+		var tb := tan(CAM_PITCH - atan(0.6 * tan_v))
+		tb = maxf(tb, 0.12)
+		var cz := (ta * near_z + 1.5 - tb * far_z) / (tb - ta)
+		var cy := ta * (cz + near_z)
+		var depth := Vector2(cz + near_z, cy).length() * cos(atan(0.58 * tan_v))
+		if depth * tan_h >= hw or fov >= 70.0:
+			_camera.fov = fov
+			_cam_base = Transform3D(Basis(Vector3.RIGHT, -CAM_PITCH), Vector3(0, cy, cz))
+			_camera.transform = _cam_base
+			_units_per_px = 2.0 * depth * tan_h / size.x
+			return
+		fov += 2.0
+
+func _unhandled_input(event: InputEvent) -> void:
+	if paused or sim.result != "":
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and _drag_id < 0:
+			_drag_id = event.index
+			_drag_start = event.position.x
+			_cannon_start = sim.cannon_target_x
+			sim.set_firing(true)
+		elif not event.pressed and event.index == _drag_id:
+			release()
+	elif event is InputEventScreenDrag and event.index == _drag_id:
+		var hw := LevelData.half_width(sim.lane, sim.CANNON_Z) - 0.6
+		var wanted: float = _cannon_start + (event.position.x - _drag_start) * _units_per_px * 1.25
+		# Re-anchor at the edges so reversing direction responds immediately.
+		if absf(wanted) > hw:
+			_drag_start = event.position.x
+			_cannon_start = clampf(wanted, -hw, hw)
+		sim.set_cannon_target(wanted)
+
+func release() -> void:
+	_drag_id = -1
+	sim.set_firing(false)
+
+func set_paused(v: bool) -> void:
+	paused = v
+	release()
+	_fx.process_mode = Node.PROCESS_MODE_DISABLED if v else Node.PROCESS_MODE_INHERIT
+
+func release_champion() -> void:
+	if not paused and sim.release_champion():
+		Platform.vibrate(30)
+
+func use_ultimate() -> void:
+	if not paused and sim.use_ultimate():
+		Platform.vibrate(50)
+
+func _physics_process(delta: float) -> void:
+	if paused:
+		return
+	if sim.result == "":
+		sim.step(delta)
+		_handle_events()
+
+func _process(delta: float) -> void:
+	if paused:
+		return
+	var alpha := Engine.get_physics_interpolation_fraction() if sim.result == "" else 1.0
+	_crowd.update_from(sim.store, alpha, delta)
+	_view.sync(sim, delta)
+	_cannon.update(sim.cannon_x, delta)
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta * 2.2)
+		_camera.transform = _cam_base.translated(Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.3)
+	if _end_timer > 0.0:
+		_end_timer -= delta
+		if _end_timer <= 0.0 and not _reported:
+			_reported = true
+			finished.emit(sim.result, sim.stars(), sim.stats.duplicate(), sim.bonus_score)
+
+func _shake_by(v: float) -> void:
+	_shake = maxf(_shake, v)
+
+func _handle_events() -> void:
+	for e in sim.events:
+		match e[0]:
+			"fire":
+				_cannon.fired()
+				Audio.play("fire", randf_range(0.92, 1.08))
+			"champion":
+				Audio.play("champion")
+				_fx.ring(Vector3(e[1], 0.1, -e[2]), 2.0, Color(0.4, 0.85, 1.0))
+				_fx.burst(Vector3(e[1], 0.5, -e[2]), Color(0.5, 0.85, 1.0), 18, 4.0, 1.3)
+			"ult":
+				_on_ult(e)
+			"gate":
+				_on_gate(e[1], e[2], e[3], e[4])
+			"shot":
+				_fx.tracer(Vector3(e[1], 1.0, -e[2]), Vector3(e[3], 0.35, -e[4]))
+			"smash":
+				_fx.ring(Vector3(e[1], 0.1, -e[2]), 1.3, Color(1, 1, 1))
+				_fx.burst(Vector3(e[1], 0.2, -e[2]), Color(0.9, 0.85, 0.7), 6, 3.0)
+				_shake_by(0.18)
+				Audio.play("hit")
+			"die":
+				_crowd.pop(e[1], e[2], e[4])
+				var col: Color = Profile.skin_color() if e[3] == 0 else Color(0.95, 0.28, 0.22)
+				_fx.burst(Vector3(e[1], 0.35, -e[2]), col, 3, 2.2, 0.8)
+				Audio.play("pop", randf_range(0.85, 1.2))
+			"boss_down":
+				_fx.burst(Vector3(e[1], 1.5, -e[2]), Color(1.0, 0.8, 0.2), 60, 7.0, 2.0)
+				_fx.ring(Vector3(e[1], 0.1, -e[2]), 3.5, Color(1.0, 0.85, 0.3))
+				_shake_by(1.0)
+				Audio.play("tower_down", 0.8)
+				Platform.vibrate(200)
+			"tower_hit":
+				_view.shake_tower(e[1])
+				Audio.play("tower_hit", randf_range(0.9, 1.1))
+				var t: Dictionary = sim.towers[e[1]]
+				_fx.burst(Vector3(t["x"] + randf_range(-0.7, 0.7), randf_range(0.4, 1.8), -t["z"] + 0.7), Color(0.75, 0.55, 0.45), 2, 2.5)
+			"tower_down":
+				_fx.burst(Vector3(e[2], 1.0, -e[3]), Color(0.55, 0.22, 0.22), 50, 6.0, 2.2)
+				_fx.burst(Vector3(e[2], 1.4, -e[3]), Color(1.0, 0.65, 0.2), 30, 5.0, 1.4)
+				_fx.ring(Vector3(e[2], 0.1, -e[3]), 3.0, Color(1.0, 0.75, 0.3))
+				_shake_by(0.8)
+				Audio.play("tower_down")
+				Platform.vibrate(120)
+			"turret_down":
+				_fx.burst(Vector3(e[1], 0.9, -e[2]), Color(1.0, 0.35, 0.6), 24, 4.0, 1.4)
+				Audio.play("tower_hit", 0.7)
+			"base_hit":
+				_shake_by(0.25)
+				Audio.play("base_hit")
+				Platform.vibrate(40)
+				_fx.burst(Vector3(randf_range(-2, 2), 0.3, 0.4), Color(1.0, 0.3, 0.25), 6, 3.0)
+			"end":
+				release()
+				_end_timer = END_DELAY
+				Audio.play("win" if e[1] == "win" else "lose")
+				if e[1] == "lose":
+					_shake_by(1.0)
+					Platform.vibrate(250)
+					for k in 5:
+						_fx.burst(Vector3(randf_range(-3, 3), 0.4, 0.5), Color(0.3, 0.6, 1.0), 14, 5.0, 1.8)
+	sim.events.clear()
+
+func _on_ult(e: Array) -> void:
+	Audio.play("ult")
+	var p := Vector3(e[2], 0.2, -e[3])
+	match e[1]:
+		"meteor":
+			_fx.tracer(p + Vector3(3, 12, 2), p)
+			_fx.burst(p, Color(1.0, 0.5, 0.1), 70, 7.0, 2.0)
+			_fx.ring(p, 3.2, Color(1.0, 0.6, 0.2))
+			_shake_by(0.9)
+		"sandstorm":
+			for k in 8:
+				_fx.burst(Vector3(randf_range(-4, 4), 0.6, -randf_range(3, sim.length)), Color(0.93, 0.76, 0.45), 14, 4.0, 1.2)
+		"portal":
+			_view.add_runtime_gate(sim.gates[e[4]])
+			_fx.ring(p, 2.0, Color(0.6, 0.4, 1.0))
+
+## Accumulate gains per gate and show them a few times a second.
+func _on_gate(id: int, gain: int, x: float, z: float) -> void:
+	_view.pulse_gate(id)
+	_gate_gain[id] = int(_gate_gain.get(id, 0)) + gain
+	if sim.time >= float(_gate_next.get(id, 0.0)) and _gate_gain[id] != 0:
+		var n: int = _gate_gain[id]
+		_gate_gain[id] = 0
+		_gate_next[id] = sim.time + 0.28
+		var good := n > 0
+		_fx.floating(Vector3(x, 1.5, -z), ("+%d" % n) if good else str(n), Color(0.55, 0.95, 1.0) if good else Color(1.0, 0.4, 0.35))
+		Audio.play("gate" if good else "gate_bad", randf_range(0.95, 1.1))

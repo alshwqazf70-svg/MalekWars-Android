@@ -1,0 +1,343 @@
+extends SceneTree
+## Headless test suite (no third-party framework):
+##   godot --headless --path MobArena --script res://tests/run_tests.gd
+## Exit code 0 only when every assertion passes.
+
+const BattleSim := preload("res://src/gameplay/battle_sim.gd")
+const Store := preload("res://src/units/unit_store.gd")
+const UT := preload("res://src/units/unit_types.gd")
+const GateEffects := preload("res://src/gates/gate_effects.gd")
+const LevelData := preload("res://src/levels/level_data.gd")
+const Loadout := preload("res://src/gameplay/loadout.gd")
+
+const DT := 1.0 / 30.0
+
+var _failures := 0
+var _checks := 0
+var _current := ""
+var _started := false
+
+func _process(_delta: float) -> bool:
+	if _started:
+		return false
+	_started = true
+	_run_all()
+	return false
+
+func _run_all() -> void:
+	for m in get_method_list():
+		var name: String = m["name"]
+		if name.begins_with("test_"):
+			_current = name
+			var before := _failures
+			call(name)
+			print("%s %s" % ["PASS" if _failures == before else "FAIL", name])
+	print("Checks: %d, failures: %d" % [_checks, _failures])
+	print("TESTS_PASSED" if _failures == 0 else "TESTS_FAILED")
+	quit(0 if _failures == 0 else 1)
+
+func check(cond: bool, msg: String = "") -> void:
+	_checks += 1
+	if not cond:
+		_failures += 1
+		printerr("  assertion failed in %s: %s" % [_current, msg])
+
+func eq(a, b, msg: String = "") -> void:
+	check(a == b, "%s (got %s, expected %s)" % [msg, str(a), str(b)])
+
+func _level(extra: Dictionary = {}) -> Dictionary:
+	var d := {
+		"id": 1, "length": 20.0, "lane": [[0.0, 4.0], [20.0, 4.0]], "player_hp": 10, "mode": "siege",
+		"towers": [{"x": 0.0, "z": 18.0, "hp": 30}], "gates": [], "obstacles": [], "turrets": [], "waves": [],
+	}
+	d.merge(extra, true)
+	return d
+
+func _sim(extra: Dictionary = {}, loadout: Dictionary = {}):
+	var s = BattleSim.new()
+	s.setup(_level(extra), loadout)
+	return s
+
+func _run(s, seconds: float) -> void:
+	for i in int(seconds / DT):
+		s.step(DT)
+		s.events.clear()
+
+func _gate(effects: Array, z := 6.0, extra: Dictionary = {}) -> Dictionary:
+	var g := {"x": 0.0, "z": z, "w": 8.0, "effects": effects}
+	g.merge(extra, true)
+	return g
+
+## Total logical soldiers after `n` single soldiers walk through the gates.
+func _through(gates: Array, n: int) -> int:
+	var s = _sim({"gates": gates, "towers": [{"x": 0.0, "z": 19.5, "hp": 100000}]})
+	for i in n:
+		s.store.spawn(UT.SPRITE, -1.5 + 0.3 * (i % 10), 2.0 - 0.02 * i)
+	_run(s, 2.5)
+	return s.store.logical[0]
+
+func _fx(type: String, value = null) -> Dictionary:
+	return {"type": type} if value == null else {"type": type, "value": value}
+
+# ----------------------------------------------------------------- gates
+
+func test_multiply_math() -> void:
+	for v in [2, 3, 4]:
+		eq(_through([_gate([_fx("multiply", v)])], 10), 10 * v, "x%d" % v)
+
+func test_stacked_gates_compound() -> void:
+	eq(_through([_gate([_fx("multiply", 2)], 5.0), _gate([_fx("multiply", 3)], 8.0)], 5), 30)
+
+func test_add_gate_grants_once_per_cooldown() -> void:
+	eq(_through([_gate([_fx("add", 10)])], 1), 11)
+	eq(_through([_gate([_fx("add", 20)])], 3), 23, "simultaneous arrivals share one charge")
+
+func test_subtract_absorbs_then_breaks() -> void:
+	eq(_through([_gate([_fx("subtract", 4)])], 10), 6)
+
+func test_divide_keeps_one_in_n() -> void:
+	eq(_through([_gate([_fx("divide", 2)])], 10), 5)
+
+func test_gate_applies_exactly_once() -> void:
+	var s = _sim({"gates": [_gate([_fx("multiply", 2)], 6.0, {"move": {"amp": 0.5, "speed": 3.0}})]})
+	var i: int = s.store.spawn(UT.SPRITE, 0.0, 5.9)
+	# Force the soldier back and forth across the gate line several times.
+	for k in 5:
+		s.store.z[i] = 5.9
+		s.step(DT)
+		s.step(DT)
+		s.step(DT)
+		s.store.z[i] = 5.9
+	eq(s.store.logical[0], 2)
+
+func test_fast_unit_cannot_skip_gate() -> void:
+	var s = _sim({"gates": [_gate([_fx("multiply", 2)])]})
+	s.store.spawn(UT.DASHER, 0.0, 5.99)
+	s.step(0.5)
+	eq(s.store.logical[0], 2)
+
+func test_missing_the_gate_has_no_effect() -> void:
+	var s = _sim({"gates": [_gate([_fx("multiply", 4)], 6.0, {"x": 3.0, "w": 1.0})]})
+	s.store.spawn(UT.SPRITE, -2.0, 4.0)
+	_run(s, 1.5)
+	eq(s.store.logical[0], 1)
+
+func test_buff_gates() -> void:
+	var s = _sim({"gates": [_gate([_fx("transform", "guardian")], 5.0), _gate([_fx("shield")], 7.0), _gate([_fx("fire")], 8.0)]})
+	var i: int = s.store.spawn(UT.SPRITE, 0.0, 4.0)
+	_run(s, 1.8)
+	eq(s.store.type[i], UT.GUARDIAN)
+	check(s.store.flags[i] & Store.F_SHIELD != 0, "shield")
+	check(s.store.flags[i] & Store.F_FIRE != 0, "fire")
+
+func test_invalid_gate_rejected() -> void:
+	check(not GateEffects.is_valid(_fx("multiply", 1)))
+	check(not GateEffects.is_valid(_fx("teleport")))
+	check(GateEffects.is_valid(_fx("add", 10)))
+
+# --------------------------------------------------------- pool and caps
+
+func test_pool_never_exceeds_capacity_and_keeps_count() -> void:
+	var store = Store.new()
+	for i in 1000:
+		store.spawn(UT.SPRITE, 0.0, 1.0)
+	eq(store.logical[0], 1000)
+	eq(store.alive_agents[0], Store.CAP_BLUE)
+
+func test_logical_cap() -> void:
+	var store = Store.new()
+	store.spawn(UT.SPRITE, 0.0, 1.0, 500000)
+	eq(store.logical[0], Store.MAX_LOGICAL)
+	store.spawn(UT.SPRITE, 0.0, 1.0, 5)
+	eq(store.logical[0], Store.MAX_LOGICAL)
+
+func test_huge_multipliers_respect_cap() -> void:
+	var gates := []
+	for k in 12:
+		gates.append(_gate([_fx("multiply", 4)], 3.0 + k * 0.5))
+	var total := _through(gates, 10)
+	check(total <= Store.MAX_LOGICAL, "cap %d" % total)
+	check(total > Store.CAP_BLUE, "logical army larger than the agent pool")
+
+func test_slots_are_recycled() -> void:
+	var store = Store.new()
+	for round in 3:
+		var ids := []
+		for i in Store.CAP_BLUE:
+			ids.append(store.spawn(UT.SPRITE, 0.0, 1.0))
+		for i in ids:
+			store.remove(i)
+		eq(store.free_slots(0), Store.CAP_BLUE)
+
+# ----------------------------------------------------------------- combat
+
+func test_damage_and_death() -> void:
+	var store = Store.new()
+	var i: int = store.spawn(UT.BRUTE, 0.0, 5.0, 2)
+	eq(store.damage(i, 4.0), 0, "brute survives 4")
+	eq(store.damage(i, 1.0), 1, "fifth point kills")
+	eq(store.count[i], 1)
+	eq(store.damage(i, 5.0), 1)
+	check(not store.is_alive(i))
+
+func test_engagement_trades_units() -> void:
+	var s = _sim()
+	for i in 5:
+		s.store.spawn(UT.SPRITE, -1.0 + i * 0.5, 8.0)
+		s.store.spawn(UT.IMP, -1.0 + i * 0.5, 10.0)
+	_run(s, 3.0)
+	check(s.stats["kills"] > 0, "enemies die")
+	check(s.stats["losses"] > 0, "own soldiers die")
+
+func test_base_hp_and_lose() -> void:
+	var s = _sim({"player_hp": 5})
+	for i in 3:
+		s.store.spawn(UT.IMP, 0.0, 1.0)
+	_run(s, 1.0)
+	eq(s.player_hp, 2.0)
+	eq(s.result, "")
+	for i in 3:
+		s.store.spawn(UT.IMP, 0.0, 1.0)
+	_run(s, 1.0)
+	eq(s.result, "lose")
+	eq(s.stars(), 0)
+
+func test_win_by_destroying_towers() -> void:
+	var s = _sim({"towers": [{"x": 0.0, "z": 18.0, "hp": 10}]})
+	s.set_firing(true)
+	_run(s, 12.0)
+	eq(s.result, "win")
+	eq(s.stars(), 3)
+
+func test_boss_blocks_win() -> void:
+	var s = _sim({"boss": {"type": "warlord", "z": 14.0}, "towers": [{"x": 0.0, "z": 18.0, "hp": 1}]})
+	s.towers[0]["destroyed"] = true
+	s.step(DT)
+	eq(s.result, "")
+	s.store.remove(s.boss_index, 1)
+	s.step(DT)
+	eq(s.result, "win")
+
+func test_champion_charge_and_release() -> void:
+	var s = _sim({"towers": [{"x": 0.0, "z": 19.0, "hp": 100000}]})
+	check(not s.release_champion(), "not charged")
+	s.champion_charge = s.champion_cost()
+	check(s.release_champion())
+	eq(s.champion_charge, 0)
+	eq(s.stats["champions"], 1)
+
+func test_ultimates() -> void:
+	for ult in Loadout.ULTIMATES:
+		var s = _sim({}, {"ultimate": ult})
+		s.store.spawn(UT.IMP, 0.0, 10.0, 5)
+		s.ult_charge = s.ult_cost()
+		check(s.use_ultimate(), ult)
+		s.step(DT)
+
+func test_portal_slots_are_reused() -> void:
+	var s = _sim({"towers": [{"x": 0.0, "z": 19.0, "hp": 100000}]}, {"ultimate": "portal"})
+	for k in 100:
+		s.ult_charge = s.ult_cost()
+		s.use_ultimate()
+		s.time += 10.0
+		s.step(DT)
+	check(s.gates.size() <= 2, "gate slots %d" % s.gates.size())
+
+func test_restart_resets_everything() -> void:
+	var s = _sim({"gates": [_gate([_fx("subtract", 3)])]})
+	s.set_firing(true)
+	_run(s, 4.0)
+	s.setup(_level({"gates": [_gate([_fx("subtract", 3)])]}))
+	eq(s.store.logical[0], 0)
+	eq(s.store.logical[1], 0)
+	eq(s.stats["fired"], 0)
+	eq(s.time, 0.0)
+	eq(s.result, "")
+	eq(s.player_hp, 10.0)
+	check(not s.gates[0].has("pool"), "gate counters reset")
+
+func test_sim_is_deterministic() -> void:
+	var out := []
+	for k in 2:
+		var s = BattleSim.new()
+		s.setup(LevelData.load_level(5))
+		s.set_firing(true)
+		_run(s, 8.0)
+		out.append([s.store.logical[0], s.store.logical[1], s.stats["kills"], s.player_hp])
+	eq(out[0], out[1])
+
+# ----------------------------------------------------------------- levels
+
+func test_all_levels_are_valid() -> void:
+	check(LevelData.count() >= 24, "level count")
+	for id in range(1, LevelData.count() + 1):
+		var d: Dictionary = LevelData.load_level(id)
+		check(not d.is_empty(), "level %d loads" % id)
+		var errs: Array = LevelData.validate(d)
+		check(errs.is_empty(), "level %d: %s" % [id, str(errs)])
+
+# ------------------------------------------------------- save and profile
+
+func _isolate_save() -> Node:
+	var save: Node = root.get_node("SaveSystem")
+	save.path = "user://test_save.json"
+	save.erase()
+	var profile: Node = root.get_node("Profile")
+	profile.data = profile.defaults()
+	profile.refresh_daily("2026-01-01")
+	return profile
+
+func test_save_round_trip_and_backup() -> void:
+	_isolate_save()
+	var save: Node = root.get_node("SaveSystem")
+	check(save.save_data({"coins": 7}))
+	check(save.save_data({"coins": 9}))
+	eq(int(save.load_data()["coins"]), 9)
+	var f := FileAccess.open(save.path, FileAccess.WRITE)
+	f.store_string("{corrupt")
+	f.close()
+	eq(int(save.load_data()["coins"]), 7, "falls back to backup")
+	save.erase()
+	check(save.load_data().is_empty())
+
+func test_profile_persists() -> void:
+	var p := _isolate_save()
+	p.add_coins(5000)
+	check(p.buy_upgrade("fire_rate"))
+	check(p.select_item("cannon", "twin"))
+	var coins: int = p.coins()
+	p.load_profile()
+	eq(p.coins(), coins)
+	eq(p.upgrade_level("fire_rate"), 1)
+	eq(p.data["equipped"]["cannon"], "twin")
+	check(p.loadout()["fire_rate"] > 1.0)
+
+func test_cannot_overspend() -> void:
+	var p := _isolate_save()
+	check(not p.select_item("cannon", "rapid"))
+	check(not p.buy_upgrade("base_hp"))
+	eq(p.coins(), 0)
+
+func test_record_battle_rewards_and_unlocks() -> void:
+	var p := _isolate_save()
+	check(not p.is_unlocked(2))
+	var reward: int = p.record_battle({"id": 1}, "win", 2, {"kills": 30, "gate_passes": 50}, 0)
+	check(reward > 0)
+	eq(p.coins(), reward)
+	check(p.is_unlocked(2))
+	eq(p.stars_for(1), 2)
+	p.record_battle({"id": 1}, "win", 1, {}, 0)
+	eq(p.stars_for(1), 2, "best stars kept")
+	eq(p.data["history"].size(), 2)
+
+func test_daily_gift_and_missions() -> void:
+	var p := _isolate_save()
+	eq(p.claim_gift("2026-01-01"), 100)
+	eq(p.claim_gift("2026-01-01"), 0)
+	eq(p.claim_gift("2026-01-02"), 125)
+	eq(p.claim_gift("2026-01-09"), 100, "streak resets")
+	var m: Dictionary = p.data["daily"]["missions"][0]
+	eq(p.claim_mission(0), 0)
+	m["progress"] = m["target"]
+	eq(p.claim_mission(0), m["reward"])
+	eq(p.claim_mission(0), 0)
