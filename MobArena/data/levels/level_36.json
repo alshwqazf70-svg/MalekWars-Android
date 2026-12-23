@@ -405,6 +405,15 @@
   "hp_mult": 6.55,
   "kind": "dragon"
  },
+ "crates": [
+  {
+   "x": -3.2,
+   "z": 9.0,
+   "hp": 96,
+   "reward": "soldiers",
+   "value": 102
+  }
+ ],
  "horde": {
   "z0": 16.5,
   "z1": 29.0,

@@ -368,6 +368,15 @@
   "hp_mult": 5.62,
   "kind": "necro"
  },
+ "crates": [
+  {
+   "x": 3.2,
+   "z": 9.0,
+   "hp": 84,
+   "reward": "fever",
+   "value": 0
+  }
+ ],
  "horde": {
   "z0": 16.0,
   "z1": 28.0,

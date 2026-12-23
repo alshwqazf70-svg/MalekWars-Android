@@ -83,7 +83,7 @@ func setup(level_data: Dictionary) -> void:
 	_magic.set_ambient(_view.ambient(), sim.length)
 	_dragon = Dragon.new()
 	_dragon.visible = false
-	_dragon.scale = Vector3.ONE * 1.25
+	_dragon.scale = Vector3.ONE * 0.85
 	add_child(_dragon)
 	if sim.boss_index >= 0 and sim.boss_kind == "dragon":
 		_foe = Dragon.new(true)

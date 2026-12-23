@@ -339,6 +339,10 @@ def enrich(d: dict) -> dict:
     n = d["id"]
     if n in CRATES:
         d["crates"] = CRATES[n]
+    elif d["mode"] != "bonus" and n > 1:
+        # Every road has an unlock pad to shoot open, alternating sides.
+        reward, value = [("soldiers", 30 + n * 2), ("charge", 0), ("fever", 0), ("heal", 30)][n % 4]
+        d["crates"] = [crate(3.2 if n % 2 else -3.2, 9.0, 12 + min(n, 40), reward, value)]
     far = d["length"] - 5.0
     if n in BOMBER_LEVELS:
         for i, t in enumerate([6.0, 17.0, 30.0, 44.0, 60.0]):

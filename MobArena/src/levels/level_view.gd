@@ -689,21 +689,46 @@ func _make_crate(c: Dictionary) -> Dictionary:
 	node.position = Vector3(c["x"], 0, -c["z"])
 	add_child(node)
 	var col: Color = CRATE_COLORS.get(c["reward"], Color.WHITE)
-	var b := Meshes.Builder.new()
-	b.style(Color(col.r, col.g, col.b, 0.6))
-	b.sphere(Vector3(0, 0.98, 0), 0.18, 10, 6)
 	var mi := Node3D.new()
 	node.add_child(mi)
+	var b := Meshes.Builder.new()
+	# Stone plinth, golden rim and a coloured top: a pad to shoot open.
+	b.style(Color(0.62, 0.64, 0.70))
+	b.rbox(Vector3(0, 0.16, 0), Vector3(1.45, 0.32, 1.1), 0.08)
+	b.style(Color(1.0, 0.76, 0.16))
+	b.rbox(Vector3(0, 0.38, 0), Vector3(1.2, 0.16, 0.9), 0.06)
+	b.style(col)
+	b.rbox(Vector3(0, 0.49, 0), Vector3(0.95, 0.1, 0.68), 0.04)
+	match str(c["reward"]):
+		"soldiers": # a golden recruit waiting to be freed
+			b.style(col.lightened(0.15))
+			b.capsule(Vector3(0, 0.68, 0), Vector3(0, 0.95, 0), 0.2, 10)
+			b.sphere(Vector3(0, 1.3, 0), 0.19, 10, 7)
+		"charge": # champion trophy with a crown
+			b.style(Color(1.0, 0.76, 0.12))
+			b.capsule(Vector3(0, 0.66, 0), Vector3(0, 1.0, 0), 0.22, 10)
+			b.sphere(Vector3(0, 1.34, 0), 0.2, 10, 7)
+			for x: float in [-0.14, 0.0, 0.14]:
+				b.capsule(Vector3(x, 1.5, 0), Vector3(x * 1.3, 1.68, 0), 0.04, 6)
+		"heal":
+			b.style(col)
+			b.rbox(Vector3(0, 0.98, 0), Vector3(0.22, 0.75, 0.22), 0.05)
+			b.rbox(Vector3(0, 1.02, 0), Vector3(0.7, 0.22, 0.22), 0.05)
+		_: # fever: a little cannon
+			b.style(Color(0.16, 0.22, 0.36))
+			b.capsule(Vector3(0, 0.82, 0.15), Vector3(0, 1.12, -0.35), 0.2, 10)
+			b.style(col)
+			for x: float in [-0.3, 0.3]:
+				b.sphere(Vector3(x, 0.74, 0.1), 0.18, 10, 7)
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, mi)
-	_prop("crate_A_big", Vector3.ZERO, 5.0, 0.3, mi)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 64
-	label.outline_size = 18
-	label.pixel_size = 0.0088
+	label.font_size = 96
+	label.outline_size = 30
+	label.pixel_size = 0.0085
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.position = Vector3(0, 1.55, 0)
+	label.position = Vector3(0, 0.3, 0.62)
 	node.add_child(label)
 	return {"node": node, "mesh": mi, "label": label, "hp": c["hp"], "shake": 0.0}
 

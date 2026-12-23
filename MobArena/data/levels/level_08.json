@@ -297,6 +297,15 @@
   "hp_mult": 2.34,
   "kind": "warlord"
  },
+ "crates": [
+  {
+   "x": -3.2,
+   "z": 9.0,
+   "hp": 40,
+   "reward": "soldiers",
+   "value": 46
+  }
+ ],
  "horde": {
   "z0": 13.5,
   "z1": 24.0,

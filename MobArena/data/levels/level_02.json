@@ -59,6 +59,15 @@
  "waves": [],
  "hint_ar": "البوابة الأضيق تعطي أكثر",
  "hint_en": "The narrow gate pays more",
+ "crates": [
+  {
+   "x": -3.2,
+   "z": 9.0,
+   "hp": 28,
+   "reward": "fever",
+   "value": 0
+  }
+ ],
  "horde": {
   "z0": 14.52,
   "z1": 18.0,

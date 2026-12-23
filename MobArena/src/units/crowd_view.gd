@@ -17,7 +17,7 @@ const STRIDE := 12
 const CORPSES := 96
 ## Soldiers stay small enough to be told apart inside the crowd.
 const SMALL_SCALE := 1.62
-const CHAMP_SCALE := 1.25
+const CHAMP_SCALE := 0.98
 ## Depth of the cannon muzzle, and how far a fresh soldier flies from it.
 const MUZZLE_Z := 1.0
 const FLIGHT := 2.4
@@ -266,7 +266,7 @@ func _team_color(t: int) -> Color:
 		UT.SUMMONER:
 			return Color(0.2, 0.85, 0.45)
 		UT.GOLEM:
-			return Color(0.62, 0.2, 0.14)
+			return Color(1.0, 0.72, 0.05) # the big yellow brute
 		UT.WARLORD:
 			return Color(0.6, 0.06, 0.16)
 	if UT.is_champion(t):
@@ -356,7 +356,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 		if team == 1 and UT.is_big(t) and tag_n < _tags.size():
 			var tag := _tags[tag_n]
 			tag.visible = true
-			tag.text = str(int(ceil(store.hp[i])))
+			tag.text = ("★ %d" if t == UT.GOLEM else "%d") % int(ceil(store.hp[i]))
 			tag.position = Vector3(x, sc * 0.9 + 0.35, -z)
 			tag_n += 1
 		var basis := Basis(Vector3.UP, yaw)

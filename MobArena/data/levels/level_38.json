@@ -373,6 +373,15 @@
  ],
  "hint_ar": "الحرس أبطأ لكنه أقوى",
  "hint_en": "Guards are slower but tougher",
+ "crates": [
+  {
+   "x": 3.2,
+   "z": 9.0,
+   "hp": 52,
+   "reward": "fever",
+   "value": 0
+  }
+ ],
  "horde": {
   "z0": 13.5,
   "z1": 23.0,

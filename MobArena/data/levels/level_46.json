@@ -403,6 +403,15 @@
  ],
  "hint_ar": "بوابات العدو تضاعف جنوده",
  "hint_en": "Enemy gates multiply the foe",
+ "crates": [
+  {
+   "x": 3.2,
+   "z": 9.0,
+   "hp": 68,
+   "reward": "fever",
+   "value": 0
+  }
+ ],
  "horde": {
   "z0": 15.0,
   "z1": 26.0,

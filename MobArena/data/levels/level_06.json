@@ -290,6 +290,15 @@
    "charge": true
   }
  ],
+ "crates": [
+  {
+   "x": -3.2,
+   "z": 9.0,
+   "hp": 36,
+   "reward": "fever",
+   "value": 0
+  }
+ ],
  "horde": {
   "z0": 13.0,
   "z1": 22.0,
