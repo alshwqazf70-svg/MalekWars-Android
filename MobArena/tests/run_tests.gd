@@ -276,6 +276,50 @@ func test_all_levels_are_valid() -> void:
 		var errs: Array = LevelData.validate(d)
 		check(errs.is_empty(), "level %d: %s" % [id, str(errs)])
 
+# ----------------------------------------------------------- new systems
+
+func test_bomber_blast_hits_crowd() -> void:
+	var s = _sim()
+	for i in 6:
+		s.store.spawn(UT.SPRITE, -0.5 + i * 0.2, 9.0)
+	var b: int = s.store.spawn(UT.BOMBER, 0.0, 9.3)
+	s._build_grids()
+	s._damage(b, 100.0)
+	s._resolve_blasts()
+	eq(s.store.logical[0], 0)
+
+func test_summoner_calls_imps() -> void:
+	var s = _sim()
+	s.store.spawn(UT.SUMMONER, 0.0, 15.0)
+	_run(s, 4.0)
+	check(s.store.logical[1] > 1, "imps summoned")
+
+func test_crate_breaks_and_rewards() -> void:
+	var s = _sim({"crates": [{"x": 0.0, "z": 8.0, "hp": 3, "reward": "soldiers", "value": 10}]})
+	for i in 4:
+		s.store.spawn(UT.SPRITE, -0.3 + i * 0.2, 6.5)
+	_run(s, 0.8)
+	eq(s.crates[0]["hp"], 0.0)
+	check(s.store.logical[0] >= 10, "reinforcements %d" % s.store.logical[0])
+
+func test_fever_triggers_from_gates() -> void:
+	var s = _sim({"gates": [_gate([_fx("multiply", 3)])]})
+	for i in 80:
+		s.store.spawn(UT.SPRITE, -2.0 + 0.05 * i, 5.0, 3)
+	_run(s, 0.6)
+	check(s.fever_active(), "fever")
+
+func test_endless_only_ends_by_losing() -> void:
+	var s = BattleSim.new()
+	s.setup(LevelData.endless())
+	check(LevelData.validate(LevelData.endless()).is_empty())
+	_run(s, 6.0)
+	eq(s.result, "")
+	check(s.endless_wave >= 1)
+	s.player_hp = 0.0
+	s.step(DT)
+	eq(s.result, "lose")
+
 # ------------------------------------------------------- save and profile
 
 func _isolate_save() -> Node:

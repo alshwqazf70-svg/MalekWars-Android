@@ -17,6 +17,11 @@ const SENSE := 2.6
 const MAX_EVENTS := 160
 const ESCALATE_AFTER := 25.0
 const ESCALATE_PERIOD := 30.0
+const BLAST_RADIUS := 1.4
+const BLAST_DAMAGE := 4.0
+const SUMMON_INTERVAL := 3.5
+const FEVER_COST := 220
+const FEVER_TIME := 6.0
 
 var level: Dictionary
 var loadout: Dictionary
@@ -28,6 +33,12 @@ var gates: Array = []
 var obstacles: Array = []
 var towers: Array = []
 var turrets: Array = []
+var crates: Array = []
+var fever_meter := 0
+var fever_until := 0.0
+var endless_wave := 0
+var _endless_next := 0.0
+var _blasts: Array = []
 var waves: Array = []
 var lane: Array = []
 var length := 24.0
@@ -104,6 +115,15 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 			"interval": float(t.get("interval", 0.8)), "timer": 1.0,
 			"hp": float(t.get("hp", 20)), "max_hp": float(t.get("hp", 20)), "splash": float(t.get("splash", 0.0)),
 		})
+	crates = []
+	for c in level.get("crates", []):
+		crates.append({"x": float(c["x"]), "z": float(c["z"]), "hp": float(c["hp"]), "max_hp": float(c["hp"]),
+			"reward": str(c.get("reward", "soldiers")), "value": int(c.get("value", 20))})
+	fever_meter = 0
+	fever_until = 0.0
+	endless_wave = 0
+	_endless_next = 3.0
+	_blasts = []
 	waves = []
 	for w in level.get("waves", []):
 		waves.append(w.duplicate())
@@ -252,6 +272,9 @@ func _update_cannon(dt: float) -> void:
 	var mob: String = loadout["mob"]
 	var interval: float = float(spec["interval"]) * float(Loadout.MOBS[mob]["interval_mult"]) / float(loadout["fire_rate"])
 	var t := UT.id_of(mob)
+	var fever := fever_active()
+	if fever:
+		interval *= 0.6
 	var volleys := 0
 	while _fire_timer <= 0.0 and volleys < 3:
 		volleys += 1
@@ -260,7 +283,7 @@ func _update_cannon(dt: float) -> void:
 		for off in spec["streams"]:
 			var jitter := (float((stats["fired"] * 37) % 11) / 11.0 - 0.5) * 0.24
 			var ux := clampf(cannon_x + float(off) + jitter, -hw, hw)
-			store.spawn(t, ux, CANNON_Z + 0.5)
+			store.spawn(t, ux, CANNON_Z + 0.5, 1, 0, Store.F_HASTE if fever else 0)
 			stats["fired"] += 1
 			champion_charge = mini(champion_charge + 1, champion_cost())
 		_event(["fire", cannon_x])
@@ -279,7 +302,36 @@ func _spawn_block(t: int, ux: float, uz: float, n: int) -> void:
 		var hw := LevelData.half_width(lane, uz) - 0.3
 		store.spawn(t, clampf(ux + ox, -hw, hw), uz + row * 0.42, per + (1 if k < rem else 0))
 
+func fever_active() -> bool:
+	return time < fever_until
+
+## Endless mode: waves keep growing until the base falls.
+func _update_endless() -> void:
+	if mode != "endless" or time < _endless_next:
+		return
+	endless_wave += 1
+	_endless_next = time + maxf(4.0, 7.0 - endless_wave * 0.12)
+	var w := endless_wave
+	var hw := LevelData.half_width(lane, length - 3.0) - 1.0
+	var x := hw * sin(w * 2.1)
+	_spawn_block(UT.IMP, x, length - 4.0, 10 + w * 5)
+	if w % 2 == 0:
+		_spawn_block(UT.SPRINTER, -x, length * 0.55, 3 + w)
+	if w % 3 == 0:
+		_spawn_block(UT.BRUTE, -x, length - 4.0, 2 + w / 2)
+	if w % 4 == 0:
+		_spawn_block(UT.BOMBER, x * 0.5, length - 6.0, 1 + w / 4)
+	if w % 5 == 0:
+		_spawn_block(UT.GOLEM, 0.0, length - 3.0, w / 5)
+	if w % 7 == 0:
+		_spawn_block(UT.SUMMONER, -x * 0.5, length - 2.0, 1)
+	if w % 10 == 0:
+		store.spawn(UT.WARLORD, 0.0, length - 2.0)
+		_event(["boss_in"])
+	_event(["wave", w])
+
 func _update_spawners(dt: float) -> void:
+	_update_endless()
 	while waves.size() > 0 and time >= float(waves[0]["t"]):
 		var w: Dictionary = waves.pop_front()
 		_spawn_block(UT.id_of(str(w["type"])), float(w.get("x", 0.0)), float(w.get("z", length - 2.0)), int(w.get("count", 1)))
@@ -356,6 +408,9 @@ func _update_units(dt: float) -> void:
 		var enemy_grid = _grid_red if team == 0 else _grid_blue
 		var rng: float = row[7]
 		var radius: float = row[6]
+		if t == UT.SUMMONER and not stunned and uz < length - 0.5 and (tick + i) % int(SUMMON_INTERVAL * 30.0) == 0:
+			_spawn_block(UT.IMP, ux, uz - 0.8, 5 * store.count[i])
+			_event(["summon", ux, uz])
 		# --- target acquisition (staggered for performance)
 		var tgt: int = store.target[i]
 		if tgt >= 0 and ((store.flags[tgt] & 1) == 0 or UT.team_of(store.type[tgt]) == team):
@@ -517,6 +572,7 @@ func _update_units(dt: float) -> void:
 		elif nz <= BASE_LINE:
 			_hit_base(i, t)
 	_resolve_attacks()
+	_resolve_blasts()
 
 ## Segment test between previous and new depth, so fast units can never skip a
 ## gate; the per-agent bit mask guarantees each gate applies only once.
@@ -540,6 +596,12 @@ func _cross_gates(i: int, team: int, ux: float, uz: float, nx: float, nz: float)
 		var n: int = store.count[i]
 		GateEffects.apply(g, store, i, time)
 		stats["gate_passes"] += n
+		if team == 0 and not fever_active() and not GateEffects.is_negative(g["effects"]):
+			fever_meter += n
+			if fever_meter >= FEVER_COST:
+				fever_meter = 0
+				fever_until = time + FEVER_TIME
+				_event(["fever"])
 		_event(["gate", g["id"], store.logical[team] - before, cx, gz])
 		if (store.flags[i] & 1) == 0:
 			return
@@ -629,6 +691,14 @@ func _damage(i: int, amount: float) -> void:
 		else:
 			stats["losses"] += killed
 		_event(["die", x_pos, z_pos, team, t])
+		if t == UT.BOMBER:
+			_blasts.append(Vector2(x_pos, z_pos))
+
+func _resolve_blasts() -> void:
+	while not _blasts.is_empty():
+		var p: Vector2 = _blasts.pop_back()
+		_event(["blast", p.x, p.y])
+		_splash(0, p.x, p.y, BLAST_RADIUS, BLAST_DAMAGE, 14)
 
 func _nearest_tower(ux: float, uz: float) -> int:
 	var best := -1
@@ -679,6 +749,22 @@ func _hit_objectives(i: int, t: int) -> void:
 				_hit_tower(k, dmg * n)
 				store.remove(i, n)
 			return
+	for k in crates.size():
+		var c: Dictionary = crates[k]
+		if c["hp"] <= 0.0:
+			continue
+		var cx: float = c["x"] - ux
+		var cz: float = c["z"] - uz
+		if absf(cx) <= 0.75 + float(row[6]) and absf(cz) <= 0.55 + float(row[6]):
+			if UT.is_champion(t):
+				if store.cd[i] <= 0.0:
+					store.cd[i] = row[4]
+					_hit_crate(k, row[3] * 4.0)
+			else:
+				var used := mini(store.count[i], int(ceil(c["hp"] / row[3])))
+				store.remove(i, used)
+				_hit_crate(k, row[3] * used)
+			return
 	for tr in turrets:
 		if tr["hp"] <= 0.0:
 			continue
@@ -697,9 +783,31 @@ func _hit_objectives(i: int, t: int) -> void:
 				_event(["turret_down", tr["x"], tr["z"]])
 			return
 
+func _hit_crate(k: int, dmg: float) -> void:
+	var c: Dictionary = crates[k]
+	c["hp"] = maxf(0.0, c["hp"] - dmg)
+	if c["hp"] > 0.0:
+		return
+	var value: int = c["value"]
+	match c["reward"]:
+		"soldiers":
+			var t := UT.id_of(str(loadout["mob"]))
+			_spawn_block(t, c["x"], c["z"] + 0.3, value)
+		"charge":
+			champion_charge = champion_cost()
+			ult_charge = ult_cost()
+		"heal":
+			player_hp = minf(player_max_hp, player_hp + value)
+		"fever":
+			fever_until = time + FEVER_TIME
+			_event(["fever"])
+	_event(["crate", k, c["x"], c["z"], c["reward"], value])
+
 func _hit_base(i: int, t: int) -> void:
 	var row: Array = UT.TABLE[t]
 	var dmg: float = row[8]
+	if t == UT.BOMBER:
+		_event(["blast", store.x[i], store.z[i]])
 	if t == UT.WARLORD:
 		if store.cd[i] <= 0.0:
 			store.cd[i] = 1.0
@@ -767,6 +875,8 @@ func _check_end() -> void:
 		return
 	if player_hp <= 0.0:
 		_finish("lose")
+	elif mode == "endless":
+		return
 	elif towers_alive() == 0 and not boss_alive():
 		_finish("win")
 

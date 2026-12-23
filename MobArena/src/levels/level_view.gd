@@ -20,6 +20,7 @@ var _gate_nodes: Array = []
 var _obstacle_nodes: Array = []
 var _tower_nodes: Array = []
 var _turret_nodes: Array = []
+var _crate_nodes: Array = []
 var _prop_material: StandardMaterial3D
 var _glow_material: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
@@ -48,6 +49,8 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 		_tower_nodes.append(_make_tower(t, level.get("mode", "siege") == "bonus"))
 	for t in sim.turrets:
 		_turret_nodes.append(_make_turret(t))
+	for c in sim.crates:
+		_crate_nodes.append(_make_crate(c))
 
 func _build_environment(shadows: bool) -> void:
 	var env := Environment.new()
@@ -235,7 +238,8 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.outline_size = 24
 	label.pixel_size = 0.0075
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.text = GateEffects.label(g["effects"], gate_words)
+	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
+	label.language = "en"
 	label.text_direction = TextServer.DIRECTION_LTR
 	label.position = Vector3(0, 0.66, 0.12)
 	node.add_child(label)
@@ -416,6 +420,35 @@ func _make_turret(t: Dictionary) -> Node3D:
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
 	return node
 
+# ------------------------------------------------------------------- crates
+
+const CRATE_COLORS := {"soldiers": Color(0.2, 0.6, 1.0), "charge": Color(0.7, 0.4, 1.0), "heal": Color(0.25, 0.8, 0.4), "fever": Color(1.0, 0.5, 0.1)}
+
+func _make_crate(c: Dictionary) -> Dictionary:
+	var node := Node3D.new()
+	node.position = Vector3(c["x"], 0, -c["z"])
+	add_child(node)
+	var col: Color = CRATE_COLORS.get(c["reward"], Color.WHITE)
+	var b := Meshes.Builder.new()
+	b.style(Color(0.55, 0.35, 0.18))
+	b.rbox(Vector3(0, 0.42, 0), Vector3(1.3, 0.84, 0.9), 0.08)
+	b.style(col)
+	for x: float in [-0.5, 0.5]:
+		b.rbox(Vector3(x, 0.42, 0), Vector3(0.14, 0.9, 0.96), 0.03)
+	b.style(Color(col.r, col.g, col.b, 0.6))
+	b.sphere(Vector3(0, 0.98, 0), 0.18, 10, 6)
+	var mi := _mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
+	var label := Label3D.new()
+	label.font = font
+	label.font_size = 64
+	label.outline_size = 18
+	label.pixel_size = 0.0075
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position = Vector3(0, 1.55, 0)
+	node.add_child(label)
+	return {"node": node, "mesh": mi, "label": label, "hp": c["hp"], "shake": 0.0}
+
 # ------------------------------------------------------------------- update
 
 func sync(sim, delta: float) -> void:
@@ -434,7 +467,7 @@ func sync(sim, delta: float) -> void:
 		var cooling: bool = g.has("ready_at") and sim.time < g["ready_at"]
 		pm.albedo_color = Color(0.5, 0.5, 0.55, 0.25) if cooling else Color(col.r, col.g, col.b, 0.42 + maxf(0.0, v["pulse"]) * 2.0)
 		if g.has("pool"):
-			v["label"].text = "-%d" % g["pool"]
+			v["label"].text = "\u200e-%d" % g["pool"]
 	for i in mini(_obstacle_nodes.size(), sim.obstacles.size()):
 		var o: Dictionary = sim.obstacles[i]
 		var node: Node3D = _obstacle_nodes[i]
@@ -462,6 +495,16 @@ func sync(sim, delta: float) -> void:
 		else:
 			v["mesh"].position = Vector3.ZERO
 			v["mesh"].scale = Vector3.ONE
+	for i in mini(_crate_nodes.size(), sim.crates.size()):
+		var c: Dictionary = sim.crates[i]
+		var v: Dictionary = _crate_nodes[i]
+		v["node"].visible = c["hp"] > 0.0
+		v["label"].text = str(int(ceil(c["hp"])))
+		if c["hp"] < v["hp"]:
+			v["shake"] = 0.14
+		v["hp"] = c["hp"]
+		v["shake"] = maxf(0.0, v["shake"] - delta)
+		v["mesh"].scale = Vector3.ONE * (1.0 + v["shake"])
 	for i in _turret_nodes.size():
 		var tr: Dictionary = sim.turrets[i]
 		_turret_nodes[i].visible = tr["hp"] > 0.0

@@ -21,7 +21,7 @@
   {
    "x": -2.4,
    "z": 22,
-   "hp": 270,
+   "hp": 320,
    "spawn": {
     "interval": 3.0,
     "count": 9,
@@ -32,7 +32,7 @@
   {
    "x": 2.4,
    "z": 22,
-   "hp": 270,
+   "hp": 320,
    "spawn": {
     "interval": 3.0,
     "count": 9,
@@ -80,5 +80,14 @@
  "turrets": [],
  "waves": [],
  "hint_ar": "بوابة + تمنح جنوداً ثم تُعيد الشحن",
- "hint_en": "+ gates grant soldiers, then recharge"
+ "hint_en": "+ gates grant soldiers, then recharge",
+ "crates": [
+  {
+   "x": 0,
+   "z": 11,
+   "hp": 12,
+   "reward": "soldiers",
+   "value": 20
+  }
+ ]
 }

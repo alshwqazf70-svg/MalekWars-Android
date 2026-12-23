@@ -6,6 +6,7 @@ signal pause_requested
 
 const UIKit := preload("res://src/ui/ui_kit.gd")
 const TouchButton := preload("res://src/ui/touch_button.gd")
+const BattleSim := preload("res://src/gameplay/battle_sim.gd")
 
 var battle
 var _army: Label
@@ -21,6 +22,9 @@ var _ultimate: TouchButton
 var _hint: Label
 var _flash: ColorRect
 var _sand: ColorRect
+var _fever_bar: ProgressBar
+var _banner: Label
+var _banner_t := 0.0
 var _enemy_max := 1.0
 var _last_army := -1
 var _last_hp := -1.0
@@ -54,7 +58,8 @@ func setup(p_battle) -> void:
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(mid)
-	_title = UIKit.label(Loc.tf("level", int(battle.level["id"])), 30)
+	var endless: bool = sim.mode == "endless"
+	_title = UIKit.label(Loc.t("endless") if endless else Loc.tf("level", int(battle.level["id"])), 30)
 	mid.add_child(_title)
 	_enemy_bar = UIKit.progress(1, 1, UIKit.RED, 26)
 	mid.add_child(_enemy_bar)
@@ -70,8 +75,6 @@ func setup(p_battle) -> void:
 	_boss_box.add_child(_boss_bar)
 	_boss_box.visible = sim.boss_index >= 0
 	top.add_child(_boss_box)
-	_army = UIKit.label("0", 44, Color(0.6, 0.9, 1.0))
-	top.add_child(_army)
 	for t in sim.towers:
 		_enemy_max += t["max_hp"]
 	_enemy_max = maxf(1.0, _enemy_max - 1.0)
@@ -81,10 +84,14 @@ func setup(p_battle) -> void:
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 190
 	bottom.offset_right = -190
-	bottom.offset_top = -110
+	bottom.offset_top = -170
 	bottom.offset_bottom = -30
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom)
+	_army = UIKit.label("0", 34, Color(0.6, 0.9, 1.0))
+	bottom.add_child(_army)
+	_fever_bar = UIKit.progress(0, BattleSim.FEVER_COST, Color(1.0, 0.6, 0.1), 14)
+	bottom.add_child(_fever_bar)
 	_base_text = UIKit.label("", 26)
 	bottom.add_child(_base_text)
 	_base_bar = UIKit.progress(sim.player_hp, sim.player_max_hp, UIKit.BLUE, 30)
@@ -95,6 +102,14 @@ func setup(p_battle) -> void:
 	_ultimate = _skill(Control.PRESET_BOTTOM_LEFT, UIKit.PURPLE, Loc.t("ult_" + str(sim.loadout["ultimate"])), Loc.t("ultimate"))
 	_ultimate.tapped.connect(func(): battle.use_ultimate())
 
+	_banner = UIKit.label("", 60, UIKit.GOLD)
+	_banner.add_theme_constant_override("outline_size", 16)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_banner.offset_top = 300
+	_banner.offset_bottom = 400
+	_banner.modulate.a = 0.0
+	add_child(_banner)
+	battle.announce.connect(show_banner)
 	var hint_key := "hint_ar" if Loc.lang == "ar" else "hint_en"
 	_hint = UIKit.label(str(battle.level.get(hint_key, "")), 34, UIKit.GOLD)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -129,6 +144,11 @@ func _skill(preset: int, color: Color, glyph: String, caption: String) -> TouchB
 	add_child(b)
 	return b
 
+func show_banner(text: String, color: Color) -> void:
+	_banner.text = text
+	_banner.add_theme_color_override("font_color", color)
+	_banner_t = 1.5
+
 func flash_damage() -> void:
 	_flash.color.a = 0.28
 
@@ -144,7 +164,14 @@ func _process(delta: float) -> void:
 	for t in sim.towers:
 		enemy += t["hp"]
 	_enemy_bar.value = enemy
-	if sim.mode == "bonus":
+	var fever: bool = sim.fever_active()
+	_fever_bar.value = (sim.fever_until - sim.time) / BattleSim.FEVER_TIME * BattleSim.FEVER_COST if fever else float(sim.fever_meter)
+	_banner_t = maxf(0.0, _banner_t - delta)
+	_banner.modulate.a = minf(1.0, _banner_t * 2.0)
+	if sim.mode == "endless":
+		_enemy_text.text = "%s  •  %s" % [Loc.tf("wave", sim.endless_wave), Loc.tf("kills", sim.stats["kills"])]
+		_enemy_bar.visible = false
+	elif sim.mode == "bonus":
 		var left := int(ceil(float(sim.level.get("duration", 30.0)) - sim.time))
 		_enemy_text.text = "%s  •  %s" % [Loc.tf("time_left", maxi(0, left)), Loc.tf("score", sim.bonus_score)]
 		_enemy_bar.visible = false
@@ -158,6 +185,7 @@ func _process(delta: float) -> void:
 	if sim.boss_index >= 0:
 		_boss_bar.value = sim.store.hp[sim.boss_index] / battle.boss_max_hp if sim.boss_alive() else 0.0
 		_boss_bar.max_value = 1.0
+		_boss_box.visible = sim.boss_alive()
 	_champion.set_charge(float(sim.champion_charge) / sim.champion_cost())
 	_ultimate.set_charge(float(sim.ult_charge) / sim.ult_cost())
 	_flash.color.a = maxf(0.0, _flash.color.a - delta)

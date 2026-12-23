@@ -2,6 +2,7 @@ extends Node3D
 ## Glue between the node-free BattleSim and everything the player sees, hears
 ## and touches. The sim steps at the fixed physics rate; rendering interpolates.
 
+signal announce(text: String, color: Color)
 signal finished(result: String, stars: int, stats: Dictionary, bonus_score: int)
 
 const BattleSim := preload("res://src/gameplay/battle_sim.gd")
@@ -211,6 +212,31 @@ func _handle_events() -> void:
 				Audio.play("base_hit")
 				Platform.vibrate(40)
 				_fx.burst(Vector3(randf_range(-2, 2), 0.3, 0.4), Color(1.0, 0.3, 0.25), 6, 3.0)
+			"blast":
+				var p := Vector3(e[1], 0.3, -e[2])
+				_fx.burst(p, Color(1.0, 0.55, 0.1), 20, 5.0, 1.5)
+				_fx.ring(p, 1.5, Color(1.0, 0.6, 0.2))
+				_shake_by(0.35)
+				Audio.play("tower_hit", 0.6)
+				Platform.vibrate(40)
+			"summon":
+				_fx.ring(Vector3(e[1], 0.1, -e[2]), 1.0, Color(0.4, 1.0, 0.6))
+			"fever":
+				announce.emit(Loc.t("fever"), Color(1.0, 0.65, 0.15))
+				Audio.play("champion", 1.3)
+				Platform.vibrate(80)
+			"crate":
+				var p := Vector3(e[2], 0.6, -e[3])
+				_fx.burst(p, Color(0.85, 0.6, 0.3), 30, 5.0, 1.5)
+				_fx.ring(p, 1.8, Color(1.0, 0.85, 0.3))
+				Audio.play("coin")
+				var key := "crate_" + str(e[4])
+				announce.emit(Loc.tf(key, e[5]) if "%d" in Loc.t(key) else Loc.t(key), Color(1.0, 0.85, 0.3))
+			"wave":
+				announce.emit(Loc.tf("wave", e[1]), Color(1.0, 0.55, 0.45))
+			"boss_in":
+				announce.emit(Loc.t("warn_boss"), Color(1.0, 0.3, 0.3))
+				Audio.play("boss")
 			"end":
 				release()
 				_end_timer = END_DELAY

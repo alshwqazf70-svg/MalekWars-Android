@@ -212,7 +212,7 @@ LEVELS = [
 def curve(n: int):
     k = (n - 1) / 23.0
     return {
-        "tower_hp": 2.6 + 4.6 * k,
+        "tower_hp": 3.0 + 6.0 * k,
         "spawn": 2.0 + 3.5 * k,
         "waves": 1.2 + 2.3 * k,
     }
@@ -238,17 +238,57 @@ def scaled(d: dict) -> dict:
     n = d["id"]
     if n >= 4:
         for i in range(10):
-            z = d["length"] * 0.55
+            z = d["length"] * 0.45
             half = min(p[1] for p in d["lane"] if p[0] <= z)
             x = (half - 0.7) * (1 if i % 2 else -1)
             count = int(round(4 + n * 0.55 + i))
-            d["waves"].append(wave(7.0 + i * 9.0, "sprinter", count, x=round(x, 2), z=round(z, 1)))
+            d["waves"].append(wave(7.0 + i * 8.0, "sprinter", count, x=round(x, 2), z=round(z, 1)))
+            if n >= 9 and i % 3 == 2:
+                d["waves"].append(wave(9.0 + i * 8.0, "brute", 2 + n // 5, x=round(-x, 2), z=round(z + 2.0, 1)))
+    return d
+
+
+def crate(x, z, hp, reward="soldiers", value=20):
+    return dict(x=x, z=z, hp=hp, reward=reward, value=value)
+
+
+# Extra content layered on the hand-shaped levels: breakable reward crates,
+# exploding bombers and summoners.
+CRATES = {
+    3: [crate(0, 11, 12, "soldiers", 20)],
+    5: [crate(2.6, 14, 25, "charge", 0)],
+    7: [crate(-3.4, 12, 30, "soldiers", 40)],
+    9: [crate(3.4, 12, 40, "fever", 0)],
+    11: [crate(0, 21, 50, "heal", 25)],
+    13: [crate(0, 12, 60, "soldiers", 60)],
+    15: [crate(0, 21, 50, "fever", 0)],
+    17: [crate(0, 12, 70, "charge", 0)],
+    19: [crate(0, 12, 80, "heal", 30)],
+    21: [crate(-3.6, 15, 60, "soldiers", 80), crate(3.6, 15, 60, "fever", 0)],
+    23: [crate(3.4, 10, 90, "soldiers", 100)],
+    24: [crate(-3.6, 12, 90, "charge", 0), crate(3.6, 12, 90, "heal", 40)],
+}
+BOMBER_LEVELS = [6, 9, 11, 14, 16, 18, 19, 21, 22, 23, 24]
+SUMMONER_LEVELS = [10, 13, 15, 17, 20, 22, 24]
+
+
+def enrich(d: dict) -> dict:
+    n = d["id"]
+    if n in CRATES:
+        d["crates"] = CRATES[n]
+    far = d["length"] - 5.0
+    if n in BOMBER_LEVELS:
+        for i, t in enumerate([6.0, 17.0, 30.0, 44.0, 60.0]):
+            d["waves"].append(wave(t, "bomber", 2 + n // 8, x=(-1.8 if i % 2 else 1.8), z=round(d["length"] * 0.6, 1)))
+    if n in SUMMONER_LEVELS:
+        d["waves"].append(wave(5.0, "summoner", 1, x=-2.6, z=far))
+        d["waves"].append(wave(24.0, "summoner", 1, x=2.6, z=far))
     return d
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for d in map(scaled, LEVELS):
+    for d in map(lambda x: enrich(scaled(x)), LEVELS):
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {len(LEVELS)} levels to {OUT}")

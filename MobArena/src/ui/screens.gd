@@ -78,6 +78,9 @@ static func menu(nav: Callable) -> Control:
 	var play := UIKit.button("%s\n%s" % [Loc.t("play"), Loc.tf("level", next)], UIKit.GREEN, 44, Vector2(0, 150))
 	play.pressed.connect(func(): nav.call("battle", next))
 	col.add_child(play)
+	var endless := UIKit.button("%s\n%s" % [Loc.t("endless"), Loc.tf("best", int(Profile.data["best_endless"]))], UIKit.RED.darkened(0.15), 32, Vector2(0, 110))
+	endless.pressed.connect(func(): nav.call("endless", null))
+	col.add_child(endless)
 	var row := UIKit.hbox()
 	col.add_child(row)
 	for spec in [["levels", UIKit.BLUE], ["armory", UIKit.PURPLE]]:
@@ -125,7 +128,7 @@ static func levels(nav: Callable) -> Control:
 		elif level.get("mode", "siege") == "bonus":
 			color = UIKit.GOLD.darkened(0.25)
 			tag = Loc.t("bonus")
-		var b := UIKit.button("", color if unlocked else UIKit.GREY, 40, Vector2(0, 150))
+		var b := UIKit.button("", color if unlocked else UIKit.GREY, 40, Vector2(0, 176))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = not unlocked
 		var v := UIKit.vbox(2)
@@ -342,10 +345,15 @@ static func result(level: Dictionary, won: bool, stars: int, reward: int, stats:
 	var root := _popup()
 	var v: VBoxContainer = root.get_meta("body")
 	var id := int(level["id"])
-	v.add_child(UIKit.label(Loc.t("victory" if won else "defeat"), 64, UIKit.GOLD if won else Color(1.0, 0.5, 0.45)))
+	var endless: bool = level.get("mode", "") == "endless"
+	var heading := "endless_over" if endless else ("victory" if won else "defeat")
+	v.add_child(UIKit.label(Loc.t(heading), 64, UIKit.GOLD if won or endless else Color(1.0, 0.5, 0.45)))
 	if won:
 		v.add_child(UIKit.stars(stars, 96))
-	if level.get("mode", "siege") == "bonus":
+	if endless:
+		v.add_child(UIKit.label(Loc.tf("kills", int(stats.get("kills", 0))), 34))
+		v.add_child(UIKit.label(Loc.tf("best", int(Profile.data["best_endless"])), 30, UIKit.GOLD))
+	elif level.get("mode", "siege") == "bonus":
 		v.add_child(UIKit.label(Loc.tf("score", score), 32))
 	else:
 		v.add_child(UIKit.label(Loc.tf("kills", int(stats.get("kills", 0))), 30))
@@ -365,7 +373,7 @@ static func result(level: Dictionary, won: bool, stars: int, reward: int, stats:
 		next.pressed.connect(func(): nav.call("battle", id + 1))
 		v.add_child(next)
 	var retry := UIKit.button(Loc.t("retry" if not won else "restart"), UIKit.BLUE if won else UIKit.GREEN, 34, Vector2(440, 96))
-	retry.pressed.connect(func(): nav.call("battle", id))
+	retry.pressed.connect(func(): nav.call("endless" if endless else "battle", null if endless else id))
 	v.add_child(retry)
 	var row2 := UIKit.hbox()
 	v.add_child(row2)

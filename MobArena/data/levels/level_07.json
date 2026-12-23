@@ -21,7 +21,7 @@
   {
    "x": -2.0,
    "z": 24,
-   "hp": 610,
+   "hp": 730,
    "spawn": {
     "interval": 2.6,
     "count": 15,
@@ -32,7 +32,7 @@
   {
    "x": 2.0,
    "z": 24,
-   "hp": 610,
+   "hp": 730,
    "spawn": {
     "interval": 2.6,
     "count": 15,
@@ -96,72 +96,81 @@
    "type": "sprinter",
    "count": 8,
    "x": -3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 16.0,
+   "t": 15.0,
    "type": "sprinter",
    "count": 9,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 25.0,
+   "t": 23.0,
    "type": "sprinter",
    "count": 10,
    "x": -3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 34.0,
+   "t": 31.0,
    "type": "sprinter",
    "count": 11,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 43.0,
+   "t": 39.0,
    "type": "sprinter",
    "count": 12,
    "x": -3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 52.0,
+   "t": 47.0,
    "type": "sprinter",
    "count": 13,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 61.0,
+   "t": 55.0,
    "type": "sprinter",
    "count": 14,
    "x": -3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 70.0,
+   "t": 63.0,
    "type": "sprinter",
    "count": 15,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -3.9,
+   "z": 11.7
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 16,
-   "x": -3.9,
-   "z": 14.3
-  },
-  {
-   "t": 88.0,
-   "type": "sprinter",
    "count": 17,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
   }
  ],
  "hint_ar": "حرر البطل عند امتلاء العداد",
- "hint_en": "Release your champion when charged"
+ "hint_en": "Release your champion when charged",
+ "crates": [
+  {
+   "x": -3.4,
+   "z": 12,
+   "hp": 30,
+   "reward": "soldiers",
+   "value": 40
+  }
+ ]
 }

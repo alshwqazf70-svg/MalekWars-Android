@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 23,
-   "hp": 750,
+   "hp": 890,
    "spawn": {
     "interval": 2.3,
     "count": 16,
@@ -87,72 +87,81 @@
    "type": "sprinter",
    "count": 7,
    "x": -3.9,
-   "z": 13.8
+   "z": 11.2
   },
   {
-   "t": 16.0,
+   "t": 15.0,
    "type": "sprinter",
    "count": 8,
    "x": 3.9,
-   "z": 13.8
+   "z": 11.2
   },
   {
-   "t": 25.0,
+   "t": 23.0,
    "type": "sprinter",
    "count": 9,
    "x": -3.9,
-   "z": 13.8
+   "z": 11.2
   },
   {
-   "t": 34.0,
+   "t": 31.0,
    "type": "sprinter",
    "count": 10,
    "x": 3.9,
-   "z": 13.8
+   "z": 11.2
   },
   {
-   "t": 43.0,
+   "t": 39.0,
    "type": "sprinter",
    "count": 11,
    "x": -3.9,
-   "z": 13.8
+   "z": 11.2
   },
   {
-   "t": 52.0,
+   "t": 47.0,
    "type": "sprinter",
    "count": 12,
    "x": 3.9,
-   "z": 13.8
+   "z": 11.2
   },
   {
-   "t": 61.0,
+   "t": 55.0,
    "type": "sprinter",
    "count": 13,
    "x": -3.9,
-   "z": 13.8
+   "z": 11.2
   },
   {
-   "t": 70.0,
+   "t": 63.0,
    "type": "sprinter",
    "count": 14,
    "x": 3.9,
-   "z": 13.8
+   "z": 11.2
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -3.9,
+   "z": 11.2
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 15,
-   "x": -3.9,
-   "z": 13.8
-  },
-  {
-   "t": 88.0,
-   "type": "sprinter",
    "count": 16,
    "x": 3.9,
-   "z": 13.8
+   "z": 11.2
   }
  ],
  "hint_ar": "اختر الممر بعناية",
- "hint_en": "Pick your lane"
+ "hint_en": "Pick your lane",
+ "crates": [
+  {
+   "x": 2.6,
+   "z": 14,
+   "hp": 25,
+   "reward": "charge",
+   "value": 0
+  }
+ ]
 }

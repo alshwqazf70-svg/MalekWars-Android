@@ -133,7 +133,8 @@ func floating(p: Vector3, text: String, color: Color) -> void:
 		if _label_t[i] < _label_t[best]:
 			best = i
 	var l := _labels[best]
-	l.text = text
+	l.text = "\u200e" + text
+	l.language = "en"
 	l.modulate = color
 	l.position = p
 	l.visible = true

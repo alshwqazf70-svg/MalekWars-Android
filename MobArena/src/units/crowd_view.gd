@@ -8,55 +8,46 @@ const UT := preload("res://src/units/unit_types.gd")
 const Meshes := preload("res://src/units/mesh_library.gd")
 const Store := preload("res://src/units/unit_store.gd")
 
-## 12 transform + 4 colour (always white) + 4 custom floats. The colour block is
-## required: without it the Compatibility renderer corrupts vertex COLOR.
-const STRIDE := 20
+## Plain 3x4 transforms only: no per-instance colour or custom data, which the
+## Compatibility renderer corrupted (green armies). Team colour is baked into
+## each mesh and animation state is encoded in the transform.
+const STRIDE := 12
 const CORPSES := 96
 const CORPSE_TIME := 0.38
 
 const SHADER := """
 shader_type spatial;
-render_mode diffuse_lambert, specular_disabled, vertex_lighting;
-uniform vec3 team_color : source_color = vec3(0.2, 0.6, 1.0);
+render_mode diffuse_lambert, specular_disabled;
 uniform float walk_speed = 11.0;
 uniform float stride = 0.08;
-varying vec3 v_albedo;
-varying float v_glow;
+varying vec4 v_color;
 void vertex() {
 	float part = UV.y;
-	float ph = INSTANCE_CUSTOM.r;
-	float fight = INSTANCE_CUSTOM.g;
-	float hurt = INSTANCE_CUSTOM.b;
-	float buff = INSTANCE_CUSTOM.a;
+	float ph = float(INSTANCE_ID) * 2.39996;
 	float s = sin(TIME * walk_speed + ph);
-	float moving = 1.0 - fight;
 	if (part > 0.5 && part < 1.5) {
-		VERTEX.z += s * stride * moving;
-		VERTEX.y += max(0.0, s) * stride * 0.5 * moving;
+		VERTEX.z += s * stride;
+		VERTEX.y += max(0.0, s) * stride * 0.5;
 	} else if (part > 1.5 && part < 2.5) {
-		VERTEX.z -= s * stride * moving;
-		VERTEX.y += max(0.0, -s) * stride * 0.5 * moving;
+		VERTEX.z -= s * stride;
+		VERTEX.y += max(0.0, -s) * stride * 0.5;
 	} else if (part > 2.5) {
-		float hit = fight * max(0.0, sin(TIME * 13.0 + ph));
-		VERTEX.z -= hit * 0.2 - s * 0.04 * moving;
-		VERTEX.y += hit * 0.07;
+		VERTEX.z -= s * 0.05;
 	}
-	VERTEX.y += abs(cos(TIME * walk_speed + ph)) * 0.035 * moving;
-	vec3 base = pow(COLOR.rgb, vec3(2.2));
-	v_albedo = mix(base, base * team_color, UV.x);
-	v_glow = COLOR.a < 0.99 ? COLOR.a : 0.0;
-	v_albedo = mix(v_albedo, vec3(1.0), clamp(hurt * 4.0, 0.0, 0.8));
-	if (buff > 1.5) { v_albedo = mix(v_albedo, vec3(1.0, 0.35, 0.02), 0.45); v_glow = max(v_glow, 0.35); }
-	else if (buff > 0.5) { v_albedo = mix(v_albedo, vec3(1.0, 0.85, 0.3), 0.3); }
+	VERTEX.y += abs(cos(TIME * walk_speed + ph)) * 0.035;
+	v_color = COLOR;
 }
 void fragment() {
-	ALBEDO = v_albedo;
-	EMISSION = v_albedo * (v_glow * 1.2 + 0.12);
+	vec3 base = pow(v_color.rgb, vec3(2.2));
+	float glow = v_color.a < 0.99 ? v_color.a : 0.0;
+	ALBEDO = base;
+	EMISSION = base * (glow * 1.2 + 0.18);
 }
 """
 
 var team_colors := [Color(0.18, 0.62, 1.0), Color(0.95, 0.26, 0.22)]
 var champion_colors := [Color(0.3, 0.85, 1.0), Color(0.7, 0.1, 0.2)]
+var _time := 0.0
 var _mm: Array[MultiMesh] = []
 var _buf: Array[PackedFloat32Array] = []
 var _cnt := PackedInt32Array()
@@ -77,9 +68,6 @@ func setup(blue: Color, shadows: bool = true) -> void:
 		var cap: int = 4 if UT.is_big(t) else (Store.CAP_BLUE if team == 0 else Store.CAP_RED) + CORPSES
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.use_custom_data = true
-		mm.mesh = Meshes.unit_mesh(t)
 		mm.instance_count = cap
 		mm.visible_instance_count = 0
 		var mat := ShaderMaterial.new()
@@ -95,7 +83,7 @@ func setup(blue: Color, shadows: bool = true) -> void:
 			col = Color(1.0, 0.45, 0.15)
 		elif t == UT.HEXER:
 			col = Color(0.75, 0.2, 0.55)
-		mat.set_shader_parameter("team_color", col)
+		mm.mesh = Meshes.tinted(t, col)
 		mat.set_shader_parameter("walk_speed", 14.0 if t in [UT.DASHER, UT.SPRINTER] else (6.0 if UT.is_big(t) else 10.0))
 		mat.set_shader_parameter("stride", 0.1 if UT.is_big(t) else 0.075)
 		var mi := MultiMeshInstance3D.new()
@@ -107,9 +95,6 @@ func setup(blue: Color, shadows: bool = true) -> void:
 		_mm.append(mm)
 		var buf := PackedFloat32Array()
 		buf.resize(cap * STRIDE)
-		for k in cap:
-			for c in 4:
-				buf[k * STRIDE + 12 + c] = 1.0
 		_buf.append(buf)
 	_shadow = MultiMesh.new()
 	_shadow.transform_format = MultiMesh.TRANSFORM_3D
@@ -155,6 +140,7 @@ static func _put(buf: PackedFloat32Array, o: int, basis: Basis, p: Vector3) -> v
 
 func update_from(store, alpha: float, delta: float) -> void:
 	_cnt.fill(0)
+	_time += delta
 	var shadow_n := 0
 	for i in Store.CAPACITY:
 		if (store.flags[i] & 1) == 0:
@@ -173,17 +159,23 @@ func update_from(store, alpha: float, delta: float) -> void:
 		var dz: float = store.z[i] - store.pz[i]
 		if absf(dx) + absf(dz) > 0.005:
 			yaw = atan2(-dx, dz)
-		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(sc, sc, sc))
+		var f: int = store.flags[i]
+		if f & (Store.F_FIRE | Store.F_SHIELD):
+			sc *= 1.15
+		var basis := Basis(Vector3.UP, yaw)
+		if f & Store.F_FIGHTING:
+			# Lunge: lean into the enemy and snap back.
+			var hit := maxf(0.0, sin(store.phase[i] + _time * 13.0))
+			basis = basis * Basis(Vector3.RIGHT, -0.45 * hit)
+			p += basis.z * (-0.14 * hit)
+		var hurt := maxf(0.0, store.hurt[i]) * 2.2
+		basis = basis.scaled(Vector3(sc * (1.0 + hurt), sc * (1.0 - hurt * 0.6), sc * (1.0 + hurt)))
 		var buf := _buf[t]
 		var k: int = _cnt[t]
 		if k * STRIDE >= buf.size():
 			continue
 		var o := k * STRIDE
 		_put(buf, o, basis, p)
-		buf[o + 16] = store.phase[i]
-		buf[o + 17] = 1.0 if store.flags[i] & Store.F_FIGHTING else 0.0
-		buf[o + 18] = maxf(0.0, store.hurt[i])
-		buf[o + 19] = 2.0 if store.flags[i] & Store.F_FIRE else (1.0 if store.flags[i] & Store.F_SHIELD else 0.0)
 		_cnt[t] = k + 1
 		var so := shadow_n * 12
 		_put(_sbuf, so, Basis.from_scale(Vector3(sc, 1, sc)), Vector3(x, 0.02, -z))
@@ -203,10 +195,6 @@ func update_from(store, alpha: float, delta: float) -> void:
 			continue
 		var o := k * STRIDE
 		_put(buf, o, basis, _corpse_pos[c] + Vector3(0, sin(f * PI) * 0.45, 0))
-		buf[o + 16] = 0.0
-		buf[o + 17] = 1.0
-		buf[o + 18] = 0.3 * (1.0 - f)
-		buf[o + 19] = 0.0
 		_cnt[t] = k + 1
 	for t in UT.COUNT:
 		if _cnt[t] > 0:

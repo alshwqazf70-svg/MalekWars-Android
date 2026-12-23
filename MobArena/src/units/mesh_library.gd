@@ -205,7 +205,7 @@ static func _build_unit(t: int) -> ArrayMesh:
 				b.style(Color(0.4, 1.0, 1.0, 0.6), 0.3)
 				for side in [-1.0, 1.0]:
 					b.lathe([Vector2(0.05, 0), Vector2(0.02, 0.18), Vector2(0, 0.24)], 4, Transform3D(Basis(Vector3.RIGHT, 1.2), Vector3(side * 0.09, 0.42, 0.12)))
-		UT.IMP, UT.SPRINTER, UT.HEXER, UT.BRUTE:
+		UT.IMP, UT.SPRINTER, UT.HEXER, UT.BRUTE, UT.BOMBER, UT.SUMMONER:
 			# "Cinder imp": squat, horned, with a tail.
 			_legs(b, 0.09, 0.15, 0.05)
 			b.style(Color(1, 1, 1), 1.0)
@@ -227,6 +227,18 @@ static func _build_unit(t: int) -> ArrayMesh:
 				b.lathe([Vector2(0.19, 0.24), Vector2(0.2, 0.31), Vector2(0.16, 0.37)], 8)
 				for side in [-1.0, 1.0]:
 					b.sphere(Vector3(side * 0.19, 0.39, 0), 0.07, 6, 4)
+			if t == UT.BOMBER:
+				b.style(Color(0.08, 0.08, 0.1))
+				b.sphere(Vector3(0, 0.34, 0.2), 0.19, 9, 6)
+				b.style(Color(1.0, 0.85, 0.2, 1.0))
+				b.capsule(Vector3(0, 0.52, 0.22), Vector3(0.05, 0.66, 0.26), 0.02, 4)
+				b.sphere(Vector3(0.05, 0.68, 0.26), 0.045, 6, 3)
+			if t == UT.SUMMONER:
+				b.style(Color(0.1, 0.35, 0.25))
+				b.lathe([Vector2(0.24, 0.12), Vector2(0.18, 0.36), Vector2(0.0, 0.44)], 8, Transform3D(Basis.from_scale(Vector3(1, 1, 0.6)), Vector3(0, 0, 0.1)))
+				b.capsule(Vector3(0.26, 0.05, -0.05), Vector3(0.26, 0.85, -0.05), 0.025, 4)
+				b.style(Color(0.4, 1.0, 0.6, 1.0))
+				b.sphere(Vector3(0.26, 0.92, -0.05), 0.1, 7, 4)
 			if t == UT.HEXER:
 				b.style(Color(0.35, 0.18, 0.55))
 				b.lathe([Vector2(0.2, 0.55), Vector2(0.1, 0.66), Vector2(0.04, 0.82), Vector2(0, 0.9)], 8)
@@ -316,6 +328,23 @@ static func _build_unit(t: int) -> ArrayMesh:
 			b.style(Color(1.0, 0.35, 0.1, 0.9), 0.0, PART_ARM)
 			b.sphere(Vector3(0.43, 0.82, -0.33), 0.11, 7, 4)
 	return b.commit()
+
+## Copy of a unit mesh with the team colour multiplied into the tintable parts.
+static func tinted(t: int, team: Color) -> ArrayMesh:
+	var key := "tint_%d_%s" % [t, team.to_html()]
+	if not _cache.has(key):
+		var arrays := unit_mesh(t).surface_get_arrays(0)
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		for i in colors.size():
+			var c := colors[i]
+			var w := uv[i].x
+			colors[i] = Color(lerpf(c.r, c.r * team.r, w), lerpf(c.g, c.g * team.g, w), lerpf(c.b, c.b * team.b, w), c.a)
+		arrays[Mesh.ARRAY_COLOR] = colors
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_cache[key] = m
+	return _cache[key]
 
 # ------------------------------------------------------------------ props
 

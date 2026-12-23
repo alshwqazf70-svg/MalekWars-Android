@@ -44,6 +44,9 @@ func _show(screen: String, arg) -> void:
 	if screen == "battle":
 		_start_battle(int(arg))
 		return
+	if screen == "endless":
+		_start_battle(0)
+		return
 	# The main menu keeps the last battlefield as a live backdrop.
 	if screen == "menu":
 		if _battle == null or _screen == "battle":
@@ -82,7 +85,7 @@ func _end_battle() -> void:
 
 func _make_battle(id: int) -> void:
 	_end_battle()
-	var level: Dictionary = LevelData.load_level(id)
+	var level: Dictionary = LevelData.endless() if id == 0 else LevelData.load_level(id)
 	_battle = Battle.new()
 	add_child(_battle)
 	_battle.setup(level)
@@ -90,7 +93,7 @@ func _make_battle(id: int) -> void:
 	_battle.set_physics_process(false)
 
 func _start_battle(id: int) -> void:
-	_level_id = clampi(id, 1, LevelData.count())
+	_level_id = clampi(id, 0, LevelData.count())
 	_clear_screen()
 	_screen = "battle"
 	_make_battle(_level_id)
@@ -118,7 +121,7 @@ func _pause() -> void:
 		return
 	_battle.set_paused(true)
 	_popup = Screens.pause_menu(_resume,
-		func(): goto("battle", _level_id),
+		func(): goto("endless" if _level_id == 0 else "battle", _level_id),
 		func(): goto("menu"))
 	_ui.add_child(_popup)
 

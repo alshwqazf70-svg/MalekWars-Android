@@ -52,6 +52,7 @@ static func defaults() -> Dictionary:
 	return {
 		"coins": 0,
 		"stars": {},
+		"best_endless": 0,
 		"owned": {"cannon": ["basic"], "mob": ["sprite"], "champion": ["champ_titan"], "ultimate": ["meteor"], "skin": ["azure"]},
 		"equipped": {"cannon": "basic", "mob": "sprite", "champion": "champ_titan", "ultimate": "meteor", "skin": "azure"},
 		"upgrades": {"fire_rate": 0, "mob_power": 0, "mob_hp": 0, "champ_power": 0, "ult_power": 0, "base_hp": 0},
@@ -221,7 +222,11 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 	var id := int(level["id"])
 	var won := result == "win"
 	var reward := 0
-	if won:
+	if level.get("mode", "") == "endless":
+		var kills := int(stats.get("kills", 0))
+		data["best_endless"] = maxi(int(data["best_endless"]), kills)
+		reward = mini(600, 20 + kills / 5)
+	elif won:
 		reward = 60 + id * 8 + stars * 20
 		if stars_for(id) == 0:
 			reward += 80

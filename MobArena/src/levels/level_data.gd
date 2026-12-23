@@ -58,7 +58,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 		if float(g.get("z", -1)) <= 0.5 or float(g.get("z", 99)) >= length:
 			errs.append("gate outside lane")
 	var towers: Array = d["towers"]
-	if towers.is_empty() and d.get("mode", "siege") != "bonus":
+	if towers.is_empty() and not d.get("mode", "siege") in ["bonus", "endless"]:
 		errs.append("no enemy towers")
 	for t in towers:
 		if float(t.get("hp", 0)) <= 0:
@@ -72,6 +72,19 @@ static func validate(d: Dictionary) -> PackedStringArray:
 		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed"]:
 			errs.append("unknown obstacle %s" % str(o.get("kind")))
 	return errs
+
+## The endless arena is defined in code; waves are produced by the simulation.
+static func endless() -> Dictionary:
+	return {
+		"id": 0, "name_ar": "التحدي اللانهائي", "name_en": "Endless Siege", "theme": "night", "mode": "endless",
+		"length": 30.0, "lane": [[0.0, 4.8], [30.0, 4.8]], "player_hp": 100, "enemy_power": 1.0, "towers": [],
+		"gates": [
+			{"x": -2.4, "z": 7.0, "w": 2.0, "effects": [{"type": "multiply", "value": 3}]},
+			{"x": 2.4, "z": 9.0, "w": 2.0, "effects": [{"type": "add", "value": 12}]},
+			{"x": 0.0, "z": 15.0, "w": 2.4, "effects": [{"type": "multiply", "value": 2}], "move": {"amp": 2.4, "speed": 0.9}},
+		],
+		"obstacles": [], "turrets": [], "waves": [], "initial": [],
+	}
 
 ## Half width of the walkable lane at depth z (linear interpolation).
 static func half_width(lane: Array, uz: float) -> float:

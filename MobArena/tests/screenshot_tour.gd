@@ -32,7 +32,7 @@ func _tour() -> void:
 		_main.goto(screen)
 		await _wait(0.5)
 		await _shot(screen)
-	for spec in [[1, [3.0]], [5, [8.0]], [8, [6.0, 16.0]], [12, [8.0]], [19, [10.0]]]:
+	for spec in [[1, [3.0]], [5, [8.0]], [8, [6.0, 16.0]], [12, [8.0]], [19, [10.0]], [23, [12.0]], [0, [20.0]]]:
 		await _battle(spec[0], spec[1])
 	profile.set_setting("lang", "en")
 	_main.goto("menu")

@@ -13,7 +13,9 @@ const SPRINTER := 7    # enemy fast
 const GOLEM := 8       # enemy heavy
 const HEXER := 9       # enemy ranged
 const WARLORD := 10    # enemy boss
-const COUNT := 11
+const BOMBER := 11     # enemy: explodes when killed or on reaching the base
+const SUMMONER := 12   # enemy: keeps calling imps until killed
+const COUNT := 13
 
 const TEAM_BLUE := 0
 const TEAM_RED := 1
@@ -31,6 +33,8 @@ const TABLE := [
 	["golem", 1, 30.0, 4.0, 0.90, 1.2, 0.60, 0.90, 10.0, 1.1, 4, 2.6],
 	["hexer", 1, 2.0, 1.0, 1.20, 1.6, 0.24, 4.50, 1.0, 0.0, 1, 1.15],
 	["warlord", 1, 260.0, 8.0, 0.80, 0.55, 1.10, 1.60, 40.0, 2.2, 10, 4.6],
+	["bomber", 1, 3.0, 0.0, 1.00, 2.9, 0.26, 0.40, 6.0, 0.0, 1, 1.4],
+	["summoner", 1, 16.0, 1.0, 1.00, 0.9, 0.34, 0.60, 8.0, 0.0, 1, 1.7],
 ]
 
 static func type_name(t: int) -> String:

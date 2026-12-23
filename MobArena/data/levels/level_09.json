@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 24,
-   "hp": 1260,
+   "hp": 1530,
    "spawn": {
     "interval": 2.2,
     "count": 23,
@@ -101,72 +101,137 @@
    "type": "sprinter",
    "count": 9,
    "x": -3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 16.0,
+   "t": 15.0,
    "type": "sprinter",
    "count": 10,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 25.0,
+   "t": 23.0,
    "type": "sprinter",
    "count": 11,
    "x": -3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 34.0,
+   "t": 25.0,
+   "type": "brute",
+   "count": 3,
+   "x": 3.9,
+   "z": 13.7
+  },
+  {
+   "t": 31.0,
    "type": "sprinter",
    "count": 12,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 43.0,
+   "t": 39.0,
    "type": "sprinter",
    "count": 13,
    "x": -3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 52.0,
+   "t": 47.0,
    "type": "sprinter",
    "count": 14,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 61.0,
+   "t": 49.0,
+   "type": "brute",
+   "count": 3,
+   "x": -3.9,
+   "z": 13.7
+  },
+  {
+   "t": 55.0,
    "type": "sprinter",
    "count": 15,
    "x": -3.9,
-   "z": 14.3
+   "z": 11.7
   },
   {
-   "t": 70.0,
+   "t": 63.0,
    "type": "sprinter",
    "count": 16,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 17,
+   "x": -3.9,
+   "z": 11.7
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 3,
+   "x": 3.9,
+   "z": 13.7
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 17,
-   "x": -3.9,
-   "z": 14.3
-  },
-  {
-   "t": 88.0,
-   "type": "sprinter",
    "count": 18,
    "x": 3.9,
-   "z": 14.3
+   "z": 11.7
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 15.6
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 15.6
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 15.6
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 15.6
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 15.6
   }
  ],
  "hint_ar": "البوابات الحمراء تقلل جيشك",
- "hint_en": "Red gates shrink your army"
+ "hint_en": "Red gates shrink your army",
+ "crates": [
+  {
+   "x": 3.4,
+   "z": 12,
+   "hp": 40,
+   "reward": "fever",
+   "value": 0
+  }
+ ]
 }
