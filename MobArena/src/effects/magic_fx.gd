@@ -2,7 +2,7 @@ extends Node3D
 ## Soft glowing particles (fire, sparks, magic motes, fireworks) and smoke.
 ## Two fixed pools drawn as billboards; nothing is allocated during play.
 
-const GLOWS := 700
+const GLOWS := 900
 const PUFFS := 160
 const HIDDEN := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3(0, -50, 0))
 
@@ -58,8 +58,6 @@ func _setup(p: Pool, count: int, additive: bool) -> void:
 	p.mm.use_colors = true
 	p.mm.mesh = quad
 	p.mm.instance_count = count
-	for a in [p.pos, p.vel]:
-		a.resize(count)
 	p.pos.resize(count)
 	p.vel.resize(count)
 	p.life.resize(count)

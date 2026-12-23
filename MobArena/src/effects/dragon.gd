@@ -4,11 +4,12 @@ extends Node3D
 
 const Meshes := preload("res://src/units/mesh_library.gd")
 
-const SCALES := Color(0.36, 0.2, 0.78)
-const BACK := Color(0.23, 0.11, 0.55)
+const SCALES := Color(0.3, 0.12, 0.6)
+const BACK := Color(0.15, 0.05, 0.36)
 const BELLY := Color(1.0, 0.76, 0.3)
 const HORN := Color(1.0, 0.92, 0.7)
-const MEMBRANE := Color(0.93, 0.27, 0.55)
+const MEMBRANE := Color(0.8, 0.12, 0.42)
+const EDGE := Color(1.0, 0.55, 0.16)
 
 var _wings: Array[Node3D] = []
 var _tips: Array[Node3D] = []
@@ -22,11 +23,12 @@ func _init() -> void:
 	_mat = StandardMaterial3D.new()
 	_mat.vertex_color_use_as_albedo = true
 	_mat.vertex_color_is_srgb = true
-	_mat.roughness = 0.42
+	_mat.roughness = 0.3
+	_mat.metallic = 0.2
 	_mat.rim_enabled = true
-	_mat.rim = 0.5
+	_mat.rim = 0.25
 	_mat.emission_enabled = true
-	_mat.emission = Color(0.07, 0.03, 0.14)
+	_mat.emission = Color(0.02, 0.01, 0.05)
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_build_body()
 	_build_neck()
@@ -51,9 +53,15 @@ func _build_body() -> void:
 	b.capsule(Vector3(0, 0, 0.55), Vector3(0, 0.08, -0.45), 0.52, 14)
 	b.style(BELLY)
 	b.capsule(Vector3(0, -0.2, 0.45), Vector3(0, -0.14, -0.45), 0.4, 12)
-	b.style(HORN)
 	for i in 4:
-		b.sphere(Vector3(0, 0.55, -0.4 + i * 0.3), 0.11 - i * 0.012, 8, 5)
+		var z := -0.42 + i * 0.3
+		b.style(BELLY)
+		b.sphere(Vector3(0, 0.47, z), 0.17 - i * 0.012, 8, 5)
+		b.style(HORN)
+		b.capsule(Vector3(0, 0.55, z), Vector3(0, 0.82 - i * 0.04, z + 0.16), 0.055, 6)
+		b.style(BACK)
+		for side: float in [-1.0, 1.0]:
+			b.sphere(Vector3(side * 0.34, 0.34, z), 0.15, 8, 5)
 	for side: float in [-1.0, 1.0]:
 		b.style(BACK)
 		b.capsule(Vector3(side * 0.42, -0.2, 0.35), Vector3(side * 0.55, -0.65, 0.55), 0.17, 8)
@@ -149,7 +157,8 @@ func _wing_half(parent: Node3D, outline: Array, bone_end: Vector3) -> void:
 	st.set_color(MEMBRANE)
 	for i in range(1, outline.size() - 1):
 		for v: Vector3 in [outline[0], outline[i], outline[i + 1]]:
-			st.set_color(MEMBRANE.lerp(BACK, 0.35) if v == outline[0] else MEMBRANE)
+			# Dark at the joint, glowing amber towards the edge.
+			st.set_color(BACK if v == outline[0] else (EDGE if i % 2 == 0 else MEMBRANE))
 			st.set_normal(Vector3.UP)
 			st.add_vertex(v)
 	var mi := MeshInstance3D.new()
@@ -157,8 +166,11 @@ func _wing_half(parent: Node3D, outline: Array, bone_end: Vector3) -> void:
 	mi.material_override = _mat
 	parent.add_child(mi)
 	var b := Meshes.Builder.new()
-	b.style(BACK)
+	b.style(BELLY)
 	b.capsule(Vector3.ZERO, bone_end, 0.085, 8)
+	b.style(BACK)
+	for i in range(2, outline.size() - 1):
+		b.capsule(Vector3.ZERO, outline[i], 0.035, 6)
 	b.style(HORN)
 	b.sphere(bone_end, 0.09, 8, 5)
 	_part(b, parent)

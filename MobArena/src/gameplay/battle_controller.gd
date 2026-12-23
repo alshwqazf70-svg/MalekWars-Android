@@ -33,6 +33,7 @@ var _dragon: Node3D
 var _aura_t := 0.0
 var _show_t := 0.0
 var _shots := 0
+var _fire_t := 0.0
 var _showcase := false
 var _showcase_t := 0.0
 var _camera: Camera3D
@@ -218,15 +219,19 @@ func _fly_dragon(delta: float) -> void:
 	var mouth: Vector3 = _dragon.mouth()
 	var aim := Vector3(_dragon.position.x, 0.2, -front)
 	var reach := 0.34
-	for k in 5:
-		var spread := Vector3(randf_range(-2.2, 2.2), 0, randf_range(-0.8, 0.8))
-		var hot: Color = [Color(1.0, 0.85, 0.3), Color(1.0, 0.5, 0.08), Color(0.95, 0.18, 0.05)][k % 3]
-		_magic.flame(mouth, (aim + spread - mouth) / reach, hot, 0.55, reach)
-	for k in 3:
-		var at := Vector3(randf_range(-3.6, 3.6), 0.15, -front + randf_range(-0.3, 0.6))
-		_magic.flame(at, Vector3(0, randf_range(1.0, 2.6), 0), Color(1.0, 0.45, 0.08), 0.8, 0.8, -0.3)
-	if randf() < delta * 14.0:
-		_magic.smoke(Vector3(randf_range(-3.0, 3.0), 0.3, -front + 1.0), 1, 0.9)
+	# Emission is per second so the fire looks the same at any frame rate.
+	_fire_t += delta * (260.0 if Profile.setting("quality") > 0 else 120.0)
+	while _fire_t >= 1.0:
+		_fire_t -= 1.0
+		var hot: Color = [Color(1.0, 0.85, 0.3), Color(1.0, 0.5, 0.08), Color(0.95, 0.18, 0.05)][randi() % 3]
+		if randf() < 0.55:
+			var spread := Vector3(randf_range(-2.4, 2.4), 0, randf_range(-0.9, 0.9))
+			_magic.flame(mouth, (aim + spread - mouth) / reach, hot, 0.8, reach)
+		else:
+			var at := Vector3(randf_range(-4.0, 4.0), 0.15, -front + randf_range(-0.3, 1.4))
+			_magic.flame(at, Vector3(0, randf_range(1.2, 3.2), 0), hot, 1.0, 0.75, -0.35)
+	if randf() < delta * 18.0:
+		_magic.smoke(Vector3(randf_range(-3.0, 3.0), 0.3, -front + 2.0), 1, 1.0)
 	_shake_by(0.12)
 
 ## Golden light under friendly champions so they stand out in the crowd.

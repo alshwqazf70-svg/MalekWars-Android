@@ -132,12 +132,14 @@ jobs:
       - name: Record the battle
         run: |
           set -uo pipefail
-          sudo apt-get install -y -qq ffmpeg > /dev/null
+          # A static ffmpeg from PyPI: the apt mirror is sometimes very slow.
+          pip install -q imageio-ffmpeg
+          ffmpeg=$(python3 -c "import imageio_ffmpeg as i; print(i.get_ffmpeg_exe())")
           timeout 900 xvfb-run -a -s "-screen 0 ${PHONE}x24" godot --audio-driver Dummy --rendering-driver opengl3 \
             --fixed-fps 30 --path MobArena --resolution "$PHONE" --script res://tests/screenshot_tour.gd \
             -- --out="$PWD/frames" --clip=${{ matrix.clip }} 2>&1 | tee tour.log
           grep -q TOUR_DONE tour.log && ! grep -qE "SCRIPT ERROR|Parse Error" tour.log
-          ffmpeg -loglevel error -framerate 15 -i frames/f%04d.jpg -vf scale=480:-2 -c:v libx264 -crf 27 \
+          "$ffmpeg" -loglevel error -framerate 15 -i frames/f%04d.jpg -vf scale=480:-2 -c:v libx264 -crf 27 \
             -preset slow -pix_fmt yuv420p -movflags +faststart level${{ matrix.level }}.mp4
       - uses: actions/upload-artifact@v4
         with:
