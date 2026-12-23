@@ -5,6 +5,7 @@ extends Node
 const NAMES := ["fire", "gate", "gate_bad", "hit", "pop", "tower_hit", "tower_down", "base_hit", "champion", "ult", "boss", "win", "lose", "click", "coin"]
 const MIN_GAP := {"fire": 0.09, "gate": 0.07, "gate_bad": 0.1, "hit": 0.08, "pop": 0.06, "tower_hit": 0.09, "base_hit": 0.12}
 const POOL := 10
+const TRACKS := {"menu": "menu", "battle": "music", "boss": "music_boss"}
 
 var sfx_on := true
 var music_on := true
@@ -13,6 +14,7 @@ var _players: Array[AudioStreamPlayer] = []
 var _last := {}
 var _next := 0
 var _music: AudioStreamPlayer
+var _tracks := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -23,14 +25,21 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = -9.0
-	var stream: AudioStreamWAV = load("res://assets/audio/music.wav")
-	if stream:
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_begin = 0
-		stream.loop_end = int(stream.get_length() * stream.mix_rate)
-		_music.stream = stream
+	_music.volume_db = -8.0
 	add_child(_music)
+	for track in TRACKS:
+		var stream: AudioStreamOggVorbis = load("res://assets/audio/%s.ogg" % TRACKS[track])
+		stream.loop = true
+		_tracks[track] = stream
+	_music.stream = _tracks["menu"]
+
+## Switches the orchestral theme: "menu", "battle" or "boss".
+func music(track: String) -> void:
+	if _music.stream == _tracks.get(track):
+		return
+	_music.stream = _tracks[track]
+	if music_on:
+		_music.play()
 
 func play(n: String, pitch: float = 1.0) -> void:
 	if not sfx_on or _streams.get(n) == null:

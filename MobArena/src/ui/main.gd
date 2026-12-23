@@ -45,6 +45,8 @@ func _show(screen: String, arg) -> void:
 	if screen == "battle":
 		_start_battle(int(arg))
 		return
+	if screen != "endless" and screen != "raid":
+		Audio.music("menu")
 	if screen == "endless":
 		_start_battle(0)
 		return
@@ -119,6 +121,7 @@ func _start_battle(id: int) -> void:
 	_clear_screen()
 	_screen = "battle"
 	_make_battle(_level_id)
+	Audio.music("boss" if _battle.sim.boss_index >= 0 else "battle")
 	_battle.set_process_unhandled_input(true)
 	_battle.set_physics_process(true)
 	_battle.finished.connect(_on_finished)
