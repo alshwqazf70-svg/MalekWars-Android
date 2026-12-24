@@ -546,6 +546,27 @@ def reinforce(d: dict) -> dict:
     return d
 
 
+def conveyor(d: dict) -> dict:
+    """Levels 1, 4, 7, ... are ladder sieges: rolling upgrade ladders, a golden
+    block, a packed horde behind a multiplier gate and a charging colossus."""
+    n = d["id"]
+    if (n - 1) % 3 != 0 or d["mode"] == "bonus":
+        return d
+    k = (n - 1) / 59.0
+    theme = "dunes" if n == 1 else d["theme"]
+    return dict(
+        id=n, name_ar=d["name_ar"], name_en=d["name_en"], theme=theme, mode="ladder", length=24.0,
+        lane=[[0.0, 4.8], [24.0, 4.8]], player_hp=d["player_hp"], enemy_power=1.0, towers=[],
+        gates=[dict(x=0.0, z=5.0, w=4.5, effects=[dict(type="multiply", value=5)])],
+        obstacles=[], turrets=[], waves=[],
+        ladder=dict(boss_hp=int(1900 + 2900 * k), regen=int(145 + 115 * k), block=int(120 + 240 * k),
+                    jackpot=5 if n < 30 else 4, boss_at=round(18.0 - 6.0 * k, 1), boss_speed=round(0.78 + 0.32 * k, 2),
+                    speed=round(1.7 + 0.3 * k, 2), front=round(12.0 - 2.0 * k, 1), starter=3 if n == 1 else 8),
+        hint_ar="يسارًا: اجمع +1 لتكبر فرقتك • يمينًا: حطّم الكتلة الذهبية • الوسط: أوقف الطوفان الأحمر",
+        hint_en="Left: grab +1 to grow • Right: break the golden block • Middle: hold back the red tide",
+    )
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
@@ -555,7 +576,7 @@ def main() -> None:
             d["theme"] = WORLDS[(d["id"] - 1) % len(WORLDS)]
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
-    built = [ladder(widen_gates(reinforce(horde(d)))) for d in built]
+    built = [conveyor(ladder(widen_gates(reinforce(horde(d))))) for d in built]
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

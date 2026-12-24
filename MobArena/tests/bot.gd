@@ -17,6 +17,8 @@ static func _gate_value(g: Dictionary) -> float:
 	return v
 
 static func choose_x(sim) -> float:
+	if sim.mode == "ladder":
+		return _ladder(sim)
 	var want := _aim(sim)
 	# Step out of marked fireball spots: the safe x closest to where we want to be.
 	if sim.shells.is_empty():
@@ -66,6 +68,26 @@ static func _aim(sim) -> float:
 				return t["x"]
 	# Sweep a little to break stalemates.
 	return best_x + sin(sim.time * 1.3) * 0.35
+
+## Ladder siege: defend the road when pressed, otherwise grow the squad,
+## break the golden block and harvest the rich ladder.
+static func _ladder(sim) -> float:
+	var front: float = sim.horde_front()
+	var defending: bool = sim.get_meta("defending", false)
+	if front < 6.0 or (sim.boss_alive() and sim.boss_z < 9.0):
+		defending = true
+	elif front > 11.0:
+		defending = false
+	sim.set_meta("defending", defending)
+	if sim.blocks[0]["hp"] > 0.0 or defending or (sim.squad >= 30 and sim.boss_charging()):
+		return sin(sim.time * 1.7) * 0.4
+	if sim.squad < 14:
+		return -sim.TILE_X
+	if not sim.jackpot_open():
+		return 3.2
+	if sim.squad < 36:
+		return sim.TILE_X
+	return 0.0
 
 ## Plays a full level. Returns a result dictionary.
 static func play(sim, max_time: float = 180.0, dt: float = 1.0 / 30.0, naive: bool = false, casual: bool = false) -> Dictionary:

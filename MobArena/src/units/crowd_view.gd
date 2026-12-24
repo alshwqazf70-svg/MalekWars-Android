@@ -204,6 +204,8 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 ## The enemy reserve massed behind the keeps. Pure scenery (the battle itself
 ## is the simulation's): it thins out as the keeps lose health.
 var _reserve: MultiMesh
+## Pool slot drawn as a colossus (ladder siege boss).
+var giant_slot := -1
 var _reserve_total := 0
 
 func set_reserve(lane_half: float, towers: Array, far_z: float) -> void:
@@ -324,6 +326,8 @@ func update_from(store, alpha: float, delta: float) -> void:
 			sc *= CHAMP_SCALE
 		if t == UT.GOLEM:
 			sc *= 1.25
+		if i == giant_slot:
+			sc *= 1.3
 		var n: int = store.count[i]
 		if n > 1:
 			sc *= 1.0 + minf(0.35, log(float(n)) * 0.08)
@@ -359,7 +363,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 			ring.position = Vector3(x, 0.09, -z)
 			ring.scale = Vector3.ONE * (1.0 + sin(_clock * 6.0) * 0.08) * (1.0 if UT.is_champion(t) else 0.7)
 			halo_n += 1
-		if team == 1 and UT.is_big(t) and tag_n < _tags.size():
+		if team == 1 and UT.is_big(t) and i != giant_slot and tag_n < _tags.size():
 			var tag := _tags[tag_n]
 			tag.visible = true
 			tag.text = ("★ %d" if t == UT.GOLEM else "%d") % int(ceil(store.hp[i]))

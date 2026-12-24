@@ -6,6 +6,8 @@ signal announce(text: String, color: Color)
 signal finished(result: String, stars: int, stats: Dictionary, bonus_score: int)
 
 const BattleSim := preload("res://src/gameplay/battle_sim.gd")
+const SimFactory := preload("res://src/gameplay/sim_factory.gd")
+const LadderView := preload("res://src/levels/ladder_view.gd")
 const LevelView := preload("res://src/levels/level_view.gd")
 const CrowdView := preload("res://src/units/crowd_view.gd")
 const CannonView := preload("res://src/units/cannon_view.gd")
@@ -20,6 +22,7 @@ const CAM_PITCH := deg_to_rad(53.0)
 const END_DELAY := 1.8
 
 var sim = BattleSim.new()
+var _ladder: Node3D
 var level: Dictionary
 var paused := false
 var boss_max_hp := 1.0
@@ -56,6 +59,7 @@ var _gate_next := {}
 
 func setup(level_data: Dictionary) -> void:
 	level = level_data
+	sim = SimFactory.make(level)
 	sim.setup(level, Profile.loadout())
 	var quality: int = Profile.setting("quality")
 	var vp := get_viewport()
@@ -65,10 +69,16 @@ func setup(level_data: Dictionary) -> void:
 	_view.gate_words = Loc.gate_words()
 	add_child(_view)
 	_view.build(level, sim, UIKit.font(), quality > 0)
+	if level.get("mode", "") == "ladder":
+		_ladder = LadderView.new()
+		add_child(_ladder)
+		_ladder.build(sim, UIKit.font())
 	_crowd = CrowdView.new()
 	add_child(_crowd)
 	_crowd.setup(Profile.skin_color(), quality > 0, UIKit.font())
-	if level.get("mode", "siege") != "bonus":
+	if _ladder:
+		_crowd.giant_slot = sim.boss_slot
+	elif level.get("mode", "siege") != "bonus":
 		_crowd.set_reserve(LevelData.half_width(sim.lane, sim.length), sim.towers, sim.length + 14.0)
 	_cannon = CannonView.new()
 	add_child(_cannon)
@@ -210,6 +220,8 @@ func _process(delta: float) -> void:
 	_crowd.set_reserve_strength(keep_hp / maxf(1.0, keep_max))
 	_view.sync(sim, delta)
 	_cannon.update(sim.cannon_x, delta)
+	if _ladder:
+		_ladder.sync(sim, delta)
 	if _showcase:
 		_patrol(delta)
 	else:
@@ -452,6 +464,33 @@ func _handle_events() -> void:
 				_magic.pillar(Vector3(e[1], 0.1, -e[2]), Color(1.0, 0.15, 0.05))
 				_shake_by(0.8)
 				Audio.play("boss", 1.2)
+			"clash":
+				_ladder.clash(e[1], e[2])
+				if randf() < 0.35:
+					_fx.burst(Vector3(e[1], 0.4, -e[2]), Color(0.95, 0.28, 0.22), 4, 3.0, 1.0)
+					Audio.play("pop", randf_range(0.85, 1.2))
+			"tile":
+				var gold: bool = e[1] > 0.0
+				var at := Vector3(e[1] + randf_range(-0.4, 0.4), 1.2, -sim.CANNON_Z)
+				_fx.floating(at, "+%d" % e[2], Color(1.0, 0.82, 0.15) if gold else Color(0.6, 0.95, 1.0))
+				_magic.spark(Vector3(e[1], 0.5, -sim.CANNON_Z), Color(1.0, 0.8, 0.2), 8 if gold else 4, 3.5, 0.22, 0.5, 2.0)
+				Audio.play("coin" if gold else "gate", randf_range(1.0, 1.25))
+				if e[3] == "dragon":
+					announce.emit(Loc.t("tile_dragon"), Color(0.75, 0.45, 1.0))
+			"block_hit":
+				_ladder.hit_block(e[1])
+			"block_down":
+				_ladder.drop_block(e[1])
+				var p := Vector3(e[2], 0.6, -e[3])
+				_fx.burst(p, Color(1.0, 0.75, 0.2), 40, 6.0, 1.7)
+				_fx.ring(p, 2.4, Color(1.0, 0.85, 0.3))
+				_magic.smoke(p, 10, 1.1)
+				_shake_by(0.6)
+				Audio.play("tower_down", 1.2)
+				if e[1] == 1:
+					announce.emit(Loc.t("jackpot"), Color(1.0, 0.8, 0.15))
+					_magic.pillar(p, Color(1.0, 0.75, 0.15))
+				Platform.vibrate(80)
 			"gate":
 				_on_gate(e[1], e[2], e[3], e[4])
 			"shot":

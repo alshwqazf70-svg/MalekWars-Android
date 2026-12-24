@@ -4,6 +4,7 @@ extends SceneTree
 ## Exit code 1 if a level cannot be won with the upgrade budget expected there.
 
 const Sim := preload("res://src/gameplay/battle_sim.gd")
+const SimFactory := preload("res://src/gameplay/sim_factory.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
 const Bot := preload("res://tests/bot.gd")
 const Loadout := preload("res://src/gameplay/loadout.gd")
@@ -49,8 +50,9 @@ func _init() -> void:
 			continue
 		if (n - 1) % shards != shard:
 			continue
-		var sim := Sim.new()
-		sim.setup(LevelData.load_level(n), expected_loadout(n))
+		var data := LevelData.load_level(n)
+		var sim = SimFactory.make(data)
+		sim.setup(data, expected_loadout(n))
 		var r := Bot.play(sim, 180.0, 1.0 / 30.0, naive, casual)
 		print("%5d | %-6s | %5.1f | %4.0f%% | %d | %4d | %5d | %5.2f | %6.2f%s" % [n, r["result"], r["time"], r["hp"] * 100.0, r["stars"], r["peak_agents"], r["peak_logical"], r["avg_ms"], r["worst_ms"], "  bonus=%d" % r["bonus"] if r["bonus"] > 0 else ""])
 		# The naive run is a report only; it is allowed to lose.
@@ -66,7 +68,7 @@ func _init() -> void:
 				failed += 1
 	if passive and shard == 0:
 		# Doing nothing must lose on every siege level with spawners.
-		var sim := Sim.new()
+		var sim = SimFactory.make(LevelData.load_level(1))
 		sim.setup(LevelData.load_level(1))
 		while sim.result == "" and sim.time < 200.0:
 			sim.step(1.0 / 30.0)

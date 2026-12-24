@@ -58,8 +58,13 @@ static func validate(d: Dictionary) -> PackedStringArray:
 		if float(g.get("z", -1)) <= 0.5 or float(g.get("z", 99)) >= length:
 			errs.append("gate outside lane")
 	var towers: Array = d["towers"]
-	if towers.is_empty() and not d.get("mode", "siege") in ["bonus", "endless"]:
+	if towers.is_empty() and not d.get("mode", "siege") in ["bonus", "endless", "ladder"]:
 		errs.append("no enemy towers")
+	if d.get("mode", "") == "ladder":
+		var cfg: Dictionary = d.get("ladder", {})
+		for key in ["boss_hp", "regen", "block"]:
+			if float(cfg.get(key, 0)) <= 0.0:
+				errs.append("ladder without %s" % key)
 	for t in towers:
 		if float(t.get("hp", 0)) <= 0:
 			errs.append("tower without hp")

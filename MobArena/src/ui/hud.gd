@@ -28,6 +28,8 @@ var _banner_t := 0.0
 var _enemy_max := 1.0
 var _last_army := -1
 var _last_hp := -1.0
+var _danger: TextureRect
+var _danger_a := 0.0
 
 func setup(p_battle) -> void:
 	battle = p_battle
@@ -36,6 +38,21 @@ func setup(p_battle) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sand = _overlay(Color(0.95, 0.7, 0.35, 0.0))
 	_flash = _overlay(Color(1.0, 0.15, 0.1, 0.0))
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.55, 1.0])
+	grad.colors = PackedColorArray([Color(1.0, 0.05, 0.02, 0.0), Color(1.0, 0.05, 0.02, 0.65)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.02, 0.86)
+	_danger = TextureRect.new()
+	_danger.texture = tex
+	_danger.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_danger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_danger.modulate.a = 0.0
+	UIKit.full(_danger)
+	add_child(_danger)
 
 	var top := UIKit.vbox(8)
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -164,14 +181,24 @@ func _process(delta: float) -> void:
 	if battle == null:
 		return
 	var sim = battle.sim
-	var army: int = sim.store.logical[0]
+	var ladder: bool = sim.mode == "ladder"
+	var army: int = sim.squad if ladder else sim.store.logical[0]
 	if army != _last_army:
 		_last_army = army
-		_army.text = "%s %d" % [Loc.t("army"), army]
+		_army.text = "%s %d" % [Loc.t("squad" if ladder else "army"), army]
 	var enemy := 0.0
 	for t in sim.towers:
 		enemy += t["hp"]
 	_enemy_bar.value = enemy
+	if ladder:
+		_enemy_bar.max_value = sim.boss_max
+		_enemy_bar.value = sim.boss_hp
+		enemy = sim.boss_hp
+		_fever_bar.visible = false
+		# Red edges while the tide or the colossus is at the gates.
+		var danger: bool = sim.horde_front() < 5.5 or (sim.boss_alive() and sim.boss_z < 7.5)
+		_danger_a = move_toward(_danger_a, 1.0 if danger and sim.result == "" else 0.0, delta * 3.0)
+		_danger.modulate.a = _danger_a * (0.75 + 0.25 * sin(sim.time * 9.0))
 	var fever: bool = sim.fever_active()
 	_fever_bar.value = (sim.fever_until - sim.time) / BattleSim.FEVER_TIME * BattleSim.FEVER_COST if fever else float(sim.fever_meter)
 	_banner_t = maxf(0.0, _banner_t - delta)
@@ -198,5 +225,5 @@ func _process(delta: float) -> void:
 	_ultimate.set_charge(float(sim.ult_charge) / sim.ult_cost())
 	_flash.color.a = maxf(0.0, _flash.color.a - delta)
 	_sand.color.a = move_toward(_sand.color.a, 0.22 if sim.time < sim.stun_until else 0.0, delta)
-	if sim.stats["fired"] > 8:
+	if sim.stats["fired"] > 8 and (not ladder or sim.time > 7.0):
 		_hint.modulate.a = move_toward(_hint.modulate.a, 0.0, delta * 1.5)

@@ -268,6 +268,41 @@ func test_sim_is_deterministic() -> void:
 
 # ----------------------------------------------------------------- levels
 
+func _ladder():
+	var s = load("res://src/gameplay/sim_factory.gd").make(LevelData.load_level(1))
+	s.setup(LevelData.load_level(1))
+	return s
+
+func test_ladder_tiles_grow_the_squad() -> void:
+	var s = _ladder()
+	s.set_cannon_target(-s.TILE_X)
+	_run(s, 3.0)
+	check(s.squad > 3, "tiles collected")
+	check(s.volley_size() > 3, "bigger volleys")
+
+func test_ladder_gold_is_locked_behind_the_block() -> void:
+	var s = _ladder()
+	s.set_cannon_target(s.TILE_X)
+	_run(s, 3.0)
+	eq(s.squad, 1, "locked ladder gives nothing")
+	s.blocks[1]["hp"] = 0.0
+	_run(s, 6.0)
+	check(s.squad > 1, "open ladder pays out")
+
+func test_ladder_passive_player_is_overrun() -> void:
+	var s = _ladder()
+	_run(s, 40.0)
+	eq(s.result, "lose")
+
+func test_ladder_colossus_falls_to_the_stream_and_wins() -> void:
+	var s = _ladder()
+	s.horde_hp = 0.0
+	s.horde_regen = 0.0
+	s.boss_hp = 3.0
+	s.set_firing(true)
+	_run(s, 9.0)
+	eq(s.result, "win")
+
 func test_all_levels_are_valid() -> void:
 	check(LevelData.count() >= 24, "level count")
 	for id in range(1, LevelData.count() + 1):

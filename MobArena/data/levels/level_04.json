@@ -3,301 +3,48 @@
  "name_ar": "القوس المتحرك",
  "name_en": "Drifting Arch",
  "theme": "dunes",
- "mode": "siege",
+ "mode": "ladder",
  "length": 24.0,
  "lane": [
   [
    0.0,
-   4.6
+   4.8
   ],
   [
    24.0,
-   4.6
+   4.8
   ]
  ],
  "player_hp": 60,
- "enemy_power": 1.044,
- "towers": [
-  {
-   "x": 0,
-   "z": 22,
-   "hp": 3640,
-   "spawn": {
-    "interval": 2.4,
-    "count": 57,
-    "type": "imp",
-    "delay": 3.0
-   }
-  }
- ],
+ "enemy_power": 1.0,
+ "towers": [],
  "gates": [
   {
-   "x": 0,
-   "z": 9,
-   "w": 1.8,
+   "x": 0.0,
+   "z": 5.0,
+   "w": 4.5,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
-    }
-   ],
-   "move": {
-    "amp": 2.4,
-    "speed": 1.1,
-    "phase": 0.0
-   }
-  },
-  {
-   "x": 0,
-   "z": 15,
-   "w": 4.55,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
+     "value": 5
     }
    ]
-  },
-  {
-   "x": -3.67,
-   "z": 3.4,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 2
-    }
-   ],
-   "rung": true
-  },
-  {
-   "x": -3.67,
-   "z": 4.9,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 2
-    }
-   ],
-   "rung": true
-  },
-  {
-   "x": -3.67,
-   "z": 6.4,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 2
-    }
-   ],
-   "rung": true
-  },
-  {
-   "x": -3.67,
-   "z": 7.9,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 2
-    }
-   ],
-   "rung": true
   }
  ],
  "obstacles": [],
  "turrets": [],
- "waves": [
-  {
-   "t": 7.0,
-   "type": "sprinter",
-   "count": 15,
-   "x": -3.9,
-   "z": 10.8
-  },
-  {
-   "t": 8.0,
-   "type": "imp",
-   "count": 113,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 14.0,
-   "type": "imp",
-   "count": 139,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 15.0,
-   "type": "sprinter",
-   "count": 17,
-   "x": 3.9,
-   "z": 10.8
-  },
-  {
-   "t": 21.0,
-   "type": "imp",
-   "count": 162,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 23.0,
-   "type": "sprinter",
-   "count": 20,
-   "x": -3.9,
-   "z": 10.8
-  },
-  {
-   "t": 28.0,
-   "type": "imp",
-   "count": 188,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 31.0,
-   "type": "sprinter",
-   "count": 21,
-   "x": 3.9,
-   "z": 10.8
-  },
-  {
-   "t": 35.0,
-   "type": "imp",
-   "count": 213,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 39.0,
-   "type": "sprinter",
-   "count": 24,
-   "x": -3.9,
-   "z": 10.8
-  },
-  {
-   "t": 43.0,
-   "type": "imp",
-   "count": 237,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 47.0,
-   "type": "sprinter",
-   "count": 28,
-   "x": 3.9,
-   "z": 10.8
-  },
-  {
-   "t": 51.0,
-   "type": "imp",
-   "count": 262,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 55.0,
-   "type": "sprinter",
-   "count": 29,
-   "x": -3.9,
-   "z": 10.8
-  },
-  {
-   "t": 60.0,
-   "type": "imp",
-   "count": 286,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 63.0,
-   "type": "sprinter",
-   "count": 32,
-   "x": 3.9,
-   "z": 10.8
-  },
-  {
-   "t": 70.0,
-   "type": "imp",
-   "count": 311,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 71.0,
-   "type": "sprinter",
-   "count": 34,
-   "x": -3.9,
-   "z": 10.8
-  },
-  {
-   "t": 79.0,
-   "type": "sprinter",
-   "count": 36,
-   "x": 3.9,
-   "z": 10.8
-  },
-  {
-   "t": 81.0,
-   "type": "imp",
-   "count": 336,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 93.0,
-   "type": "imp",
-   "count": 360,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  },
-  {
-   "t": 106.0,
-   "type": "imp",
-   "count": 385,
-   "x": 0.0,
-   "z": 13.2,
-   "charge": false
-  }
- ],
- "crates": [
-  {
-   "x": -3.2,
-   "z": 9.0,
-   "hp": 51,
-   "reward": "soldiers",
-   "value": 38
-  }
- ],
- "horde": {
-  "z0": 12.0,
-  "z1": 20.0,
-  "fill": 1.0,
-  "brutes": false,
-  "giants": [
-   {
-    "type": "golem",
-    "x": 0.0,
-    "z": 14.8,
-    "hp_mult": 2.7
-   }
-  ]
- }
+ "waves": [],
+ "ladder": {
+  "boss_hp": 2047,
+  "regen": 150,
+  "block": 132,
+  "jackpot": 5,
+  "boss_at": 17.7,
+  "boss_speed": 0.8,
+  "speed": 1.72,
+  "front": 11.9,
+  "starter": 8
+ },
+ "hint_ar": "يسارًا: اجمع +1 لتكبر فرقتك • يمينًا: حطّم الكتلة الذهبية • الوسط: أوقف الطوفان الأحمر",
+ "hint_en": "Left: grab +1 to grow • Right: break the golden block • Middle: hold back the red tide"
 }
