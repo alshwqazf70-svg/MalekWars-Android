@@ -124,7 +124,7 @@ func tracer(a: Vector3, b: Vector3) -> void:
 			_tracer_t[i] = 0.1
 			return
 
-func floating(p: Vector3, text: String, color: Color) -> void:
+func floating(p: Vector3, text: String, color: Color, big: float = 1.0) -> void:
 	var best := 0
 	for i in LABELS:
 		if _label_t[i] <= 0.0:
@@ -136,6 +136,7 @@ func floating(p: Vector3, text: String, color: Color) -> void:
 	l.text = "\u200e" + text
 	l.language = "en"
 	l.modulate = color
+	l.scale = Vector3.ONE * big
 	l.position = p
 	l.visible = true
 	_label_t[best] = 0.7

@@ -408,9 +408,9 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	_mesh_node(shine, sm, Vector3(0, 1.52, 0.135), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 240 if w >= 2.4 else 196
-	label.outline_size = 40
-	label.outline_modulate = col.darkened(0.75)
+	label.font_size = 260 if w >= 2.4 else 214
+	label.outline_size = 72
+	label.outline_modulate = col.darkened(0.9)
 	label.pixel_size = 0.0088
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
@@ -420,8 +420,19 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.render_priority = 3
 	label.outline_render_priority = 2
 	label.position = Vector3(0, 1.15, 0.34)
+	_fit_label(label, w * 0.96)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
+
+## Long captions (two effects, Arabic words) shrink until they fit their gate,
+## so neighbouring labels never run into each other.
+func _fit_label(label: Label3D, width: float) -> void:
+	if label.font == null:
+		return
+	var px := label.font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.font_size).x
+	var wide := px * label.pixel_size
+	if wide > width:
+		label.font_size = int(label.font_size * width / wide)
 
 ## A rung of a side ladder: a flat, low tile so a stack of them reads as steps.
 func _make_tile(node: Node3D, g: Dictionary, w: float, col: Color) -> Dictionary:
@@ -441,9 +452,9 @@ func _make_tile(node: Node3D, g: Dictionary, w: float, col: Color) -> Dictionary
 	_mesh_node(slab, pm, Vector3(0, 0.08, 0), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 92
-	label.outline_size = 26
-	label.outline_modulate = col.darkened(0.75)
+	label.font_size = 116
+	label.outline_size = 40
+	label.outline_modulate = col.darkened(0.9)
 	label.pixel_size = 0.0088
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
@@ -453,6 +464,7 @@ func _make_tile(node: Node3D, g: Dictionary, w: float, col: Color) -> Dictionary
 	label.render_priority = 3
 	label.outline_render_priority = 2
 	label.position = Vector3(0, 0.3, 0.1)
+	_fit_label(label, w * 0.96)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
 
