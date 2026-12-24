@@ -145,7 +145,7 @@ func _build_environment(shadows: bool) -> void:
 	env.background_color = theme["sky"]
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.78, 0.84, 1.0)
-	env.ambient_light_energy = 0.48
+	env.ambient_light_energy = 0.44
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.08
@@ -168,7 +168,7 @@ func _build_environment(shadows: bool) -> void:
 	sun.rotation_degrees = Vector3(-55, -32, 0)
 	var dark := theme_name == "volcano" or theme_name == "crystal"
 	sun.light_color = Color(1.0, 0.82, 0.68) if dark else Color(1.0, 0.93, 0.80)
-	sun.light_energy = 0.7 if dark else 0.76
+	sun.light_energy = 0.66 if dark else 0.68
 	sun.shadow_enabled = shadows
 	sun.shadow_opacity = 0.72
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL

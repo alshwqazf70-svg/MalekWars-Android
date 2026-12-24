@@ -143,7 +143,7 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 			mat.set_shader_parameter("seconds", seconds if state == 0 else minf(seconds, float(UT.TABLE[t][4]) * 1.6))
 			var col := _team_color(t)
 			mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
-			mat.set_shader_parameter("min_tint", 0.82 if t == UT.GOLEM else (0.7 if t == UT.BRUTE else 0.0))
+			mat.set_shader_parameter("min_tint", 0.82 if t == UT.GOLEM else (0.7 if t == UT.BRUTE or t == UT.HEXER else 0.0))
 			mat.set_shader_parameter("glow", 0.14 if t == UT.BOMBER or UT.is_champion(t) else 0.0)
 			if shadows: # skipped on the low quality setting
 				var line := ShaderMaterial.new()
@@ -263,7 +263,7 @@ func _team_color(t: int) -> Color:
 		UT.SPRINTER:
 			return Color(1.0, 0.45, 0.12)
 		UT.HEXER:
-			return Color(0.7, 0.2, 0.75)
+			return Color(0.95, 0.25, 0.85)
 		UT.BOMBER:
 			return Color(1.0, 0.55, 0.05)
 		UT.SUMMONER:

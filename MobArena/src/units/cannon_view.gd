@@ -17,6 +17,7 @@ const IRON := Color(0.2, 0.23, 0.32)
 const BRASS := Color(0.95, 0.72, 0.28)
 
 func setup(kind: String, team: Color) -> void:
+	team = team.darkened(0.18) # deep, glossy colour under the sun
 	var wood := _material(0.0, 0.8)
 	var metal := _material(0.12, 0.38)
 	# Wooden carriage with painted cheeks and iron straps.
@@ -140,7 +141,7 @@ func _material(metallic: float, roughness: float) -> StandardMaterial3D:
 	mat.roughness = roughness
 	# A little self light: the cannon is seen from behind and must stand out.
 	mat.emission_enabled = true
-	mat.emission = Color(0.1, 0.12, 0.17)
+	mat.emission = Color(0.01, 0.015, 0.03)
 	return mat
 
 func _add(mesh: Mesh, mat: Material, parent: Node3D) -> MeshInstance3D:
