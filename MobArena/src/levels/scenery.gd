@@ -474,6 +474,9 @@ func ground_material() -> ShaderMaterial:
 	if not theme.has("snow"):
 		base = base.darkened(0.2)
 		alt = alt.darkened(0.2)
+	# Calmer than the lane: less saturated, a step darker, softer flecks.
+	base = Color.from_hsv(base.h, base.s * 0.72, base.v * 0.84)
+	alt = base.lerp(Color.from_hsv(alt.h, alt.s * 0.72, alt.v * 0.84), 0.65)
 	var fleck := base.lightened(0.18)
 	var style := 0
 	match theme_name:
@@ -492,7 +495,7 @@ func ground_material() -> ShaderMaterial:
 		"sunset":
 			style = 1
 			fleck = base.darkened(0.2)
-	return _ground_material(base, alt, fleck, style)
+	return _ground_material(base, alt, base.lerp(fleck, 0.55), style)
 
 func sea_material(shore: float) -> ShaderMaterial:
 	var shader := Shader.new()

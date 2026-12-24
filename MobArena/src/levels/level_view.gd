@@ -56,6 +56,7 @@ const ROAD_SHADER := """
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 uniform vec3 base : source_color;
+uniform float half_width = 4.8;
 varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -66,7 +67,9 @@ float hash(vec2 p) {
 void fragment() {
 	float grain = hash(floor(world.xz * 14.0)) * 0.06 - 0.03;
 	float patchy = sin(world.x * 0.7 + 1.3) * sin(world.z * 0.45) * 0.025;
-	ALBEDO = base * (1.0 + grain + patchy);
+	// The lane sinks into shade towards its edges, so the middle reads first.
+	float edge = smoothstep(half_width - 1.3, half_width, abs(world.x));
+	ALBEDO = base * (1.0 + grain + patchy) * (1.0 - 0.2 * edge);
 }
 """
 
@@ -251,7 +254,10 @@ func _build_ground(lane: Array, length: float) -> void:
 	var road_shader := Shader.new()
 	road_shader.code = ROAD_SHADER
 	road.shader = road_shader
-	road.set_shader_parameter("base", theme["road"])
+	# Every world's road is pulled towards the same calm slate: both armies and
+	# the gates stand out on it whatever the scenery does.
+	road.set_shader_parameter("base", (theme["road"] as Color).lerp(Color(0.27, 0.28, 0.33), 0.5))
+	road.set_shader_parameter("half_width", LevelData.half_width(lane, length * 0.5) + 0.3)
 	_mesh_node(_strip(lane, length, 0.0, 0.0, 0.3, 0.0), road, Vector3.ZERO, null, false)
 	var paint := _flat(Color(0.93, 0.94, 0.96))
 	for side: float in [-1.0, 1.0]:
@@ -263,8 +269,11 @@ func _build_ground(lane: Array, length: float) -> void:
 	var land := painter.ground_material()
 	var kerb := _flat((theme["rock"] as Color).darkened(0.12))
 	var beach := theme_name == "beach"
+	var shoulder := _flat((theme["road"] as Color).darkened(0.7))
 	for side: float in [-1.0, 1.0]:
 		_mesh_node(_strip(lane, length, -0.012, 0.0, 0.5, side), kerb, Vector3.ZERO, null, false)
+		# A dark gutter draws a hard line between the lane and the world.
+		_mesh_node(_strip(lane, length, -0.008, 0.26, 0.62, side), shoulder, Vector3.ZERO, null, false)
 		var over := kind == "bridge" or (kind == "coast" and side > 0.0)
 		var reach := 30.0 if not over else (2.6 if beach else 0.85)
 		_mesh_node(_strip(lane, length, -0.04, 0.3, reach, side), land, Vector3.ZERO, null, false)
@@ -326,7 +335,10 @@ func _build_scenery(lane: Array, length: float, seed_value: int) -> void:
 	var open := {-1.0: land != "bridge", 1.0: land == "ground"}
 	_scenery = Scenery.new()
 	add_child(_scenery)
-	_scenery.build(theme_name, theme, _prop_material, lane, length, FAR, seed_value, open)
+	# Scenery is toned down as a whole; the lane keeps the bright colours.
+	var quiet: StandardMaterial3D = _prop_material.duplicate()
+	quiet.albedo_color = Color(0.76, 0.75, 0.80)
+	_scenery.build(theme_name, theme, quiet, lane, length, FAR, seed_value, open)
 
 func _build_player_line(lane: Array) -> void:
 	var w := LevelData.half_width(lane, 0.7)
