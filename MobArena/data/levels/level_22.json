@@ -45,6 +45,6 @@
   "front": 11.3,
   "starter": 8
  },
- "hint_ar": "يسارًا: اجمع +1 لتكبر فرقتك • يمينًا: حطّم الكتلة الذهبية • الوسط: أوقف الطوفان الأحمر",
- "hint_en": "Left: grab +1 to grow • Right: break the golden block • Middle: hold back the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
+ "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
 }

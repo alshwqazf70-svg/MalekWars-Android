@@ -125,7 +125,8 @@ func _build_tiles(sim) -> void:
 		var top := 0.52 if rich else 0.34
 		var col := _tile_color(t)
 		_mesh(big if rich else small, _mat(col, 0.3, 0.22), Vector3(0, 0.08 + top * 0.5, 0), node)
-		var text := "+%d" % int(t["value"])
+		# The mark keeps "+" in front inside the right-to-left interface.
+		var text := "\u200e+%d" % int(t["value"])
 		if t["kind"] == "rapid":
 			text += " ⚡"
 		elif t["kind"] == "dragon":
@@ -140,7 +141,7 @@ func _make_block(b: Dictionary) -> Dictionary:
 	node.position = Vector3(b["x"], 0, -float(b["z"]))
 	add_child(node)
 	var w: float = float(b["half_w"]) * 2.0
-	var high := 1.05 if b["gate"] else 0.7
+	var high := 1.55 if b["gate"] else 0.8
 	var gold := _mat(Color(0.98, 0.7, 0.14), 0.28, 0.2)
 	_mesh(_box(Vector3(w, high, 0.8), 0.16), gold, Vector3(0, high * 0.5, 0), node)
 	_mesh(_box(Vector3(w * 0.9, 0.08, 0.6), 0.03), _mat(Color(1.0, 0.84, 0.36), 0.25, 0.25),
@@ -158,7 +159,8 @@ func _make_block(b: Dictionary) -> Dictionary:
 	head.radial_segments = 8
 	_mesh(cyl, iron, Vector3(-w * 0.28, high + 0.18, 0), node)
 	_mesh(head, iron, Vector3(-w * 0.28, high + 0.4, 0), node)
-	var label := _text(str(int(b["hp"])), 150, node, Vector3(0.15, high * 0.55, 0.46), Color(0.35, 0.18, 0.02))
+
+	var label := _text(str(int(b["hp"])), 210 if b["gate"] else 160, node, Vector3(0.12, high * 0.55, 0.46), Color(0.35, 0.18, 0.02))
 	return {"node": node, "label": label, "hp": float(b["hp"]), "shake": 0.0, "fall": 0.0}
 
 ## A low-poly red soldier: a few dozen triangles, so thousands stay cheap.
@@ -226,8 +228,8 @@ func _build_squad() -> void:
 	_ring = Node3D.new()
 	add_child(_ring)
 	var torus := TorusMesh.new()
-	torus.inner_radius = 1.0
-	torus.outer_radius = 1.14
+	torus.inner_radius = 1.6
+	torus.outer_radius = 1.76
 	torus.rings = 36
 	torus.ring_segments = 4
 	var glow := StandardMaterial3D.new()
@@ -251,7 +253,7 @@ func _build_squad() -> void:
 	for spot in _squad_spots():
 		if k >= Ladder.SQUAD_MAX:
 			break
-		_squad.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * 1.1), spot))
+		_squad.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * 1.3), spot))
 		k += 1
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _squad
@@ -266,11 +268,11 @@ func _build_squad() -> void:
 
 func _squad_spots() -> Array:
 	var spots := []
-	for row in 7:
-		var z := -0.35 + row * 0.25
-		for k in 11:
-			var x := (k - 5) * 0.25
-			if Vector2(x, z - 0.15).length() < 1.12 and (absf(x) > 0.45 or z > 0.6):
+	for row in 11:
+		var z := -0.6 + row * 0.27
+		for k in 13:
+			var x := (k - 6) * 0.27
+			if Vector2(x, z - 0.2).length() < 1.66 and (absf(x) > 0.72 or z > 1.0):
 				spots.append(Vector3(x, 0.02, z))
 	spots.sort_custom(func(a, b): return Vector2(a.x, a.z - 0.5).length() < Vector2(b.x, b.z - 0.5).length())
 	return spots
@@ -361,7 +363,7 @@ func sync(sim, delta: float) -> void:
 	_ring.position = Vector3(sim.cannon_x, 0.0, -sim.CANNON_Z + 0.15)
 	_squad.visible_instance_count = sim.squad
 	_boss_tag.visible = sim.boss_hp > 0.0
-	_boss_tag.position = Vector3(0, 3.3, -minf(sim.boss_z, sim.length - 3.0))
+	_boss_tag.position = Vector3(0, 4.3, -minf(sim.boss_z, sim.length - 3.0))
 	var f := clampf(sim.boss_hp / sim.boss_max, 0.001, 1.0)
 	_boss_bar.scale.x = f
 	_boss_bar.position.x = -1.1 * (1.0 - f)

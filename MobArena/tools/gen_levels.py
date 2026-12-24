@@ -562,8 +562,8 @@ def conveyor(d: dict) -> dict:
         ladder=dict(boss_hp=int(1900 + 2900 * k), regen=int(145 + 115 * k), block=int(120 + 240 * k),
                     jackpot=5 if n < 30 else 4, boss_at=round(18.0 - 6.0 * k, 1), boss_speed=round(0.78 + 0.32 * k, 2),
                     speed=round(1.7 + 0.3 * k, 2), front=round(12.0 - 2.0 * k, 1), starter=3 if n == 1 else 8),
-        hint_ar="يسارًا: اجمع +1 لتكبر فرقتك • يمينًا: حطّم الكتلة الذهبية • الوسط: أوقف الطوفان الأحمر",
-        hint_en="Left: grab +1 to grow • Right: break the golden block • Middle: hold back the red tide",
+        hint_ar="يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
+        hint_en="Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide",
     )
 
 

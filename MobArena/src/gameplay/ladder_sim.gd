@@ -53,7 +53,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	boss_slot = store.spawn(UT.GOLEM, 0.0, boss_z)
 	blocks = [
 		{"x": 0.0, "z": 3.7, "half_w": 0.9, "hp": float(cfg.get("starter", 6)), "max_hp": float(cfg.get("starter", 6)), "gate": false},
-		{"x": TILE_X - 0.35, "z": WALL_Z - 0.6, "half_w": 1.35, "hp": float(cfg.get("block", 250)), "max_hp": float(cfg.get("block", 250)), "gate": true},
+		{"x": TILE_X - 0.3, "z": WALL_Z - 1.7, "half_w": 1.45, "hp": float(cfg.get("block", 250)), "max_hp": float(cfg.get("block", 250)), "gate": true},
 	]
 	tiles = []
 	_add_ladder(-1, 1.9, 0.62, 1)

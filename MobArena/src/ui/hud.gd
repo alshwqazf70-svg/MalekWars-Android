@@ -140,6 +140,10 @@ func setup(p_battle) -> void:
 	_hint.offset_bottom = 300
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if battle.sim.mode == "ladder":
+		# Up by the far end, clear of the block, the gate and the squad.
+		_hint.offset_top = -460
+		_hint.offset_bottom = -320
 	add_child(_hint)
 
 func _overlay(c: Color) -> ColorRect:

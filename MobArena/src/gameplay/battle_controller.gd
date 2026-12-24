@@ -84,7 +84,8 @@ func setup(level_data: Dictionary) -> void:
 	add_child(_cannon)
 	_cannon.setup(str(sim.loadout["cannon"]), Profile.skin_color())
 	_cannon.position.z = -sim.CANNON_Z + 0.3
-	_cannon.scale = Vector3.ONE * 1.6
+	# The ladder siege leaves room around the barrel for the squad.
+	_cannon.scale = Vector3.ONE * (1.15 if _ladder else 1.6)
 	_fx = Fx.new()
 	add_child(_fx)
 	_fx.setup(UIKit.font(), quality)

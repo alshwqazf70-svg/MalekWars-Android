@@ -327,7 +327,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 		if t == UT.GOLEM:
 			sc *= 1.25
 		if i == giant_slot:
-			sc *= 1.3
+			sc *= 1.75
 		var n: int = store.count[i]
 		if n > 1:
 			sc *= 1.0 + minf(0.35, log(float(n)) * 0.08)
