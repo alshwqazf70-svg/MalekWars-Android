@@ -22,6 +22,12 @@ const CHAMP_SCALE := 0.84
 const MUZZLE_Z := 1.0
 const FLIGHT := 2.4
 const CORPSE_TIME := 0.38
+## Level of detail for the small soldiers. In a big battle each one covers a
+## few dozen pixels, where the coarser spheres look the same and cost a third.
+## Two limits, so the models do not flicker when the army hovers around one.
+const LOD_DETAIL := 0.62
+const LOD_ON := 260
+const LOD_OFF := 200
 
 const SHADER := """
 shader_type spatial;
@@ -86,7 +92,10 @@ static func outline_code() -> String:
 
 var team_colors := [Color(0.18, 0.62, 1.0), Color(0.95, 0.26, 0.22)]
 var _mm: Array[MultiMesh] = []
-var _mm_material: Array[ShaderMaterial] = []
+var _mi: Array[MultiMeshInstance3D] = []
+## Per slot: [full mesh, full material, crowd mesh, crowd material].
+var _lods: Array = []
+var lite := false
 var _buf: Array[PackedFloat32Array] = []
 var _cnt := PackedInt32Array()
 var _shadow: MultiMesh
@@ -153,40 +162,24 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 	_cnt.resize(UT.COUNT * 2)
 	for t in UT.COUNT:
 		var model := Models.unit(UT.type_name(t))
+		var small := Models.unit(UT.type_name(t), LOD_DETAIL)
 		for state in 2:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = model["mesh"]
 			mm.instance_count = 8
 			mm.visible_instance_count = 0
-			var mat := ShaderMaterial.new()
-			mat.shader = shader
-			mat.set_shader_parameter("matte", 0.0 if UT.is_big(t) else 1.0)
-			mat.set_shader_parameter("pos_tex", model["pos"])
-			mat.set_shader_parameter("nrm_tex", model["nrm"])
-			mat.set_shader_parameter("rows", model["rows"])
-			mat.set_shader_parameter("first_frame", 0 if state == 0 else model["run_frames"])
-			mat.set_shader_parameter("frames", model["run_frames" if state == 0 else "attack_frames"])
-			var seconds: float = model["run_seconds" if state == 0 else "attack_seconds"]
-			mat.set_shader_parameter("seconds", seconds if state == 0 else minf(seconds, float(UT.TABLE[t][4]) * 1.6))
-			var col := _team_color(t)
-			mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
-			mat.set_shader_parameter("min_tint", 0.82 if t == UT.GOLEM else (0.7 if t == UT.BRUTE or t == UT.HEXER else 0.0))
-			mat.set_shader_parameter("glow", 0.14 if t == UT.BOMBER or UT.is_champion(t) else 0.0)
-			if shadows: # skipped on the low quality setting
-				var line := ShaderMaterial.new()
-				line.shader = ink
-				for key in ["pos_tex", "nrm_tex", "rows", "first_frame", "frames", "seconds", "team"]:
-					line.set_shader_parameter(key, mat.get_shader_parameter(key))
-				mat.next_pass = line
+			var mat := _material(t, state, model, shader, ink if shadows else null)
+			_lods.append([model["mesh"], mat, small["mesh"],
+				mat if small == model else _material(t, state, small, shader, ink if shadows else null)])
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.material_override = mat
-			_mm_material.append(mat)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and UT.is_big(t) \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.custom_aabb = AABB(Vector3(-10, -1, -45), Vector3(20, 8, 55))
 			add_child(mi)
+			_mi.append(mi)
 			_mm.append(mm)
 			var buf := PackedFloat32Array()
 			buf.resize(8 * STRIDE)
@@ -247,7 +240,7 @@ var giant_slot := -1
 ## Each tyrant of the ladder siege wears its own colour.
 func set_giant_color(col: Color) -> void:
 	for state in 2:
-		var mat: ShaderMaterial = _mm_material[UT.GOLEM * 2 + state]
+		var mat: ShaderMaterial = _lods[UT.GOLEM * 2 + state][1]
 		mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
 var _reserve_total := 0
 
@@ -273,7 +266,8 @@ func set_reserve(lane_half: float, towers: Array, far_z: float) -> void:
 			x += 0.5
 		z -= 0.55
 		row += 1
-	var model := Models.unit("imp")
+	# The massed reserve is the farthest and smallest thing on the field.
+	var model := Models.unit("imp", LOD_DETAIL)
 	_reserve = MultiMesh.new()
 	_reserve.transform_format = MultiMesh.TRANSFORM_3D
 	_reserve.mesh = model["mesh"]
@@ -284,7 +278,7 @@ func set_reserve(lane_half: float, towers: Array, far_z: float) -> void:
 		_reserve.set_instance_transform(i, Transform3D(basis, spots[i]))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = _reserve
-	mi.material_override = _mm_material[UT.IMP * 2]
+	mi.material_override = _lods[UT.IMP * 2][3]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
@@ -292,6 +286,37 @@ func set_reserve(lane_half: float, towers: Array, far_z: float) -> void:
 func set_reserve_strength(f: float) -> void:
 	if _reserve:
 		_reserve.visible_instance_count = int(ceil(_reserve_total * clampf(f, 0.0, 1.0)))
+
+func _material(t: int, state: int, model: Dictionary, shader: Shader, ink: Shader) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("matte", 0.0 if UT.is_big(t) else 1.0)
+	mat.set_shader_parameter("pos_tex", model["pos"])
+	mat.set_shader_parameter("nrm_tex", model["nrm"])
+	mat.set_shader_parameter("rows", model["rows"])
+	mat.set_shader_parameter("first_frame", 0 if state == 0 else model["run_frames"])
+	mat.set_shader_parameter("frames", model["run_frames" if state == 0 else "attack_frames"])
+	var seconds: float = model["run_seconds" if state == 0 else "attack_seconds"]
+	mat.set_shader_parameter("seconds", seconds if state == 0 else minf(seconds, float(UT.TABLE[t][4]) * 1.6))
+	var col := _team_color(t)
+	mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
+	mat.set_shader_parameter("min_tint", 0.82 if t == UT.GOLEM else (0.7 if t == UT.BRUTE or t == UT.HEXER else 0.0))
+	mat.set_shader_parameter("glow", 0.14 if t == UT.BOMBER or UT.is_champion(t) else 0.0)
+	if ink != null: # no outline on the low quality setting
+		var line := ShaderMaterial.new()
+		line.shader = ink
+		for key in ["pos_tex", "nrm_tex", "rows", "first_frame", "frames", "seconds", "team"]:
+			line.set_shader_parameter(key, mat.get_shader_parameter(key))
+		mat.next_pass = line
+	return mat
+
+func set_lite(on: bool) -> void:
+	if on == lite:
+		return
+	lite = on
+	for slot in _mm.size():
+		_mm[slot].mesh = _lods[slot][2 if on else 0]
+		_mi[slot].material_override = _lods[slot][3 if on else 1]
 
 func _team_color(t: int) -> Color:
 	var blue: Color = team_colors[0]
@@ -345,111 +370,169 @@ static func _put(buf: PackedFloat32Array, o: int, basis: Basis, p: Vector3) -> v
 	buf[o + 11] = p.z
 
 func update_from(store, alpha: float, delta: float) -> void:
+	# Typed local references: this loop runs for every soldier every frame.
+	var flags: PackedInt32Array = store.flags
+	var types: PackedInt32Array = store.type
+	var xs: PackedFloat32Array = store.x
+	var zs: PackedFloat32Array = store.z
+	var pxs: PackedFloat32Array = store.px
+	var pzs: PackedFloat32Array = store.pz
+	var phases: PackedFloat32Array = store.phase
+	var hurts: PackedFloat32Array = store.hurt
+	var counts: PackedInt32Array = store.count
 	# Count first so each MultiMesh and its upload buffer are sized to the
 	# active population, not the maximum capacity of every team/type.
 	_cnt.fill(0)
-	var shadow_needed := 0
+	var alive := PackedInt32Array()
 	for i in Store.CAPACITY:
-		if (store.flags[i] & 1) == 0 or i == hidden_slot:
+		if (flags[i] & 1) == 0:
+			if not _landing.is_empty():
+				_landing.erase(i)
 			continue
-		var t: int = store.type[i]
-		var state := 1 if store.flags[i] & Store.F_FIGHTING else 0
-		_cnt[t * 2 + state] += 1
-		shadow_needed += 1
+		if i == hidden_slot:
+			continue
+		alive.append(i)
+		_cnt[types[i] * 2 + (1 if flags[i] & Store.F_FIGHTING else 0)] += 1
 	for c in CORPSES:
 		if _corpse_t[c] > 0.0:
 			_cnt[_corpse_type[c] * 2] += 1
 	for slot in _cnt.size():
 		_ensure_slot_capacity(slot, _cnt[slot])
-	_ensure_shadow_capacity(shadow_needed)
+	_ensure_shadow_capacity(alive.size())
+	if alive.size() >= LOD_ON:
+		set_lite(true)
+	elif alive.size() <= LOD_OFF:
+		set_lite(false)
 	_cnt.fill(0)
 	_clock += delta
+	var big := PackedByteArray()
+	var scales := PackedFloat32Array()
+	var teams := PackedByteArray()
+	big.resize(UT.COUNT)
+	scales.resize(UT.COUNT)
+	teams.resize(UT.COUNT)
+	for t in UT.COUNT:
+		big[t] = 1 if UT.is_big(t) else 0
+		teams[t] = UT.team_of(t)
+		var base: float = UT.TABLE[t][11]
+		if not UT.is_big(t):
+			base *= SMALL_SCALE
+		elif UT.is_champion(t):
+			base *= CHAMP_SCALE
+		if t == UT.GOLEM:
+			base *= 1.25
+		scales[t] = base
 	var shadow_n := 0
 	var halo_n := 0
 	var tag_n := 0
 	var foe_n := 0
-	for i in Store.CAPACITY:
-		if (store.flags[i] & 1) == 0:
-			_landing.erase(i)
-			continue
-		if i == hidden_slot:
-			continue
-		var t: int = store.type[i]
-		var team: int = UT.team_of(t)
-		var x: float = lerpf(store.px[i], store.x[i], alpha)
-		var z: float = lerpf(store.pz[i], store.z[i], alpha)
-		var p := Vector3(x, 0.0, -z)
-		var sc: float = UT.TABLE[t][11]
-		var seed: float = store.phase[i]
-		if not UT.is_big(t):
-			sc *= SMALL_SCALE * (0.9 + 0.2 * seed / TAU)
-		elif UT.is_champion(t):
-			sc *= CHAMP_SCALE
-		if t == UT.GOLEM:
-			sc *= 1.25
+	var hop_clock := _clock * 9.0
+	for i in alive:
+		var t := types[i]
+		var f := flags[i]
+		var team := teams[t]
+		var is_big := big[t] != 0
+		var cx := xs[i]
+		var cz := zs[i]
+		var x := lerpf(pxs[i], cx, alpha)
+		var z := lerpf(pzs[i], cz, alpha)
+		var dx := cx - pxs[i]
+		var dz := cz - pzs[i]
+		var seed := phases[i]
+		var sc := scales[t]
+		var px := x
+		var py := 0.0
+		var pz := -z
+		if not is_big:
+			sc *= 0.9 + 0.2 * seed / TAU
 		if i == giant_slot:
 			sc *= 1.75
-		var n: int = store.count[i]
+		var n := counts[i]
 		if n > 1:
 			sc *= 1.0 + minf(0.35, log(float(n)) * 0.08)
-		var yaw := 0.0 if team == 0 else PI
-		var dx: float = store.x[i] - store.px[i]
-		var dz: float = store.z[i] - store.pz[i]
-		if absf(dx) + absf(dz) > 0.005:
-			yaw = atan2(-dx, dz)
-		var f: int = store.flags[i]
 		if f & (Store.F_FIRE | Store.F_SHIELD):
 			sc *= 1.15
-		if UT.is_big(t):
+		if is_big:
 			var age: float = _landing.get(i, 0.0) + delta
 			_landing[i] = age
 			if age < 0.45:
 				var fall := 1.0 - age / 0.45
-				p.y = fall * fall * 7.0
-		elif not (f & Store.F_FIGHTING):
-			# Every runner hops to its own beat.
-			p.y = absf(sin(_clock * 9.0 + seed)) * 0.11
-			if team == 0 and z < MUZZLE_Z + FLIGHT:
-				# Shot out of the cannon: a high arc, growing as it flies.
-				var k := clampf((z - MUZZLE_Z) / FLIGHT, 0.0, 1.0)
-				p.y += sin(k * PI) * 0.8 + (1.0 - k) * 0.55
-				sc *= 0.65 + 0.35 * k
-		if not UT.is_big(t):
+				py = fall * fall * 7.0
+			if (t == UT.GIANT or UT.is_champion(t)) and halo_n < _halo.size():
+				var ring := _halo[halo_n]
+				ring.visible = true
+				ring.position = Vector3(x, 0.09, -z)
+				ring.scale = Vector3.ONE * (1.0 + sin(_clock * 6.0) * 0.08) * (1.0 if UT.is_champion(t) else 0.7)
+				halo_n += 1
+			if team == 1:
+				if foe_n < _foe_rings.size():
+					var mark := _foe_rings[foe_n]
+					mark.visible = true
+					mark.position = Vector3(x, 0.1, -z)
+					var wide := sc * 0.5 * (1.0 + sin(_clock * 5.0) * 0.07)
+					mark.scale = Vector3(wide, 0.3, wide)
+					foe_n += 1
+				if t != UT.WARLORD and i != giant_slot and tag_n < _tags.size():
+					var tag := _tags[tag_n]
+					tag.visible = true
+					tag.text = ("★ %d" if t == UT.GOLEM else "%d") % int(ceil(store.hp[i]))
+					tag.position = Vector3(x, sc * 0.9 + 0.35, -z)
+					tag_n += 1
+		else:
+			if not (f & Store.F_FIGHTING):
+				# Every runner hops to its own beat.
+				py = absf(sin(hop_clock + seed)) * 0.11
+				if team == 0 and z < MUZZLE_Z + FLIGHT:
+					# Shot out of the cannon: a high arc, growing as it flies.
+					var fly := clampf((z - MUZZLE_Z) / FLIGHT, 0.0, 1.0)
+					py += sin(fly * PI) * 0.8 + (1.0 - fly) * 0.55
+					sc *= 0.65 + 0.35 * fly
 			# Drawn slightly off the rank so every soldier stays distinct.
-			p.x += (fposmod(seed * 7.31, 1.0) - 0.5) * 0.62
-			p.z += (fposmod(seed * 3.77, 1.0) - 0.5) * 0.3
-		elif (UT.is_champion(t) or t == UT.GIANT) and halo_n < _halo.size():
-			var ring := _halo[halo_n]
-			ring.visible = true
-			ring.position = Vector3(x, 0.09, -z)
-			ring.scale = Vector3.ONE * (1.0 + sin(_clock * 6.0) * 0.08) * (1.0 if UT.is_champion(t) else 0.7)
-			halo_n += 1
-		if team == 1 and UT.is_big(t) and foe_n < _foe_rings.size():
-			var mark := _foe_rings[foe_n]
-			mark.visible = true
-			mark.position = Vector3(x, 0.1, -z)
-			var wide := sc * 0.5 * (1.0 + sin(_clock * 5.0) * 0.07)
-			mark.scale = Vector3(wide, 0.3, wide)
-			foe_n += 1
-		if team == 1 and UT.is_big(t) and t != UT.WARLORD and i != giant_slot and tag_n < _tags.size():
-			var tag := _tags[tag_n]
-			tag.visible = true
-			tag.text = ("★ %d" if t == UT.GOLEM else "%d") % int(ceil(store.hp[i]))
-			tag.position = Vector3(x, sc * 0.9 + 0.35, -z)
-			tag_n += 1
-		var basis := Basis(Vector3.UP, yaw)
+			px += (fposmod(seed * 7.31, 1.0) - 0.5) * 0.62
+			pz += (fposmod(seed * 3.77, 1.0) - 0.5) * 0.3
+		# Yaw from the direction of travel, written straight into the 3x4 row
+		# layout (equivalent to Basis(UP, yaw).scaled(...)).
+		var cs := 1.0 if team == 0 else -1.0
+		var sn := 0.0
+		if absf(dx) + absf(dz) > 0.005:
+			var inv := 1.0 / sqrt(dx * dx + dz * dz)
+			cs = dz * inv
+			sn = -dx * inv
+		var hurt := maxf(0.0, hurts[i]) * 2.2
+		var wide_s := sc * (1.0 + hurt)
+		var tall := sc * (1.0 - hurt * 0.6)
 		var slot := t * 2 + (1 if f & Store.F_FIGHTING else 0)
-		var hurt := maxf(0.0, store.hurt[i]) * 2.2
-		basis = basis.scaled(Vector3(sc * (1.0 + hurt), sc * (1.0 - hurt * 0.6), sc * (1.0 + hurt)))
+		var k := _cnt[slot]
 		var buf := _buf[slot]
-		var k: int = _cnt[slot]
-		if k * STRIDE >= buf.size():
-			continue
 		var o := k * STRIDE
-		_put(buf, o, basis, p)
+		if o >= buf.size():
+			continue
+		buf[o] = wide_s * cs
+		buf[o + 1] = 0.0
+		buf[o + 2] = wide_s * sn
+		buf[o + 3] = px
+		buf[o + 4] = 0.0
+		buf[o + 5] = tall
+		buf[o + 6] = 0.0
+		buf[o + 7] = py
+		buf[o + 8] = -wide_s * sn
+		buf[o + 9] = 0.0
+		buf[o + 10] = wide_s * cs
+		buf[o + 11] = pz
 		_cnt[slot] = k + 1
 		var so := shadow_n * 12
-		_put(_sbuf, so, Basis.from_scale(Vector3(sc, 1, sc)), Vector3(x, 0.02, -z))
+		_sbuf[so] = sc
+		_sbuf[so + 1] = 0.0
+		_sbuf[so + 2] = 0.0
+		_sbuf[so + 3] = x
+		_sbuf[so + 4] = 0.0
+		_sbuf[so + 5] = 1.0
+		_sbuf[so + 6] = 0.0
+		_sbuf[so + 7] = 0.02
+		_sbuf[so + 8] = 0.0
+		_sbuf[so + 9] = 0.0
+		_sbuf[so + 10] = sc
+		_sbuf[so + 11] = -z
 		shadow_n += 1
 	for n in range(tag_n, _tags.size()):
 		_tags[n].visible = false

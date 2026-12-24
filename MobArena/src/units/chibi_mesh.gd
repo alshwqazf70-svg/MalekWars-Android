@@ -189,7 +189,9 @@ static func _offset(motion: String, attack: bool, k: float) -> Vector3:
 	return bob + lunge
 
 ## Same dictionary layout as ModelLibrary.unit().
-static func build(kind: String) -> Dictionary:
+## `detail` < 1 builds the crowd version: the same parts, colours and motion
+## with coarser spheres, for when hundreds of small soldiers are on screen.
+static func build(kind: String, detail := 1.0) -> Dictionary:
 	var parts := _parts(kind)
 	var colours := PackedColorArray()
 	var index := PackedInt32Array()
@@ -200,8 +202,8 @@ static func build(kind: String) -> Dictionary:
 		var part: Array = parts[n]
 		var centre: Vector3 = part[0]
 		var r: Vector3 = part[1]
-		var segs: int = part[4]
-		var rings: int = part[5]
+		var segs: int = maxi(5, roundi(part[4] * detail))
+		var rings: int = maxi(3, roundi(part[5] * detail))
 		var first := base.size()
 		for j in rings + 1:
 			var v := PI * j / rings
@@ -218,7 +220,11 @@ static func build(kind: String) -> Dictionary:
 				var b := first + j * segs + (i + 1) % segs
 				var c := a + segs
 				var d := b + segs
-				index.append_array(PackedInt32Array([a, c, b, b, c, d]))
+				# The pole rows collapse to a point: skip their empty triangles.
+				if j > 0:
+					index.append_array(PackedInt32Array([a, c, b]))
+				if j < rings - 1:
+					index.append_array(PackedInt32Array([b, c, d]))
 	var verts := base.size()
 	var rows := ceili(float(verts) / TEX_W)
 	var frames := RUN_FRAMES + ATTACK_FRAMES

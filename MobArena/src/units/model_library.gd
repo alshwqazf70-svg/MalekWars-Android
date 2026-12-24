@@ -11,7 +11,12 @@ static var _props := {}
 static var _prop_material: StandardMaterial3D
 
 ## {mesh, pos, nrm, rows, run_frames, attack_frames, run_seconds, attack_seconds}
-static func unit(name: String) -> Dictionary:
+static func unit(name: String, detail := 1.0) -> Dictionary:
+	if detail < 1.0 and Chibi.KINDS.has(name) and not Chibi.BIG.has(name):
+		var key := "%s@%.2f" % [name, detail]
+		if not _units.has(key):
+			_units[key] = Chibi.build(name, detail)
+		return _units[key]
 	if _units.has(name):
 		return _units[name]
 	if Chibi.KINDS.has(name):
