@@ -59,7 +59,7 @@ func setup(level_data: Dictionary) -> void:
 	sim.setup(level, Profile.loadout())
 	var quality: int = Profile.setting("quality")
 	var vp := get_viewport()
-	vp.msaa_3d = Viewport.MSAA_2X if quality > 0 else Viewport.MSAA_DISABLED
+	vp.msaa_3d = Viewport.MSAA_4X if quality > 0 else Viewport.MSAA_DISABLED
 	vp.scaling_3d_scale = 1.0 if quality > 0 else 0.75
 	_view = LevelView.new()
 	_view.gate_words = Loc.gate_words()

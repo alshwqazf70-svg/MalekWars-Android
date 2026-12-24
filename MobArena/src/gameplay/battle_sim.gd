@@ -671,7 +671,7 @@ func _update_units(dt: float) -> void:
 		var tgt: int = store.target[i]
 		if tgt >= 0 and ((store.flags[tgt] & 1) == 0 or UT.team_of(store.type[tgt]) == team):
 			tgt = -1
-		if (i + tick) % 4 == 0 or (tgt < 0 and (i + tick) % 2 == 0):
+		if (i + tick) % 6 == 0 or (tgt < 0 and (i + tick) % 3 == 0):
 			var sense := maxf(SENSE, rng + 0.5) if team == 0 else maxf(3.2, rng + 0.5)
 			tgt = _nearest_in(enemy_grid, ux, uz, sense)
 		store.target[i] = tgt
