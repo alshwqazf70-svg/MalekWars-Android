@@ -122,6 +122,9 @@ jobs:
       matrix:
         include:
           - { level: 1, clip: "1,1,16" }
+          - { level: 5, clip: "5,4,10" }
+          - { level: 6, clip: "6,3,10" }
+          - { level: 11, clip: "11,3,10" }
           - { level: 7, clip: "7,9,9" }
           - { level: 16, clip: "16,12,9" }
           - { level: 24, clip: "24,6,8" }
@@ -268,7 +271,9 @@ jobs:
             badging=$("$tools/aapt2" dump badging "$apk")
             info=$(echo "$badging" | grep -E "^package|sdkVersion|targetSdkVersion|uses-permission|native-code" | tr '\n' ' ')
             count=$(unzip -l "$apk" | grep -c 'data/levels/level_' || true)
-            echo "::notice title=$(basename "$apk")::$(du -m "$apk" | cut -f1) MiB, level files=$count, $info"
+            bytes=$(stat -c %s "$apk")
+            cert=$("$tools/apksigner" verify --print-certs "$apk" | grep -m2 -E "certificate DN|SHA-256 digest" | tr '\n' ' ')
+            echo "::notice title=$(basename "$apk")::$bytes bytes, $(du -m "$apk" | cut -f1) MiB, level files=$count, $info $cert"
             test "$count" -ge 36
             if [[ "$apk" == *"SurgeLegion-release.apk" ]]; then
               # The distributable release is intentionally ARM64-only. Keep the

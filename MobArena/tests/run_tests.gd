@@ -549,3 +549,66 @@ func test_ladder_elites_march_and_bosses_use_powers() -> void:
 		check(seen.has("elite"), "level %d sends elites" % n)
 		var sign: String = {"frost": "freeze", "magma": "incoming", "necro": "boss_raise", "drake": "boss_breath"}[s.boss_name]
 		check(seen.has(sign), "level %d boss uses %s" % [n, sign])
+
+# ------------------------------------------------------------ stage mechanics
+
+func test_winding_road_carries_soldiers_round_the_bend() -> void:
+	var lane := [[0.0, 3.0, 0.0], [10.0, 3.0, 0.0], [16.0, 3.0, 1.7], [24.0, 3.0, 1.7]]
+	var s = _sim({"lane": lane, "length": 24.0})
+	var i: int = s.store.spawn(UT.id_of("sprite"), 0.0, 9.0)
+	_run(s, 2.5)
+	check(s.store.z[i] > 15.0, "soldier advanced")
+	check(absf(s.store.x[i] - LevelData.center(lane, s.store.z[i])) < 1.5, "soldier follows the bend")
+
+func test_door_blocks_only_while_shut() -> void:
+	var door := {"kind": "door", "x": 0.0, "z": 8.0, "w": 9.6, "d": 0.45, "period": 100.0, "open_for": 0.0}
+	var s = _sim({"obstacles": [door]})
+	var i: int = s.store.spawn(UT.id_of("sprite"), 0.0, 6.0)
+	_run(s, 2.0)
+	check(s.store.z[i] < 8.0, "shut door holds")
+	s.obstacles[0]["open_for"] = 100.0
+	_run(s, 1.0)
+	check(s.store.z[i] > 8.0, "open door lets through")
+
+func test_barricade_costs_soldiers_and_breaks() -> void:
+	var s = _sim({"obstacles": [{"kind": "barricade", "x": 0.0, "z": 8.0, "w": 9.6, "hp": 3}]})
+	for k in 6:
+		s.store.spawn(UT.id_of("sprite"), -2.0 + k * 0.7, 7.0)
+	_run(s, 2.0)
+	check(s.obstacles[0]["open"], "barricade broken")
+	eq(s.store.logical[0], 3, "three soldiers spent")
+
+func test_survival_stage_is_won_by_lasting() -> void:
+	var s = _sim({"survive": 3.0})
+	_run(s, 4.0)
+	eq(s.result, "win")
+
+func test_boss_shield_holds_while_totems_stand() -> void:
+	var s = _sim({"boss": {"type": "warlord", "z": 18.0}, "towers": [
+		{"x": 0.0, "z": 22.0, "hp": 100}, {"x": 3.0, "z": 16.0, "hp": 10, "totem": true}]})
+	var full: float = s.store.hp[s.boss_index]
+	s._damage(s.boss_index, 10.0)
+	var guarded: float = full - s.store.hp[s.boss_index]
+	s.towers[1]["destroyed"] = true
+	var before: float = s.store.hp[s.boss_index]
+	s._damage(s.boss_index, 10.0)
+	check(before - s.store.hp[s.boss_index] > guarded * 5.0, "shield gone")
+
+func test_late_gate_appears_on_time() -> void:
+	var gate := _gate([_fx("multiply", 2)])
+	gate["from"] = 2.0
+	var s = _sim({"gates": [gate]})
+	check(s.gates[0]["broken"], "hidden at first")
+	_run(s, 2.5)
+	check(not s.gates[0]["broken"], "shown later")
+
+func test_neighbouring_stages_never_share_a_layout() -> void:
+	var last := ""
+	var kinds := {}
+	for n in range(1, LevelData.count() + 1):
+		var key := str(LevelData.load_level(n).get("layout", ""))
+		if key != "":
+			check(key != last, "level %d repeats layout %s" % [n, key])
+			kinds[key] = true
+		last = key
+	check(kinds.size() >= 12, "twelve distinct layouts")
