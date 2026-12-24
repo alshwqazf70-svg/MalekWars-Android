@@ -197,10 +197,19 @@ jobs:
       - name: Install Godot and export templates
         run: |
           set -euo pipefail
-          curl -fL --retry 5 -o godot.zip "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          download_release_archive() {
+            local url="$1"
+            local archive="$2"
+            curl --fail --location --show-error --connect-timeout 30 --max-time 300 \
+              --retry 8 --retry-all-errors --retry-delay 2 --retry-max-time 300 \
+              --output "$archive" "$url"
+            test -s "$archive"
+            unzip -tq "$archive" > /dev/null
+          }
+          download_release_archive "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" godot.zip
           unzip -q godot.zip
           sudo mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-          curl -fL --retry 5 -o templates.tpz "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          download_release_archive "$GODOT_RELEASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates.tpz
           dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$dir"
           unzip -q -j templates.tpz 'templates/android*' templates/version.txt -d "$dir"
