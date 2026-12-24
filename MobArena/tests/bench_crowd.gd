@@ -1,0 +1,53 @@
+extends SceneTree
+## Repeatable crowd stress test of the battle simulation (CPU only, no
+## rendering). Usage:
+##   godot --headless --path MobArena --script res://tests/bench_crowd.gd [-- --sizes=100,500]
+## Prints tick time per army size and a hash of the final state, so an
+## optimisation can be shown to change speed without changing the fight.
+
+const Sim := preload("res://src/gameplay/battle_sim.gd")
+const LevelData := preload("res://src/levels/level_data.gd")
+const UT := preload("res://src/units/unit_types.gd")
+
+const TICKS := 240
+
+func _initialize() -> void:
+	var sizes := [100, 300, 500, 1000, 1500, 2000]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sizes="):
+			sizes = Array(a.trim_prefix("--sizes=").split(",")).map(func(s): return int(s))
+	print("soldiers | agents | avg ms | p99 ms | worst ms | ticks/s budget used | state hash")
+	for n in sizes:
+		_run(n)
+	quit(0)
+
+func _run(n: int) -> void:
+	var sim := Sim.new()
+	sim.setup({"id": 1, "length": 26.0, "lane": [[0.0, 4.8], [26.0, 4.8]], "player_hp": 100000, "mode": "siege",
+		"towers": [{"x": 0.0, "z": 25.0, "hp": 1000000}],
+		"gates": [{"x": -2.4, "z": 7.0, "w": 2.0, "effects": [{"type": "add", "value": 1}]},
+			{"x": 2.4, "z": 12.0, "w": 2.0, "effects": [{"type": "shield"}]}],
+		"obstacles": [{"kind": "wall", "x": 0.0, "z": 9.0, "w": 0.6, "d": 3.0},
+			{"kind": "post", "x": 2.0, "z": 16.0, "r": 0.5}]})
+	# Two armies, already facing each other, the worst case for targeting.
+	for k in n / 2:
+		var x := -4.2 + float(k % 24) * 0.36
+		sim.store.spawn(UT.id_of("sprite"), x, 2.0 + float(k / 24 % 30) * 0.3)
+		sim.store.spawn(UT.id_of("imp"), x, 23.0 - float(k / 24 % 30) * 0.3)
+	var times := PackedFloat32Array()
+	var peak := 0
+	for t in TICKS:
+		var t0 := Time.get_ticks_usec()
+		sim.step(1.0 / 30.0)
+		times.append((Time.get_ticks_usec() - t0) / 1000.0)
+		sim.events.clear()
+		peak = maxi(peak, sim.store.alive_agents[0] + sim.store.alive_agents[1])
+	var total := 0.0
+	for v in times:
+		total += v
+	times.sort()
+	var avg := total / times.size()
+	var state := [sim.store.x, sim.store.z, sim.store.hp, sim.store.flags, sim.store.count, sim.player_hp,
+		sim.stats["kills"], sim.stats["losses"]]
+	print("%8d | %6d | %6.2f | %6.2f | %8.2f | %18.0f%% | %d" % [n, peak, avg, times[int(times.size() * 0.99)],
+		times[times.size() - 1], avg / 33.3 * 100.0, hash(var_to_bytes(state))])

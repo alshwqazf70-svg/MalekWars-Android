@@ -616,9 +616,16 @@ func _nearest_in(grid, ux: float, uz: float, radius: float) -> int:
 	var sx: PackedFloat32Array = store.x
 	var sz: PackedFloat32Array = store.z
 	var visited := 0
+	var used: PackedInt32Array = grid.used
+	var head: PackedInt32Array = grid.head
+	var link: PackedInt32Array = grid.next
+	var cols: int = grid.cols
 	for r in range(r0, r1 + 1):
+		if used[r] == 0:
+			continue
+		var base := r * cols
 		for c in range(c0, c1 + 1):
-			var j: int = grid.head[r * grid.cols + c]
+			var j: int = head[base + c]
 			while j >= 0:
 				if store.flags[j] & 1:
 					var dx := sx[j] - ux
@@ -630,8 +637,63 @@ func _nearest_in(grid, ux: float, uz: float, radius: float) -> int:
 					visited += 1
 					if visited > 48 and best >= 0:
 						return best
-				j = grid.next[j]
+				j = link[j]
 	return best
+
+## Per-tick lookup tables: they let most soldiers skip work that cannot apply
+## to them. Every bound is wider than the exact test it guards, so the fight is
+## identical to testing everything.
+var _radius: Array[float] = []
+var _big := PackedByteArray()
+var _gate_depths := [[], []]
+var _ob_from: Array[float] = []
+var _ob_to: Array[float] = []
+var _objective_from := 0.0
+var _tower_from := 0.0
+
+func _prepare_tick() -> void:
+	if _radius.is_empty():
+		for t in UT.COUNT:
+			_radius.append(float(UT.TABLE[t][6]))
+			_big.append(1 if UT.is_big(t) else 0)
+	_gate_depths = [[], []]
+	for g in gates:
+		if not g["broken"]:
+			_gate_depths[g["team"]].append(g["z"])
+	_ob_from.clear()
+	_ob_to.clear()
+	for o in obstacles:
+		# Largest soldier radius is well under 1.5.
+		var reach := 1.5
+		match o["kind"]:
+			"wall", "spikes", "speed":
+				reach += float(o.get("d", 1.4)) * 0.5
+			"post":
+				reach += float(o.get("r", 0.5))
+			"rotor":
+				reach += float(o.get("len", 1.5))
+			"pipe":
+				reach += 2.0
+		_ob_from.append(float(o["z"]) - reach)
+		_ob_to.append(float(o["z"]) + reach)
+	_objective_from = INF
+	_tower_from = INF
+	for tw in towers:
+		if not tw["destroyed"]:
+			_objective_from = minf(_objective_from, float(tw["z"]) - TOWER_RADIUS - 1.5)
+			_tower_from = minf(_tower_from, float(tw["z"]) - 5.0)
+	for list: Array in [crates, turrets]:
+		for c in list:
+			if c["hp"] > 0.0:
+				_objective_from = minf(_objective_from, float(c["z"]) - 2.3)
+
+func _gate_between(team: int, a: float, b: float) -> bool:
+	var lo := minf(a, b)
+	var hi := maxf(a, b)
+	for z: float in _gate_depths[team]:
+		if z >= lo and z <= hi:
+			return true
+	return false
 
 func _update_units(dt: float) -> void:
 	var half := tick % 2
@@ -645,6 +707,9 @@ func _update_units(dt: float) -> void:
 		if store.flags[i] & 1 and store.z[i] > front:
 			front = store.z[i]
 	_blue_front = front
+	_prepare_tick()
+	var radii := _radius
+	var big := _big
 	for i in Store.CAPACITY:
 		if (store.flags[i] & 1) == 0:
 			continue
@@ -669,6 +734,7 @@ func _update_units(dt: float) -> void:
 		var enemy_grid = _grid_red if team == 0 else _grid_blue
 		var rng: float = row[7]
 		var radius: float = row[6]
+		var heavy := big[t] == 1
 		if t == UT.SUMMONER and not stunned and uz < length - 0.5 and (tick + i) % int(SUMMON_INTERVAL * 30.0) == 0:
 			_spawn_block(UT.IMP, ux, uz - 0.8, 5 * store.count[i])
 			_event(["summon", ux, uz])
@@ -698,7 +764,7 @@ func _update_units(dt: float) -> void:
 			if team == 0:
 				# The army fans out across the road as it advances.
 				vx = (fposmod(store.phase[i] * 3.17, 1.0) - 0.5) * 0.26
-				var k := _nearest_tower(ux, uz)
+				var k := _nearest_tower(ux, uz) if uz > _tower_from else -1
 				if k >= 0 and uz > towers[k]["z"] - 5.0:
 					var dx: float = towers[k]["x"] - ux
 					var dz: float = towers[k]["z"] - uz
@@ -725,22 +791,29 @@ func _update_units(dt: float) -> void:
 		var nx := ux + vx * speed * dt
 		var nz := uz + vz * speed * dt
 		# --- separation (half of the agents each tick)
-		if i % 2 == half and not UT.is_big(t):
+		if i % 2 == half and not heavy:
 			var own = _grid_blue if team == 0 else _grid_red
 			var c: int = own.col_of(nx)
 			var r: int = own.row_of(nz)
+			var cols: int = own.cols
 			var checked := 0
 			var push_x := 0.0
 			var push_z := 0.0
+			var c_from := maxi(c - 1, 0)
+			var c_to := mini(c + 2, cols)
 			for rr in range(maxi(r - 1, 0), mini(r + 2, own.rows)):
-				for cc in range(maxi(c - 1, 0), mini(c + 2, own.cols)):
-					var j: int = own.head[rr * own.cols + cc]
+				if checked >= 7:
+					break
+				if own.used[rr] == 0:
+					continue
+				for cc in range(c_from, c_to):
+					var j: int = own.head[rr * cols + cc]
 					while j >= 0 and checked < 7:
 						if j != i:
 							var dx: float = nx - store.x[j]
 							var dz: float = nz - store.z[j]
 							var d2 := dx * dx + dz * dz
-							var md: float = radius + float(UT.TABLE[store.type[j]][6])
+							var md: float = radius + radii[store.type[j]]
 							if d2 < md * md:
 								checked += 1
 								if d2 > 0.0001:
@@ -754,7 +827,10 @@ func _update_units(dt: float) -> void:
 			nx += clampf(push_x, -0.12, 0.12)
 			nz += clampf(push_z, -0.06, 0.06)
 		# --- obstacles
-		for o in obstacles:
+		for k in obstacles.size():
+			if nz < _ob_from[k] or nz > _ob_to[k]:
+				continue
+			var o: Dictionary = obstacles[k]
 			match o["kind"]:
 				"wall":
 					var hw: float = float(o.get("w", 1.0)) * 0.5 + radius
@@ -840,13 +916,14 @@ func _update_units(dt: float) -> void:
 		store.x[i] = nx
 		store.z[i] = nz
 		# --- gates
-		if not UT.is_big(t) and nz != uz:
+		if not heavy and nz != uz and _gate_between(team, uz, nz):
 			_cross_gates(i, team, ux, uz, nx, nz)
 			if (store.flags[i] & 1) == 0:
 				continue
 		# --- objectives
 		if team == 0:
-			_hit_objectives(i, t)
+			if nz >= _objective_from:
+				_hit_objectives(i, t)
 		elif nz <= BASE_LINE:
 			_hit_base(i, t)
 	_resolve_attacks()
