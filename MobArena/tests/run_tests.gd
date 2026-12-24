@@ -468,3 +468,26 @@ func test_daily_gift_and_missions() -> void:
 	m["progress"] = m["target"]
 	eq(p.claim_mission(0), m["reward"])
 	eq(p.claim_mission(0), 0)
+
+## Godot culls counter-clockwise faces: every procedural solid must be wound so
+## that its outside is drawn (a flipped winding shows only hollow insides).
+func test_procedural_meshes_face_outwards() -> void:
+	var meshes := preload("res://src/units/mesh_library.gd")
+	for shape in ["sphere", "capsule", "rbox", "cone"]:
+		var b = meshes.Builder.new()
+		match shape:
+			"sphere": b.sphere(Vector3.ZERO, 1.0)
+			"capsule": b.capsule(Vector3.ZERO, Vector3(0.4, 1.0, 0.2), 0.3)
+			"rbox": b.rbox(Vector3.ZERO, Vector3.ONE)
+			"cone": b.lathe([Vector2(1.0, 0.0), Vector2(0.0, 1.0)], 4)
+		var a: Array = b.commit().surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var inward := 0
+		for k in range(0, idx.size(), 3):
+			var p := v[idx[k]]
+			var face := (v[idx[k + 1]] - p).cross(v[idx[k + 2]] - p)
+			if face.dot(n[idx[k]] + n[idx[k + 1]] + n[idx[k + 2]]) > 1e-9:
+				inward += 1
+		check(inward == 0, "%s has %d inside-out faces" % [shape, inward])

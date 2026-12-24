@@ -57,10 +57,11 @@ class Builder:
 				var p11 := xf * (d1 * b.x + Vector3(0, b.y, 0))
 				var n0 := (nb * (d0 * slope.x + Vector3(0, slope.y, 0))).normalized()
 				var n1 := (nb * (d1 * slope.x + Vector3(0, slope.y, 0))).normalized()
+				# Clockwise seen from outside (Godot's front face).
 				if a.x > 0.001:
-					tri(p00, p10, p01, n0, n0, n1)
+					tri(p00, p01, p10, n0, n1, n0)
 				if b.x > 0.001:
-					tri(p01, p10, p11, n1, n0, n1)
+					tri(p01, p11, p10, n1, n1, n0)
 
 	func sphere(center: Vector3, radius: float, segments := 8, rings := 5, squash := Vector3.ONE) -> void:
 		var prof := []
