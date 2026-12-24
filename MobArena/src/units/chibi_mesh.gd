@@ -51,9 +51,17 @@ static func _parts(kind: String) -> Array:
 			p.append([Vector3(side * 0.06, 0.505, -0.126), Vector3(0.048, 0.015, 0.018), INK, "head", 6, 3])
 		p.append([Vector3(0, 0.375, -0.132), Vector3(0.055, 0.018, 0.02), INK, "head", 8, 3])
 	else:
-		# Legion crest and belt, so our soldiers are never mistaken for anyone else's.
+		# Plumed helms, bright breastplates, and clean faction-coloured armour.
 		p.append([Vector3(0, 0.585, 0.012), Vector3(0.028, 0.058, 0.105), WHITE, "head", 8, 5])
 		p.append([Vector3(0, 0.17, 0), Vector3(0.112, 0.022, 0.094), GOLD, "body", 12, 4])
+		p.append([Vector3(0, 0.525, -0.07), Vector3(0.125, 0.035, 0.082), STEEL, "head", 8, 4])
+		p.append([Vector3(0, 0.34, -0.128), Vector3(0.052, 0.062, 0.025), GOLD, "body", 7, 4])
+		for side: float in [-1.0, 1.0]:
+			p.append([Vector3(side * 0.12, 0.29, 0.012), Vector3(0.058, 0.046, 0.055), STEEL, "body", 7, 4])
+	if foe:
+		# Dark scale pauldrons make even the smallest raiders read as a threat.
+		for side: float in [-1.0, 1.0]:
+			p.append([Vector3(side * 0.12, 0.29, 0.012), Vector3(0.06, 0.05, 0.06), TEAM_DARK, "body", 7, 4])
 	match kind:
 		"guardian":
 			p.append([Vector3(-0.17, 0.2, -0.08), Vector3(0.095, 0.125, 0.028), GOLD, "hand_l", 8, 5])
@@ -136,6 +144,11 @@ static func _big_parts(kind: String) -> Array:
 			p.append([Vector3(0, 0.37, -0.155), Vector3(0.075, 0.075, 0.025), GOLD, "body", 10, 6])
 			p.append([Vector3(0, 0.37, -0.175), Vector3(0.035, 0.035, 0.015), RUBY, "body", 8, 5])
 			p.append([Vector3(0, 0.34, 0.17), Vector3(0.2, 0.26, 0.04), Color(0.3, 0.05, 0.4, 0), "body", 12, 8])
+	if kind in ["champ_titan", "champ_archer", "champ_mecha", "giant"]:
+		# Crowned silhouettes and gold shoulder plates mark allied legends at range.
+		p.append([Vector3(0, 0.75, -0.01), Vector3(0.11, 0.025, 0.12), GOLD, "head", 9, 4])
+		for side: float in [-1.0, 1.0]:
+			p.append([Vector3(side * 0.25, 0.47, 0.015), Vector3(0.115, 0.075, 0.12), GOLD, "body", 9, 5])
 	return p
 
 ## Swing of a limb about its joint: [pivot height, angle in radians].

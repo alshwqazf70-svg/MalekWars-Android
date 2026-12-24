@@ -62,14 +62,17 @@ void fragment() {
 	base *= mix(0.74, 1.0, edge) * v_shade;
 	ALBEDO = base * 0.82;
 	EMISSION = base * (0.2 + glow);
-	// A hard white glint on top gives the glossy "toy bean" look.
+	// A team-coloured arcane edge helps soldiers separate in dense formations.
+	float aura_rim = pow(1.0 - edge, 2.0);
+	vec3 aura_color = mix(team, vec3(1.0, 0.72, 0.24), clamp(glow * 3.0, 0.0, 1.0));
+	EMISSION += aura_color * aura_rim * (0.12 + glow * 0.42);
+	// Soft gold-white glints sell enamel, steel, and enchanted armour.
 	float glint = pow(max(dot(normalize(NORMAL), normalize((VIEW_MATRIX * vec4(-0.25, 1.0, 0.35, 0.0)).xyz + VIEW)), 0.0), 16.0);
-	// Soft and tinted: a sharp white glint flickers like scratches at this size.
 	EMISSION += mix(vec3(1.0), base, 0.55) * glint * 0.26;
-	ROUGHNESS = 0.22;
-	SPECULAR = 0.65;
-	RIM = 0.12;
-	RIM_TINT = 0.7;
+	ROUGHNESS = 0.18;
+	SPECULAR = 0.75;
+	RIM = 0.2;
+	RIM_TINT = 0.82;
 }
 """
 
