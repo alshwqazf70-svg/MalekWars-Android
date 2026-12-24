@@ -4,24 +4,24 @@
  "name_en": "Hellgate",
  "theme": "beach",
  "mode": "ladder",
- "length": 24,
+ "length": 24.0,
  "lane": [
   [
-   0,
+   0.0,
    4.8
   ],
   [
-   24,
+   24.0,
    4.8
   ]
  ],
  "player_hp": 90,
- "enemy_power": 1,
+ "enemy_power": 1.0,
  "towers": [],
  "gates": [
   {
-   "x": 0,
-   "z": 5,
+   "x": 0.0,
+   "z": 5.0,
    "w": 4.5,
    "effects": [
     {
@@ -39,7 +39,7 @@
   "regen": 188,
   "block": 196,
   "jackpot": 5,
-  "boss_at": 16,
+  "boss_at": 16.0,
   "boss_speed": 0.89,
   "speed": 1.82,
   "front": 11.4,
@@ -49,7 +49,7 @@
    "brute",
    "bomber"
   ],
-  "elite_every": 9,
+  "elite_every": 9.0,
   "cards": [
    "heal",
    "bomb",

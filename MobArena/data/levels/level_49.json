@@ -4,24 +4,24 @@
  "name_en": "Hellgate II",
  "theme": "jungle",
  "mode": "ladder",
- "length": 24,
+ "length": 24.0,
  "lane": [
   [
-   0,
+   0.0,
    4.8
   ],
   [
-   24,
+   24.0,
    4.8
   ]
  ],
  "player_hp": 90,
- "enemy_power": 1,
+ "enemy_power": 1.0,
  "towers": [],
  "gates": [
   {
-   "x": 0,
-   "z": 5,
+   "x": 0.0,
+   "z": 5.0,
    "w": 4.5,
    "effects": [
     {
@@ -50,7 +50,7 @@
    "runners",
    "bomber"
   ],
-  "elite_every": 8,
+  "elite_every": 8.0,
   "cards": [
    "bomb",
    "hero",
