@@ -16,12 +16,12 @@
   ]
  ],
  "player_hp": 70,
- "enemy_power": 1.412,
+ "enemy_power": 1.407,
  "towers": [
   {
    "x": 0,
    "z": 26,
-   "hp": 59740,
+   "hp": 60140,
    "spawn": {
     "interval": 2.0,
     "count": 211,
@@ -32,20 +32,9 @@
  ],
  "gates": [
   {
-   "x": -2.0,
-   "z": 5.6,
-   "w": 2.2,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
-    }
-   ]
-  },
-  {
-   "x": 2.0,
-   "z": 5.6,
-   "w": 2.2,
+   "x": 0,
+   "z": 6.72,
+   "w": 3.0,
    "effects": [
     {
      "type": "add",
@@ -54,35 +43,86 @@
    ]
   },
   {
-   "x": 0,
-   "z": 9.24,
-   "w": 2.4,
+   "x": -2.3,
+   "z": 14.0,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
      "value": 4
     }
    ]
+  },
+  {
+   "x": 2.3,
+   "z": 14.0,
+   "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 21.28,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "post",
-   "x": -3.6,
-   "z": 7.56,
-   "r": 0.7
+   "kind": "door",
+   "x": -2.4,
+   "z": 10.64,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
   },
   {
-   "kind": "post",
-   "x": 3.6,
-   "z": 7.56,
-   "r": 0.7
+   "kind": "door",
+   "x": 2.4,
+   "z": 10.64,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
   },
   {
-   "kind": "post",
+   "kind": "wall",
    "x": 0,
    "z": 12.88,
-   "r": 0.8
+   "w": 0.4,
+   "d": 3.92
+  },
+  {
+   "kind": "door",
+   "x": -2.4,
+   "z": 17.64,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
+  },
+  {
+   "kind": "door",
+   "x": 2.4,
+   "z": 17.64,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
   }
  ],
  "turrets": [],
@@ -90,7 +130,7 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 396,
+   "count": 395,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -124,17 +164,9 @@
    "x": -0.0
   },
   {
-   "t": 9.0,
-   "type": "sprinter",
-   "count": 17,
-   "x": -3.8,
-   "z": 12.88,
-   "ambush": true
-  },
-  {
    "t": 10.0,
    "type": "imp",
-   "count": 430,
+   "count": 428,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -148,19 +180,19 @@
    "flank": true
   },
   {
-   "t": 12.0,
-   "type": "hexer",
-   "count": 6,
-   "x": -2.0,
-   "z": 16.8
-  },
-  {
    "t": 13.0,
    "type": "sprinter",
    "count": 60,
    "x": -3.3,
    "z": 10.1,
    "flank": true
+  },
+  {
+   "t": 14.0,
+   "type": "brute",
+   "count": 13,
+   "x": -0.0,
+   "z": 16.8
   },
   {
    "t": 15.0,
@@ -178,7 +210,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 462,
+   "count": 461,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -199,17 +231,9 @@
    "flank": true
   },
   {
-   "t": 20.0,
-   "type": "sprinter",
-   "count": 17,
-   "x": 3.8,
-   "z": 12.88,
-   "ambush": true
-  },
-  {
    "t": 23.0,
    "type": "sprinter",
-   "count": 49,
+   "count": 48,
    "x": 3.9,
    "z": 12.6
   },
@@ -236,7 +260,7 @@
   {
    "t": 24.0,
    "type": "imp",
-   "count": 495,
+   "count": 494,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -265,10 +289,10 @@
    "flank": true
   },
   {
-   "t": 28.0,
-   "type": "hexer",
-   "count": 6,
-   "x": 2.0,
+   "t": 29.0,
+   "type": "brute",
+   "count": 13,
+   "x": 0.0,
    "z": 16.8
   },
   {
@@ -281,18 +305,10 @@
   {
    "t": 31.0,
    "type": "imp",
-   "count": 529,
+   "count": 527,
    "x": 0.0,
    "z": 15.4,
    "charge": true
-  },
-  {
-   "t": 31.0,
-   "type": "sprinter",
-   "count": 17,
-   "x": -3.8,
-   "z": 12.88,
-   "ambush": true
   },
   {
    "t": 34.0,
@@ -319,7 +335,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 562,
+   "count": 561,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -327,7 +343,7 @@
   {
    "t": 40.0,
    "type": "brute",
-   "count": 35,
+   "count": 34,
    "x": 0.0,
    "z": 15.4,
    "flank": true
@@ -348,18 +364,10 @@
    "flank": true
   },
   {
-   "t": 42.0,
-   "type": "sprinter",
-   "count": 17,
-   "x": 3.8,
-   "z": 12.88,
-   "ambush": true
-  },
-  {
    "t": 44.0,
-   "type": "hexer",
-   "count": 6,
-   "x": -2.0,
+   "type": "brute",
+   "count": 13,
+   "x": -0.0,
    "z": 16.8
   },
   {
@@ -372,7 +380,7 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 596,
+   "count": 594,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -395,7 +403,7 @@
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 62,
+   "count": 61,
    "x": 3.9,
    "z": 12.6
   },
@@ -409,7 +417,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 628,
+   "count": 626,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -431,18 +439,18 @@
    "flank": true
   },
   {
+   "t": 59.0,
+   "type": "brute",
+   "count": 13,
+   "x": 0.0,
+   "z": 16.8
+  },
+  {
    "t": 60.0,
    "type": "sprinter",
    "count": 24,
    "x": 0.0,
    "z": 11.2
-  },
-  {
-   "t": 60.0,
-   "type": "hexer",
-   "count": 6,
-   "x": 2.0,
-   "z": 16.8
   },
   {
    "t": 63.0,
@@ -454,7 +462,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 662,
+   "count": 660,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -484,7 +492,7 @@
   {
    "t": 77.0,
    "type": "imp",
-   "count": 695,
+   "count": 693,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -515,7 +523,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 728,
+   "count": 726,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -531,7 +539,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 762,
+   "count": 760,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -572,27 +580,26 @@
     "type": "golem",
     "x": 0.0,
     "z": 17.5,
-    "hp_mult": 9.31
+    "hp_mult": 9.27
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 20.5,
-    "hp_mult": 4.82
+    "hp_mult": 4.8
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 20.5,
-    "hp_mult": 4.82
+    "hp_mult": 4.8
    }
   ]
  },
- "signature": "hexer line",
- "hint_ar": "اصمد حتى ينتهي العدّاد",
- "hint_en": "Hold until the count ends",
- "survive": 58,
- "layout": "survival",
- "stage_ar": "الصمود",
- "stage_en": "Last Stand"
+ "signature": "brute wall",
+ "hint_ar": "الأبواب تنغلق بالتناوب: بدّل جهتك",
+ "hint_en": "Doors shut in turn: switch sides",
+ "layout": "doors",
+ "stage_ar": "بوابات الإغلاق",
+ "stage_en": "Falling Doors"
 }

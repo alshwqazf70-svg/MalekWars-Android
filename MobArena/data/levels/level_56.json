@@ -16,12 +16,12 @@
   ]
  ],
  "player_hp": 100,
- "enemy_power": 1.437,
+ "enemy_power": 1.439,
  "towers": [
   {
    "x": -2.6,
    "z": 27,
-   "hp": 53890,
+   "hp": 31800,
    "spawn": {
     "interval": 2.6,
     "count": 129,
@@ -32,7 +32,7 @@
   {
    "x": 2.6,
    "z": 27,
-   "hp": 53890,
+   "hp": 31800,
    "spawn": {
     "interval": 2.4,
     "count": 158,
@@ -43,20 +43,9 @@
  ],
  "gates": [
   {
-   "x": 2.4,
-   "z": 6.38,
-   "w": 2.4,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
-    }
-   ]
-  },
-  {
-   "x": -2.4,
-   "z": 6.38,
-   "w": 2.4,
+   "x": 0,
+   "z": 6.96,
+   "w": 3.0,
    "effects": [
     {
      "type": "add",
@@ -65,9 +54,9 @@
    ]
   },
   {
-   "x": 2.4,
-   "z": 16.24,
-   "w": 2.0,
+   "x": 2.3,
+   "z": 14.5,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
@@ -76,33 +65,75 @@
    ]
   },
   {
-   "x": -2.4,
-   "z": 16.24,
-   "w": 2.0,
+   "x": -2.3,
+   "z": 14.5,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
      "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 22.04,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
     }
    ]
   }
  ],
  "obstacles": [
   {
-   "kind": "barricade",
-   "x": -0.0,
-   "z": 11.6,
-   "w": 9.6,
-   "d": 0.7,
-   "hp": 340
+   "kind": "door",
+   "x": 2.4,
+   "z": 11.02,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
   },
   {
-   "kind": "barricade",
-   "x": -0.0,
-   "z": 19.14,
-   "w": 4.4,
-   "d": 0.7,
-   "hp": 228
+   "kind": "door",
+   "x": -2.4,
+   "z": 11.02,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
+  },
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 13.34,
+   "w": 0.4,
+   "d": 4.06
+  },
+  {
+   "kind": "door",
+   "x": 2.4,
+   "z": 18.27,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
+  },
+  {
+   "kind": "door",
+   "x": -2.4,
+   "z": 18.27,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
   }
  ],
  "turrets": [],
@@ -110,7 +141,7 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 418,
+   "count": 414,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -125,7 +156,7 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": -4.1,
    "z": 13.1
   },
@@ -140,7 +171,7 @@
   {
    "t": 10.0,
    "type": "imp",
-   "count": 453,
+   "count": 449,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -148,7 +179,7 @@
   {
    "t": 11.0,
    "type": "brute",
-   "count": 31,
+   "count": 30,
    "x": -0.0,
    "z": 16.0,
    "flank": true
@@ -162,7 +193,7 @@
   {
    "t": 13.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": 3.5,
    "z": 10.4,
    "flank": true
@@ -170,7 +201,7 @@
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 71,
+   "count": 70,
    "x": 4.1,
    "z": 13.1
   },
@@ -191,7 +222,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 487,
+   "count": 483,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -206,7 +237,7 @@
   {
    "t": 20.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": -3.5,
    "z": 10.4,
    "flank": true
@@ -214,21 +245,21 @@
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 72,
+   "count": 71,
    "x": -4.1,
    "z": 13.1
   },
   {
    "t": 24.0,
    "type": "sprinter",
-   "count": 39,
+   "count": 38,
    "x": 2.0,
    "z": 11.6
   },
   {
    "t": 24.0,
    "type": "imp",
-   "count": 523,
+   "count": 518,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -251,7 +282,7 @@
   {
    "t": 27.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": 3.5,
    "z": 10.4,
    "flank": true
@@ -273,7 +304,7 @@
   {
    "t": 31.0,
    "type": "imp",
-   "count": 558,
+   "count": 553,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -281,7 +312,7 @@
   {
    "t": 34.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": -3.5,
    "z": 10.4,
    "flank": true
@@ -296,14 +327,14 @@
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 81,
+   "count": 80,
    "x": -4.1,
    "z": 13.1
   },
   {
    "t": 39.0,
    "type": "imp",
-   "count": 593,
+   "count": 588,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -319,14 +350,14 @@
   {
    "t": 42.0,
    "type": "sprinter",
-   "count": 39,
+   "count": 38,
    "x": -2.0,
    "z": 11.6
   },
   {
    "t": 42.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": 3.5,
    "z": 10.4,
    "flank": true
@@ -348,14 +379,14 @@
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 83,
+   "count": 82,
    "x": 4.1,
    "z": 13.1
   },
   {
    "t": 47.0,
    "type": "imp",
-   "count": 629,
+   "count": 623,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -370,7 +401,7 @@
   {
    "t": 50.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": -3.5,
    "z": 10.4,
    "flank": true
@@ -378,7 +409,7 @@
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 89,
+   "count": 88,
    "x": -4.1,
    "z": 13.1
   },
@@ -392,7 +423,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 663,
+   "count": 657,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -408,7 +439,7 @@
   {
    "t": 59.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": 3.5,
    "z": 10.4,
    "flank": true
@@ -423,21 +454,21 @@
   {
    "t": 60.0,
    "type": "sprinter",
-   "count": 39,
+   "count": 38,
    "x": -0.0,
    "z": 11.6
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 91,
+   "count": 90,
    "x": 4.1,
    "z": 13.1
   },
   {
    "t": 66.0,
    "type": "imp",
-   "count": 698,
+   "count": 692,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -445,7 +476,7 @@
   {
    "t": 69.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": -3.5,
    "z": 10.4,
    "flank": true
@@ -453,7 +484,7 @@
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 96,
+   "count": 95,
    "x": -4.1,
    "z": 13.1
   },
@@ -467,7 +498,7 @@
   {
    "t": 77.0,
    "type": "imp",
-   "count": 733,
+   "count": 727,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -483,14 +514,14 @@
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 100,
+   "count": 99,
    "x": 4.1,
    "z": 13.1
   },
   {
    "t": 80.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": 3.5,
    "z": 10.4,
    "flank": true
@@ -498,7 +529,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 769,
+   "count": 762,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -506,7 +537,7 @@
   {
    "t": 92.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": -3.5,
    "z": 10.4,
    "flank": true
@@ -514,7 +545,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 804,
+   "count": 797,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -522,7 +553,7 @@
   {
    "t": 103.0,
    "type": "brute",
-   "count": 47,
+   "count": 46,
    "x": -0.0,
    "z": 16.0,
    "flank": true
@@ -530,7 +561,7 @@
   {
    "t": 105.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 63,
    "x": 3.5,
    "z": 10.4,
    "flank": true
@@ -538,11 +569,11 @@
  ],
  "crates": [
   {
-   "x": -0.0,
-   "z": 14.5,
-   "hp": 71,
+   "x": -3.2,
+   "z": 9.0,
+   "hp": 140,
    "reward": "soldiers",
-   "value": 86
+   "value": 94
   }
  ],
  "horde": {
@@ -555,26 +586,26 @@
     "type": "golem",
     "x": 0.0,
     "z": 18.18,
-    "hp_mult": 9.89
+    "hp_mult": 9.81
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 21.18,
-    "hp_mult": 5.11
+    "hp_mult": 5.07
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 21.18,
-    "hp_mult": 5.11
+    "hp_mult": 5.07
    }
   ]
  },
  "signature": "dark summoners",
- "hint_ar": "حطّم التحصين لتعبر",
- "hint_en": "Break the palisade to pass",
- "layout": "barricade",
- "stage_ar": "خط التحصينات",
- "stage_en": "Palisade"
+ "hint_ar": "الأبواب تنغلق بالتناوب: بدّل جهتك",
+ "hint_en": "Doors shut in turn: switch sides",
+ "layout": "doors",
+ "stage_ar": "بوابات الإغلاق",
+ "stage_en": "Falling Doors"
 }

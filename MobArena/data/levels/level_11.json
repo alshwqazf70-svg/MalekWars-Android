@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 25,
-   "hp": 26090,
+   "hp": 24040,
    "spawn": {
     "interval": 2.2,
     "count": 106,
@@ -149,18 +149,18 @@
    "flank": true
   },
   {
-   "t": 13.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 16.2
-  },
-  {
    "t": 15.0,
    "type": "sprinter",
    "count": 31,
    "x": 3.9,
    "z": 12.2
+  },
+  {
+   "t": 15.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 16.2
   },
   {
    "t": 17.0,
@@ -244,13 +244,6 @@
    "flank": true
   },
   {
-   "t": 27.0,
-   "type": "bomber",
-   "count": 3,
-   "x": 1.8,
-   "z": 16.2
-  },
-  {
    "t": 30.0,
    "type": "bomber",
    "count": 3,
@@ -311,13 +304,6 @@
    "flank": true
   },
   {
-   "t": 41.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 16.2
-  },
-  {
    "t": 42.0,
    "type": "sprinter",
    "count": 18,
@@ -337,6 +323,13 @@
    "type": "bomber",
    "count": 3,
    "x": -1.8,
+   "z": 16.2
+  },
+  {
+   "t": 45.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
    "z": 16.2
   },
   {
@@ -375,13 +368,6 @@
    "count": 45,
    "x": -3.9,
    "z": 12.2
-  },
-  {
-   "t": 55.0,
-   "type": "bomber",
-   "count": 3,
-   "x": 1.8,
-   "z": 16.2
   },
   {
    "t": 56.0,
@@ -450,13 +436,6 @@
    "x": 3.3,
    "z": 9.7,
    "flank": true
-  },
-  {
-   "t": 69.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 16.2
   },
   {
    "t": 71.0,
@@ -567,7 +546,7 @@
    }
   ]
  },
- "signature": "bomber squad",
+ "signature": "dark summoners",
  "hint_ar": "حطّم التحصين لتعبر",
  "hint_en": "Break the palisade to pass",
  "layout": "barricade",

@@ -152,6 +152,13 @@
    "flank": true
   },
   {
+   "t": 9.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.6,
+   "z": 17.4
+  },
+  {
    "t": 10,
    "type": "brute",
    "count": 56,
@@ -190,13 +197,6 @@
    "flank": true
   },
   {
-   "t": 13.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 17.4
-  },
-  {
    "t": 15.0,
    "type": "sprinter",
    "count": 48,
@@ -232,6 +232,13 @@
    "x": 3.3,
    "z": 10.4,
    "flank": true
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.6,
+   "z": 17.4
   },
   {
    "t": 22,
@@ -293,13 +300,6 @@
    "flank": true
   },
   {
-   "t": 27.0,
-   "type": "bomber",
-   "count": 3,
-   "x": 1.8,
-   "z": 17.4
-  },
-  {
    "t": 30.0,
    "type": "bomber",
    "count": 4,
@@ -320,6 +320,13 @@
    "x": 0.0,
    "z": 16.0,
    "charge": true
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.6,
+   "z": 17.4
   },
   {
    "t": 34.0,
@@ -368,13 +375,6 @@
    "flank": true
   },
   {
-   "t": 41.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 17.4
-  },
-  {
    "t": 42.0,
    "type": "sprinter",
    "count": 24,
@@ -388,6 +388,13 @@
    "x": -3.3,
    "z": 10.4,
    "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.6,
+   "z": 17.4
   },
   {
    "t": 44.0,
@@ -435,18 +442,18 @@
    "flank": true
   },
   {
+   "t": 53.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.6,
+   "z": 17.4
+  },
+  {
    "t": 55.0,
    "type": "sprinter",
    "count": 63,
    "x": -3.9,
    "z": 13.1
-  },
-  {
-   "t": 55.0,
-   "type": "bomber",
-   "count": 3,
-   "x": 1.8,
-   "z": 17.4
   },
   {
    "t": 56.0,
@@ -501,6 +508,13 @@
    "z": 13.1
   },
   {
+   "t": 64.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.6,
+   "z": 17.4
+  },
+  {
    "t": 66.0,
    "type": "imp",
    "count": 557,
@@ -515,13 +529,6 @@
    "x": 3.3,
    "z": 10.4,
    "flank": true
-  },
-  {
-   "t": 69.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 17.4
   },
   {
    "t": 71.0,
@@ -644,7 +651,7 @@
    }
   ]
  },
- "signature": "bomber squad",
+ "signature": "runner rush",
  "hint_ar": "البوابات تظهر وتختفي",
  "hint_en": "Gates come and go",
  "layout": "surprise",

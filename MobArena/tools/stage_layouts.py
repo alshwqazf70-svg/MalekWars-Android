@@ -6,7 +6,8 @@ only returns after all the others have been played; the return is mirrored and
 harder. Towers, armies and waves come from the level itself.
 """
 
-LADDER_LEVELS = {1, 7, 10, 13, 16}
+# Spread out, one per tyrant: the siege mode returns, but never as a streak.
+LADDER_LEVELS = {1, 10, 16, 28, 46}
 FIRST_LEVEL = 4  # levels 2 and 3 stay the gentle tutorial roads
 
 
@@ -116,6 +117,9 @@ def pistons(s):
                   mul(0, s.z(.74), 2, 2.4)]
     d["obstacles"] = [wall(0, s.z(.36), 2.8, .7, move={"amp": 2.9, "speed": sp, "phase": 0.0}),
                       wall(0, s.z(.61), 2.8, .7, move={"amp": 2.9, "speed": sp * 1.3, "phase": 3.14})]
+    if s.n > 50:  # sweeping walls already cost the late visit its tempo
+        for t in d["towers"]:
+            t["hp"] = int(t["hp"] * 0.6)
 
 
 def barricade(s):
@@ -264,6 +268,35 @@ def _boss_stage(d):
         d["obstacles"] = [dict(kind="rotor", x=0.0, z=s.z(.60), len=1.8, speed=1.3, arms=2)]
 
 
+def ramparts(s):
+    """Three lines of defence, each half palisade and half open road: go round
+    for safety, or break through for the richer gate behind."""
+    d = s.d
+    d["gates"] = [mul(-2.4, s.z(.24), 2, 2.4), add(2.4, s.z(.24), s.bonus, 2.4)]
+    d["obstacles"] = []
+    for k, f in enumerate((.36, .54, .72)):
+        side = -1 if k % 2 == 0 else 1
+        d["obstacles"].append(dict(kind="barricade", x=side * 2.4, z=s.z(f), w=4.8, d=0.7, hp=20 + 12 * k))
+        d["gates"].append(mul(side * 2.4, s.z(f + .08), 3 if k == 1 else 2, 2.4))
+    d["turrets"] = []
+
+
+def maze(s):
+    """Walls reaching from alternate sides: the army has to weave."""
+    d = s.d
+    d["obstacles"] = [wall(-1.7, s.z(.34), 6.2, 0.7), wall(1.7, s.z(.54), 6.2, 0.7), wall(-1.7, s.z(.74), 6.2, 0.7)]
+    d["gates"] = [mul(-2.4, s.z(.20), 2, 2.4), add(2.4, s.z(.20), s.bonus, 2.4),
+                  mul(3.0, s.z(.37), s.hi, 2.4), mul(-3.0, s.z(.57), 2, 2.4), mul(3.0, s.z(.77), 2, 2.4)]
+    d["turrets"] = []
+
+
+# Stages with a design of their own, outside the rotation.
+FIXED = {
+    7: ("ramparts", "الأسوار الثلاثة", "Three Ramparts", "التف حول الحاجز أو اخترقه", "Go round, or break through", ramparts),
+    13: ("maze", "المتاهة", "The Maze", "الجدران تجبرك على المناورة", "Weave between the walls", maze),
+}
+
+
 def apply_layouts(built):
     index = 0
     for d in built:
@@ -272,9 +305,13 @@ def apply_layouts(built):
         if "boss" in d:
             _boss_stage(d)
             continue
-        key, ar, en, hint_ar, hint_en, design = LAYOUTS[index % len(LAYOUTS)]
-        visit = index // len(LAYOUTS)
-        index += 1
+        if d["id"] in FIXED:
+            key, ar, en, hint_ar, hint_en, design = FIXED[d["id"]]
+            visit = 0
+        else:
+            key, ar, en, hint_ar, hint_en, design = LAYOUTS[index % len(LAYOUTS)]
+            visit = index // len(LAYOUTS)
+            index += 1
         # Every road starts plain and full width; the design reshapes it.
         d["lane"] = [[0.0, 4.8], [d["length"], 4.8]]
         d["turrets"] = d.get("turrets", []) if visit else []

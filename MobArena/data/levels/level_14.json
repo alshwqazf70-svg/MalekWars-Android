@@ -58,7 +58,7 @@
   {
    "x": 0,
    "z": 25,
-   "hp": 26190,
+   "hp": 24230,
    "spawn": {
     "interval": 2.0,
     "count": 123,
@@ -176,6 +176,13 @@
    "flank": true
   },
   {
+   "t": 12.0,
+   "type": "hexer",
+   "count": 5,
+   "x": -2.0,
+   "z": 16.2
+  },
+  {
    "t": 13.0,
    "type": "sprinter",
    "count": 45,
@@ -189,13 +196,6 @@
    "count": 38,
    "x": 3.9,
    "z": 12.2
-  },
-  {
-   "t": 15.0,
-   "type": "summoner",
-   "count": 1,
-   "x": -2.6,
-   "z": 16.2
   },
   {
    "t": 17.0,
@@ -277,6 +277,13 @@
    "x": -1.7,
    "z": 9.7,
    "flank": true
+  },
+  {
+   "t": 28.0,
+   "type": "hexer",
+   "count": 5,
+   "x": 2.0,
+   "z": 16.2
   },
   {
    "t": 30.0,
@@ -361,10 +368,10 @@
    "z": 16.2
   },
   {
-   "t": 45.0,
-   "type": "summoner",
-   "count": 1,
-   "x": 2.6,
+   "t": 44.0,
+   "type": "hexer",
+   "count": 5,
+   "x": -2.0,
    "z": 16.2
   },
   {
@@ -448,6 +455,13 @@
    "count": 21,
    "x": -0.0,
    "z": 10.8
+  },
+  {
+   "t": 60.0,
+   "type": "hexer",
+   "count": 5,
+   "x": 2.0,
+   "z": 16.2
   },
   {
    "t": 63.0,
@@ -583,7 +597,7 @@
    }
   ]
  },
- "signature": "dark summoners",
+ "signature": "hexer line",
  "layout": "bridges",
  "stage_ar": "الجسور الضيقة",
  "stage_en": "Narrow Bridges"

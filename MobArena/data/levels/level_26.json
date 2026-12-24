@@ -16,15 +16,15 @@
   ]
  ],
  "player_hp": 90,
- "enemy_power": 1.391,
+ "enemy_power": 1.388,
  "towers": [
   {
    "x": 2.6,
    "z": 27,
-   "hp": 28130,
+   "hp": 28440,
    "spawn": {
     "interval": 2.4,
-    "count": 119,
+    "count": 120,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": -2.6,
    "z": 27,
-   "hp": 28130,
+   "hp": 28440,
    "spawn": {
     "interval": 2.4,
-    "count": 119,
+    "count": 120,
     "type": "imp",
     "delay": 5
    }
@@ -132,7 +132,7 @@
   {
    "t": 10.0,
    "type": "imp",
-   "count": 396,
+   "count": 395,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -152,6 +152,13 @@
    "x": -0.0
   },
   {
+   "t": 12.0,
+   "type": "hexer",
+   "count": 6,
+   "x": 2.0,
+   "z": 17.4
+  },
+  {
    "t": 13.0,
    "type": "sprinter",
    "count": 56,
@@ -165,13 +172,6 @@
    "count": 62,
    "x": -4.1,
    "z": 13.1
-  },
-  {
-   "t": 15.0,
-   "type": "summoner",
-   "count": 1,
-   "x": 2.6,
-   "z": 17.4
   },
   {
    "t": 17.0,
@@ -254,6 +254,13 @@
    "x": 3.5,
    "z": 10.4,
    "flank": true
+  },
+  {
+   "t": 28.0,
+   "type": "hexer",
+   "count": 6,
+   "x": -2.0,
+   "z": 17.4
   },
   {
    "t": 31.0,
@@ -340,10 +347,10 @@
    "ambush": true
   },
   {
-   "t": 45.0,
-   "type": "summoner",
-   "count": 1,
-   "x": -2.6,
+   "t": 44.0,
+   "type": "hexer",
+   "count": 6,
+   "x": 2.0,
    "z": 17.4
   },
   {
@@ -356,7 +363,7 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 549,
+   "count": 548,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -379,7 +386,7 @@
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 78,
+   "count": 77,
    "x": 4.1,
    "z": 13.1
   },
@@ -393,7 +400,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 579,
+   "count": 578,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -422,9 +429,16 @@
    "z": 11.6
   },
   {
+   "t": 60.0,
+   "type": "hexer",
+   "count": 6,
+   "x": -2.0,
+   "z": 17.4
+  },
+  {
    "t": 63.0,
    "type": "sprinter",
-   "count": 80,
+   "count": 79,
    "x": -4.1,
    "z": 13.1
   },
@@ -447,7 +461,7 @@
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 84,
+   "count": 83,
    "x": 4.1,
    "z": 13.1
   },
@@ -508,7 +522,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 702,
+   "count": 701,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -565,7 +579,7 @@
    }
   ]
  },
- "signature": "dark summoners",
+ "signature": "hexer line",
  "hint_ar": "اصمد حتى ينتهي العدّاد",
  "hint_en": "Hold until the count ends",
  "survive": 53,

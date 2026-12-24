@@ -21,7 +21,7 @@
   {
    "x": -2.5,
    "z": 26,
-   "hp": 13150,
+   "hp": 12160,
    "spawn": {
     "interval": 1.8,
     "count": 81,
@@ -32,7 +32,7 @@
   {
    "x": 2.5,
    "z": 26,
-   "hp": 13150,
+   "hp": 12160,
    "spawn": {
     "interval": 1.8,
     "count": 81,
@@ -146,13 +146,6 @@
    "flank": true
   },
   {
-   "t": 9.0,
-   "type": "sprinter",
-   "count": 15,
-   "x": -2.6,
-   "z": 16.8
-  },
-  {
    "t": 10.0,
    "type": "imp",
    "count": 297,
@@ -175,6 +168,13 @@
    "x": -3.3,
    "z": 10.1,
    "flank": true
+  },
+  {
+   "t": 14.0,
+   "type": "brute",
+   "count": 10,
+   "x": -0.0,
+   "z": 16.8
   },
   {
    "t": 15.0,
@@ -205,13 +205,6 @@
    "x": 3.3,
    "z": 10.1,
    "flank": true
-  },
-  {
-   "t": 20.0,
-   "type": "sprinter",
-   "count": 15,
-   "x": 2.6,
-   "z": 16.8
   },
   {
    "t": 23.0,
@@ -266,6 +259,13 @@
    "flank": true
   },
   {
+   "t": 29.0,
+   "type": "brute",
+   "count": 10,
+   "x": 0.0,
+   "z": 16.8
+  },
+  {
    "t": 31.0,
    "type": "sprinter",
    "count": 45,
@@ -279,13 +279,6 @@
    "x": 0.0,
    "z": 15.4,
    "charge": true
-  },
-  {
-   "t": 31.0,
-   "type": "sprinter",
-   "count": 15,
-   "x": -2.6,
-   "z": 16.8
   },
   {
    "t": 34.0,
@@ -341,10 +334,10 @@
    "flank": true
   },
   {
-   "t": 42.0,
-   "type": "sprinter",
-   "count": 15,
-   "x": 2.6,
+   "t": 44.0,
+   "type": "brute",
+   "count": 10,
+   "x": -0.0,
    "z": 16.8
   },
   {
@@ -376,13 +369,6 @@
    "x": 3.3,
    "z": 10.1,
    "flank": true
-  },
-  {
-   "t": 53.0,
-   "type": "sprinter",
-   "count": 15,
-   "x": -2.6,
-   "z": 16.8
   },
   {
    "t": 55.0,
@@ -423,6 +409,13 @@
    "flank": true
   },
   {
+   "t": 59.0,
+   "type": "brute",
+   "count": 10,
+   "x": 0.0,
+   "z": 16.8
+  },
+  {
    "t": 60.0,
    "type": "sprinter",
    "count": 21,
@@ -435,13 +428,6 @@
    "count": 55,
    "x": 3.9,
    "z": 12.6
-  },
-  {
-   "t": 64.0,
-   "type": "sprinter",
-   "count": 15,
-   "x": 2.6,
-   "z": 16.8
   },
   {
    "t": 66.0,
@@ -580,7 +566,7 @@
    }
   ]
  },
- "signature": "runner rush",
+ "signature": "brute wall",
  "hint_ar": "أطلق حين ينفتح الطريق",
  "hint_en": "Fire when the way opens",
  "layout": "pistons",

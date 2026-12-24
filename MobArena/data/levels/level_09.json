@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 24,
-   "hp": 25980,
+   "hp": 23940,
    "spawn": {
     "interval": 2.2,
     "count": 94,
@@ -156,10 +156,10 @@
    "flank": true
   },
   {
-   "t": 14.0,
-   "type": "brute",
-   "count": 9,
-   "x": -0.0,
+   "t": 13.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
    "z": 15.6
   },
   {
@@ -253,10 +253,10 @@
    "flank": true
   },
   {
-   "t": 29.0,
-   "type": "brute",
-   "count": 9,
-   "x": 0.0,
+   "t": 27.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
    "z": 15.6
   },
   {
@@ -328,6 +328,13 @@
    "flank": true
   },
   {
+   "t": 41.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 15.6
+  },
+  {
    "t": 42.0,
    "type": "sprinter",
    "count": 17,
@@ -347,13 +354,6 @@
    "type": "bomber",
    "count": 3,
    "x": -1.8,
-   "z": 15.6
-  },
-  {
-   "t": 44.0,
-   "type": "brute",
-   "count": 9,
-   "x": -0.0,
    "z": 15.6
   },
   {
@@ -394,6 +394,13 @@
    "z": 11.7
   },
   {
+   "t": 55.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 15.6
+  },
+  {
    "t": 56.0,
    "type": "golem",
    "count": 1,
@@ -423,13 +430,6 @@
    "x": -3.3,
    "z": 9.4,
    "flank": true
-  },
-  {
-   "t": 59.0,
-   "type": "brute",
-   "count": 9,
-   "x": 0.0,
-   "z": 15.6
   },
   {
    "t": 60.0,
@@ -467,6 +467,13 @@
    "x": 3.3,
    "z": 9.4,
    "flank": true
+  },
+  {
+   "t": 69.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 15.6
   },
   {
    "t": 71.0,
@@ -579,7 +586,7 @@
    }
   ]
  },
- "signature": "brute wall",
+ "signature": "bomber squad",
  "survive": 48,
  "layout": "survival",
  "stage_ar": "الصمود",

@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 27,
-   "hp": 26510,
+   "hp": 24520,
    "spawn": {
     "interval": 2.0,
     "count": 181,
@@ -163,18 +163,18 @@
    "x": 0.0
   },
   {
-   "t": 14.0,
-   "type": "brute",
-   "count": 10,
-   "x": -0.0,
-   "z": 17.4
-  },
-  {
    "t": 15.0,
    "type": "sprinter",
    "count": 46,
    "x": 3.9,
    "z": 13.1
+  },
+  {
+   "t": 15.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 17.4
   },
   {
    "t": 17.0,
@@ -256,13 +256,6 @@
    "x": -3.3,
    "z": 10.4,
    "flank": true
-  },
-  {
-   "t": 29.0,
-   "type": "brute",
-   "count": 10,
-   "x": 0.0,
-   "z": 17.4
   },
   {
    "t": 30.0,
@@ -347,10 +340,10 @@
    "z": 17.4
   },
   {
-   "t": 44.0,
-   "type": "brute",
-   "count": 10,
-   "x": -0.0,
+   "t": 45.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
    "z": 17.4
   },
   {
@@ -420,13 +413,6 @@
    "x": -3.3,
    "z": 10.4,
    "flank": true
-  },
-  {
-   "t": 59.0,
-   "type": "brute",
-   "count": 10,
-   "x": 0.0,
-   "z": 17.4
   },
   {
    "t": 60.0,
@@ -586,7 +572,7 @@
    }
   ]
  },
- "signature": "brute wall",
+ "signature": "dark summoners",
  "hint_ar": "ثلاثة طرق وثلاث صفقات",
  "hint_en": "Three roads, three bargains",
  "layout": "three",

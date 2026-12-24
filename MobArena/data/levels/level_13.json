@@ -3,63 +3,584 @@
  "name_ar": "أبراج الرصد",
  "name_en": "Watch Spires",
  "theme": "night",
- "mode": "ladder",
- "length": 24.0,
+ "mode": "siege",
+ "length": 27.0,
  "lane": [
   [
    0.0,
    4.8
   ],
   [
-   24.0,
+   27.0,
    4.8
   ]
  ],
  "player_hp": 70,
- "enemy_power": 1.0,
- "towers": [],
+ "enemy_power": 1.144,
+ "towers": [
+  {
+   "x": 0,
+   "z": 25,
+   "hp": 24130,
+   "spawn": {
+    "interval": 2.2,
+    "count": 119,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
  "gates": [
   {
-   "x": 0.0,
-   "z": 5.0,
-   "w": 4.5,
+   "x": -2.4,
+   "z": 5.4,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
-     "value": 5
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 5.4,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 7
+    }
+   ]
+  },
+  {
+   "x": 3.0,
+   "z": 9.99,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": -3.0,
+   "z": 15.39,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 3.0,
+   "z": 20.79,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
     }
    ]
   }
  ],
- "obstacles": [],
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": -1.7,
+   "z": 9.18,
+   "w": 6.2,
+   "d": 0.7
+  },
+  {
+   "kind": "wall",
+   "x": 1.7,
+   "z": 14.58,
+   "w": 6.2,
+   "d": 0.7
+  },
+  {
+   "kind": "wall",
+   "x": -1.7,
+   "z": 19.98,
+   "w": 6.2,
+   "d": 0.7
+  }
+ ],
  "turrets": [],
- "waves": [],
- "ladder": {
-  "boss_hp": 2523,
-  "regen": 177,
-  "block": 174,
-  "jackpot": 5,
-  "boss_at": 17.0,
-  "boss_speed": 0.83,
-  "speed": 1.76,
-  "front": 11.7,
-  "starter": 8,
-  "boss": "necro",
-  "elites": [
-   "runners",
-   "brute"
-  ],
-  "elite_every": 9.5,
-  "cards": [
-   "hero",
-   "trap",
-   "freeze"
-  ],
-  "horde_color": "violet",
-  "tier": 0,
-  "rich_side": 1,
-  "double_lock": false
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 244,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 22.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 32,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 38,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 9.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -2.6,
+   "z": 16.2
+  },
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 39,
+   "x": 0.0
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 274,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 11.0,
+   "type": "brute",
+   "count": 18,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 43,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 34,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 305,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 1,
+   "x": -2.0,
+   "z": 14.9
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 49,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 2.6,
+   "z": 16.2
+  },
+  {
+   "t": 22,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 38,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 22.0
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": 2.0,
+   "z": 10.8
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 336,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 11,
+   "x": 3.9,
+   "z": 14.2
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 21,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 55,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 39,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 367,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -2.6,
+   "z": 16.2
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 1,
+   "x": 2.0,
+   "z": 14.9
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 398,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 40.0,
+   "type": "brute",
+   "count": 24,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -2.0,
+   "z": 10.8
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 2.6,
+   "z": 16.2
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 46,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 428,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 11,
+   "x": -3.9,
+   "z": 14.2
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 53.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -2.6,
+   "z": 16.2
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 48,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 1,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 459,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 27,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -0.0,
+   "z": 10.8
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 52,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 64.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 2.6,
+   "z": 16.2
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 490,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 53,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 11,
+   "x": 3.9,
+   "z": 14.2
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 521,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 78.0,
+   "type": "brute",
+   "count": 29,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 57,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 552,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 582,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 103.0,
+   "type": "brute",
+   "count": 32,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  }
+ ],
+ "crates": [
+  {
+   "x": 0,
+   "z": 12,
+   "hp": 192,
+   "reward": "soldiers",
+   "value": 60
+  }
+ ],
+ "horde": {
+  "z0": 13.5,
+  "z1": 23.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 16.82,
+    "hp_mult": 5.4
+   }
+  ]
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
- "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
+ "signature": "runner rush",
+ "hint_ar": "الجدران تجبرك على المناورة",
+ "hint_en": "Weave between the walls",
+ "layout": "maze",
+ "stage_ar": "المتاهة",
+ "stage_en": "The Maze"
 }

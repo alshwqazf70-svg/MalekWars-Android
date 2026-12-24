@@ -243,7 +243,9 @@ func _collect(tl: Dictionary) -> void:
 	_event(["tile", float(tl["lane"]) * TILE_X, value, kind])
 
 func _weight(i: int) -> float:
-	var w := float(loadout["mob_power"])
+	# Soldiers trade one for one with the tide, so a tougher one takes more of it
+	# down before falling.
+	var w := float(loadout["mob_power"]) * float(loadout["mob_hp"])
 	if store.type[i] == UT.GUARDIAN:
 		w *= 2.2
 	return w

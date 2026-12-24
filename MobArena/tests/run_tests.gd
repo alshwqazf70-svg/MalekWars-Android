@@ -533,7 +533,7 @@ func test_neighbouring_levels_never_share_a_world() -> void:
 		check(LevelData.load_level(n)["theme"] != LevelData.load_level(n - 1)["theme"], "level %d repeats a world" % n)
 
 func test_ladder_elites_march_and_bosses_use_powers() -> void:
-	for n in [7, 10, 13, 16]:
+	for n in [10, 16, 28, 46]:
 		var data := LevelData.load_level(n)
 		var s = SimFactory.make(data)
 		s.setup(data)
@@ -641,3 +641,17 @@ func test_drake_breath_aims_at_the_crowded_side() -> void:
 	for k in 8:
 		s.store.spawn(UT.SPRITE, -2.5, 4.0 + k * 0.4)
 	check(s._breath_spot(s.boss_index) < 0.0, "breath follows the army")
+
+func test_every_toughness_level_saves_more_soldiers() -> void:
+	var lost := []
+	for tough: float in [1.0, 1.06, 1.3, 1.6]:
+		var s = _sim({}, {"mob_hp": tough})
+		for k in 100:
+			s.store.spawn(UT.SPRITE, -3.0 + (k % 10) * 0.6, 3.0 + (k / 10) * 0.6)
+		var rng: Vector2i = s.store.team_range(0)
+		for i in range(rng.x, rng.y):
+			if s.store.flags[i] & 1:
+				s._damage(i, 1.0)
+		lost.append(100 - s.store.logical[0])
+	eq(lost[0], 100)
+	check(lost[1] < lost[0] and lost[2] < lost[1] and lost[3] < lost[2], "each level helps: %s" % [lost])

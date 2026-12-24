@@ -3,62 +3,501 @@
  "name_ar": "الصخرة الحية",
  "name_en": "Living Rock",
  "theme": "canyon",
- "mode": "ladder",
- "length": 24.0,
+ "mode": "siege",
+ "length": 26.0,
  "lane": [
   [
    0.0,
    4.8
   ],
   [
-   24.0,
+   26.0,
    4.8
   ]
  ],
  "player_hp": 60,
- "enemy_power": 1.0,
- "towers": [],
+ "enemy_power": 1.078,
+ "towers": [
+  {
+   "x": -2.0,
+   "z": 24,
+   "hp": 3200,
+   "spawn": {
+    "interval": 2.6,
+    "count": 43,
+    "type": "imp",
+    "delay": 3.0
+   }
+  },
+  {
+   "x": 2.0,
+   "z": 24,
+   "hp": 3200,
+   "spawn": {
+    "interval": 2.6,
+    "count": 43,
+    "type": "imp",
+    "delay": 4.0
+   }
+  }
+ ],
  "gates": [
   {
-   "x": 0.0,
-   "z": 5.0,
-   "w": 4.5,
+   "x": -2.4,
+   "z": 6.24,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
-     "value": 5
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 6.24,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 6
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 11.44,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 16.12,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 20.8,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
     }
    ]
   }
  ],
- "obstacles": [],
+ "obstacles": [
+  {
+   "kind": "barricade",
+   "x": -2.4,
+   "z": 9.36,
+   "w": 4.8,
+   "d": 0.7,
+   "hp": 20
+  },
+  {
+   "kind": "barricade",
+   "x": 2.4,
+   "z": 14.04,
+   "w": 4.8,
+   "d": 0.7,
+   "hp": 32
+  },
+  {
+   "kind": "barricade",
+   "x": -2.4,
+   "z": 18.72,
+   "w": 4.8,
+   "d": 0.7,
+   "hp": 44
+  }
+ ],
  "turrets": [],
- "waves": [],
- "ladder": {
-  "boss_hp": 2248,
-  "regen": 168,
-  "block": 152,
-  "jackpot": 5,
-  "boss_at": 17.5,
-  "boss_speed": 0.81,
-  "speed": 1.73,
-  "front": 11.8,
-  "starter": 8,
-  "boss": "frost",
-  "elites": [
-   "brute"
-  ],
-  "elite_every": 9.7,
-  "cards": [
-   "freeze",
-   "rapid",
-   "bomb"
-  ],
-  "horde_color": "crimson",
-  "tier": 0,
-  "rich_side": -1,
-  "double_lock": false
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 176,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 21,
+   "x": -3.9,
+   "z": 11.7
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 29,
+   "x": 3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 8,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 207,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 35,
+   "x": -3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 14.0,
+   "type": "brute",
+   "count": 9,
+   "x": -0.0,
+   "z": 15.6
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": 3.9,
+   "z": 11.7
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 238,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 20,
+   "type": "golem",
+   "count": 4,
+   "x": 0.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 1,
+   "x": -2.0,
+   "z": 14.3
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 41,
+   "x": 3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 25,
+   "x": -3.9,
+   "z": 11.7
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": 2.0,
+   "z": 10.4
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 269,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 46,
+   "x": -3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 29.0,
+   "type": "brute",
+   "count": 9,
+   "x": 0.0,
+   "z": 15.6
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 29,
+   "x": 3.9,
+   "z": 11.7
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 300,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 52,
+   "x": 3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 1,
+   "x": 2.0,
+   "z": 14.3
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 31,
+   "x": -3.9,
+   "z": 11.7
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 330,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -2.0,
+   "z": 10.4
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": -3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 44.0,
+   "type": "brute",
+   "count": 9,
+   "x": -0.0,
+   "z": 15.6
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 34,
+   "x": 3.9,
+   "z": 11.7
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 361,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 35,
+   "x": -3.9,
+   "z": 11.7
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 1,
+   "x": 0.0,
+   "z": 14.3
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 392,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": -3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "brute",
+   "count": 9,
+   "x": 0.0,
+   "z": 15.6
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 15,
+   "x": -0.0,
+   "z": 10.4
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 39,
+   "x": 3.9,
+   "z": 11.7
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 423,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": -3.9,
+   "z": 11.7
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 454,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 43,
+   "x": 3.9,
+   "z": 11.7
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": -3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 484,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 3.3,
+   "z": 9.4,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 515,
+   "x": 0.0,
+   "z": 14.3,
+   "charge": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": -3.3,
+   "z": 9.4,
+   "flank": true
+  }
+ ],
+ "hint_ar": "التف حول الحاجز أو اخترقه",
+ "hint_en": "Go round, or break through",
+ "crates": [
+  {
+   "x": -3.4,
+   "z": 12,
+   "hp": 96,
+   "reward": "soldiers",
+   "value": 40
+  }
+ ],
+ "horde": {
+  "z0": 13.0,
+  "z1": 22.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 16.15,
+    "hp_mult": 3.6
+   }
+  ]
  },
- "hint_ar": "يمين: كبّر فرقتك\nيسار: حطّم الذهب\nوسط: أوقف الزحف",
- "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
+ "signature": "brute wall",
+ "layout": "ramparts",
+ "stage_ar": "الأسوار الثلاثة",
+ "stage_en": "Three Ramparts"
 }

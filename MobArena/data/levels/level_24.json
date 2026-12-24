@@ -16,7 +16,7 @@
   ]
  ],
  "player_hp": 110,
- "enemy_power": 1.388,
+ "enemy_power": 1.385,
  "towers": [
   {
    "x": -3.0,
@@ -206,7 +206,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 423,
+   "count": 422,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -301,7 +301,7 @@
   {
    "t": 31.0,
    "type": "imp",
-   "count": 484,
+   "count": 483,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -413,7 +413,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 575,
+   "count": 574,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -488,7 +488,7 @@
   {
    "t": 77.0,
    "type": "imp",
-   "count": 636,
+   "count": 635,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -496,7 +496,7 @@
   {
    "t": 78.0,
    "type": "brute",
-   "count": 38,
+   "count": 37,
    "x": 0.0,
    "z": 17.6,
    "flank": true
@@ -519,7 +519,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 667,
+   "count": 666,
    "x": 0.0,
    "z": 17.6,
    "charge": true

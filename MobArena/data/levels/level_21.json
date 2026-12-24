@@ -16,7 +16,7 @@
   ]
  ],
  "player_hp": 80,
- "enemy_power": 1.384,
+ "enemy_power": 1.381,
  "towers": [
   {
    "x": -3.2,
@@ -149,13 +149,6 @@
    "flank": true
   },
   {
-   "t": 9.0,
-   "type": "sprinter",
-   "count": 16,
-   "x": -2.6,
-   "z": 18.0
-  },
-  {
    "t": 10.0,
    "type": "imp",
    "count": 364,
@@ -178,6 +171,13 @@
    "x": -3.5,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 14.0,
+   "type": "brute",
+   "count": 10,
+   "x": -0.0,
+   "z": 18.0
   },
   {
    "t": 15.0,
@@ -215,13 +215,6 @@
    "x": 3.5,
    "z": 10.8,
    "flank": true
-  },
-  {
-   "t": 20.0,
-   "type": "sprinter",
-   "count": 16,
-   "x": 2.6,
-   "z": 18.0
   },
   {
    "t": 23.0,
@@ -269,6 +262,13 @@
    "flank": true
   },
   {
+   "t": 29.0,
+   "type": "brute",
+   "count": 10,
+   "x": 0.0,
+   "z": 18.0
+  },
+  {
    "t": 30.0,
    "type": "bomber",
    "count": 4,
@@ -289,13 +289,6 @@
    "x": 0.0,
    "z": 16.5,
    "charge": true
-  },
-  {
-   "t": 31.0,
-   "type": "sprinter",
-   "count": 16,
-   "x": -2.6,
-   "z": 18.0
   },
   {
    "t": 34.0,
@@ -351,17 +344,17 @@
    "flank": true
   },
   {
-   "t": 42.0,
-   "type": "sprinter",
-   "count": 16,
-   "x": 2.6,
-   "z": 18.0
-  },
-  {
    "t": 44.0,
    "type": "bomber",
    "count": 4,
    "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 44.0,
+   "type": "brute",
+   "count": 10,
+   "x": -0.0,
    "z": 18.0
   },
   {
@@ -393,13 +386,6 @@
    "x": 3.5,
    "z": 10.8,
    "flank": true
-  },
-  {
-   "t": 53.0,
-   "type": "sprinter",
-   "count": 16,
-   "x": -2.6,
-   "z": 18.0
   },
   {
    "t": 55.0,
@@ -440,6 +426,13 @@
    "flank": true
   },
   {
+   "t": 59.0,
+   "type": "brute",
+   "count": 10,
+   "x": 0.0,
+   "z": 18.0
+  },
+  {
    "t": 60.0,
    "type": "bomber",
    "count": 4,
@@ -459,13 +452,6 @@
    "count": 74,
    "x": 4.1,
    "z": 13.5
-  },
-  {
-   "t": 64.0,
-   "type": "sprinter",
-   "count": 16,
-   "x": 2.6,
-   "z": 18.0
   },
   {
    "t": 66.0,
@@ -611,7 +597,7 @@
    }
   ]
  },
- "signature": "runner rush",
+ "signature": "brute wall",
  "hint_ar": "مرّ بين الطاحونتين",
  "hint_en": "Slip between the mills",
  "layout": "mills",

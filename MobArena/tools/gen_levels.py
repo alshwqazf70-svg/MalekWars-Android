@@ -582,7 +582,8 @@ def conveyor(d: dict) -> dict:
         return d
     k = (n - 1) / 59.0
     index = (n - 1) // 3
-    boss, elites, cards, horde_color = SIEGES[index % len(SIEGES)]
+    # Frost and necro tyrants moved along when stages 7 and 13 became roads.
+    boss, elites, cards, horde_color = SIEGES[{28: 2, 46: 4}.get(n, index) % len(SIEGES)]
     cfg = dict(boss_hp=int(1900 + 2600 * k), regen=int(145 + 95 * k), block=int(120 + 210 * k),
                jackpot=5 if n < 30 else 4, boss_at=round(18.0 - 5.0 * k, 1), boss_speed=round(0.78 + 0.26 * k, 2),
                speed=round(1.7 + 0.3 * k, 2), front=round(12.0 - 1.5 * k, 1), starter=3 if n == 1 else 8,

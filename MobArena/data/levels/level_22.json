@@ -16,7 +16,7 @@
   ]
  ],
  "player_hp": 80,
- "enemy_power": 1.386,
+ "enemy_power": 1.382,
  "towers": [
   {
    "x": 0,
@@ -155,19 +155,19 @@
    "x": -0.0
   },
   {
-   "t": 12.0,
-   "type": "hexer",
-   "count": 5,
-   "x": 2.0,
-   "z": 18.0
-  },
-  {
    "t": 13.0,
    "type": "sprinter",
    "count": 56,
    "x": 3.3,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 18.0
   },
   {
    "t": 15.0,
@@ -265,10 +265,10 @@
    "flank": true
   },
   {
-   "t": 28.0,
-   "type": "hexer",
-   "count": 5,
-   "x": -2.0,
+   "t": 27.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
    "z": 18.0
   },
   {
@@ -332,6 +332,13 @@
    "flank": true
   },
   {
+   "t": 41.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
    "t": 42.0,
    "type": "sprinter",
    "count": 27,
@@ -351,13 +358,6 @@
    "type": "bomber",
    "count": 4,
    "x": 1.8,
-   "z": 18.0
-  },
-  {
-   "t": 44.0,
-   "type": "hexer",
-   "count": 5,
-   "x": 2.0,
    "z": 18.0
   },
   {
@@ -396,6 +396,13 @@
    "count": 71,
    "x": 3.9,
    "z": 13.5
+  },
+  {
+   "t": 55.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 18.0
   },
   {
    "t": 56.0,
@@ -443,13 +450,6 @@
    "z": 12.0
   },
   {
-   "t": 60.0,
-   "type": "hexer",
-   "count": 5,
-   "x": -2.0,
-   "z": 18.0
-  },
-  {
    "t": 63.0,
    "type": "sprinter",
    "count": 76,
@@ -471,6 +471,13 @@
    "x": -3.3,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 69.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 18.0
   },
   {
    "t": 71.0,
@@ -595,7 +602,7 @@
    }
   ]
  },
- "signature": "hexer line",
+ "signature": "bomber squad",
  "layout": "fork",
  "stage_ar": "مفترق الطريقين",
  "stage_en": "Forked Road"

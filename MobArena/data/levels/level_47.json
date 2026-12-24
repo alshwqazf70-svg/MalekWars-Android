@@ -16,23 +16,28 @@
   ]
  ],
  "player_hp": 80,
- "enemy_power": 1.423,
+ "enemy_power": 1.426,
  "towers": [
   {
    "x": 0,
    "z": 28,
-   "hp": 61190,
+   "hp": 61360,
    "spawn": {
     "interval": 2.0,
     "count": 216,
     "type": "imp",
     "delay": 3.0
+   },
+   "move": {
+    "amp": 3.0,
+    "speed": 0.6066666666666667,
+    "phase": 0.0
    }
   }
  ],
  "gates": [
   {
-   "x": -2.4,
+   "x": 0,
    "z": 7.2,
    "w": 2.4,
    "effects": [
@@ -40,72 +45,74 @@
      "type": "multiply",
      "value": 2
     }
-   ]
-  },
-  {
-   "x": 2.4,
-   "z": 7.2,
-   "w": 2.4,
-   "effects": [
-    {
-     "type": "add",
-     "value": 12
-    }
    ],
-   "expires": 16.0
+   "move": {
+    "amp": 2.6,
+    "speed": 1.0
+   }
   },
   {
-   "x": 2.4,
-   "z": 10.2,
-   "w": 2.4,
+   "x": 0,
+   "z": 15.0,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
      "value": 4
     }
    ],
-   "from": 16.0
+   "move": {
+    "amp": 2.6,
+    "speed": 1.3,
+    "phase": 3.14
+   }
   },
   {
    "x": 0,
-   "z": 15.6,
+   "z": 19.8,
    "w": 2.0,
    "effects": [
     {
-     "type": "multiply",
-     "value": 5
+     "type": "add",
+     "value": 12
     }
    ],
-   "expires": 28.0,
-   "from": 9.0
+   "move": {
+    "amp": 2.6,
+    "speed": 0.8,
+    "phase": 1.6
+   }
   },
   {
    "x": 0,
-   "z": 20.4,
-   "w": 3.0,
+   "z": 23.4,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
-     "value": 2
+     "value": 3
     }
-   ],
-   "from": 28.0
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "speed",
-   "x": -2.4,
-   "z": 12.0,
-   "w": 1.8,
-   "d": 1.6
+   "kind": "post",
+   "x": -1.8,
+   "z": 11.1,
+   "r": 0.5
   },
   {
-   "kind": "speed",
-   "x": 2.4,
-   "z": 13.8,
-   "w": 1.8,
-   "d": 1.6
+   "kind": "post",
+   "x": 1.8,
+   "z": 11.1,
+   "r": 0.5
+  },
+  {
+   "kind": "post",
+   "x": 0,
+   "z": 18.0,
+   "r": 0.5
   }
  ],
  "turrets": [],
@@ -113,7 +120,7 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 386,
+   "count": 384,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -135,7 +142,7 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 56,
+   "count": 55,
    "x": 2.1,
    "z": 10.8,
    "flank": true
@@ -143,13 +150,13 @@
   {
    "t": 10,
    "type": "brute",
-   "count": 95,
+   "count": 94,
    "x": -0.0
   },
   {
    "t": 10.0,
    "type": "imp",
-   "count": 418,
+   "count": 416,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -161,14 +168,6 @@
    "x": 0.0,
    "z": 16.5,
    "flank": true
-  },
-  {
-   "t": 12.0,
-   "type": "sprinter",
-   "count": 13,
-   "x": -3.8,
-   "z": 16.5,
-   "ambush": true
   },
   {
    "t": 13.0,
@@ -202,7 +201,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 450,
+   "count": 448,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -245,18 +244,10 @@
   {
    "t": 24.0,
    "type": "imp",
-   "count": 483,
+   "count": 480,
    "x": 0.0,
    "z": 16.5,
    "charge": true
-  },
-  {
-   "t": 24.0,
-   "type": "brute",
-   "count": 6,
-   "x": 3.8,
-   "z": 16.5,
-   "ambush": true
   },
   {
    "t": 25.0,
@@ -276,7 +267,7 @@
   {
    "t": 26,
    "type": "sprinter",
-   "count": 237,
+   "count": 235,
    "x": -0.0
   },
   {
@@ -311,7 +302,7 @@
   {
    "t": 31.0,
    "type": "imp",
-   "count": 515,
+   "count": 513,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -325,14 +316,6 @@
    "flank": true
   },
   {
-   "t": 36.0,
-   "type": "sprinter",
-   "count": 13,
-   "x": -3.8,
-   "z": 16.5,
-   "ambush": true
-  },
-  {
    "t": 38.0,
    "type": "golem",
    "count": 2,
@@ -342,14 +325,14 @@
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 74,
+   "count": 73,
    "x": 2.7,
    "z": 13.5
   },
   {
    "t": 39.0,
    "type": "imp",
-   "count": 548,
+   "count": 545,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -357,7 +340,7 @@
   {
    "t": 40.0,
    "type": "brute",
-   "count": 34,
+   "count": 33,
    "x": 0.0,
    "z": 16.5,
    "flank": true
@@ -394,25 +377,17 @@
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 77,
+   "count": 76,
    "x": -2.7,
    "z": 13.5
   },
   {
    "t": 47.0,
    "type": "imp",
-   "count": 580,
+   "count": 578,
    "x": 0.0,
    "z": 16.5,
    "charge": true
-  },
-  {
-   "t": 48.0,
-   "type": "brute",
-   "count": 6,
-   "x": 3.8,
-   "z": 16.5,
-   "ambush": true
   },
   {
    "t": 49.0,
@@ -446,7 +421,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 612,
+   "count": 609,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -498,7 +473,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 644,
+   "count": 641,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -528,7 +503,7 @@
   {
    "t": 77.0,
    "type": "imp",
-   "count": 677,
+   "count": 674,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -559,7 +534,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 710,
+   "count": 706,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -575,7 +550,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 742,
+   "count": 739,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -616,26 +591,26 @@
     "type": "golem",
     "x": 0.0,
     "z": 18.85,
-    "hp_mult": 9.54
+    "hp_mult": 9.46
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 21.85,
-    "hp_mult": 4.93
+    "hp_mult": 4.89
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 21.85,
-    "hp_mult": 4.93
+    "hp_mult": 4.89
    }
   ]
  },
  "signature": "brute wall",
- "hint_ar": "البوابات تظهر وتختفي",
- "hint_en": "Gates come and go",
- "layout": "surprise",
- "stage_ar": "مفاجآت الميدان",
- "stage_en": "Ambush Field"
+ "hint_ar": "القلعة تتحرك: لاحقها",
+ "hint_en": "The keep rides away: chase it",
+ "layout": "chase",
+ "stage_ar": "القلعة الهاربة",
+ "stage_en": "Fleeing Keep"
 }

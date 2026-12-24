@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 26,
-   "hp": 26400,
+   "hp": 24430,
    "spawn": {
     "interval": 2.0,
     "count": 181,
@@ -170,19 +170,19 @@
    "flank": true
   },
   {
-   "t": 12.0,
-   "type": "hexer",
-   "count": 5,
-   "x": -2.0,
-   "z": 16.8
-  },
-  {
    "t": 13.0,
    "type": "sprinter",
    "count": 49,
    "x": -3.3,
    "z": 10.1,
    "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.8
   },
   {
    "t": 15.0,
@@ -279,10 +279,10 @@
    "flank": true
   },
   {
-   "t": 28.0,
-   "type": "hexer",
-   "count": 5,
-   "x": 2.0,
+   "t": 27.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
    "z": 16.8
   },
   {
@@ -339,6 +339,13 @@
    "flank": true
   },
   {
+   "t": 41.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.8
+  },
+  {
    "t": 42.0,
    "type": "sprinter",
    "count": 22,
@@ -352,13 +359,6 @@
    "x": -3.3,
    "z": 10.1,
    "flank": true
-  },
-  {
-   "t": 44.0,
-   "type": "hexer",
-   "count": 5,
-   "x": -2.0,
-   "z": 16.8
   },
   {
    "t": 47.0,
@@ -396,6 +396,13 @@
    "count": 57,
    "x": -3.9,
    "z": 12.6
+  },
+  {
+   "t": 55.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 16.8
   },
   {
    "t": 56.0,
@@ -436,13 +443,6 @@
    "z": 11.2
   },
   {
-   "t": 60.0,
-   "type": "hexer",
-   "count": 5,
-   "x": 2.0,
-   "z": 16.8
-  },
-  {
    "t": 63.0,
    "type": "sprinter",
    "count": 60,
@@ -464,6 +464,13 @@
    "x": 3.3,
    "z": 10.1,
    "flank": true
+  },
+  {
+   "t": 69.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.8
   },
   {
    "t": 71.0,
@@ -586,7 +593,7 @@
    }
   ]
  },
- "signature": "hexer line",
+ "signature": "bomber squad",
  "hint_ar": "القلعة تتحرك: لاحقها",
  "hint_en": "The keep rides away: chase it",
  "layout": "chase",

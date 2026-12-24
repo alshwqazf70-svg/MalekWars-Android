@@ -75,6 +75,8 @@ var _dragon_power := 1.0
 ## "warlord" (stomp), "dragon" (fire breath) or "necro" (raises the dead).
 var boss_kind := "warlord"
 var boss_enraged := false
+## Share of blows owed to the army (see _damage).
+var _tough_debt := 0.0
 ## 1 to 3: the fight changes at two thirds and one third of the boss's health.
 var boss_phase := 1
 ## After each blow the boss is open for a moment: its weak point.
@@ -195,6 +197,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	ult_charge = 0
 	dragon_t = -1.0
 	boss_kind = "warlord"
+	_tough_debt = 0.0
 	boss_enraged = false
 	boss_phase = 1
 	boss_exposed_until = 0.0
@@ -1130,7 +1133,15 @@ func _damage(i: int, amount: float) -> void:
 		return
 	var team := UT.team_of(store.type[i])
 	if team == 0:
-		amount /= float(loadout["mob_hp"]) if not UT.is_champion(store.type[i]) else 1.0
+		# Toughness: of every `mob_hp` blows one lands. Scaling the damage instead
+		# did nothing past the first level, since a soldier has a single point.
+		var tough := float(loadout["mob_hp"])
+		if tough > 1.0 and not UT.is_champion(store.type[i]):
+			_tough_debt += 1.0 / tough
+			if _tough_debt < 1.0:
+				store.hurt[i] = 0.18
+				return
+			_tough_debt -= 1.0
 	else:
 		amount /= enemy_power
 		if _shield_was and store.type[i] == UT.WARLORD and boss_shielded():

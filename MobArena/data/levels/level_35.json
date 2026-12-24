@@ -16,12 +16,12 @@
   ]
  ],
  "player_hp": 110,
- "enemy_power": 1.404,
+ "enemy_power": 1.399,
  "towers": [
   {
    "x": 0,
    "z": 30,
-   "hp": 58320,
+   "hp": 58720,
    "spawn": {
     "interval": 2.0,
     "count": 206,
@@ -32,9 +32,20 @@
  ],
  "gates": [
   {
-   "x": 0,
-   "z": 7.68,
-   "w": 2.6,
+   "x": 2.5,
+   "z": 7.04,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": -2.5,
+   "z": 7.04,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -44,19 +55,30 @@
   },
   {
    "x": 0,
-   "z": 16.64,
-   "w": 2.0,
+   "z": 15.04,
+   "w": 1.8,
    "effects": [
     {
      "type": "multiply",
-     "value": 5
+     "value": 4
     }
    ]
   },
   {
-   "x": 3.2,
-   "z": 16.64,
-   "w": 1.8,
+   "x": 0,
+   "z": 23.04,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 3.0,
+   "z": 21.12,
+   "w": 2.0,
    "effects": [
     {
      "type": "add",
@@ -65,9 +87,9 @@
    ]
   },
   {
-   "x": -3.2,
-   "z": 16.64,
-   "w": 1.8,
+   "x": -3.0,
+   "z": 21.12,
+   "w": 2.0,
    "effects": [
     {
      "type": "add",
@@ -78,28 +100,70 @@
  ],
  "obstacles": [
   {
-   "kind": "rotor",
+   "kind": "post",
+   "x": 3.2,
+   "z": 10.24,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": 1.1,
+   "z": 10.24,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -1.1,
+   "z": 10.24,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -3.2,
+   "z": 10.24,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
    "x": 2.2,
-   "z": 12.8,
-   "len": 1.7,
-   "speed": 1.35,
-   "arms": 2
+   "z": 12.48,
+   "r": 0.42
   },
   {
-   "kind": "rotor",
-   "x": -2.2,
-   "z": 12.8,
-   "len": 1.7,
-   "speed": -1.35,
-   "arms": 2
-  },
-  {
-   "kind": "rotor",
+   "kind": "post",
    "x": -0.0,
-   "z": 21.12,
-   "len": 1.8,
-   "speed": 1.08,
-   "arms": 3
+   "z": 12.48,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -2.2,
+   "z": 12.48,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": 3.2,
+   "z": 18.24,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": 1.1,
+   "z": 18.24,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -1.1,
+   "z": 18.24,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -3.2,
+   "z": 18.24,
+   "r": 0.42
   }
  ],
  "turrets": [
@@ -147,7 +211,7 @@
   {
    "t": 10.0,
    "type": "imp",
-   "count": 414,
+   "count": 415,
    "x": -0.0,
    "z": 17.6,
    "charge": true
@@ -175,10 +239,10 @@
    "flank": true
   },
   {
-   "t": 14.0,
-   "type": "brute",
-   "count": 11,
-   "x": 0.0,
+   "t": 13.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
    "z": 19.2
   },
   {
@@ -263,10 +327,10 @@
    "flank": true
   },
   {
-   "t": 29.0,
-   "type": "brute",
-   "count": 11,
-   "x": -0.0,
+   "t": 27.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
    "z": 19.2
   },
   {
@@ -309,7 +373,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 542,
+   "count": 543,
    "x": -0.0,
    "z": 17.6,
    "charge": true
@@ -321,6 +385,13 @@
    "x": -0.0,
    "z": 17.6,
    "flank": true
+  },
+  {
+   "t": 41.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 19.2
   },
   {
    "t": 42.0,
@@ -336,13 +407,6 @@
    "x": 3.5,
    "z": 11.5,
    "flank": true
-  },
-  {
-   "t": 44.0,
-   "type": "brute",
-   "count": 11,
-   "x": 0.0,
-   "z": 19.2
   },
   {
    "t": 47.0,
@@ -382,6 +446,13 @@
    "z": 14.4
   },
   {
+   "t": 55.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 19.2
+  },
+  {
    "t": 56.0,
    "type": "golem",
    "count": 3,
@@ -413,13 +484,6 @@
    "flank": true
   },
   {
-   "t": 59.0,
-   "type": "brute",
-   "count": 11,
-   "x": -0.0,
-   "z": 19.2
-  },
-  {
    "t": 60.0,
    "type": "sprinter",
    "count": 36,
@@ -436,7 +500,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 638,
+   "count": 639,
    "x": -0.0,
    "z": 17.6,
    "charge": true
@@ -450,9 +514,16 @@
    "flank": true
   },
   {
+   "t": 69.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 19.2
+  },
+  {
    "t": 71.0,
    "type": "sprinter",
-   "count": 87,
+   "count": 88,
    "x": 4.1,
    "z": 14.4
   },
@@ -554,26 +625,26 @@
     "type": "golem",
     "x": 0.0,
     "z": 20.2,
-    "hp_mult": 9.09
+    "hp_mult": 9.05
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 23.2,
-    "hp_mult": 4.7
+    "hp_mult": 4.68
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 23.2,
-    "hp_mult": 4.7
+    "hp_mult": 4.68
    }
   ]
  },
- "signature": "brute wall",
- "hint_ar": "مرّ بين الطاحونتين",
- "hint_en": "Slip between the mills",
- "layout": "mills",
- "stage_ar": "طاحونتا الموت",
- "stage_en": "Twin Mills"
+ "signature": "bomber squad",
+ "hint_ar": "الأعمدة تقسم جيشك",
+ "hint_en": "Pillars split your army",
+ "layout": "pillars",
+ "stage_ar": "حقل الأعمدة",
+ "stage_en": "Pillar Field"
 }
