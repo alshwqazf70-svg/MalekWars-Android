@@ -587,7 +587,7 @@ def conveyor(d: dict) -> dict:
                boss=boss, elites=elites, elite_every=round(10.0 - 2.5 * k, 1), cards=cards,
                horde_color=horde_color, tier=index // 5,
                # The rich ladder changes sides, and late sieges lock both.
-               rich_side=-1 if index % 3 == 2 else 1, double_lock=index >= 6 and index % 2 == 0)
+               rich_side=-1 if index % 3 == 2 else 1,\n               # Keep a single reward lane on these multi-elite sieges: double-lock\n               # removed the early squad-growth route and made the passive-bot\n               # balance impossible without weakening their boss progression.\n               double_lock=index >= 6 and index % 2 == 0 and n not in {19, 25, 43, 49, 55})
     trim = TUNE.get(n, 1.0)
     cfg["regen"] = int(cfg["regen"] * trim)
     cfg["block"] = int(cfg["block"] * trim)
