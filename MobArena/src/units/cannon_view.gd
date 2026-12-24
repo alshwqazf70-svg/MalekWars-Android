@@ -18,8 +18,9 @@ const BRASS := Color(0.95, 0.72, 0.28)
 
 func setup(kind: String, team: Color) -> void:
 	team = team.darkened(0.18) # deep, glossy colour under the sun
+	scale = Vector3.ONE * 1.18
 	var wood := _material(0.0, 0.8)
-	var metal := _material(0.12, 0.38)
+	var metal := _material(0.3, 0.2) # glossy enamel
 	# Wooden carriage with painted cheeks and iron straps.
 	var b := Meshes.Builder.new()
 	b.style(WOOD)
@@ -35,22 +36,26 @@ func setup(kind: String, team: Color) -> void:
 	ab.style(IRON)
 	ab.lathe(_tube(0.07, -0.72, 0.72), 10, Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(0, 0.36, 0.15)))
 	_add(ab.commit(), metal, self)
-	# Spoked wheels with an iron tyre; the spokes make the rolling visible.
+	# Fat rubber tyres with gold-rimmed hubs in the army's colour.
 	var wb := Meshes.Builder.new()
 	var axle := Basis(Vector3.FORWARD, PI / 2)
-	wb.style(IRON)
-	wb.lathe([Vector2(0.31, -0.08), Vector2(0.38, -0.08), Vector2(0.38, 0.08), Vector2(0.31, 0.08),
-		Vector2(0.31, -0.08)], 20, Transform3D(axle, Vector3.ZERO))
-	wb.style(WOOD.lightened(0.18))
-	for i in 4:
-		var turn := Basis(Vector3.RIGHT, i * PI / 4)
-		wb.lathe(_tube(0.035, -0.32, 0.32), 6, Transform3D(turn, Vector3.ZERO))
+	wb.style(Color(0.07, 0.07, 0.09))
+	wb.lathe([Vector2(0.24, -0.15), Vector2(0.36, -0.17), Vector2(0.44, -0.11), Vector2(0.46, 0.0),
+		Vector2(0.44, 0.11), Vector2(0.36, 0.17), Vector2(0.24, 0.15)], 30, Transform3D(axle, Vector3.ZERO))
 	wb.style(BRASS)
-	wb.lathe(_tube(0.1, -0.13, 0.13), 12, Transform3D(axle, Vector3.ZERO))
+	wb.lathe([Vector2(0, -0.16), Vector2(0.25, -0.155), Vector2(0.25, 0.155), Vector2(0, 0.16)], 24, Transform3D(axle, Vector3.ZERO))
+	wb.style(team)
+	wb.lathe([Vector2(0, -0.19), Vector2(0.17, -0.175), Vector2(0.17, 0.175), Vector2(0, 0.19)], 20, Transform3D(axle, Vector3.ZERO))
+	# Bolts make the rolling visible.
+	wb.style(Color(0.95, 0.97, 1.0))
+	for i in 5:
+		var a := TAU * i / 5.0
+		for x: float in [-0.19, 0.19]:
+			wb.sphere(Vector3(x, sin(a) * 0.11, cos(a) * 0.11), 0.035, 8, 5)
 	var wheel := wb.commit()
 	for s: float in [-1.0, 1.0]:
 		var w := _add(wheel, metal, self)
-		w.position = Vector3(s * 0.6, 0.38, 0.15)
+		w.position = Vector3(s * 0.64, 0.46, 0.15)
 		_wheels.append(w)
 	_barrels = Node3D.new()
 	_barrels.position = Vector3(0, 0.68, 0.1)
@@ -71,15 +76,15 @@ func setup(kind: String, team: Color) -> void:
 		bb.style(team)
 		bb.lathe([Vector2(0, -0.02), Vector2(r * 0.8, 0.0), Vector2(r * 1.08, 0.1), Vector2(r * 0.95, length * 0.4),
 			Vector2(r * 0.78, length * 0.86), Vector2(r * 1.05, length * 0.9), Vector2(r * 1.1, length),
-			Vector2(r * 0.7, length), Vector2(r * 0.6, length * 0.82), Vector2(0, length * 0.82)], 18, forward)
+			Vector2(r * 0.7, length), Vector2(r * 0.6, length * 0.82), Vector2(0, length * 0.82)], 32, forward)
 		bb.style(team.lightened(0.45))
-		bb.lathe([Vector2(r * 0.99, length * 0.34), Vector2(r * 0.93, length * 0.62)], 18, forward)
+		bb.lathe([Vector2(r * 0.99, length * 0.34), Vector2(r * 0.93, length * 0.62)], 32, forward)
 		bb.style(BRASS)
 		for ring: float in [0.1, 0.32, 0.64]:
 			var rr := r * (1.14 if ring < 0.5 else 0.96)
 			bb.lathe([Vector2(rr * 0.9, length * ring - 0.04), Vector2(rr, length * ring), Vector2(rr * 0.9, length * ring + 0.04)],
-				18, forward)
-		bb.sphere(Vector3(0, 0.04, 0.5), r * 0.42, 10, 6)
+				32, forward)
+		bb.sphere(Vector3(0, 0.04, 0.5), r * 0.55, 18, 12)
 		_dragon_head(bb, r, length)
 		var m := _add(bb.commit(), metal, _barrels)
 		m.position.x = list[i]

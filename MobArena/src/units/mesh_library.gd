@@ -42,10 +42,21 @@ class Builder:
 	## Revolve a profile of Vector2(radius, height) around Y.
 	func lathe(profile: Array, segments: int, xf := Transform3D.IDENTITY) -> void:
 		var nb := xf.basis.inverse().transposed()
+		var slopes := []
+		for i in profile.size() - 1:
+			var from: Vector2 = profile[i]
+			var to: Vector2 = profile[i + 1]
+			slopes.append(Vector2(to.y - from.y, from.x - to.x).normalized())
 		for i in profile.size() - 1:
 			var a: Vector2 = profile[i]
 			var b: Vector2 = profile[i + 1]
-			var slope := Vector2(b.y - a.y, a.x - b.x).normalized()
+			# Gentle bends are shaded round, sharp rims stay crisp.
+			var sa: Vector2 = slopes[i]
+			var sb: Vector2 = slopes[i]
+			if i > 0 and sa.dot(slopes[i - 1]) > 0.55:
+				sa = (sa + slopes[i - 1]).normalized()
+			if i + 1 < slopes.size() and sb.dot(slopes[i + 1]) > 0.55:
+				sb = (sb + slopes[i + 1]).normalized()
 			for s in segments:
 				var t0 := TAU * s / segments
 				var t1 := TAU * (s + 1) / segments
@@ -55,13 +66,15 @@ class Builder:
 				var p01 := xf * (d1 * a.x + Vector3(0, a.y, 0))
 				var p10 := xf * (d0 * b.x + Vector3(0, b.y, 0))
 				var p11 := xf * (d1 * b.x + Vector3(0, b.y, 0))
-				var n0 := (nb * (d0 * slope.x + Vector3(0, slope.y, 0))).normalized()
-				var n1 := (nb * (d1 * slope.x + Vector3(0, slope.y, 0))).normalized()
+				var a0 := (nb * (d0 * sa.x + Vector3(0, sa.y, 0))).normalized()
+				var a1 := (nb * (d1 * sa.x + Vector3(0, sa.y, 0))).normalized()
+				var b0 := (nb * (d0 * sb.x + Vector3(0, sb.y, 0))).normalized()
+				var b1 := (nb * (d1 * sb.x + Vector3(0, sb.y, 0))).normalized()
 				# Clockwise seen from outside (Godot's front face).
 				if a.x > 0.001:
-					tri(p00, p01, p10, n0, n1, n0)
+					tri(p00, p01, p10, a0, a1, b0)
 				if b.x > 0.001:
-					tri(p01, p11, p10, n1, n1, n0)
+					tri(p01, p11, p10, a1, b1, b0)
 
 	func sphere(center: Vector3, radius: float, segments := 8, rings := 5, squash := Vector3.ONE) -> void:
 		var prof := []

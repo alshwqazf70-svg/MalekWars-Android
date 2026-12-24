@@ -454,7 +454,7 @@ def widen_gates(d: dict) -> dict:
         if g.get("move"):
             continue
         w = old[i][2]
-        room = min(w * 1.4, 2.0 * (half - abs(g["x"]) - 0.05))
+        room = min(w * 1.75, 2.0 * (half - abs(g["x"]) - 0.05))
         for j, (x, z, _) in enumerate(old):
             if j != i and abs(z - g["z"]) < 1.0:
                 room = min(room, abs(x - g["x"]) - 0.1)
@@ -467,7 +467,7 @@ def ladder(d: dict) -> dict:
     if d["mode"] == "bonus" or d["id"] < 2:
         return d
     half = min(p[1] for p in d["lane"])
-    w = 1.3
+    w = 1.75
     zs = [3.4, 4.9, 6.4, 7.9]
     first = 1 if d["id"] % 2 else -1
     for side in (first, -first):
@@ -479,7 +479,7 @@ def ladder(d: dict) -> dict:
                 if zs[0] - pad < o["z"] < zs[-1] + pad and abs(o["x"] - x) < reach + w / 2:
                     clear = False
         if clear:
-            d["gates"] += [gate(x, z, [("add", 2 + min(d["id"], 24) // 8)], w=w) for z in zs]
+            d["gates"] += [gate(x, z, [("add", 2 + min(d["id"], 24) // 8)], w=w, rung=True) for z in zs]
             break
     return d
 
@@ -523,6 +523,29 @@ def horde(d: dict) -> dict:
     return d
 
 
+def reinforce(d: dict) -> dict:
+    """The cannon fires five abreast (was three): the enemy grows to match."""
+    if d["mode"] == "bonus":
+        return d
+    k = 1.4
+    for t in d["towers"]:
+        t["hp"] = int(round(t["hp"] * 1.55 / 10.0) * 10)
+        if "spawn" in t:
+            t["spawn"]["count"] = int(round(t["spawn"]["count"] * k))
+    for w in d["waves"]:
+        if w["type"] in ("imp", "sprinter", "brute"):
+            w["count"] = int(round(w["count"] * k))
+    for t in d.get("turrets", []):
+        t["hp"] = int(t["hp"] * 1.5)
+    for c in d.get("crates", []):
+        c["hp"] = int(c["hp"] * 1.6)
+    for g in d.get("horde", {}).get("giants", []):
+        g["hp_mult"] = round(g["hp_mult"] * 1.5, 2)
+    if "boss" in d:
+        d["boss"]["hp_mult"] = round(d["boss"].get("hp_mult", 1.0) * 1.5, 2)
+    return d
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
@@ -532,7 +555,7 @@ def main() -> None:
             d["theme"] = WORLDS[(d["id"] - 1) % len(WORLDS)]
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
-    built = [ladder(widen_gates(horde(d))) for d in built]
+    built = [ladder(widen_gates(reinforce(horde(d)))) for d in built]
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

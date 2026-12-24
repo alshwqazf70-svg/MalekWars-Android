@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 20,
-   "hp": 840,
+   "hp": 1300,
    "spawn": {
     "interval": 2.8,
-    "count": 20,
+    "count": 28,
     "type": "imp",
     "delay": 3.0
    }
@@ -34,7 +34,7 @@
   {
    "x": -2.0,
    "z": 8,
-   "w": 3.08,
+   "w": 3.85,
    "effects": [
     {
      "type": "multiply",
@@ -45,55 +45,11 @@
   {
    "x": 2.0,
    "z": 8,
-   "w": 2.24,
+   "w": 2.8,
    "effects": [
     {
      "type": "multiply",
      "value": 3
-    }
-   ]
-  },
-  {
-   "x": 3.9,
-   "z": 3.4,
-   "w": 1.3,
-   "effects": [
-    {
-     "type": "add",
-     "value": 2
-    }
-   ]
-  },
-  {
-   "x": 3.9,
-   "z": 4.9,
-   "w": 1.3,
-   "effects": [
-    {
-     "type": "add",
-     "value": 2
-    }
-   ]
-  },
-  {
-   "x": 3.9,
-   "z": 6.4,
-   "w": 1.3,
-   "effects": [
-    {
-     "type": "add",
-     "value": 2
-    }
-   ]
-  },
-  {
-   "x": 3.9,
-   "z": 7.9,
-   "w": 1.3,
-   "effects": [
-    {
-     "type": "add",
-     "value": 2
     }
    ]
   }
@@ -107,7 +63,7 @@
   {
    "x": -3.2,
    "z": 9.0,
-   "hp": 28,
+   "hp": 44,
    "reward": "fever",
    "value": 0
   }

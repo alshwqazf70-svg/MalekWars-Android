@@ -333,40 +333,42 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	var col: Color = _gate_color(g["effects"])
 	if g["team"] == 1:
 		col = Color(1.0, 0.35, 0.1)
-	if w < 1.6:
+	if g.get("rung", false):
 		return _make_tile(node, g, w, col)
 	var b := Meshes.Builder.new()
 	for s: float in [-1.0, 1.0]:
 		var x := s * (w * 0.5 + 0.02)
-		b.style(col.darkened(0.35))
-		b.lathe([Vector2(0.2, 0), Vector2(0.2, 0.14), Vector2(0.14, 0.18), Vector2(0.13, 1.66), Vector2(0, 1.68)], 10,
+		b.style(col.darkened(0.3))
+		b.lathe([Vector2(0.32, 0), Vector2(0.32, 0.18), Vector2(0.22, 0.24), Vector2(0.2, 1.9), Vector2(0, 1.92)], 18,
 			Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
-		b.style(Color(0.96, 0.97, 1.0))
-		b.lathe([Vector2(0.2, 1.66), Vector2(0.2, 1.82), Vector2(0, 1.92)], 10, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
-	b.style(col.lightened(0.45))
-	b.rbox(Vector3(0, 1.6, 0), Vector3(w - 0.2, 0.18, 0.26), 0.06)
+		b.style(Color(1.0, 0.78, 0.18))
+		b.lathe([Vector2(0.27, 1.86), Vector2(0.27, 2.0), Vector2(0.18, 2.04), Vector2(0, 2.05)], 18, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+		b.sphere(Vector3(x, 2.14, 0), 0.15, 14, 9)
+		b.lathe([Vector2(0.25, 0.3), Vector2(0.25, 0.42)], 18, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+	b.style(Color(1.0, 0.82, 0.25))
+	b.rbox(Vector3(0, 1.86, 0), Vector3(w - 0.3, 0.2, 0.42), 0.09)
 	b.style(col.darkened(0.2))
-	b.rbox(Vector3(0, 0.17, 0), Vector3(w - 0.22, 0.09, 0.2), 0.035)
+	b.rbox(Vector3(0, 0.2, 0), Vector3(w - 0.3, 0.22, 0.44), 0.08)
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
 	var slab := BoxMesh.new()
-	slab.size = Vector3(w - 0.24, 1.34, 0.14)
+	slab.size = Vector3(w - 0.36, 1.52, 0.24)
 	var pm := StandardMaterial3D.new()
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pm.cull_mode = BaseMaterial3D.CULL_BACK
 	pm.albedo_color = Color(col.r, col.g, col.b, 0.84)
-	_mesh_node(slab, pm, Vector3(0, 0.88, 0), node, false)
+	_mesh_node(slab, pm, Vector3(0, 1.05, 0), node, false)
 	# A light band across the top half gives the banner some depth.
 	var shine := BoxMesh.new()
-	shine.size = Vector3(w - 0.34, 0.4, 0.02)
+	shine.size = Vector3(w - 0.5, 0.46, 0.02)
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.albedo_color = Color(1.0, 1.0, 1.0, 0.24)
-	_mesh_node(shine, sm, Vector3(0, 1.3, 0.09), node, false)
+	_mesh_node(shine, sm, Vector3(0, 1.52, 0.135), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 196
+	label.font_size = 240 if w >= 2.4 else 196
 	label.outline_size = 40
 	label.outline_modulate = col.darkened(0.75)
 	label.pixel_size = 0.0088
@@ -377,7 +379,7 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.outline_render_priority = 2
-	label.position = Vector3(0, 0.98, 0.2)
+	label.position = Vector3(0, 1.15, 0.34)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
 
@@ -579,6 +581,7 @@ const CRATE_COLORS := {"soldiers": Color(0.2, 0.6, 1.0), "charge": Color(0.7, 0.
 func _make_crate(c: Dictionary) -> Dictionary:
 	var node := Node3D.new()
 	node.position = Vector3(c["x"], 0, -c["z"])
+	node.scale = Vector3.ONE * 1.55
 	add_child(node)
 	var col: Color = CRATE_COLORS.get(c["reward"], Color.WHITE)
 	var mi := Node3D.new()
@@ -615,8 +618,8 @@ func _make_crate(c: Dictionary) -> Dictionary:
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, mi)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 96
-	label.outline_size = 30
+	label.font_size = 130
+	label.outline_size = 40
 	label.pixel_size = 0.0085
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true

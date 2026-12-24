@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 20,
-   "hp": 360,
+   "hp": 560,
    "spawn": {
     "interval": 3.2,
-    "count": 14,
+    "count": 20,
     "type": "imp",
     "delay": 4.0
    }
@@ -34,7 +34,7 @@
   {
    "x": 0,
    "z": 8,
-   "w": 3.92,
+   "w": 4.9,
    "effects": [
     {
      "type": "multiply",

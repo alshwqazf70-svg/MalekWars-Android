@@ -6,7 +6,7 @@ extends RefCounted
 
 const UT := preload("res://src/units/unit_types.gd")
 
-const CAP_BLUE := 500
+const CAP_BLUE := 700
 const CAP_RED := 850
 const CAPACITY := CAP_BLUE + CAP_RED
 ## Hard ceiling on logical soldiers per team (protects integer maths / balance).

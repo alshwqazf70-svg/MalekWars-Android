@@ -33,7 +33,7 @@ static func _parts(kind: String) -> Array:
 	# crowd still reads as hundreds of separate little figures.
 	var p := [
 		[Vector3(0, 0.185, 0), Vector3(0.11, 0.135, 0.095), TEAM, "body", 8, 5],
-		[Vector3(0, 0.41, 0), Vector3(0.16, 0.152, 0.152), TEAM, "head", 10, 7],
+		[Vector3(0, 0.41, 0), Vector3(0.16, 0.152, 0.152), TEAM, "head", 12, 8],
 		[Vector3(-0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_l", 5, 3],
 		[Vector3(0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_r", 5, 3],
 		[Vector3(-0.145, 0.2, 0), Vector3(0.048, 0.072, 0.05), TEAM, "hand_l", 5, 3],

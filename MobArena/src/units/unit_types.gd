@@ -25,7 +25,7 @@ const TEAM_RED := 1
 
 ## name, team, hp, dmg, attack_cooldown, speed, radius, range, tower_dmg, cleave_radius, cleave_targets, scale
 const TABLE := [
-	["sprite", 0, 1.0, 1.0, 0.35, 4.2, 0.23, 0.45, 1.0, 0.0, 1, 1.0],
+	["sprite", 0, 1.0, 1.0, 0.35, 3.7, 0.23, 0.45, 1.0, 0.0, 1, 1.0],
 	["guardian", 0, 4.0, 1.5, 0.45, 3.0, 0.27, 0.55, 2.0, 0.0, 1, 1.3],
 	["dasher", 0, 0.8, 1.0, 0.30, 6.0, 0.18, 0.45, 1.0, 0.0, 1, 0.9],
 	["champ_titan", 0, 90.0, 6.0, 0.60, 2.6, 0.75, 1.20, 25.0, 1.6, 8, 3.4],

@@ -26,7 +26,7 @@ const BLAST_RADIUS := 1.4
 const BLAST_DAMAGE := 4.0
 const SUMMON_INTERVAL := 3.5
 ## Every cannon stream fires this many soldiers side by side.
-const VOLLEY := 3
+const VOLLEY := 5
 ## The legion creeps at this share of its speed and wakes within this reach.
 const MARCH_SPEED := 0.45
 const WAKE_REACH := 1.5
@@ -117,7 +117,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	for g in level.get("gates", []):
 		gates.append({
 			"id": id, "x": float(g["x"]), "base_x": float(g["x"]), "z": float(g["z"]),
-			"half_w": float(g.get("w", 2.0)) * 0.5, "effects": g["effects"],
+			"half_w": float(g.get("w", 2.0)) * 0.5, "effects": g["effects"], "rung": bool(g.get("rung", false)),
 			"team": int(g.get("team", 0)), "move": g.get("move", {}), "broken": false,
 		})
 		id += 1
@@ -239,7 +239,7 @@ func set_firing(v: bool) -> void:
 	firing = v
 
 func champion_cost() -> int:
-	return int(Loadout.CHAMPIONS[loadout["champion"]]["charge"])
+	return int(Loadout.CHAMPIONS[loadout["champion"]]["charge"]) * VOLLEY / 3
 
 func ult_cost() -> int:
 	return int(Loadout.ULTIMATES[loadout["ultimate"]]["charge"] * 1.5)
@@ -514,7 +514,7 @@ func _update_cannon(dt: float) -> void:
 		for off in spec["streams"]:
 			for n in VOLLEY:
 				var jitter := (float((stats["fired"] * 37) % 11) / 11.0 - 0.5) * 0.34
-				var side := (n - (VOLLEY - 1) * 0.5) * 0.42
+				var side := (n - (VOLLEY - 1) * 0.5) * 0.31
 				var ux := clampf(cannon_x + float(off) + side + jitter, -hw, hw)
 				store.spawn(t, ux, CANNON_Z + 0.5, 1, 0, Store.F_HASTE if fever else 0)
 				stats["fired"] += 1
@@ -1028,7 +1028,7 @@ func _hit_objectives(i: int, t: int) -> void:
 			continue
 		var cx: float = c["x"] - ux
 		var cz: float = c["z"] - uz
-		if absf(cx) <= 0.75 + float(row[6]) and absf(cz) <= 0.55 + float(row[6]):
+		if absf(cx) <= 1.05 + float(row[6]) and absf(cz) <= 0.75 + float(row[6]):
 			if UT.is_champion(t):
 				if store.cd[i] <= 0.0:
 					store.cd[i] = row[4]
