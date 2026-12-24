@@ -2,6 +2,7 @@ extends Node3D
 ## Builds the 3D arena for a level (ground, props, gates, obstacles, towers,
 ## turrets) and animates it from the simulation state. All art is procedural.
 
+const Scenery := preload("res://src/levels/scenery.gd")
 const Meshes := preload("res://src/units/mesh_library.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
 const Models := preload("res://src/units/model_library.gd")
@@ -101,6 +102,7 @@ var _turret_nodes: Array = []
 var _crate_nodes: Array = []
 var _prop_material: StandardMaterial3D
 var _glow_material: StandardMaterial3D
+var _scenery: Node3D
 var _rng := RandomNumberGenerator.new()
 
 func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
@@ -120,7 +122,7 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	_glow_material.vertex_color_is_srgb = true
 	_build_environment(shadows)
 	_build_ground(sim.lane, sim.length)
-	_build_decor(sim.lane, sim.length)
+	_build_scenery(sim.lane, sim.length, int(level.get("id", 1)) * 7919)
 	_build_player_line(sim.lane)
 	for g in sim.gates:
 		_gate_nodes.append(_make_gate(g))
@@ -165,10 +167,10 @@ func _build_environment(shadows: bool) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -32, 0)
 	var dark := theme_name == "volcano" or theme_name == "crystal"
-	sun.light_color = Color(1.0, 0.82, 0.68) if dark else Color(1.0, 0.96, 0.9)
+	sun.light_color = Color(1.0, 0.82, 0.68) if dark else Color(1.0, 0.93, 0.80)
 	sun.light_energy = 0.7 if dark else 0.76
 	sun.shadow_enabled = shadows
-	sun.shadow_opacity = 0.6
+	sun.shadow_opacity = 0.72
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 50.0
 	add_child(sun)
@@ -227,26 +229,32 @@ func _build_ground(lane: Array, length: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		_mesh_node(_strip(lane, length, 0.006, -0.34, -0.22, side), paint, Vector3.ZERO, null, false)
 	var kind: String = theme["land"]
-	# Sun plus ambient brighten flat ground, so its albedo is kept down.
-	var land := _flat((theme["ground"] as Color).darkened(0.0 if theme.get("snow", false) else 0.2))
-	var land2 := _flat((theme["ground2"] as Color).darkened(0.0 if theme.get("snow", false) else 0.22))
+	var painter := Scenery.new()
+	painter.theme = theme
+	painter.theme_name = theme_name
+	var land := painter.ground_material()
+	var kerb := _flat((theme["rock"] as Color).darkened(0.12))
+	var beach := theme_name == "beach"
 	for side: float in [-1.0, 1.0]:
-		var bridge := kind == "bridge" or (kind == "coast" and side > 0.0)
-		if bridge:
-			_mesh_node(_strip(lane, length, -0.04, 0.3, 0.85, side), land, Vector3.ZERO, null, false)
-		else:
-			_mesh_node(_strip(lane, length, -0.04, 0.3, 30.0, side), land, Vector3.ZERO, null, false)
-			# A darker verge and soft patches break up the flat colour.
-			_mesh_node(_strip(lane, length, -0.03, 0.3, 0.9, side), land2, Vector3.ZERO, null, false)
+		_mesh_node(_strip(lane, length, -0.012, 0.0, 0.5, side), kerb, Vector3.ZERO, null, false)
+		var over := kind == "bridge" or (kind == "coast" and side > 0.0)
+		var reach := 30.0 if not over else (2.6 if beach else 0.85)
+		_mesh_node(_strip(lane, length, -0.04, 0.3, reach, side), land, Vector3.ZERO, null, false)
 	if theme.has("water"):
-		var water := ShaderMaterial.new()
-		var shader := Shader.new()
-		shader.code = LAVA_SHADER if theme.has("lava") else WATER_SHADER
-		water.shader = shader
-		water.set_shader_parameter("deep", theme["water"])
 		var plane := PlaneMesh.new()
 		plane.size = Vector2(140, 160)
-		_mesh_node(plane, water, Vector3(0, -1.6, -30), null, false)
+		if beach:
+			# Shallow sea just below the sand.
+			var shore := LevelData.half_width(lane, length * 0.5) + 2.5
+			_mesh_node(plane, painter.sea_material(shore), Vector3(0, -0.14, -30), null, false)
+		else:
+			var water := ShaderMaterial.new()
+			var shader := Shader.new()
+			shader.code = LAVA_SHADER if theme.has("lava") else WATER_SHADER
+			water.shader = shader
+			water.set_shader_parameter("deep", theme["water"])
+			_mesh_node(plane, water, Vector3(0, -2.2, -30), null, false)
+	painter.free()
 	var b := Meshes.Builder.new()
 	# Dashed centre line.
 	b.style(Color(0.95, 0.96, 0.98))
@@ -262,17 +270,19 @@ func _build_ground(lane: Array, length: float) -> void:
 		var w0 := LevelData.half_width(lane, clampf(z, 0.0, length))
 		var w1 := LevelData.half_width(lane, clampf(z + 1.0, 0.0, length))
 		for s: float in [-1.0, 1.0]:
-			var p0 := Vector3(s * (w0 + 0.36), 0, -z)
-			var p1 := Vector3(s * (w1 + 0.36), 0, -(z + 1.0))
-			b.style(fence.lightened(0.08) if n % 2 == 0 else fence)
-			b.lathe([Vector2(0.13, 0), Vector2(0.12, 0.46), Vector2(0.15, 0.48), Vector2(0.1, 0.6), Vector2(0, 0.62)], 7,
+			var p0 := Vector3(s * (w0 + 0.4), 0, -z)
+			var p1 := Vector3(s * (w1 + 0.4), 0, -(z + 1.0))
+			b.style(fence.lightened(0.1) if n % 2 == 0 else fence)
+			b.lathe([Vector2(0.17, 0), Vector2(0.15, 0.62), Vector2(0.2, 0.64), Vector2(0.19, 0.74), Vector2(0.09, 0.84), Vector2(0, 0.85)], 8,
 				Transform3D(Basis.IDENTITY, p0))
-			b.style(fence.darkened(0.12))
-			b.capsule(p0 + Vector3(0, 0.36, 0), p1 + Vector3(0, 0.36, 0), 0.055, 5)
-			b.capsule(p0 + Vector3(0, 0.17, 0), p1 + Vector3(0, 0.17, 0), 0.045, 5)
+			b.style(fence.lightened(0.22))
+			b.capsule(p0 + Vector3(0, 0.52, 0), p1 + Vector3(0, 0.52, 0), 0.08, 6)
+			b.style(fence.darkened(0.08))
+			b.capsule(p0 + Vector3(0, 0.25, 0), p1 + Vector3(0, 0.25, 0), 0.065, 6)
 			if kind == "bridge" or (kind == "coast" and s > 0.0):
 				b.style((theme["rock"] as Color).darkened(0.12 + 0.08 * float(n % 2)))
-				b.rbox(Vector3(s * ((w0 + w1) * 0.5 + 0.62), -0.85, -(z + 0.5)), Vector3(0.45, 1.62, 1.02), 0.07)
+				b.rbox(Vector3(s * ((w0 + w1) * 0.5 + 0.62), -1.15, -(z + 0.5)), Vector3(0.45, 2.2 if n % 4 == 0 else 0.55, 1.02 if n % 4 != 0 else 0.6), 0.07)
+				b.rbox(Vector3(s * ((w0 + w1) * 0.5 + 0.62), -0.32, -(z + 0.5)), Vector3(0.5, 0.55, 1.02), 0.07)
 		z += 1.0
 		n += 1
 	_mesh_node(b.commit(), _prop_material)
@@ -283,174 +293,12 @@ func _prop(name: String, pos: Vector3, scale := 1.0, yaw := 0.0, parent: Node = 
 	mi.rotation.y = yaw
 	return mi
 
-## Low-poly scenery built in code; one mesh per kind, drawn with MultiMesh.
-func _scenery(kind: String) -> ArrayMesh:
-	var b := Meshes.Builder.new()
-	var leaf: Color = theme["leaf"]
-	var rock: Color = theme["rock"]
-	var snow: bool = theme.has("snow")
-	var wood := Color(0.55, 0.33, 0.16)
-	match kind:
-		"tree":
-			b.style(wood)
-			b.lathe([Vector2(0.17, 0), Vector2(0.11, 0.7), Vector2(0, 0.72)], 7)
-			b.style(leaf)
-			b.sphere(Vector3(0, 1.15, 0), 0.62, 9, 6)
-			b.style(leaf.lightened(0.14))
-			b.sphere(Vector3(-0.22, 1.5, 0.12), 0.4, 8, 5)
-			b.sphere(Vector3(0.36, 1.05, 0.22), 0.34, 8, 5)
-		"bush":
-			b.style(leaf.lightened(0.1))
-			b.sphere(Vector3(0, 0.22, 0), 0.4, 9, 5, Vector3(1, 0.85, 1))
-			b.style(leaf)
-			b.sphere(Vector3(0.34, 0.14, 0.1), 0.28, 8, 5)
-			b.sphere(Vector3(-0.3, 0.13, -0.08), 0.26, 8, 5)
-			if snow:
-				b.style(Color(0.97, 0.99, 1.0))
-				b.sphere(Vector3(0, 0.44, 0), 0.28, 8, 4, Vector3(1, 0.6, 1))
-		"pine":
-			b.style(wood.darkened(0.2))
-			b.lathe([Vector2(0.14, 0), Vector2(0.1, 0.45), Vector2(0, 0.46)], 6)
-			for k in 3:
-				var y := 0.35 + k * 0.45
-				var r := 0.68 - k * 0.16
-				b.style(leaf.lightened(k * 0.07))
-				b.lathe([Vector2(0, y), Vector2(r, y), Vector2(0, y + 0.72)], 8)
-				b.style(Color(0.96, 0.98, 1.0))
-				b.lathe([Vector2(r * 0.52, y + 0.37), Vector2(0, y + 0.75)], 8)
-		"palm":
-			var at := Vector3.ZERO
-			b.style(Color(0.66, 0.44, 0.22))
-			for k in 5:
-				var nx := at + Vector3(0.06 + k * 0.035, 0.34, 0)
-				b.capsule(at, nx, 0.11 - k * 0.008, 7)
-				at = nx
-			for k in 6:
-				var ang := TAU * k / 6.0 + 0.3
-				var dir := Vector3(cos(ang), 0, sin(ang))
-				var mid := at + dir * 0.45 + Vector3(0, 0.12, 0)
-				var tip := at + dir * 0.95 + Vector3(0, -0.28, 0)
-				b.style(leaf if k % 2 == 0 else leaf.lightened(0.12))
-				for seg in [[at, mid, 0.34], [mid, tip, 0.26]]:
-					var from: Vector3 = seg[0]
-					var to: Vector3 = seg[1]
-					var across := dir.cross(Vector3.UP).normalized() * float(seg[2]) * 0.6
-					var half := from.lerp(to, 0.5)
-					var up := Vector3.UP
-					b.tri(from, half + across, to, up, up, up)
-					b.tri(from, to, half - across, up, up, up)
-					b.tri(from, to, half + across, up, up, up)
-					b.tri(from, half - across, to, up, up, up)
-			b.style(Color(0.45, 0.27, 0.12))
-			b.sphere(at + Vector3(0.1, -0.1, 0.06), 0.11, 7, 4)
-			b.sphere(at + Vector3(-0.09, -0.1, -0.05), 0.11, 7, 4)
-		"cactus":
-			b.style(leaf)
-			b.capsule(Vector3(0, 0, 0), Vector3(0, 1.05, 0), 0.18, 9)
-			b.capsule(Vector3(0, 0.5, 0), Vector3(0.36, 0.52, 0), 0.1, 7)
-			b.capsule(Vector3(0.36, 0.52, 0), Vector3(0.36, 0.9, 0), 0.1, 7)
-			b.capsule(Vector3(0, 0.34, 0), Vector3(-0.32, 0.36, 0), 0.09, 7)
-			b.capsule(Vector3(-0.32, 0.36, 0), Vector3(-0.32, 0.64, 0), 0.09, 7)
-			b.style(Color(1.0, 0.45, 0.6))
-			b.sphere(Vector3(0, 1.24, 0), 0.08, 7, 4)
-		"rock":
-			b.style(rock)
-			b.sphere(Vector3(0, 0.16, 0), 0.46, 6, 4, Vector3(1.1, 0.75, 0.9))
-			b.style(rock.lightened(0.14))
-			b.sphere(Vector3(0.34, 0.08, 0.22), 0.24, 5, 3)
-			if snow:
-				b.style(Color(0.97, 0.99, 1.0))
-				b.sphere(Vector3(0, 0.42, 0), 0.3, 6, 3, Vector3(1.1, 0.5, 0.9))
-		"cliff":
-			for k in 3:
-				var r := 0.95 - k * 0.2
-				b.style(rock.darkened(0.14) if k % 2 == 0 else rock.lightened(0.08))
-				b.lathe([Vector2(r * 1.08, k * 0.55), Vector2(r, k * 0.55 + 0.55), Vector2(0, k * 0.55 + 0.6)], 6)
-			b.style(rock.lightened(0.2))
-			b.lathe([Vector2(0.45, 0), Vector2(0.34, 1.0), Vector2(0, 1.05)], 5, Transform3D(Basis.IDENTITY, Vector3(0.85, 0, 0.35)))
-		"flowers":
-			var cols := [Color(1.0, 1.0, 1.0), Color(1.0, 0.85, 0.2), Color(1.0, 0.4, 0.5)]
-			for k in 7:
-				var p := Vector3(cos(k * 2.4) * 0.12 * k * 0.6, 0.08, sin(k * 2.4) * 0.12 * k * 0.6)
-				b.style(cols[k % 3])
-				b.sphere(p, 0.075, 6, 3, Vector3(1, 0.55, 1))
-				b.style(leaf.darkened(0.1))
-				b.sphere(p + Vector3(0.06, -0.05, 0.03), 0.07, 5, 3, Vector3(1, 0.4, 1))
-		"pillar":
-			b.style(rock)
-			b.lathe([Vector2(0.55, -1.7), Vector2(0.5, 0.35), Vector2(0.68, 0.42), Vector2(0.68, 0.7), Vector2(0, 0.74)], 8)
-			b.style(Color(0.2, 0.55, 0.95))
-			b.lathe([Vector2(0.69, 0.48), Vector2(0.69, 0.62)], 8)
-		"crystals":
-			var tint: Color = theme.get("crystal", Color(0.4, 0.9, 1.0))
-			for k in 4:
-				var h := 1.2 if k == 0 else 0.65
-				var lean := Basis(Vector3.FORWARD, (k - 1.5) * 0.35 if k > 0 else 0.0)
-				b.style(tint.lightened(0.35) if k % 2 == 0 else tint)
-				b.lathe([Vector2(0, 0), Vector2(0.19, 0.0), Vector2(0.23, h * 0.72), Vector2(0, h)], 6,
-					Transform3D(lean, Vector3((k - 1.5) * 0.2, 0, (k % 2) * 0.2)))
-	return b.commit()
-
-func _scatter(mesh: Mesh, xforms: Array, casts: bool) -> void:
-	if xforms.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xforms.size()
-	for i in xforms.size():
-		mm.set_instance_transform(i, xforms[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = _prop_material
-	if not casts:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-
-func _place(out: Dictionary, kind: String, pos: Vector3, scale: float) -> void:
-	if not out.has(kind):
-		out[kind] = []
-	var yaw := 0.0 if kind == "pillar" else _rng.randf() * TAU
-	out[kind].append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), pos))
-
-func _build_decor(lane: Array, length: float) -> void:
-	var kinds: Array = theme["props"]
+func _build_scenery(lane: Array, length: float, seed_value: int) -> void:
 	var land: String = theme["land"]
-	var near := {}
-	var far := {}
-	for s: float in [-1.0, 1.0]:
-		var bridge := land == "bridge" or (land == "coast" and s > 0.0)
-		var z := -3.0
-		while z < length + FAR:
-			var w := LevelData.half_width(lane, clampf(z, 0.0, length))
-			if bridge:
-				if land == "bridge":
-					_place(near, "pillar", Vector3(s * (w + 1.0), -0.1, -z), 0.9)
-					z += 4.0
-					continue
-				# Rocks and spires standing in the sea or lava.
-				_place(far, "rock", Vector3(s * (w + _rng.randf_range(2.2, 7.0)), -1.6, -z), _rng.randf_range(1.6, 3.2))
-				if theme.has("crystal"):
-					_place(far, "crystals", Vector3(s * (w + _rng.randf_range(1.8, 4.5)), -1.5, -z - 1.0), _rng.randf_range(1.3, 2.4))
-				z += 2.6
-				continue
-			var kind: String = kinds[_rng.randi() % kinds.size()]
-			var big := kind == "cliff" or kind == "tree" or kind == "pine" or kind == "palm"
-			var off := _rng.randf_range(1.5, 2.2) if big else _rng.randf_range(0.85, 1.7)
-			_place(near, kind, Vector3(s * (w + off), -0.05, -z + _rng.randf_range(-0.4, 0.4)), _rng.randf_range(0.75, 1.15))
-			# A denser second and third row further out.
-			for row: float in [3.0, 4.9]:
-				var k2: String = kinds[_rng.randi() % kinds.size()]
-				_place(far, k2, Vector3(s * (w + row + _rng.randf_range(-0.5, 0.7)), -0.05, -z + _rng.randf_range(-0.7, 0.7)),
-					_rng.randf_range(1.0, 1.55))
-			if _rng.randf() < 0.5:
-				_place(near, "flowers" if kinds.has("flowers") else "rock",
-					Vector3(s * (w + _rng.randf_range(0.8, 1.3)), -0.05, -z - 0.8), _rng.randf_range(0.5, 0.8))
-			z += 1.55
-	for kind in near:
-		_scatter(_scenery(kind), near[kind], true)
-	for kind in far:
-		_scatter(_scenery(kind), far[kind], false)
+	var open := {-1.0: land != "bridge", 1.0: land == "ground"}
+	_scenery = Scenery.new()
+	add_child(_scenery)
+	_scenery.build(theme_name, theme, _prop_material, lane, length, FAR, seed_value, open)
 
 func _build_player_line(lane: Array) -> void:
 	var w := LevelData.half_width(lane, 0.7)
