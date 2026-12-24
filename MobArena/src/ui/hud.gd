@@ -17,6 +17,8 @@ var _base_bar: ProgressBar
 var _base_text: Label
 var _boss_box: Control
 var _boss_bar: ProgressBar
+var _boss_label: Label
+var _boss_shown := -1
 var _champion: TouchButton
 var _ultimate: TouchButton
 var _hint: Label
@@ -79,6 +81,8 @@ func setup(p_battle) -> void:
 	_title = UIKit.label(Loc.t("endless") if endless else (Loc.t("raid_of") % battle.level["rival"]
 		if battle.level.has("raid") else Loc.tf("level", int(battle.level["id"]))), 30)
 	mid.add_child(_title)
+	if sim.mode == "ladder":
+		_title.text = "%s  •  %s" % [_title.text, Loc.t("name_" + sim.boss_name)]
 	_enemy_bar = UIKit.progress(1, 1, UIKit.RED, 26)
 	mid.add_child(_enemy_bar)
 	_enemy_text = UIKit.label("", 24)
@@ -88,10 +92,12 @@ func setup(p_battle) -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(spacer)
 	_boss_box = UIKit.vbox(2)
-	_boss_box.custom_minimum_size = Vector2(340, 0)
+	_boss_box.custom_minimum_size = Vector2(420, 0)
 	_boss_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_boss_box.add_child(UIKit.label(Loc.t("boss"), 28, UIKit.GOLD))
-	_boss_bar = UIKit.progress(1, 1, UIKit.PURPLE, 16)
+	_boss_label = UIKit.label(Loc.t("boss"), 32, UIKit.GOLD)
+	_boss_label.add_theme_constant_override("outline_size", 12)
+	_boss_box.add_child(_boss_label)
+	_boss_bar = UIKit.progress(1, 1, UIKit.RED, 28)
 	_boss_box.add_child(_boss_bar)
 	_boss_box.visible = sim.boss_index >= 0
 	top.add_child(_boss_box)
@@ -225,6 +231,10 @@ func _process(delta: float) -> void:
 		_boss_bar.value = sim.store.hp[sim.boss_index] / battle.boss_max_hp if sim.boss_alive() else 0.0
 		_boss_bar.max_value = 1.0
 		_boss_box.visible = sim.boss_alive()
+		var left := int(ceil(sim.store.hp[sim.boss_index])) if sim.boss_alive() else 0
+		if left != _boss_shown: # text is only rebuilt when the number changes
+			_boss_shown = left
+			_boss_label.text = "%s  •  %d" % [Loc.t("boss"), left]
 	_champion.set_charge(float(sim.champion_charge) / sim.champion_cost())
 	_ultimate.set_charge(float(sim.ult_charge) / sim.ult_cost())
 	_flash.color.a = maxf(0.0, _flash.color.a - delta)

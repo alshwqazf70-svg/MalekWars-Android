@@ -44,6 +44,10 @@ var _elite_kinds: Array = []
 var _elite_every := 8.0
 var _elite_next := 0.0
 var _power_next := 0.0
+var _power_warned := false
+var _slam_warned := false
+## Seconds of notice before a tyrant's power lands.
+const TELEGRAPH := 1.2
 var _span := {-1: 1.0, 1: 1.0}
 var _champs := {}         # pool slot -> time it leaves
 var _clash_next := 0.0
@@ -75,7 +79,9 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	_elite_kinds = cfg.get("elites", [])
 	_elite_every = float(cfg.get("elite_every", 8.0))
 	_elite_next = 7.0
-	_power_next = boss_at
+	_power_next = boss_at + TELEGRAPH
+	_power_warned = false
+	_slam_warned = false
 	blocks = [
 		{"x": 0.0, "z": 3.7, "half_w": 0.9, "hp": float(cfg.get("starter", 6)), "side": 0},
 		{"x": rich_side * (TILE_X - 0.3), "z": WALL_Z - 1.7, "half_w": 1.45, "hp": float(cfg.get("block", 250)), "side": rich_side},
@@ -402,8 +408,12 @@ func _update_boss_charge(dt: float) -> void:
 			_event(["charge"])
 		var pace := boss_speed * (1.45 if boss_enraged else 1.0) * (1.15 if boss_name == "colossus" else 1.0)
 		boss_z -= pace * dt
+		if not _slam_warned and boss_z <= BOSS_LINE + pace * TELEGRAPH:
+			_slam_warned = true
+			_event(["boss_warn", "slam", boss_z])
 		if boss_z <= BOSS_LINE:
 			_slam()
+			_slam_warned = false
 	store.z[boss_slot] = boss_z
 
 ## The colossus reaches the line: it scatters the squad and leaps back.
@@ -423,6 +433,11 @@ func _slam() -> void:
 
 ## Each tyrant fights in its own way.
 func _update_boss_power() -> void:
+	# The magma lord's shells already draw their own warning circle.
+	if boss_hp > 0.0 and not _power_warned and boss_name in ["frost", "necro", "drake"] \
+			and time >= _power_next - TELEGRAPH and time >= stun_until:
+		_power_warned = true
+		_event(["boss_warn", boss_name, boss_z])
 	if boss_hp <= 0.0 or time < _power_next or time < stun_until:
 		return
 	var every := 7.0
@@ -444,6 +459,7 @@ func _update_boss_power() -> void:
 					store.remove(i, store.count[i])
 			_event(["boss_breath", 0.0, boss_z])
 	_power_next = time + every * (0.7 if boss_enraged else 1.0)
+	_power_warned = false
 
 func _update_shells_ladder() -> void:
 	for k in range(shells.size() - 1, -1, -1):

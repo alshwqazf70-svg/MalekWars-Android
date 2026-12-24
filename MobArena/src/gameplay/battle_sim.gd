@@ -73,6 +73,7 @@ var _dragon_power := 1.0
 var boss_kind := "warlord"
 var boss_enraged := false
 var _boss_next := 0.0
+var _boss_warned := -1.0
 var _boss_full := 1.0
 ## Next special attack of each champion on the field, by pool slot.
 var _special_next := {}
@@ -174,6 +175,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	boss_kind = "warlord"
 	boss_enraged = false
 	_boss_next = 5.0
+	_boss_warned = -1.0
 	_special_next = {}
 	stun_until = 0.0
 	bonus_score = 0
@@ -419,6 +421,9 @@ func _update_boss() -> void:
 	if not boss_enraged and store.hp[i] < _boss_full * 0.5:
 		boss_enraged = true
 		_event(["enrage", store.x[i], store.z[i]])
+	if time >= _boss_next - 1.0 and _boss_warned != _boss_next and time >= stun_until:
+		_boss_warned = _boss_next
+		_event(["boss_warn", {"dragon": "drake", "necro": "necro"}.get(boss_kind, "slam"), store.z[i]])
 	if time < _boss_next or time < stun_until:
 		return
 	var x: float = store.x[i]

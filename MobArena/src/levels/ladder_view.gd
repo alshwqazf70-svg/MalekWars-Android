@@ -24,12 +24,12 @@ const CARDS := {
 }
 const HORDES := {
 	"red": Color(0.9, 0.08, 0.07), "orange": Color(1.0, 0.42, 0.04), "crimson": Color(0.62, 0.02, 0.12),
-	"ember": Color(0.85, 0.2, 0.02), "violet": Color(0.55, 0.1, 0.85), "magenta": Color(0.92, 0.08, 0.55),
+	"ember": Color(0.85, 0.2, 0.02), "violet": Color(0.56, 0.05, 0.34), "magenta": Color(0.92, 0.08, 0.55),
 	"toxic": Color(0.3, 0.72, 0.06),
 }
 const BOSSES := {
 	"colossus": Color(1.0, 0.72, 0.05), "frost": Color(0.45, 0.85, 1.0), "magma": Color(1.0, 0.24, 0.03),
-	"necro": Color(0.5, 0.2, 0.75), "drake": Color(0.72, 0.03, 0.12),
+	"necro": Color(0.58, 0.1, 0.56), "drake": Color(0.72, 0.03, 0.12),
 }
 
 ## Bobbing ranks: every soldier hops to its own beat on the GPU.

@@ -482,6 +482,13 @@ func _handle_events() -> void:
 					announce.emit(Loc.t("tile_" + str(e[3])), card.lightened(0.35))
 					_magic.spark(Vector3(e[1], 0.6, -sim.CANNON_Z), card.lightened(0.2), 22, 5.0, 0.3, 0.6)
 					_fx.ring(Vector3(sim.cannon_x, 0.1, -sim.CANNON_Z), 2.0, card.lightened(0.2))
+			"boss_warn":
+				# Telegraph: a ring closes on the tyrant before its blow lands.
+				var x: float = 0.0 if _ladder else sim.store.x[sim.boss_index]
+				var at := Vector3(x, 0.15, -float(e[2]))
+				_fx.ring(at, 3.4, Color(1.0, 0.1, 0.05))
+				_magic.pillar(at, Color(1.0, 0.12, 0.05))
+				announce.emit(Loc.t("warn_" + str(e[1])), Color(1.0, 0.5, 0.35))
 			"elite":
 				announce.emit(Loc.t("elite_" + str(e[1])), Color(1.0, 0.45, 0.3))
 				_magic.pillar(Vector3(0, 0.1, -e[2]), Color(1.0, 0.2, 0.1))

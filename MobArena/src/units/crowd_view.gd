@@ -99,6 +99,8 @@ var _clock := 0.0
 var hidden_slot := -1
 ## Golden halos under every hero, so they stand out of the army.
 var _halo: Array[MeshInstance3D] = []
+## Red rings under enemy heavies and bosses: whatever their colour, foe.
+var _foe_rings: Array[MeshInstance3D] = []
 ## Health numbers over the enemy giants.
 var _tags: Array[Label3D] = []
 
@@ -200,6 +202,16 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 		ring.visible = false
 		add_child(ring)
 		_halo.append(ring)
+	var red: StandardMaterial3D = gold.duplicate()
+	red.albedo_color = Color(1.0, 0.06, 0.03, 0.9)
+	for n in 8:
+		var ring := MeshInstance3D.new()
+		ring.mesh = torus
+		ring.material_override = red
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.visible = false
+		add_child(ring)
+		_foe_rings.append(ring)
 
 ## The enemy reserve massed behind the keeps. Pure scenery (the battle itself
 ## is the simulation's): it thins out as the keeps lose health.
@@ -313,6 +325,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 	var shadow_n := 0
 	var halo_n := 0
 	var tag_n := 0
+	var foe_n := 0
 	for i in Store.CAPACITY:
 		if (store.flags[i] & 1) == 0:
 			_landing.erase(i)
@@ -369,6 +382,13 @@ func update_from(store, alpha: float, delta: float) -> void:
 			ring.position = Vector3(x, 0.09, -z)
 			ring.scale = Vector3.ONE * (1.0 + sin(_clock * 6.0) * 0.08) * (1.0 if UT.is_champion(t) else 0.7)
 			halo_n += 1
+		if team == 1 and UT.is_big(t) and foe_n < _foe_rings.size():
+			var mark := _foe_rings[foe_n]
+			mark.visible = true
+			mark.position = Vector3(x, 0.1, -z)
+			var wide := sc * 0.5 * (1.0 + sin(_clock * 5.0) * 0.07)
+			mark.scale = Vector3(wide, 0.3, wide)
+			foe_n += 1
 		if team == 1 and UT.is_big(t) and i != giant_slot and tag_n < _tags.size():
 			var tag := _tags[tag_n]
 			tag.visible = true
@@ -393,6 +413,8 @@ func update_from(store, alpha: float, delta: float) -> void:
 		_tags[n].visible = false
 	for n in range(halo_n, _halo.size()):
 		_halo[n].visible = false
+	for n in range(foe_n, _foe_rings.size()):
+		_foe_rings[n].visible = false
 	# Death pops: squash, spin and fade out.
 	for c in CORPSES:
 		if _corpse_t[c] <= 0.0:
