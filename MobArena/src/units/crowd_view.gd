@@ -63,8 +63,9 @@ void fragment() {
 	ALBEDO = base * 0.82;
 	EMISSION = base * (0.2 + glow);
 	// A hard white glint on top gives the glossy "toy bean" look.
-	float glint = pow(max(dot(normalize(NORMAL), normalize((VIEW_MATRIX * vec4(-0.25, 1.0, 0.35, 0.0)).xyz + VIEW)), 0.0), 24.0);
-	EMISSION += mix(vec3(1.0), base, 0.25) * glint * 0.55;
+	float glint = pow(max(dot(normalize(NORMAL), normalize((VIEW_MATRIX * vec4(-0.25, 1.0, 0.35, 0.0)).xyz + VIEW)), 0.0), 16.0);
+	// Soft and tinted: a sharp white glint flickers like scratches at this size.
+	EMISSION += mix(vec3(1.0), base, 0.55) * glint * 0.26;
 	ROUGHNESS = 0.22;
 	SPECULAR = 0.65;
 	RIM = 0.12;
