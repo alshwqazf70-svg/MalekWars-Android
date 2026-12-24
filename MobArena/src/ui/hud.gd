@@ -200,7 +200,7 @@ func _process(delta: float) -> void:
 		enemy = sim.boss_hp
 		_fever_bar.visible = false
 		# Red edges while the tide or the colossus is at the gates.
-		var danger: bool = sim.horde_front() < 5.5 or (sim.boss_alive() and sim.boss_z < 7.5)
+		var danger: bool = sim.horde_front() < 3.4 or (sim.boss_alive() and sim.boss_z < 6.5)
 		_danger_a = move_toward(_danger_a, 1.0 if danger and sim.result == "" else 0.0, delta * 3.0)
 		_danger.modulate.a = _danger_a * (0.75 + 0.25 * sin(sim.time * 9.0))
 	var fever: bool = sim.fever_active()
