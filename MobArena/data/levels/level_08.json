@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 26,
-   "hp": 4740,
+   "hp": 5040,
    "spawn": {
     "interval": 3.0,
-    "count": 60,
+    "count": 78,
     "type": "imp",
     "delay": 3.0
    }

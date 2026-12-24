@@ -24,7 +24,7 @@
    "hp": 8080,
    "spawn": {
     "interval": 1.8,
-    "count": 97,
+    "count": 83,
     "type": "sprinter",
     "delay": 3.0
    }
@@ -35,7 +35,7 @@
    "hp": 8080,
    "spawn": {
     "interval": 1.8,
-    "count": 97,
+    "count": 83,
     "type": "sprinter",
     "delay": 4
    }

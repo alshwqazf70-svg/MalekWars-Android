@@ -697,10 +697,8 @@ def steady_climb(built: list) -> list:
              lambda d: sum(g["hp_mult"] for g in d["horde"]["giants"]), giants)
     curve_of([d for d in sieges if "boss" in d], lambda d: d["boss"]["hp_mult"],
              lambda d, _, v: d["boss"].__setitem__("hp_mult", round(v, 2)), 1.03)
-    ladders = [d["ladder"] for d in built if "ladder" in d]
-    for key in ("regen", "block", "boss_hp"):
-        for cfg, v in zip(ladders, never_easier([c[key] for c in ladders], 1.01)):
-            cfg[key] = int(round(v))
+    # Ladder sieges keep their TUNE trims: those numbers offset how hard each
+    # tyrant's power is, so raw values are not comparable between bosses.
     return built
 
 
@@ -714,7 +712,7 @@ def main() -> None:
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
     built = [conveyor(ladder(widen_gates(reinforce(horde(d))))) for d in built]
-    built = variety(built)
+    built = steady_climb(variety(built))
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

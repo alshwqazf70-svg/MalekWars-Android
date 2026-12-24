@@ -16,15 +16,15 @@
   ]
  ],
  "player_hp": 90,
- "enemy_power": 1.393,
+ "enemy_power": 1.394,
  "towers": [
   {
    "x": -2.6,
    "z": 27,
-   "hp": 20030,
+   "hp": 19890,
    "spawn": {
     "interval": 2.4,
-    "count": 168,
+    "count": 126,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 2.6,
    "z": 27,
-   "hp": 20030,
+   "hp": 19890,
    "spawn": {
     "interval": 2.4,
-    "count": 168,
+    "count": 126,
     "type": "imp",
     "delay": 5
    }
@@ -102,7 +102,7 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 367,
+   "count": 366,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -125,7 +125,7 @@
   {
    "t": 10.0,
    "type": "imp",
-   "count": 398,
+   "count": 397,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -169,7 +169,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 428,
+   "count": 427,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -212,7 +212,7 @@
   {
    "t": 24.0,
    "type": "imp",
-   "count": 459,
+   "count": 458,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -257,7 +257,7 @@
   {
    "t": 31.0,
    "type": "imp",
-   "count": 490,
+   "count": 489,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -287,7 +287,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 521,
+   "count": 520,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -332,7 +332,7 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 552,
+   "count": 551,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -369,7 +369,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 582,
+   "count": 581,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -414,7 +414,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 613,
+   "count": 612,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -444,7 +444,7 @@
   {
    "t": 77.0,
    "type": "imp",
-   "count": 644,
+   "count": 643,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -475,7 +475,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 675,
+   "count": 674,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -491,7 +491,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 706,
+   "count": 705,
    "x": 0.0,
    "z": 16.0,
    "charge": true
@@ -532,19 +532,19 @@
     "type": "golem",
     "x": 0.0,
     "z": 18.18,
-    "hp_mult": 8.7
+    "hp_mult": 8.73
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 21.18,
-    "hp_mult": 4.5
+    "hp_mult": 4.52
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 21.18,
-    "hp_mult": 4.5
+    "hp_mult": 4.52
    }
   ]
  },
