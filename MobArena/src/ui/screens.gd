@@ -158,7 +158,16 @@ static func levels(nav: Callable) -> Control:
 		elif level.get("mode", "siege") == "bonus":
 			color = UIKit.GOLD.darkened(0.25)
 			tag = Loc.t("bonus")
-		var b := UIKit.button("", color if unlocked else UIKit.GREY, 40, Vector2(0, 176))
+		elif level.get("mode", "siege") == "ladder":
+			color = UIKit.PURPLE
+		var b := UIKit.button("", color, 40, Vector2(0, 176))
+		# Locked tiles keep a dim hint of their kind, so bosses can be seen coming.
+		b.add_theme_stylebox_override("disabled", UIKit.box(color.lerp(Color(0.2, 0.21, 0.3), 0.68), 26, Color(0, 0, 0, 0), 8))
+		var next: bool = unlocked and Profile.stars_for(id) == 0
+		if next:
+			for state in ["normal", "hover"]:
+				b.add_theme_stylebox_override(state, UIKit.box(color.lightened(0.1), 26, UIKit.GOLD))
+			UIKit.pulse(b, 1.05)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = not unlocked
 		var v := UIKit.vbox(2)
@@ -171,7 +180,7 @@ static func levels(nav: Callable) -> Control:
 		if unlocked:
 			v.add_child(UIKit.stars(Profile.stars_for(id), 30))
 		else:
-			v.add_child(UIKit.icon("lock", 44, Color.WHITE))
+			v.add_child(UIKit.icon("lock", 34, Color(1, 1, 1, 0.6)))
 		b.add_child(v)
 		b.pressed.connect(func(): nav.call("battle", id))
 		grid.add_child(b)
@@ -198,7 +207,9 @@ static func armory(nav: Callable, tab = null) -> Control:
 	col.add_child(tabs)
 	var names := {"upgrades": "upgrades", "cannon": "cannons", "mob": "mobs", "champion": "champions", "ultimate": "ultimates", "skin": "skins", "packs": "packs"}
 	for k in names:
-		var b := UIKit.button(Loc.t(names[k]), UIKit.PURPLE if k == current else UIKit.CARD, 28, Vector2(0, 70))
+		var b := UIKit.button(Loc.t(names[k]), UIKit.PURPLE if k == current else UIKit.CARD, 28, Vector2(0, 84))
+		if k == current:
+			b.add_theme_stylebox_override("normal", UIKit.box(UIKit.PURPLE, 26, UIKit.GOLD))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(func(): nav.call("armory", k))
 		tabs.add_child(b)
@@ -249,9 +260,18 @@ static func _item_card(kind: String, id: String, nav: Callable) -> Control:
 	var key := ("skin_" + id) if kind == "skin" else (id if kind == "champion" else ("%s_%s" % [{"cannon": "cannon", "mob": "mob", "ultimate": "ult"}[kind], id]))
 	var detail := "" if kind == "skin" else Loc.t(key + "_d")
 	if kind != "skin":
-		detail += "\n%s  •  %s  •  %s" % [Loc.t("rare_%d" % Profile.Loadout.RARITY[id]),
-			Loc.tf("lv", Profile.card_level(id)), Loc.t("cards") % [Profile.card_count(id), Profile.card_need(id)]]
+		detail += "\n%s  •  %s" % [Loc.tf("lv", Profile.card_level(id)), Loc.t("cards") % [Profile.card_count(id), Profile.card_need(id)]]
 	var c := _card(Loc.t(key), detail)
+	var equipped: bool = Profile.data["equipped"][kind] == id
+	var mine: bool = equipped or Profile.owns(kind, id)
+	if kind != "skin":
+		# Rarity frames the card and names it; locked cards are dimmed.
+		var tint: Color = MetaScreens.RARITY_COLORS[Profile.Loadout.RARITY[id]]
+		var face := UIKit.CARD.lerp(tint, 0.22) if mine else UIKit.CARD.darkened(0.35)
+		c[0].add_theme_stylebox_override("panel", UIKit.box(face, 28, UIKit.GREEN.lightened(0.3) if equipped else tint.darkened(0.0 if mine else 0.45)))
+		var rare := UIKit.label(Loc.t("rare_%d" % Profile.Loadout.RARITY[id]), 26, tint.lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT)
+		c[2].add_child(rare)
+		c[2].move_child(rare, 1)
 	if kind == "skin":
 		var swatch := ColorRect.new()
 		swatch.color = Profile.SKINS[id]["color"]
@@ -260,8 +280,10 @@ static func _item_card(kind: String, id: String, nav: Callable) -> Control:
 		c[1].move_child(swatch, 0)
 	var b: Button
 	if Profile.data["equipped"][kind] == id:
-		b = UIKit.button(Loc.t("equipped"), UIKit.GREY, 28, Vector2(210, 84))
+		b = UIKit.button(Loc.t("equipped"), UIKit.GREEN, 28, Vector2(210, 84))
 		b.disabled = true
+		b.add_theme_stylebox_override("disabled", UIKit.box(UIKit.GREEN.darkened(0.3), 26, UIKit.GREEN.lightened(0.3)))
+		b.add_theme_color_override("font_disabled_color", Color.WHITE)
 	else:
 		var cost := Profile.item_cost(kind, id)
 		var owned := Profile.owns(kind, id)
