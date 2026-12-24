@@ -725,17 +725,6 @@ def steady_ladder_climb(built: list, step: float = 1.01) -> list:
     return built
 
 
-def normalize_numbers(value):
-    """Serialize integral floats as integers to keep generated JSON stable."""
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    if isinstance(value, list):
-        return [normalize_numbers(item) for item in value]
-    if isinstance(value, dict):
-        return {key: normalize_numbers(item) for key, item in value.items()}
-    return value
-
-
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
@@ -749,7 +738,7 @@ def main() -> None:
     built = steady_ladder_climb(steady_climb(variety(built)))
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
-        path.write_text(json.dumps(normalize_numbers(d), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {len(built)} levels to {OUT}")
 
 
