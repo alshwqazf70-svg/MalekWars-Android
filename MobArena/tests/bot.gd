@@ -17,10 +17,9 @@ static func _gate_value(g: Dictionary) -> float:
 	return v
 
 static func choose_x(sim) -> float:
-	if sim.mode == "ladder":
-		return _ladder(sim)
-	var want := _aim(sim)
-	# Step out of marked fireball spots: the safe x closest to where we want to be.
+	var want := _ladder(sim) if sim.mode == "ladder" else _aim(sim)
+	# Apply the same telegraphed-shell avoidance to every mode, including ladder
+	# sieges. Previously ladder returned early and walked directly into boss fire.
 	if sim.shells.is_empty():
 		return want
 	var best := want
@@ -81,7 +80,9 @@ static func _ladder(sim) -> float:
 	sim.set_meta("defending", defending)
 	var rich: float = sim.rich_side * sim.TILE_X
 	for e in sim.elites:
-		if sim.store.z[e] < 7.0 and sim.elites[e]["kind"] != "runners":
+		# Runners deal less damage individually, but arrive in packs; intercept
+		# them too when they reach the near half of the road.
+		if sim.store.z[e] < 8.5:
 			return sim.store.x[e]
 	if sim.blocks[0]["hp"] > 0.0 or defending or (sim.squad >= 30 and sim.boss_charging()):
 		return sin(sim.time * 1.7) * 0.4
