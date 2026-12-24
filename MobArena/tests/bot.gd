@@ -60,7 +60,8 @@ static func _aim(sim) -> float:
 					score *= 0.5
 		if score > best:
 			best = score
-			best_x = g["x"]
+			# On a winding road the stream follows the bend to the gate.
+			best_x = g["x"] - LevelData.center(sim.lane, g["z"])
 	if sim.gates.is_empty():
 		for t in sim.towers:
 			if not t["destroyed"]:

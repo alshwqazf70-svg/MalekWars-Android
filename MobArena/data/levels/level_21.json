@@ -16,15 +16,15 @@
   ]
  ],
  "player_hp": 80,
- "enemy_power": 1.39,
+ "enemy_power": 1.384,
  "towers": [
   {
    "x": -3.2,
    "z": 27,
-   "hp": 12340,
+   "hp": 11390,
    "spawn": {
     "interval": 2.6,
-    "count": 104,
+    "count": 93,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 0,
    "z": 28,
-   "hp": 14610,
+   "hp": 13480,
    "spawn": {
     "interval": 2.2,
-    "count": 51,
+    "count": 45,
     "type": "brute",
     "delay": 6
    }
@@ -43,10 +43,10 @@
   {
    "x": 3.2,
    "z": 27,
-   "hp": 12340,
+   "hp": 11390,
    "spawn": {
     "interval": 2.6,
-    "count": 104,
+    "count": 93,
     "type": "imp",
     "delay": 4
    }
@@ -54,20 +54,9 @@
  ],
  "gates": [
   {
-   "x": -3.0,
-   "z": 9,
-   "w": 2.8,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 4
-    }
-   ]
-  },
-  {
    "x": 0,
-   "z": 9,
-   "w": 2.9,
+   "z": 7.2,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
@@ -76,102 +65,58 @@
    ]
   },
   {
-   "x": 3.0,
-   "z": 9,
-   "w": 2.8,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 4
-    }
-   ]
-  },
-  {
    "x": 0,
-   "z": 18,
-   "w": 3.5,
+   "z": 15.6,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 4
     }
    ]
   },
   {
-   "x": 3.88,
-   "z": 3.4,
-   "w": 1.75,
+   "x": -3.2,
+   "z": 15.6,
+   "w": 1.8,
    "effects": [
     {
      "type": "add",
-     "value": 4
+     "value": 8
     }
-   ],
-   "rung": true
+   ]
   },
   {
-   "x": 3.88,
-   "z": 4.9,
-   "w": 1.75,
+   "x": 3.2,
+   "z": 15.6,
+   "w": 1.8,
    "effects": [
     {
      "type": "add",
-     "value": 4
+     "value": 8
     }
-   ],
-   "rung": true
-  },
-  {
-   "x": 3.88,
-   "z": 6.4,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 4
-    }
-   ],
-   "rung": true
-  },
-  {
-   "x": 3.88,
-   "z": 7.9,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 4
-    }
-   ],
-   "rung": true
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "wall",
-   "x": -1.5,
-   "z": 12,
-   "w": 0.5,
-   "d": 4.0
+   "kind": "rotor",
+   "x": -2.2,
+   "z": 12.0,
+   "len": 1.7,
+   "speed": 1.21,
+   "arms": 2
   },
   {
-   "kind": "wall",
-   "x": 1.5,
-   "z": 12,
-   "w": 0.5,
-   "d": 4.0
+   "kind": "rotor",
+   "x": 2.2,
+   "z": 12.0,
+   "len": 1.7,
+   "speed": -1.21,
+   "arms": 2
   }
  ],
- "turrets": [
-  {
-   "x": 0,
-   "z": 22,
-   "hp": 96,
-   "range": 3.5,
-   "interval": 1.2,
-   "splash": 0.8
-  }
- ],
+ "turrets": [],
  "waves": [
   {
    "t": 4.0,
@@ -202,6 +147,13 @@
    "x": 3.5,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 9.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.6,
+   "z": 18.0
   },
   {
    "t": 10.0,
@@ -235,13 +187,6 @@
    "z": 13.5
   },
   {
-   "t": 15.0,
-   "type": "summoner",
-   "count": 1,
-   "x": -2.6,
-   "z": 18.0
-  },
-  {
    "t": 17.0,
    "type": "bomber",
    "count": 4,
@@ -270,6 +215,13 @@
    "x": 3.5,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.6,
+   "z": 18.0
   },
   {
    "t": 23.0,
@@ -339,6 +291,13 @@
    "charge": true
   },
   {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.6,
+   "z": 18.0
+  },
+  {
    "t": 34.0,
    "type": "sprinter",
    "count": 56,
@@ -392,17 +351,17 @@
    "flank": true
   },
   {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.6,
+   "z": 18.0
+  },
+  {
    "t": 44.0,
    "type": "bomber",
    "count": 4,
    "x": -1.8,
-   "z": 18.0
-  },
-  {
-   "t": 45.0,
-   "type": "summoner",
-   "count": 1,
-   "x": 2.6,
    "z": 18.0
   },
   {
@@ -434,6 +393,13 @@
    "x": 3.5,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 53.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.6,
+   "z": 18.0
   },
   {
    "t": 55.0,
@@ -493,6 +459,13 @@
    "count": 74,
    "x": 4.1,
    "z": 13.5
+  },
+  {
+   "t": 64.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.6,
+   "z": 18.0
   },
   {
    "t": 66.0,
@@ -638,7 +611,10 @@
    }
   ]
  },
- "signature": "dark summoners",
- "hint_ar": "احذر: مستدعو الظلام",
- "hint_en": "Beware: dark summoners"
+ "signature": "runner rush",
+ "hint_ar": "مرّ بين الطاحونتين",
+ "hint_en": "Slip between the mills",
+ "layout": "mills",
+ "stage_ar": "طاحونتا الموت",
+ "stage_en": "Twin Mills"
 }

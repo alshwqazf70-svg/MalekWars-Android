@@ -8,11 +8,11 @@
  "lane": [
   [
    0.0,
-   4.6
+   4.8
   ],
   [
    26.0,
-   4.6
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 24,
-   "hp": 8650,
+   "hp": 25980,
    "spawn": {
     "interval": 2.2,
     "count": 94,
@@ -32,20 +32,9 @@
  ],
  "gates": [
   {
-   "x": -2.2,
-   "z": 8,
-   "w": 3.85,
-   "effects": [
-    {
-     "type": "subtract",
-     "value": 40
-    }
-   ]
-  },
-  {
-   "x": 1.8,
-   "z": 8,
-   "w": 3.9,
+   "x": -2.0,
+   "z": 5.2,
+   "w": 2.2,
    "effects": [
     {
      "type": "multiply",
@@ -54,40 +43,48 @@
    ]
   },
   {
-   "x": -2.2,
-   "z": 12,
-   "w": 2.8,
+   "x": 2.0,
+   "z": 5.2,
+   "w": 2.2,
    "effects": [
     {
-     "type": "multiply",
-     "value": 5
+     "type": "add",
+     "value": 6
     }
    ]
   },
   {
-   "x": 1.8,
-   "z": 16,
-   "w": 3.5,
+   "x": 0,
+   "z": 8.58,
+   "w": 2.4,
    "effects": [
     {
-     "type": "divide",
+     "type": "multiply",
      "value": 3
-    }
-   ]
-  },
-  {
-   "x": -0.5,
-   "z": 18,
-   "w": 3.85,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
     }
    ]
   }
  ],
- "obstacles": [],
+ "obstacles": [
+  {
+   "kind": "post",
+   "x": -3.6,
+   "z": 7.02,
+   "r": 0.7
+  },
+  {
+   "kind": "post",
+   "x": 3.6,
+   "z": 7.02,
+   "r": 0.7
+  },
+  {
+   "kind": "post",
+   "x": 0,
+   "z": 11.96,
+   "r": 0.8
+  }
+ ],
  "turrets": [],
  "waves": [
   {
@@ -119,6 +116,14 @@
    "x": 3.3,
    "z": 9.4,
    "flank": true
+  },
+  {
+   "t": 9.0,
+   "type": "sprinter",
+   "count": 9,
+   "x": -3.8,
+   "z": 11.96,
+   "ambush": true
   },
   {
    "t": 10.0,
@@ -195,6 +200,14 @@
    "flank": true
   },
   {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 9,
+   "x": 3.8,
+   "z": 11.96,
+   "ambush": true
+  },
+  {
    "t": 23.0,
    "type": "sprinter",
    "count": 29,
@@ -267,6 +280,14 @@
    "x": 0.0,
    "z": 14.3,
    "charge": true
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 9,
+   "x": -3.8,
+   "z": 11.96,
+   "ambush": true
   },
   {
    "t": 34.0,
@@ -533,8 +554,8 @@
    "flank": true
   }
  ],
- "hint_ar": "البوابات الحمراء تقلل جيشك",
- "hint_en": "Red gates shrink your army",
+ "hint_ar": "اصمد حتى ينتهي العدّاد",
+ "hint_en": "Hold until the count ends",
  "crates": [
   {
    "x": 3.4,
@@ -558,5 +579,9 @@
    }
   ]
  },
- "signature": "brute wall"
+ "signature": "brute wall",
+ "survive": 48,
+ "layout": "survival",
+ "stage_ar": "الصمود",
+ "stage_en": "Last Stand"
 }

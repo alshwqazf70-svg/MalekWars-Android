@@ -19,6 +19,7 @@ var _boss_box: Control
 var _boss_bar: ProgressBar
 var _boss_label: Label
 var _boss_shown := -1
+var _hold_shown := -1
 var _champion: TouchButton
 var _ultimate: TouchButton
 var _hint: Label
@@ -81,6 +82,9 @@ func setup(p_battle) -> void:
 	_title = UIKit.label(Loc.t("endless") if endless else (Loc.t("raid_of") % battle.level["rival"]
 		if battle.level.has("raid") else Loc.tf("level", int(battle.level["id"]))), 30)
 	mid.add_child(_title)
+	var stage_key := "stage_ar" if Loc.lang == "ar" else "stage_en"
+	if battle.level.has(stage_key):
+		_title.text = "%s  •  %s" % [_title.text, battle.level[stage_key]]
 	if sim.mode == "ladder":
 		_title.text = "%s  •  %s" % [_title.text, Loc.t("name_" + sim.boss_name)]
 	_enemy_bar = UIKit.progress(1, 1, UIKit.RED, 26)
@@ -211,6 +215,12 @@ func _process(delta: float) -> void:
 		_danger.modulate.a = _danger_a * (0.75 + 0.25 * sin(sim.time * 9.0))
 	var fever: bool = sim.fever_active()
 	_fever_bar.value = (sim.fever_until - sim.time) / BattleSim.FEVER_TIME * BattleSim.FEVER_COST if fever else float(sim.fever_meter)
+	if battle.level.has("survive"):
+		var hold := int(ceil(battle.sim.survive_left()))
+		if hold != _hold_shown:
+			_hold_shown = hold
+			_title.text = Loc.t("survive") % hold
+			_title.add_theme_color_override("font_color", UIKit.GOLD)
 	_banner_t = maxf(0.0, _banner_t - delta)
 	_banner.modulate.a = minf(1.0, _banner_t * 2.0)
 	if sim.mode == "endless":
@@ -232,9 +242,11 @@ func _process(delta: float) -> void:
 		_boss_bar.max_value = 1.0
 		_boss_box.visible = sim.boss_alive()
 		var left := int(ceil(sim.store.hp[sim.boss_index])) if sim.boss_alive() else 0
+		if sim.boss_alive() and sim.boss_shielded():
+			left = -left
 		if left != _boss_shown: # text is only rebuilt when the number changes
 			_boss_shown = left
-			_boss_label.text = "%s  •  %d" % [Loc.t("boss"), left]
+			_boss_label.text = Loc.t("shielded") if left < 0 else "%s  •  %d" % [Loc.t("boss"), left]
 	_champion.set_charge(float(sim.champion_charge) / sim.champion_cost())
 	_ultimate.set_charge(float(sim.ult_charge) / sim.ult_cost())
 	_flash.color.a = maxf(0.0, _flash.color.a - delta)

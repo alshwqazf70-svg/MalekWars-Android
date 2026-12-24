@@ -602,7 +602,7 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 		if not open[s]:
 			continue
 		var w := LevelData.half_width(lane, clampf(z, 0.0, length))
-		var at := Vector3(s * (w + 1.9), -0.04, -z)
+		var at := Vector3(LevelData.center(lane, clampf(z, 0.0, length)) + s * (w + 1.9), -0.04, -z)
 		match theme_name:
 			"oasis":
 				if s < 0.0:
@@ -630,6 +630,8 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 		var z := -4.0
 		while z < length + far:
 			var w := LevelData.half_width(lane, clampf(z, 0.0, length))
+			# On a bend the roadside moves with the road.
+			w += s * LevelData.center(lane, clampf(z, 0.0, length))
 			if not open[s]:
 				_over_the_edge(big, s, w, z)
 				z += 2.2

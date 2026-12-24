@@ -9,6 +9,8 @@ import json
 import math
 import pathlib
 
+from stage_layouts import LADDER_LEVELS, apply_layouts
+
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "levels"
 
 
@@ -576,7 +578,7 @@ def conveyor(d: dict) -> dict:
     blocks, a packed horde behind a multiplier gate and a charging tyrant."""
     n = d["id"]
     d["theme"] = CYCLE[(n - 1) % len(CYCLE)]
-    if (n - 1) % 3 != 0 or d["mode"] == "bonus":
+    if n not in LADDER_LEVELS:
         return d
     k = (n - 1) / 59.0
     index = (n - 1) // 3
@@ -632,15 +634,6 @@ def variety(built: list) -> list:
             d["waves"].append(wave(first + k * every, kind, max(1, int(size * grow)),
                                    x=(spread if k % 2 else -spread), z=round(d["length"] * 0.6, 1)))
         d["waves"].sort(key=lambda w: w["t"])
-        # Risk and reward: in later twin-gate roads the richer gate turns narrow.
-        if d["id"] >= 20 and i % 2 == 0:
-            muls = [g for g in d["gates"] if not g.get("rung") and not g.get("move")
-                    and len(g["effects"]) == 1 and g["effects"][0]["type"] == "multiply"]
-            for a in muls:
-                if any(b is not a and abs(a["z"] - b["z"]) < 1.0 for b in muls) and a["effects"][0]["value"] < 5:
-                    a["effects"][0]["value"] += 1
-                    a["w"] = round(max(1.4, a["w"] * 0.65), 2)
-                    break
     return built
 
 
@@ -735,7 +728,7 @@ def main() -> None:
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
     built = [conveyor(ladder(widen_gates(reinforce(horde(d))))) for d in built]
-    built = steady_ladder_climb(steady_climb(variety(built)))
+    built = steady_ladder_climb(steady_climb(apply_layouts(variety(built))))
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

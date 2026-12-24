@@ -8,27 +8,11 @@
  "lane": [
   [
    0.0,
-   4.6
-  ],
-  [
-   8.0,
-   4.6
-  ],
-  [
-   11.0,
-   1.8
-  ],
-  [
-   17.0,
-   1.8
-  ],
-  [
-   20.0,
-   4.2
+   4.8
   ],
   [
    26.0,
-   4.2
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -37,7 +21,7 @@
   {
    "x": 0,
    "z": 24,
-   "hp": 5020,
+   "hp": 5180,
    "spawn": {
     "interval": 2.2,
     "count": 57,
@@ -49,28 +33,78 @@
  "gates": [
   {
    "x": 0,
-   "z": 7,
-   "w": 3.5,
+   "z": 6.24,
+   "w": 3.0,
    "effects": [
     {
-     "type": "multiply",
-     "value": 2
+     "type": "add",
+     "value": 6
     }
    ]
   },
   {
-   "x": 0,
-   "z": 13.5,
-   "w": 3.5,
+   "x": -2.3,
+   "z": 13.0,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
      "value": 3
     }
    ]
+  },
+  {
+   "x": 2.3,
+   "z": 13.0,
+   "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 19.76,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
   }
  ],
- "obstacles": [],
+ "obstacles": [
+  {
+   "kind": "door",
+   "x": -2.4,
+   "z": 9.88,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
+  },
+  {
+   "kind": "door",
+   "x": 2.4,
+   "z": 9.88,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
+  },
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 11.96,
+   "w": 0.4,
+   "d": 3.64
+  }
+ ],
  "turrets": [],
  "waves": [
   {
@@ -478,6 +512,9 @@
   ]
  },
  "signature": "hexer line",
- "hint_ar": "احذر: رماة السحر",
- "hint_en": "Beware: hexer line"
+ "hint_ar": "الأبواب تنغلق بالتناوب: بدّل جهتك",
+ "hint_en": "Doors shut in turn: switch sides",
+ "layout": "doors",
+ "stage_ar": "بوابات الإغلاق",
+ "stage_en": "Falling Doors"
 }

@@ -21,20 +21,32 @@
   {
    "x": 0,
    "z": 26,
-   "hp": 5040,
+   "hp": 4870,
    "spawn": {
     "interval": 3.0,
     "count": 78,
     "type": "imp",
     "delay": 3.0
    }
+  },
+  {
+   "x": -3.4,
+   "z": 18.0,
+   "hp": 160,
+   "totem": true
+  },
+  {
+   "x": 3.4,
+   "z": 18.0,
+   "hp": 160,
+   "totem": true
   }
  ],
  "gates": [
   {
-   "x": -2.2,
-   "z": 8,
-   "w": 3.85,
+   "x": -2.4,
+   "z": 7.02,
+   "w": 2.2,
    "effects": [
     {
      "type": "multiply",
@@ -43,25 +55,31 @@
    ]
   },
   {
-   "x": 2.2,
-   "z": 8,
+   "x": 2.4,
+   "z": 7.02,
    "w": 2.2,
    "effects": [
     {
      "type": "multiply",
      "value": 3
     }
-   ],
-   "move": {
-    "amp": 1.0,
-    "speed": 1.5,
-    "phase": 0.0
-   }
+   ]
   },
   {
    "x": 0,
-   "z": 13,
-   "w": 3.85,
+   "z": 12.42,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 18.9,
+   "w": 3.0,
    "effects": [
     {
      "type": "multiply",
@@ -386,11 +404,11 @@
  },
  "crates": [
   {
-   "x": -3.2,
-   "z": 9.0,
-   "hp": 64,
-   "reward": "soldiers",
-   "value": 46
+   "x": 0.0,
+   "z": 9.72,
+   "hp": 28,
+   "reward": "charge",
+   "value": 0
   }
  ],
  "horde": {
@@ -406,5 +424,9 @@
     "hp_mult": 3.9
    }
   ]
- }
+ },
+ "stage_ar": "عرين أمير الحرب",
+ "stage_en": "Warlord's Lair",
+ "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",
+ "hint_en": "Break both side keeps to drop the shield"
 }

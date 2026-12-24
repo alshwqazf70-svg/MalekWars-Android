@@ -16,15 +16,15 @@
   ]
  ],
  "player_hp": 110,
- "enemy_power": 1.393,
+ "enemy_power": 1.388,
  "towers": [
   {
    "x": -3.0,
    "z": 30,
-   "hp": 19810,
+   "hp": 21420,
    "spawn": {
     "interval": 2.6,
-    "count": 196,
+    "count": 186,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 3.0,
    "z": 30,
-   "hp": 19810,
+   "hp": 21420,
    "spawn": {
     "interval": 2.6,
-    "count": 75,
+    "count": 71,
     "type": "brute",
     "delay": 5
    }
@@ -43,79 +43,64 @@
  ],
  "gates": [
   {
-   "x": -2.8,
-   "z": 8,
-   "w": 2.8,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 4
-    }
-   ]
-  },
-  {
-   "x": 2.8,
-   "z": 8,
-   "w": 2.8,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 4
-    }
-   ]
-  },
-  {
-   "x": 0,
-   "z": 12,
-   "w": 4.2,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
-    },
-    {
-     "type": "fire",
-     "value": 1
-    }
-   ]
-  },
-  {
-   "x": 0,
-   "z": 18,
-   "w": 1.8,
+   "x": -2.4,
+   "z": 8.32,
+   "w": 2.2,
    "effects": [
     {
      "type": "multiply",
      "value": 3
     }
-   ],
-   "move": {
-    "amp": 2.6,
-    "speed": 1.2,
-    "phase": 0.0
-   }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 8.32,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 14.72,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 22.4,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "post",
-   "x": -1.6,
-   "z": 15,
-   "r": 0.55
+   "kind": "wall",
+   "x": -2.2,
+   "z": 17.92,
+   "w": 2.0,
+   "d": 0.7
   },
   {
-   "kind": "post",
-   "x": 1.6,
-   "z": 15,
-   "r": 0.55
-  },
-  {
-   "kind": "rotor",
-   "x": 0,
-   "z": 22,
-   "len": 2.0,
-   "speed": 0.9,
-   "arms": 2
+   "kind": "wall",
+   "x": 2.2,
+   "z": 17.92,
+   "w": 2.0,
+   "d": 0.7
   }
  ],
  "turrets": [
@@ -140,7 +125,7 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 363,
+   "count": 362,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -177,7 +162,7 @@
   {
    "t": 10.0,
    "type": "imp",
-   "count": 394,
+   "count": 393,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -265,7 +250,7 @@
   {
    "t": 24.0,
    "type": "imp",
-   "count": 454,
+   "count": 453,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -296,7 +281,7 @@
   {
    "t": 30,
    "type": "brute",
-   "count": 139,
+   "count": 138,
    "x": 0.0
   },
   {
@@ -316,7 +301,7 @@
   {
    "t": 31.0,
    "type": "imp",
-   "count": 485,
+   "count": 484,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -346,7 +331,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 515,
+   "count": 514,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -391,7 +376,7 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 546,
+   "count": 545,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -428,7 +413,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 576,
+   "count": 575,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -473,7 +458,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 606,
+   "count": 605,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -503,7 +488,7 @@
   {
    "t": 77.0,
    "type": "imp",
-   "count": 637,
+   "count": 636,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -534,7 +519,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 668,
+   "count": 667,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -550,7 +535,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 698,
+   "count": 697,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -558,7 +543,7 @@
   {
    "t": 103.0,
    "type": "brute",
-   "count": 41,
+   "count": 40,
    "x": 0.0,
    "z": 17.6,
    "flank": true
@@ -575,23 +560,16 @@
  "boss": {
   "type": "warlord",
   "z": 26.0,
-  "hp_mult": 8.43,
+  "hp_mult": 8.07,
   "kind": "dragon"
  },
  "crates": [
   {
-   "x": -3.6,
-   "z": 12,
-   "hp": 288,
+   "x": 0.0,
+   "z": 11.52,
+   "hp": 44,
    "reward": "charge",
    "value": 0
-  },
-  {
-   "x": 3.6,
-   "z": 12,
-   "hp": 288,
-   "reward": "heal",
-   "value": 40
   }
  ],
  "horde": {
@@ -619,5 +597,9 @@
     "hp_mult": 4.5
    }
   ]
- }
+ },
+ "stage_ar": "عرين التنين",
+ "stage_en": "Dragon's Lair",
+ "hint_ar": "نَفَس التنين يحرق خطاً: هاجم من الجانبين",
+ "hint_en": "The breath burns a line: flank it"
 }

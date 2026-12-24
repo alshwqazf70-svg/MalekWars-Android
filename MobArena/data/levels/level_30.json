@@ -16,15 +16,15 @@
   ]
  ],
  "player_hp": 130,
- "enemy_power": 1.398,
+ "enemy_power": 1.397,
  "towers": [
   {
    "x": -3.0,
    "z": 30,
-   "hp": 20130,
+   "hp": 28590,
    "spawn": {
     "interval": 2.8,
-    "count": 148,
+    "count": 142,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 3.0,
    "z": 30,
-   "hp": 20130,
+   "hp": 28590,
    "spawn": {
     "interval": 2.8,
-    "count": 148,
+    "count": 142,
     "type": "imp",
     "delay": 5
    }
@@ -43,31 +43,20 @@
  ],
  "gates": [
   {
-   "x": -2.6,
-   "z": 8,
-   "w": 3.15,
+   "x": -2.4,
+   "z": 8.32,
+   "w": 2.2,
    "effects": [
     {
      "type": "multiply",
-     "value": 4
+     "value": 3
     }
    ]
   },
   {
-   "x": 2.6,
-   "z": 8,
-   "w": 3.15,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 4
-    }
-   ]
-  },
-  {
-   "x": 0,
-   "z": 14,
-   "w": 3.5,
+   "x": 2.4,
+   "z": 8.32,
+   "w": 2.2,
    "effects": [
     {
      "type": "multiply",
@@ -77,27 +66,53 @@
   },
   {
    "x": 0,
-   "z": 20,
-   "w": 4.55,
+   "z": 14.72,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
      "value": 2
-    },
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 22.4,
+   "w": 3.0,
+   "effects": [
     {
-     "type": "fire",
-     "value": 1
+     "type": "multiply",
+     "value": 2
     }
    ]
   }
  ],
- "obstacles": [],
+ "obstacles": [
+  {
+   "kind": "post",
+   "x": -2.6,
+   "z": 18.24,
+   "r": 0.6
+  },
+  {
+   "kind": "post",
+   "x": 0.0,
+   "z": 18.24,
+   "r": 0.6
+  },
+  {
+   "kind": "post",
+   "x": 2.6,
+   "z": 18.24,
+   "r": 0.6
+  }
+ ],
  "turrets": [],
  "waves": [
   {
    "t": 4.0,
    "type": "imp",
-   "count": 375,
+   "count": 377,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -112,7 +127,7 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": -4.1,
    "z": 14.4
   },
@@ -127,7 +142,7 @@
   {
    "t": 10.0,
    "type": "imp",
-   "count": 406,
+   "count": 409,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -143,7 +158,7 @@
   {
    "t": 13.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": -3.5,
    "z": 11.5,
    "flank": true
@@ -157,14 +172,14 @@
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 63,
+   "count": 64,
    "x": 4.1,
    "z": 14.4
   },
   {
    "t": 17.0,
    "type": "imp",
-   "count": 437,
+   "count": 440,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -179,7 +194,7 @@
   {
    "t": 20.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": 3.5,
    "z": 11.5,
    "flank": true
@@ -187,7 +202,7 @@
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 65,
    "x": -4.1,
    "z": 14.4
   },
@@ -208,7 +223,7 @@
   {
    "t": 24.0,
    "type": "imp",
-   "count": 469,
+   "count": 471,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -216,7 +231,7 @@
   {
    "t": 25.0,
    "type": "brute",
-   "count": 21,
+   "count": 22,
    "x": 4.1,
    "z": 16.4
   },
@@ -231,7 +246,7 @@
   {
    "t": 27.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": -3.5,
    "z": 11.5,
    "flank": true
@@ -239,14 +254,14 @@
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 68,
+   "count": 69,
    "x": 4.1,
    "z": 14.4
   },
   {
    "t": 31.0,
    "type": "imp",
-   "count": 500,
+   "count": 503,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -254,7 +269,7 @@
   {
    "t": 34.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": 3.5,
    "z": 11.5,
    "flank": true
@@ -269,14 +284,14 @@
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 72,
+   "count": 73,
    "x": -4.1,
    "z": 14.4
   },
   {
    "t": 39.0,
    "type": "imp",
-   "count": 532,
+   "count": 535,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -299,7 +314,7 @@
   {
    "t": 42.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": -3.5,
    "z": 11.5,
    "flank": true
@@ -314,7 +329,7 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 564,
+   "count": 567,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -322,14 +337,14 @@
   {
    "t": 49.0,
    "type": "brute",
-   "count": 21,
+   "count": 22,
    "x": -4.1,
    "z": 16.4
   },
   {
    "t": 50.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": 3.5,
    "z": 11.5,
    "flank": true
@@ -351,7 +366,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 594,
+   "count": 598,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -367,7 +382,7 @@
   {
    "t": 59.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": -3.5,
    "z": 11.5,
    "flank": true
@@ -389,7 +404,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 626,
+   "count": 630,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -397,7 +412,7 @@
   {
    "t": 69.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": 3.5,
    "z": 11.5,
    "flank": true
@@ -412,14 +427,14 @@
   {
    "t": 73.0,
    "type": "brute",
-   "count": 21,
+   "count": 22,
    "x": 4.1,
    "z": 16.4
   },
   {
    "t": 77.0,
    "type": "imp",
-   "count": 658,
+   "count": 662,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -442,7 +457,7 @@
   {
    "t": 80.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": -3.5,
    "z": 11.5,
    "flank": true
@@ -450,7 +465,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 689,
+   "count": 693,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -458,7 +473,7 @@
   {
    "t": 92.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": 3.5,
    "z": 11.5,
    "flank": true
@@ -466,7 +481,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 721,
+   "count": 725,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -482,7 +497,7 @@
   {
    "t": 105.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": -3.5,
    "z": 11.5,
    "flank": true
@@ -491,15 +506,15 @@
  "boss": {
   "type": "warlord",
   "z": 26.0,
-  "hp_mult": 8.68,
+  "hp_mult": 8.31,
   "kind": "necro"
  },
  "crates": [
   {
-   "x": -3.2,
-   "z": 9.0,
-   "hp": 134,
-   "reward": "fever",
+   "x": 0.0,
+   "z": 11.52,
+   "hp": 50,
+   "reward": "charge",
    "value": 0
   }
  ],
@@ -513,20 +528,24 @@
     "type": "golem",
     "x": 0.0,
     "z": 20.2,
-    "hp_mult": 8.84
+    "hp_mult": 8.91
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 23.2,
-    "hp_mult": 4.57
+    "hp_mult": 4.61
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 23.2,
-    "hp_mult": 4.57
+    "hp_mult": 4.61
    }
   ]
- }
+ },
+ "stage_ar": "عرين سيّد الأرواح",
+ "stage_en": "Necromancer's Lair",
+ "hint_ar": "يستدعي الموتى: أبقِ السيل متواصلاً",
+ "hint_en": "He raises the dead: keep the stream going"
 }

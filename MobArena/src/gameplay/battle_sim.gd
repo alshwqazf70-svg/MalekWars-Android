@@ -85,6 +85,9 @@ var stun_until := 0.0
 var bonus_score := 0
 var boss_index := -1
 var boss_required := false
+## Winding road: soldiers follow the bend instead of scraping along the edge.
+var curved := false
+var _shield_was := false
 var enemy_power := 1.0
 
 var _pending_target := PackedInt32Array()
@@ -108,6 +111,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	loadout.merge(p_loadout, true)
 	store.clear()
 	lane = level["lane"]
+	curved = LevelData.is_curved(lane)
 	length = float(level["length"])
 	mode = level.get("mode", "siege")
 	enemy_power = float(level.get("enemy_power", 1.0))
@@ -119,8 +123,10 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 		gates.append({
 			"id": id, "x": float(g["x"]), "base_x": float(g["x"]), "z": float(g["z"]),
 			"half_w": float(g.get("w", 2.0)) * 0.5, "effects": g["effects"], "rung": bool(g.get("rung", false)),
-			"team": int(g.get("team", 0)), "move": g.get("move", {}), "broken": false,
+			"team": int(g.get("team", 0)), "move": g.get("move", {}), "broken": g.has("from"),
 		})
+		if g.has("from"):
+			gates[id]["from"] = float(g["from"])
 		id += 1
 	obstacles = []
 	for o in level.get("obstacles", []):
@@ -129,6 +135,10 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 		ob["x"] = float(o["x"])
 		ob["z"] = float(o["z"])
 		ob["angle"] = float(o.get("angle", 0.0))
+		ob["open"] = false
+		if ob["kind"] == "barricade":
+			ob["hp"] = float(o["hp"])
+			ob["max_hp"] = ob["hp"]
 		obstacles.append(ob)
 	towers = []
 	for t in level.get("towers", []):
@@ -136,6 +146,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 		towers.append({
 			"x": float(t["x"]), "z": float(t["z"]), "hp": float(t["hp"]), "max_hp": float(t["hp"]),
 			"spawn": sp, "timer": float(sp.get("delay", 1.0)), "destroyed": false,
+			"base_x": float(t["x"]), "move": t.get("move", {}), "totem": bool(t.get("totem", false)),
 		})
 	turrets = []
 	for t in level.get("turrets", []):
@@ -181,6 +192,9 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	bonus_score = 0
 	boss_index = -1
 	boss_required = level.has("boss")
+	_shield_was = false
+	for t in towers:
+		_shield_was = _shield_was or t["totem"]
 	time = 0.0
 	tick = 0
 	result = ""
@@ -219,6 +233,7 @@ func _spawn_horde(h: Dictionary) -> void:
 		var hw := LevelData.half_width(lane, z) - 0.35
 		var t := brute if bool(h.get("brutes", false)) and row % 7 == 6 else imp
 		var step := 0.46 if t == imp else 0.66
+		var mid := LevelData.center(lane, z)
 		var x := -hw * fill + (0.23 if row % 2 == 1 else 0.0)
 		while x <= hw * fill:
 			var free := true
@@ -226,7 +241,7 @@ func _spawn_horde(h: Dictionary) -> void:
 				if absf(x - float(g["x"])) < 1.2 and absf(z - float(g["z"])) < 1.0:
 					free = false
 			if free:
-				store.spawn(t, x, z, 1, 0, Store.F_MARCH)
+				store.spawn(t, x + mid, z, 1, 0, Store.F_MARCH)
 			x += step
 		z += 0.48
 		row += 1
@@ -447,7 +462,8 @@ func _update_boss() -> void:
 			every = 7.0
 			var hw := LevelData.half_width(lane, z) - 1.2
 			for side: float in [-1.0, 1.0]:
-				_spawn_block(UT.IMP, clampf(x + side * 2.2, -hw, hw), z - 1.5, 9)
+				var mid := LevelData.center(lane, z - 1.5)
+				_spawn_block(UT.IMP, clampf(x - mid + side * 2.2, -hw, hw), z - 1.5, 9)
 				_event(["summon", clampf(x + side * 2.2, -hw, hw), z - 1.5])
 			_event(["boss_raise", x, z])
 		_:
@@ -491,7 +507,17 @@ func _update_movers(_dt: float) -> void:
 			g["x"] = g["base_x"] + sin(time * float(m.get("speed", 1.0)) + float(m.get("phase", 0.0))) * float(m.get("amp", 1.0))
 		if g.has("expires") and time >= g["expires"]:
 			g["broken"] = true
+		elif g.has("from"):
+			g["broken"] = time < g["from"]
+	for t in towers:
+		var tm: Dictionary = t["move"]
+		if not tm.is_empty() and not t["destroyed"] and time >= stun_until:
+			t["x"] = t["base_x"] + sin(time * float(tm.get("speed", 0.5)) + float(tm.get("phase", 0.0))) * float(tm.get("amp", 1.0))
 	for o in obstacles:
+		if o["kind"] == "door":
+			var open: bool = fposmod(time + float(o.get("phase", 0.0)), float(o.get("period", 5.0))) < float(o.get("open_for", 2.5))
+			if open != o["open"]:
+				o["open"] = open
 		var m: Dictionary = o.get("move", {})
 		if not m.is_empty():
 			o["x"] = o["base_x"] + sin(time * float(m.get("speed", 1.0)) + float(m.get("phase", 0.0))) * float(m.get("amp", 1.0))
@@ -545,7 +571,8 @@ func _spawn_block(t: int, ux: float, uz: float, n: int, flags: int = 0) -> void:
 		var hw := LevelData.half_width(lane, uz) - 0.3
 		if per_row > 6:
 			ux = 0.0
-		store.spawn(t, clampf(ux + ox, -hw, hw), uz + row * 0.48, per + (1 if k < rem else 0), 0, flags)
+		var z := uz + row * 0.48
+		store.spawn(t, clampf(ux + ox, -hw, hw) + (LevelData.center(lane, z) if curved else 0.0), z, per + (1 if k < rem else 0), 0, flags)
 
 func fever_active() -> bool:
 	return time < fever_until
@@ -579,6 +606,8 @@ func _update_spawners(dt: float) -> void:
 	_update_endless()
 	while waves.size() > 0 and time >= float(waves[0]["t"]):
 		var w: Dictionary = waves.pop_front()
+		if w.has("ambush"):
+			_event(["ambush", float(w.get("x", 0.0)), float(w.get("z", length - 2.0))])
 		_spawn_block(UT.id_of(str(w["type"])), float(w.get("x", 0.0)), float(w.get("z", length - 2.0)), int(w.get("count", 1)),
 			Store.F_HASTE if w.get("charge", false) or w.get("flank", false) else 0)
 		if w.has("charge"):
@@ -594,7 +623,8 @@ func _update_spawners(dt: float) -> void:
 			t["timer"] += float(sp.get("interval", 2.0))
 			# Escalation: long stalemates are not possible, pressure keeps rising.
 			var rage := 1.0 + maxf(0.0, time - ESCALATE_AFTER) / ESCALATE_PERIOD
-			_spawn_block(UT.id_of(str(sp.get("type", "imp"))), t["x"], t["z"] - 1.6, int(round(int(sp.get("count", 4)) * rage)))
+			var mid := LevelData.center(lane, t["z"] - 1.6) if curved else 0.0
+			_spawn_block(UT.id_of(str(sp.get("type", "imp"))), t["x"] - mid, t["z"] - 1.6, int(round(int(sp.get("count", 4)) * rage)))
 
 func _build_grids() -> void:
 	_grid_blue.clear()
@@ -666,7 +696,7 @@ func _prepare_tick() -> void:
 		# Largest soldier radius is well under 1.5.
 		var reach := 1.5
 		match o["kind"]:
-			"wall", "spikes", "speed":
+			"wall", "spikes", "speed", "door", "barricade":
 				reach += float(o.get("d", 1.4)) * 0.5
 			"post":
 				reach += float(o.get("r", 0.5))
@@ -728,6 +758,8 @@ func _update_units(dt: float) -> void:
 				# Dormant legion: just creep, no searching or jostling.
 				var creep: float = row[5] * MARCH_SPEED * (0.1 if stunned else 1.0)
 				store.z[i] = uz - creep * dt
+				if curved:
+					store.x[i] = ux + LevelData.center(lane, store.z[i]) - LevelData.center(lane, uz)
 				store.target[i] = -1
 				continue
 			store.flags[i] &= ~Store.F_MARCH
@@ -736,7 +768,7 @@ func _update_units(dt: float) -> void:
 		var radius: float = row[6]
 		var heavy := big[t] == 1
 		if t == UT.SUMMONER and not stunned and uz < length - 0.5 and (tick + i) % int(SUMMON_INTERVAL * 30.0) == 0:
-			_spawn_block(UT.IMP, ux, uz - 0.8, 5 * store.count[i])
+			_spawn_block(UT.IMP, ux - (LevelData.center(lane, uz) if curved else 0.0), uz - 0.8, 5 * store.count[i])
 			_event(["summon", ux, uz])
 		# --- target acquisition (staggered for performance)
 		var tgt: int = store.target[i]
@@ -832,7 +864,16 @@ func _update_units(dt: float) -> void:
 				continue
 			var o: Dictionary = obstacles[k]
 			match o["kind"]:
-				"wall":
+				"barricade":
+					if team == 0 and not o["open"] and absf(nx - o["x"]) < float(o["w"]) * 0.5 + radius \
+							and absf(nz - o["z"]) < float(o.get("d", 0.6)) * 0.5 + radius:
+						_hit_barricade(i, t, o)
+						nz = minf(nz, float(o["z"]) - float(o.get("d", 0.6)) * 0.5 - radius)
+						if (store.flags[i] & 1) == 0:
+							break
+				"wall", "door":
+					if o["open"]:
+						continue
 					var hw: float = float(o.get("w", 1.0)) * 0.5 + radius
 					var hd: float = float(o.get("d", 0.6)) * 0.5 + radius
 					var ox: float = nx - o["x"]
@@ -846,8 +887,9 @@ func _update_units(dt: float) -> void:
 							nz = o["z"] + (hd if oz >= 0.0 else -hd)
 							var side := 1.0 if ox >= 0.0 else -1.0
 							var lhw := LevelData.half_width(lane, nz)
+							var lmid := LevelData.center(lane, nz) if curved else 0.0
 							# Don't slide into the lane edge: go the other way.
-							if absf(o["x"] + side * hw) > lhw - radius:
+							if absf(o["x"] + side * hw - lmid) > lhw - radius:
 								side = -side
 							nx += side * speed * dt
 				"post":
@@ -911,7 +953,11 @@ func _update_units(dt: float) -> void:
 		if (store.flags[i] & 1) == 0:
 			continue
 		var lhw2 := LevelData.half_width(lane, nz) - radius
-		nx = clampf(nx, -lhw2, lhw2)
+		if curved:
+			var mid := LevelData.center(lane, nz)
+			nx = clampf(nx + mid - LevelData.center(lane, uz), mid - lhw2, mid + lhw2)
+		else:
+			nx = clampf(nx, -lhw2, lhw2)
 		nz = clampf(nz, 0.0, length + 0.5)
 		store.x[i] = nx
 		store.z[i] = nz
@@ -1032,6 +1078,8 @@ func _damage(i: int, amount: float) -> void:
 		amount /= float(loadout["mob_hp"]) if not UT.is_champion(store.type[i]) else 1.0
 	else:
 		amount /= enemy_power
+		if _shield_was and store.type[i] == UT.WARLORD and boss_shielded():
+			amount *= 0.12
 	var x_pos: float = store.x[i]
 	var z_pos: float = store.z[i]
 	var t: int = store.type[i]
@@ -1147,7 +1195,7 @@ func _hit_crate(k: int, dmg: float) -> void:
 	match c["reward"]:
 		"soldiers":
 			var t := UT.id_of(str(loadout["mob"]))
-			_spawn_block(t, c["x"], c["z"] + 0.3, value)
+			_spawn_block(t, c["x"] - (LevelData.center(lane, c["z"]) if curved else 0.0), c["z"] + 0.3, value)
 		"charge":
 			champion_charge = champion_cost()
 			ult_charge = ult_cost()
@@ -1213,6 +1261,33 @@ func _densest_red() -> Vector2:
 			best = Vector2(store.x[j], store.z[j])
 	return best
 
+func boss_shielded() -> bool:
+	for t in towers:
+		if t["totem"] and not t["destroyed"]:
+			return true
+	return false
+
+## Seconds left to hold the line in a survival stage (0 otherwise).
+func survive_left() -> float:
+	return maxf(0.0, float(level.get("survive", 0.0)) - time)
+
+func _hit_barricade(i: int, t: int, o: Dictionary) -> void:
+	var row: Array = UT.TABLE[t]
+	if UT.is_champion(t) or UT.is_big(t):
+		if store.cd[i] > 0.0:
+			return
+		store.cd[i] = row[4]
+		o["hp"] -= float(row[3]) * 4.0
+	else:
+		var per := float(row[3]) * float(loadout["mob_power"])
+		var used := mini(store.count[i], int(ceil(o["hp"] / per)))
+		store.remove(i, used)
+		o["hp"] -= per * used
+	if o["hp"] <= 0.0:
+		o["hp"] = 0.0
+		o["open"] = true
+		_event(["barricade_down", o["x"], o["z"]])
+
 func towers_alive() -> int:
 	var n := 0
 	for t in towers:
@@ -1228,8 +1303,14 @@ func _check_end() -> void:
 		if time >= float(level.get("duration", 30.0)) or towers_alive() == 0:
 			_finish("win")
 		return
+	if _shield_was and not boss_shielded():
+		_shield_was = false
+		if boss_alive():
+			_event(["shield_down", store.x[boss_index], store.z[boss_index]])
 	if player_hp <= 0.0:
 		_finish("lose")
+	elif level.has("survive") and survive_left() <= 0.0:
+		_finish("win")
 	elif mode == "endless":
 		return
 	elif towers_alive() == 0 and not boss_alive():

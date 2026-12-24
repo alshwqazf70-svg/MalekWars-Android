@@ -3,62 +3,597 @@
  "name_ar": "أبراج الرصد ٢",
  "name_en": "Watch Spires II",
  "theme": "canyon",
- "mode": "ladder",
- "length": 24.0,
+ "mode": "siege",
+ "length": 27.0,
  "lane": [
   [
    0.0,
    4.8
   ],
   [
-   24.0,
+   27.0,
    4.8
   ]
  ],
  "player_hp": 70,
- "enemy_power": 1.0,
- "towers": [],
+ "enemy_power": 1.407,
+ "towers": [
+  {
+   "x": 0,
+   "z": 25,
+   "hp": 58790,
+   "spawn": {
+    "interval": 2.2,
+    "count": 229,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
  "gates": [
   {
-   "x": 0.0,
-   "z": 5.0,
-   "w": 4.5,
+   "x": -2.4,
+   "z": 12.42,
+   "w": 1.7,
    "effects": [
     {
      "type": "multiply",
      "value": 5
     }
    ]
+  },
+  {
+   "x": 2.4,
+   "z": 9.18,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 11
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 14.04,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 18.9,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
   }
  ],
- "obstacles": [],
- "turrets": [],
- "waves": [],
- "ladder": {
-  "boss_hp": 3388,
-  "regen": 200,
-  "block": 240,
-  "jackpot": 4,
-  "boss_at": 14.9,
-  "boss_speed": 0.94,
-  "speed": 1.88,
-  "front": 11.1,
-  "starter": 8,
-  "boss": "frost",
-  "elites": [
-   "brute"
-  ],
-  "elite_every": 8.5,
-  "cards": [
-   "freeze",
-   "rapid",
-   "bomb"
-  ],
-  "horde_color": "crimson",
-  "tier": 2,
-  "rich_side": 1,
-  "double_lock": true
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 11.34,
+   "w": 0.7,
+   "d": 8.1
+  },
+  {
+   "kind": "spikes",
+   "x": -2.4,
+   "z": 9.18,
+   "w": 2.6,
+   "d": 1.8,
+   "dps": 3.0
+  },
+  {
+   "kind": "spikes",
+   "x": 2.4,
+   "z": 11.61,
+   "w": 1.4,
+   "d": 1.0,
+   "dps": 3.0
+  }
+ ],
+ "turrets": [
+  {
+   "x": 3.4,
+   "z": 14,
+   "hp": 60,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  },
+  {
+   "x": -3.4,
+   "z": 14,
+   "hp": 60,
+   "range": 3.5,
+   "interval": 0.8,
+   "splash": 0.0
+  }
+ ],
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 403,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 22.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 35,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 58,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 43,
+   "x": -0.0
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 437,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 11.0,
+   "type": "brute",
+   "count": 30,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.2
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 37,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 470,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 1,
+   "x": 2.0,
+   "z": 14.9
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 22,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 22.0
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": -2.0,
+   "z": 10.8
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 504,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 12,
+   "x": -3.9,
+   "z": 14.2
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 32,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 16.2
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 43,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 538,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 1,
+   "x": -2.0,
+   "z": 14.9
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 46,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 572,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 40.0,
+   "type": "brute",
+   "count": 35,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 41.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.2
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": 2.0,
+   "z": 10.8
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 50,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 606,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 12,
+   "x": 3.9,
+   "z": 14.2
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 53,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 55.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 16.2
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 1,
+   "x": -0.0,
+   "z": 14.9
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 639,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 38,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 22,
+   "x": 0.0,
+   "z": 10.8
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 57,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 673,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 69.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.2
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 58,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 12,
+   "x": -3.9,
+   "z": 14.2
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 707,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 78.0,
+   "type": "brute",
+   "count": 42,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 63,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 741,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": 3.3,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 775,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 103.0,
+   "type": "brute",
+   "count": 45,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": -3.3,
+   "z": 9.7,
+   "flank": true
+  }
+ ],
+ "crates": [
+  {
+   "x": 0,
+   "z": 12,
+   "hp": 192,
+   "reward": "soldiers",
+   "value": 60
+  }
+ ],
+ "horde": {
+  "z0": 13.5,
+  "z1": 23.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 16.82,
+    "hp_mult": 9.16
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 19.82,
+    "hp_mult": 4.74
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 19.82,
+    "hp_mult": 4.74
+   }
+  ]
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
- "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
+ "signature": "bomber squad",
+ "hint_ar": "يسار: أشواك وكنز\nيمين: طريق آمن",
+ "hint_en": "Left: thorns and riches. Right: safety",
+ "layout": "fork",
+ "stage_ar": "مفترق الطريقين",
+ "stage_en": "Forked Road"
 }

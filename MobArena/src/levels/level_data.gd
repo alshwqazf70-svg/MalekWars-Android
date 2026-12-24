@@ -74,7 +74,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 		if UT.id_of(str(w.get("type", ""))) < 0:
 			errs.append("unknown wave type")
 	for o in d.get("obstacles", []):
-		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe"]:
+		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe", "door", "barricade"]:
 			errs.append("unknown obstacle %s" % str(o.get("kind")))
 	return errs
 
@@ -128,6 +128,28 @@ static func raid(stage: int) -> Dictionary:
 		"horde": {"z0": 17.0, "z1": 25.0, "brutes": true, "giants": [{"type": "golem", "x": 0.0, "z": 20.0, "hp_mult": 2.0 + k * 0.1}]},
 		"crates": [{"x": snappedf(rng.randf_range(-3.0, 3.0), 0.1), "z": 13.0, "hp": int(40 + k * 6), "reward": "soldiers", "value": 40}],
 	}
+
+## Sideways offset of the road's middle at depth z (0 for a straight road).
+## Lane points are [z, half_width] or [z, half_width, centre].
+static func center(lane: Array, uz: float) -> float:
+	var prev_z := float(lane[0][0])
+	var prev_c := float(lane[0][2]) if lane[0].size() > 2 else 0.0
+	if uz <= prev_z:
+		return prev_c
+	for i in range(1, lane.size()):
+		var z1 := float(lane[i][0])
+		var c1 := float(lane[i][2]) if lane[i].size() > 2 else 0.0
+		if uz <= z1:
+			return lerpf(prev_c, c1, smoothstep(0.0, 1.0, (uz - prev_z) / maxf(0.001, z1 - prev_z)))
+		prev_z = z1
+		prev_c = c1
+	return prev_c
+
+static func is_curved(lane: Array) -> bool:
+	for p: Array in lane:
+		if p.size() > 2 and float(p[2]) != 0.0:
+			return true
+	return false
 
 ## Half width of the walkable lane at depth z (linear interpolation).
 static func half_width(lane: Array, uz: float) -> float:

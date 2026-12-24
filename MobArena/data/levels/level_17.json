@@ -8,11 +8,11 @@
  "lane": [
   [
    0.0,
-   4.6
+   4.8
   ],
   [
    28.0,
-   4.6
+   4.8
   ]
  ],
  "player_hp": 70,
@@ -21,59 +21,100 @@
   {
    "x": 0,
    "z": 26,
-   "hp": 22820,
+   "hp": 26400,
    "spawn": {
     "interval": 2.0,
-    "count": 185,
+    "count": 181,
     "type": "imp",
     "delay": 3.0
+   },
+   "move": {
+    "amp": 3.0,
+    "speed": 0.5066666666666667,
+    "phase": 0.0
    }
   }
  ],
  "gates": [
   {
-   "x": -2.4,
-   "z": 8,
-   "w": 3.85,
+   "x": 0,
+   "z": 6.72,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
      "value": 2
-    },
-    {
-     "type": "fire",
-     "value": 1
     }
-   ]
+   ],
+   "move": {
+    "amp": 2.6,
+    "speed": 1.0
+   }
   },
   {
-   "x": 2.4,
-   "z": 8,
-   "w": 3.15,
+   "x": 0,
+   "z": 14.0,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ],
+   "move": {
+    "amp": 2.6,
+    "speed": 1.3,
+    "phase": 3.14
+   }
+  },
+  {
+   "x": 0,
+   "z": 18.48,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "add",
+     "value": 7
+    }
+   ],
+   "move": {
+    "amp": 2.6,
+    "speed": 0.8,
+    "phase": 1.6
+   }
+  },
+  {
+   "x": 0,
+   "z": 21.84,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
      "value": 3
     }
    ]
-  },
-  {
-   "x": 0,
-   "z": 17,
-   "w": 4.55,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
-    },
-    {
-     "type": "haste",
-     "value": 1
-    }
-   ]
   }
  ],
- "obstacles": [],
+ "obstacles": [
+  {
+   "kind": "post",
+   "x": -1.8,
+   "z": 10.36,
+   "r": 0.5
+  },
+  {
+   "kind": "post",
+   "x": 1.8,
+   "z": 10.36,
+   "r": 0.5
+  },
+  {
+   "kind": "post",
+   "x": 0,
+   "z": 16.8,
+   "r": 0.5
+  }
+ ],
  "turrets": [],
  "waves": [
   {
@@ -546,6 +587,9 @@
   ]
  },
  "signature": "hexer line",
- "hint_ar": "احذر: رماة السحر",
- "hint_en": "Beware: hexer line"
+ "hint_ar": "القلعة تتحرك: لاحقها",
+ "hint_en": "The keep rides away: chase it",
+ "layout": "chase",
+ "stage_ar": "القلعة الهاربة",
+ "stage_en": "Fleeing Keep"
 }

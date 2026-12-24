@@ -489,6 +489,16 @@ func _handle_events() -> void:
 				_fx.ring(at, 3.4, Color(1.0, 0.1, 0.05))
 				_magic.pillar(at, Color(1.0, 0.12, 0.05))
 				announce.emit(Loc.t("warn_" + str(e[1])), Color(1.0, 0.5, 0.35))
+			"ambush":
+				announce.emit(Loc.t("warn_ambush"), Color(1.0, 0.55, 0.25))
+				_fx.ring(Vector3(e[1] + LevelData.center(sim.lane, e[2]), 0.15, -float(e[2])), 2.2, Color(1.0, 0.2, 0.05))
+			"barricade_down":
+				announce.emit(Loc.t("barricade_down"), Color(0.6, 1.0, 0.6))
+				_magic.pillar(Vector3(e[1], 0.1, -float(e[2])), Color(1.0, 0.75, 0.3))
+				_shake = maxf(_shake, 0.35)
+			"shield_down":
+				announce.emit(Loc.t("shield_down"), Color(0.5, 0.95, 1.0))
+				_fx.ring(Vector3(e[1], 0.15, -float(e[2])), 3.5, Color(0.4, 0.9, 1.0))
 			"elite":
 				announce.emit(Loc.t("elite_" + str(e[1])), Color(1.0, 0.45, 0.3))
 				_magic.pillar(Vector3(0, 0.1, -e[2]), Color(1.0, 0.2, 0.1))

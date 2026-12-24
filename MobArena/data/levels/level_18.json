@@ -8,11 +8,11 @@
  "lane": [
   [
    0.0,
-   4.6
+   4.8
   ],
   [
    29.0,
-   4.6
+   4.8
   ]
  ],
  "player_hp": 70,
@@ -21,10 +21,10 @@
   {
    "x": 0,
    "z": 27,
-   "hp": 22920,
+   "hp": 26510,
    "spawn": {
     "interval": 2.0,
-    "count": 186,
+    "count": 181,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,9 +32,20 @@
  ],
  "gates": [
   {
+   "x": -3.1,
+   "z": 13.92,
+   "w": 1.5,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
    "x": 0,
-   "z": 6,
-   "w": 3.85,
+   "z": 11.6,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -43,143 +54,50 @@
    ]
   },
   {
-   "x": -2.8,
-   "z": 15,
-   "w": 3.15,
+   "x": 3.1,
+   "z": 11.6,
+   "w": 1.6,
    "effects": [
     {
-     "type": "multiply",
-     "value": 3
-    }
-   ]
-  },
-  {
-   "x": 2.8,
-   "z": 15,
-   "w": 3.15,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 3
+     "type": "add",
+     "value": 16
     }
    ]
   },
   {
    "x": 0,
-   "z": 21,
-   "w": 3.85,
+   "z": 21.46,
+   "w": 3.6,
    "effects": [
     {
      "type": "multiply",
-     "value": 2
+     "value": 4
     }
    ]
-  },
-  {
-   "x": 3.67,
-   "z": 3.4,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 4
-    }
-   ],
-   "rung": true
-  },
-  {
-   "x": 3.67,
-   "z": 4.9,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 4
-    }
-   ],
-   "rung": true
-  },
-  {
-   "x": 3.67,
-   "z": 6.4,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 4
-    }
-   ],
-   "rung": true
-  },
-  {
-   "x": 3.67,
-   "z": 7.9,
-   "w": 1.75,
-   "effects": [
-    {
-     "type": "add",
-     "value": 4
-    }
-   ],
-   "rung": true
   }
  ],
  "obstacles": [
   {
-   "kind": "post",
-   "x": -2,
-   "z": 9,
-   "r": 0.55
+   "kind": "wall",
+   "x": -1.55,
+   "z": 13.05,
+   "w": 0.45,
+   "d": 6.96
   },
   {
-   "kind": "post",
-   "x": 0,
-   "z": 10.5,
-   "r": 0.55
+   "kind": "wall",
+   "x": 1.55,
+   "z": 13.05,
+   "w": 0.45,
+   "d": 6.96
   },
   {
-   "kind": "post",
-   "x": 2,
-   "z": 9,
-   "r": 0.55
-  },
-  {
-   "kind": "post",
-   "x": -1,
-   "z": 12.5,
-   "r": 0.55
-  },
-  {
-   "kind": "post",
-   "x": 1,
-   "z": 12.5,
-   "r": 0.55
-  },
-  {
-   "kind": "post",
-   "x": -3,
-   "z": 19,
-   "r": 0.55
-  },
-  {
-   "kind": "post",
-   "x": 3,
-   "z": 19,
-   "r": 0.55
-  },
-  {
-   "kind": "post",
-   "x": 0,
-   "z": 18,
-   "r": 0.55
-  },
-  {
-   "kind": "pipe",
-   "x": -3.1,
-   "z": 6.0,
-   "to_x": 2.0,
-   "to_z": 19.1,
-   "w": 1.5
+   "kind": "spikes",
+   "x": -3.15,
+   "z": 11.02,
+   "w": 2.2,
+   "d": 2.2,
+   "dps": 1.5
   }
  ],
  "turrets": [],
@@ -669,6 +587,9 @@
   ]
  },
  "signature": "brute wall",
- "hint_ar": "احذر: جدار العمالقة",
- "hint_en": "Beware: brute wall"
+ "hint_ar": "ثلاثة طرق وثلاث صفقات",
+ "hint_en": "Three roads, three bargains",
+ "layout": "three",
+ "stage_ar": "ثلاث مسارات",
+ "stage_en": "Three Roads"
 }

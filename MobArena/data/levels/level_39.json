@@ -8,23 +8,23 @@
  "lane": [
   [
    0.0,
-   4.6
+   4.8
   ],
   [
    28.0,
-   4.6
+   4.8
   ]
  ],
  "player_hp": 60,
- "enemy_power": 1.407,
+ "enemy_power": 1.409,
  "towers": [
   {
    "x": 2.5,
    "z": 26,
-   "hp": 20610,
+   "hp": 29630,
    "spawn": {
     "interval": 1.8,
-    "count": 98,
+    "count": 94,
     "type": "sprinter",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": -2.5,
    "z": 26,
-   "hp": 20610,
+   "hp": 29630,
    "spawn": {
     "interval": 1.8,
-    "count": 98,
+    "count": 94,
     "type": "sprinter",
     "delay": 4
    }
@@ -43,67 +43,97 @@
  ],
  "gates": [
   {
-   "x": 2.2,
-   "z": 9,
-   "w": 2.2,
+   "x": 0,
+   "z": 6.72,
+   "w": 3.0,
    "effects": [
     {
-     "type": "multiply",
-     "value": 3
+     "type": "add",
+     "value": 11
     }
-   ],
-   "move": {
-    "amp": 1.2,
-    "speed": 1.2,
-    "phase": 0.0
-   }
+   ]
   },
   {
-   "x": -2.2,
-   "z": 13,
-   "w": 2.2,
+   "x": -2.3,
+   "z": 14.0,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 4
     }
-   ],
-   "move": {
-    "amp": 1.2,
-    "speed": 1.6,
-    "phase": 2.0
-   }
+   ]
+  },
+  {
+   "x": 2.3,
+   "z": 14.0,
+   "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 21.28,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "speed",
-   "x": 2.2,
-   "z": 5,
-   "w": 1.6,
-   "d": 1.4
+   "kind": "door",
+   "x": -2.4,
+   "z": 10.64,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
   },
   {
-   "kind": "speed",
-   "x": -2.2,
-   "z": 5,
-   "w": 1.6,
-   "d": 1.4
+   "kind": "door",
+   "x": 2.4,
+   "z": 10.64,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
   },
   {
    "kind": "wall",
    "x": 0,
-   "z": 16,
-   "w": 1.6,
-   "d": 0.6
+   "z": 12.88,
+   "w": 0.4,
+   "d": 3.92
   },
   {
-   "kind": "pipe",
-   "x": -3.1,
-   "z": 6.0,
-   "to_x": 2.0,
-   "to_z": 18.5,
-   "w": 1.5
+   "kind": "door",
+   "x": -2.4,
+   "z": 17.64,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
+  },
+  {
+   "kind": "door",
+   "x": 2.4,
+   "z": 17.64,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
   }
  ],
  "turrets": [],
@@ -111,7 +141,7 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 398,
+   "count": 400,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -133,15 +163,22 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 57,
+   "count": 58,
    "x": 3.3,
    "z": 10.1,
    "flank": true
   },
   {
+   "t": 9.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -2.6,
+   "z": 16.8
+  },
+  {
    "t": 10.0,
    "type": "imp",
-   "count": 431,
+   "count": 433,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -163,13 +200,6 @@
    "flank": true
   },
   {
-   "t": 13.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 16.8
-  },
-  {
    "t": 15.0,
    "type": "sprinter",
    "count": 42,
@@ -179,7 +209,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 464,
+   "count": 466,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -200,9 +230,16 @@
    "flank": true
   },
   {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": 2.6,
+   "z": 16.8
+  },
+  {
    "t": 23.0,
    "type": "sprinter",
-   "count": 44,
+   "count": 45,
    "x": 3.9,
    "z": 12.6
   },
@@ -223,7 +260,7 @@
   {
    "t": 24.0,
    "type": "imp",
-   "count": 498,
+   "count": 500,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -238,7 +275,7 @@
   {
    "t": 25.0,
    "type": "brute",
-   "count": 31,
+   "count": 32,
    "x": 0.0,
    "z": 15.4,
    "flank": true
@@ -252,13 +289,6 @@
    "flank": true
   },
   {
-   "t": 27.0,
-   "type": "bomber",
-   "count": 3,
-   "x": 1.8,
-   "z": 16.8
-  },
-  {
    "t": 31.0,
    "type": "sprinter",
    "count": 49,
@@ -268,10 +298,17 @@
   {
    "t": 31.0,
    "type": "imp",
-   "count": 531,
+   "count": 534,
    "x": 0.0,
    "z": 15.4,
    "charge": true
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": -2.6,
+   "z": 16.8
   },
   {
    "t": 34.0,
@@ -298,7 +335,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 565,
+   "count": 567,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -310,13 +347,6 @@
    "x": 0.0,
    "z": 15.4,
    "flank": true
-  },
-  {
-   "t": 41.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 16.8
   },
   {
    "t": 42.0,
@@ -334,6 +364,13 @@
    "flank": true
   },
   {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": 2.6,
+   "z": 16.8
+  },
+  {
    "t": 47.0,
    "type": "sprinter",
    "count": 53,
@@ -343,7 +380,7 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 598,
+   "count": 601,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -364,18 +401,18 @@
    "flank": true
   },
   {
-   "t": 55.0,
+   "t": 53.0,
    "type": "sprinter",
-   "count": 57,
-   "x": 3.9,
-   "z": 12.6
+   "count": 20,
+   "x": -2.6,
+   "z": 16.8
   },
   {
    "t": 55.0,
-   "type": "bomber",
-   "count": 3,
-   "x": 1.8,
-   "z": 16.8
+   "type": "sprinter",
+   "count": 58,
+   "x": 3.9,
+   "z": 12.6
   },
   {
    "t": 56.0,
@@ -387,7 +424,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 631,
+   "count": 634,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -423,9 +460,16 @@
    "z": 12.6
   },
   {
+   "t": 64.0,
+   "type": "sprinter",
+   "count": 20,
+   "x": 2.6,
+   "z": 16.8
+  },
+  {
    "t": 66.0,
    "type": "imp",
-   "count": 664,
+   "count": 667,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -437,13 +481,6 @@
    "x": 3.3,
    "z": 10.1,
    "flank": true
-  },
-  {
-   "t": 69.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 16.8
   },
   {
    "t": 71.0,
@@ -462,7 +499,7 @@
   {
    "t": 77.0,
    "type": "imp",
-   "count": 698,
+   "count": 701,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -478,7 +515,7 @@
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 68,
+   "count": 69,
    "x": -3.9,
    "z": 12.6
   },
@@ -493,7 +530,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 732,
+   "count": 735,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -509,7 +546,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 765,
+   "count": 769,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -517,7 +554,7 @@
   {
    "t": 103.0,
    "type": "brute",
-   "count": 44,
+   "count": 45,
    "x": 0.0,
    "z": 15.4,
    "flank": true
@@ -550,23 +587,26 @@
     "type": "golem",
     "x": 0.0,
     "z": 17.5,
-    "hp_mult": 9.05
+    "hp_mult": 9.24
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 20.5,
-    "hp_mult": 4.68
+    "hp_mult": 4.78
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 20.5,
-    "hp_mult": 4.68
+    "hp_mult": 4.78
    }
   ]
  },
- "signature": "bomber squad",
- "hint_ar": "احذر: فرقة الانتحاريين",
- "hint_en": "Beware: bomber squad"
+ "signature": "runner rush",
+ "hint_ar": "الأبواب تنغلق بالتناوب: بدّل جهتك",
+ "hint_en": "Doors shut in turn: switch sides",
+ "layout": "doors",
+ "stage_ar": "بوابات الإغلاق",
+ "stage_en": "Falling Doors"
 }

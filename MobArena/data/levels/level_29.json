@@ -16,15 +16,15 @@
   ]
  ],
  "player_hp": 100,
- "enemy_power": 1.397,
+ "enemy_power": 1.395,
  "towers": [
   {
    "x": 0,
    "z": 29,
-   "hp": 40090,
+   "hp": 56940,
    "spawn": {
     "interval": 2.0,
-    "count": 211,
+    "count": 201,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,92 +32,79 @@
  ],
  "gates": [
   {
-   "x": -2.6,
-   "z": 7,
-   "w": 2.2,
+   "x": 2.2,
+   "z": 6.82,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 2
     }
-   ],
-   "move": {
-    "amp": 1.2,
-    "speed": 1.3,
-    "phase": 0.0
-   }
+   ]
   },
   {
-   "x": 2.6,
-   "z": 7,
-   "w": 2.2,
+   "x": -2.2,
+   "z": 6.82,
+   "w": 2.0,
    "effects": [
     {
-     "type": "multiply",
-     "value": 3
+     "type": "add",
+     "value": 9
     }
-   ],
-   "move": {
-    "amp": 1.2,
-    "speed": 1.3,
-    "phase": 3.0
-   }
+   ]
   },
   {
    "x": 0,
-   "z": 19,
-   "w": 3.85,
+   "z": 14.88,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
      "value": 3
     }
    ]
+  },
+  {
+   "x": 0,
+   "z": 22.94,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "post",
-   "x": -2,
-   "z": 11,
-   "r": 0.55
-  },
-  {
-   "kind": "post",
-   "x": 0,
-   "z": 12.5,
-   "r": 0.55
-  },
-  {
-   "kind": "post",
-   "x": 2,
-   "z": 11,
-   "r": 0.55
-  },
-  {
    "kind": "wall",
    "x": 0,
-   "z": 15,
-   "w": 2.4,
-   "d": 0.6,
+   "z": 11.16,
+   "w": 2.8,
+   "d": 0.7,
    "move": {
-    "amp": 2.6,
-    "speed": 1.0,
+    "amp": 2.9,
+    "speed": 1.2416666666666667,
     "phase": 0.0
    }
   },
   {
-   "kind": "pipe",
-   "x": 3.1,
-   "z": 6.0,
-   "to_x": -2.0,
-   "to_z": 20.5,
-   "w": 1.5
+   "kind": "wall",
+   "x": 0,
+   "z": 18.91,
+   "w": 2.8,
+   "d": 0.7,
+   "move": {
+    "amp": 2.9,
+    "speed": 1.6141666666666667,
+    "phase": 3.14
+   }
   }
  ],
  "turrets": [
   {
-   "x": 4.2,
+   "x": -4.2,
    "z": 22,
    "hp": 85,
    "range": 3.5,
@@ -129,8 +116,8 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 373,
-   "x": 0.0,
+   "count": 374,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -138,21 +125,21 @@
    "t": 6.0,
    "type": "bomber",
    "count": 5,
-   "x": 1.8,
+   "x": -1.8,
    "z": 18.6
   },
   {
    "t": 7.0,
    "type": "sprinter",
    "count": 57,
-   "x": -4.1,
+   "x": 4.1,
    "z": 14.0
   },
   {
    "t": 7.0,
    "type": "sprinter",
    "count": 54,
-   "x": 3.5,
+   "x": -3.5,
    "z": 11.2,
    "flank": true
   },
@@ -160,7 +147,7 @@
    "t": 10.0,
    "type": "imp",
    "count": 405,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -168,7 +155,7 @@
    "t": 11.0,
    "type": "brute",
    "count": 27,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "flank": true
   },
@@ -176,42 +163,42 @@
    "t": 13.0,
    "type": "sprinter",
    "count": 57,
-   "x": -3.5,
+   "x": 3.5,
    "z": 11.2,
    "flank": true
-  },
-  {
-   "t": 13.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 18.6
   },
   {
    "t": 14,
    "type": "golem",
    "count": 7,
-   "x": 0.0
+   "x": -0.0
+  },
+  {
+   "t": 14.0,
+   "type": "brute",
+   "count": 11,
+   "x": 0.0,
+   "z": 18.6
   },
   {
    "t": 15.0,
    "type": "sprinter",
    "count": 63,
-   "x": 4.1,
+   "x": -4.1,
    "z": 14.0
   },
   {
    "t": 17.0,
    "type": "bomber",
    "count": 5,
-   "x": -1.8,
+   "x": 1.8,
    "z": 18.6
   },
   {
    "t": 17.0,
    "type": "imp",
-   "count": 435,
-   "x": 0.0,
+   "count": 436,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -219,14 +206,14 @@
    "t": 20.0,
    "type": "golem",
    "count": 3,
-   "x": -2.0,
+   "x": 2.0,
    "z": 17.1
   },
   {
    "t": 20.0,
    "type": "sprinter",
    "count": 57,
-   "x": 3.5,
+   "x": -3.5,
    "z": 11.2,
    "flank": true
   },
@@ -234,21 +221,21 @@
    "t": 23.0,
    "type": "sprinter",
    "count": 64,
-   "x": -4.1,
+   "x": 4.1,
    "z": 14.0
   },
   {
    "t": 24.0,
    "type": "sprinter",
    "count": 32,
-   "x": 2.0,
+   "x": -2.0,
    "z": 12.4
   },
   {
    "t": 24.0,
    "type": "imp",
    "count": 467,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -256,14 +243,14 @@
    "t": 25.0,
    "type": "brute",
    "count": 21,
-   "x": 4.1,
+   "x": -4.1,
    "z": 16.0
   },
   {
    "t": 25.0,
    "type": "brute",
    "count": 30,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "flank": true
   },
@@ -271,36 +258,36 @@
    "t": 27.0,
    "type": "sprinter",
    "count": 57,
-   "x": -3.5,
+   "x": 3.5,
    "z": 11.2,
    "flank": true
   },
   {
-   "t": 27.0,
-   "type": "bomber",
-   "count": 3,
-   "x": 1.8,
+   "t": 29.0,
+   "type": "brute",
+   "count": 11,
+   "x": -0.0,
    "z": 18.6
   },
   {
    "t": 30.0,
    "type": "bomber",
    "count": 5,
-   "x": 1.8,
+   "x": -1.8,
    "z": 18.6
   },
   {
    "t": 31.0,
    "type": "sprinter",
    "count": 68,
-   "x": 4.1,
+   "x": -4.1,
    "z": 14.0
   },
   {
    "t": 31.0,
    "type": "imp",
-   "count": 498,
-   "x": 0.0,
+   "count": 499,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -308,7 +295,7 @@
    "t": 34.0,
    "type": "sprinter",
    "count": 57,
-   "x": 3.5,
+   "x": -3.5,
    "z": 11.2,
    "flank": true
   },
@@ -316,21 +303,21 @@
    "t": 38.0,
    "type": "golem",
    "count": 3,
-   "x": 2.0,
+   "x": -2.0,
    "z": 17.1
   },
   {
    "t": 39.0,
    "type": "sprinter",
    "count": 72,
-   "x": -4.1,
+   "x": 4.1,
    "z": 14.0
   },
   {
    "t": 39.0,
    "type": "imp",
    "count": 530,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -338,29 +325,22 @@
    "t": 40.0,
    "type": "brute",
    "count": 33,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "flank": true
-  },
-  {
-   "t": 41.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 18.6
   },
   {
    "t": 42.0,
    "type": "sprinter",
    "count": 32,
-   "x": -2.0,
+   "x": 2.0,
    "z": 12.4
   },
   {
    "t": 42.0,
    "type": "sprinter",
    "count": 57,
-   "x": -3.5,
+   "x": 3.5,
    "z": 11.2,
    "flank": true
   },
@@ -368,21 +348,28 @@
    "t": 44.0,
    "type": "bomber",
    "count": 5,
-   "x": -1.8,
+   "x": 1.8,
+   "z": 18.6
+  },
+  {
+   "t": 44.0,
+   "type": "brute",
+   "count": 11,
+   "x": 0.0,
    "z": 18.6
   },
   {
    "t": 47.0,
    "type": "sprinter",
    "count": 74,
-   "x": 4.1,
+   "x": -4.1,
    "z": 14.0
   },
   {
    "t": 47.0,
    "type": "imp",
    "count": 562,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -390,14 +377,14 @@
    "t": 49.0,
    "type": "brute",
    "count": 21,
-   "x": -4.1,
+   "x": 4.1,
    "z": 16.0
   },
   {
    "t": 50.0,
    "type": "sprinter",
    "count": 57,
-   "x": 3.5,
+   "x": -3.5,
    "z": 11.2,
    "flank": true
   },
@@ -405,28 +392,21 @@
    "t": 55.0,
    "type": "sprinter",
    "count": 79,
-   "x": -4.1,
+   "x": 4.1,
    "z": 14.0
-  },
-  {
-   "t": 55.0,
-   "type": "bomber",
-   "count": 3,
-   "x": 1.8,
-   "z": 18.6
   },
   {
    "t": 56.0,
    "type": "golem",
    "count": 3,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1
   },
   {
    "t": 56.0,
    "type": "imp",
    "count": 592,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -434,7 +414,7 @@
    "t": 57.0,
    "type": "brute",
    "count": 36,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "flank": true
   },
@@ -442,36 +422,43 @@
    "t": 59.0,
    "type": "sprinter",
    "count": 57,
-   "x": -3.5,
+   "x": 3.5,
    "z": 11.2,
    "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "brute",
+   "count": 11,
+   "x": -0.0,
+   "z": 18.6
   },
   {
    "t": 60.0,
    "type": "bomber",
    "count": 5,
-   "x": 1.8,
+   "x": -1.8,
    "z": 18.6
   },
   {
    "t": 60.0,
    "type": "sprinter",
    "count": 32,
-   "x": -0.0,
+   "x": 0.0,
    "z": 12.4
   },
   {
    "t": 63.0,
    "type": "sprinter",
    "count": 81,
-   "x": 4.1,
+   "x": -4.1,
    "z": 14.0
   },
   {
    "t": 66.0,
    "type": "imp",
    "count": 624,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -479,36 +466,29 @@
    "t": 69.0,
    "type": "sprinter",
    "count": 57,
-   "x": 3.5,
+   "x": -3.5,
    "z": 11.2,
    "flank": true
   },
   {
-   "t": 69.0,
-   "type": "bomber",
-   "count": 3,
-   "x": -1.8,
-   "z": 18.6
-  },
-  {
    "t": 71.0,
    "type": "sprinter",
-   "count": 85,
-   "x": -4.1,
+   "count": 86,
+   "x": 4.1,
    "z": 14.0
   },
   {
    "t": 73.0,
    "type": "brute",
    "count": 21,
-   "x": 4.1,
+   "x": -4.1,
    "z": 16.0
   },
   {
    "t": 77.0,
    "type": "imp",
-   "count": 655,
-   "x": 0.0,
+   "count": 656,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -516,7 +496,7 @@
    "t": 78.0,
    "type": "brute",
    "count": 39,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "flank": true
   },
@@ -524,27 +504,11 @@
    "t": 79.0,
    "type": "sprinter",
    "count": 90,
-   "x": 4.1,
+   "x": -4.1,
    "z": 14.0
   },
   {
    "t": 80.0,
-   "type": "sprinter",
-   "count": 57,
-   "x": -3.5,
-   "z": 11.2,
-   "flank": true
-  },
-  {
-   "t": 89.0,
-   "type": "imp",
-   "count": 687,
-   "x": 0.0,
-   "z": 17.1,
-   "charge": true
-  },
-  {
-   "t": 92.0,
    "type": "sprinter",
    "count": 57,
    "x": 3.5,
@@ -552,10 +516,26 @@
    "flank": true
   },
   {
+   "t": 89.0,
+   "type": "imp",
+   "count": 687,
+   "x": -0.0,
+   "z": 17.1,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 57,
+   "x": -3.5,
+   "z": 11.2,
+   "flank": true
+  },
+  {
    "t": 102.0,
    "type": "imp",
-   "count": 718,
-   "x": 0.0,
+   "count": 719,
+   "x": -0.0,
    "z": 17.1,
    "charge": true
   },
@@ -563,7 +543,7 @@
    "t": 103.0,
    "type": "brute",
    "count": 42,
-   "x": 0.0,
+   "x": -0.0,
    "z": 17.1,
    "flank": true
   },
@@ -571,14 +551,14 @@
    "t": 105.0,
    "type": "sprinter",
    "count": 57,
-   "x": -3.5,
+   "x": 3.5,
    "z": 11.2,
    "flank": true
   }
  ],
  "crates": [
   {
-   "x": 3.2,
+   "x": -3.2,
    "z": 9.0,
    "hp": 131,
    "reward": "charge",
@@ -595,23 +575,26 @@
     "type": "golem",
     "x": 0.0,
     "z": 19.52,
-    "hp_mult": 8.8
+    "hp_mult": 8.88
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 22.52,
-    "hp_mult": 4.55
+    "hp_mult": 4.59
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 22.52,
-    "hp_mult": 4.55
+    "hp_mult": 4.59
    }
   ]
  },
- "signature": "bomber squad",
- "hint_ar": "احذر: فرقة الانتحاريين",
- "hint_en": "Beware: bomber squad"
+ "signature": "brute wall",
+ "hint_ar": "أطلق حين ينفتح الطريق",
+ "hint_en": "Fire when the way opens",
+ "layout": "pistons",
+ "stage_ar": "المكابس",
+ "stage_en": "Sweeping Walls"
 }

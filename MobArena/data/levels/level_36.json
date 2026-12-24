@@ -16,15 +16,15 @@
   ]
  ],
  "player_hp": 140,
- "enemy_power": 1.404,
+ "enemy_power": 1.405,
  "towers": [
   {
    "x": -3.0,
    "z": 31,
-   "hp": 20450,
+   "hp": 28330,
    "spawn": {
     "interval": 2.8,
-    "count": 189,
+    "count": 181,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,20 +32,32 @@
   {
    "x": 3.0,
    "z": 31,
-   "hp": 20450,
+   "hp": 28330,
    "spawn": {
     "interval": 2.8,
-    "count": 113,
+    "count": 109,
     "type": "brute",
     "delay": 6
    }
+  },
+  {
+   "x": -3.4,
+   "z": 24.0,
+   "hp": 940,
+   "totem": true
+  },
+  {
+   "x": 3.4,
+   "z": 24.0,
+   "hp": 940,
+   "totem": true
   }
  ],
  "gates": [
   {
-   "x": -2.8,
-   "z": 8,
-   "w": 3.15,
+   "x": -2.4,
+   "z": 8.58,
+   "w": 2.2,
    "effects": [
     {
      "type": "multiply",
@@ -54,9 +66,9 @@
    ]
   },
   {
-   "x": 2.8,
-   "z": 8,
-   "w": 3.15,
+   "x": 2.4,
+   "z": 8.58,
+   "w": 2.2,
    "effects": [
     {
      "type": "multiply",
@@ -66,43 +78,55 @@
   },
   {
    "x": 0,
-   "z": 13,
-   "w": 4.2,
+   "z": 15.18,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
-    },
-    {
-     "type": "fire",
-     "value": 1
+     "value": 2
     }
    ]
   },
   {
    "x": 0,
-   "z": 21,
-   "w": 2.0,
+   "z": 23.1,
+   "w": 3.0,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 2
     }
-   ],
-   "move": {
-    "amp": 2.6,
-    "speed": 1.1,
-    "phase": 0.0
-   }
+   ]
   }
  ],
- "obstacles": [],
+ "obstacles": [
+  {
+   "kind": "door",
+   "x": -2.4,
+   "z": 19.14,
+   "w": 4.4,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
+  },
+  {
+   "kind": "door",
+   "x": 2.4,
+   "z": 19.14,
+   "w": 4.4,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
+  }
+ ],
  "turrets": [],
  "waves": [
   {
    "t": 4.0,
    "type": "imp",
-   "count": 380,
+   "count": 386,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -124,14 +148,14 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": -4.1,
    "z": 14.8
   },
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 56,
    "x": 3.5,
    "z": 11.9,
    "flank": true
@@ -139,7 +163,7 @@
   {
    "t": 10.0,
    "type": "imp",
-   "count": 412,
+   "count": 418,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -155,7 +179,7 @@
   {
    "t": 13.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": -3.5,
    "z": 11.9,
    "flank": true
@@ -169,7 +193,7 @@
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 65,
    "x": 4.1,
    "z": 14.8
   },
@@ -183,7 +207,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 443,
+   "count": 450,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -198,7 +222,7 @@
   {
    "t": 20.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": 3.5,
    "z": 11.9,
    "flank": true
@@ -206,7 +230,7 @@
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 65,
+   "count": 66,
    "x": -4.1,
    "z": 14.8
   },
@@ -220,14 +244,14 @@
   {
    "t": 24.0,
    "type": "sprinter",
-   "count": 37,
+   "count": 38,
    "x": 2.0,
    "z": 13.2
   },
   {
    "t": 24.0,
    "type": "imp",
-   "count": 475,
+   "count": 482,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -250,7 +274,7 @@
   {
    "t": 27.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": -3.5,
    "z": 11.9,
    "flank": true
@@ -271,14 +295,14 @@
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 69,
+   "count": 70,
    "x": 4.1,
    "z": 14.8
   },
   {
    "t": 31.0,
    "type": "imp",
-   "count": 508,
+   "count": 515,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -286,7 +310,7 @@
   {
    "t": 34.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": 3.5,
    "z": 11.9,
    "flank": true
@@ -301,14 +325,14 @@
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 74,
+   "count": 75,
    "x": -4.1,
    "z": 14.8
   },
   {
    "t": 39.0,
    "type": "imp",
-   "count": 540,
+   "count": 547,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -316,7 +340,7 @@
   {
    "t": 40.0,
    "type": "brute",
-   "count": 33,
+   "count": 34,
    "x": 0.0,
    "z": 18.2,
    "flank": true
@@ -324,14 +348,14 @@
   {
    "t": 42.0,
    "type": "sprinter",
-   "count": 37,
+   "count": 38,
    "x": -2.0,
    "z": 13.2
   },
   {
    "t": 42.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": -3.5,
    "z": 11.9,
    "flank": true
@@ -346,14 +370,14 @@
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 76,
+   "count": 77,
    "x": 4.1,
    "z": 14.8
   },
   {
    "t": 47.0,
    "type": "imp",
-   "count": 572,
+   "count": 580,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -368,7 +392,7 @@
   {
    "t": 50.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": 3.5,
    "z": 11.9,
    "flank": true
@@ -376,7 +400,7 @@
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 81,
+   "count": 82,
    "x": -4.1,
    "z": 14.8
   },
@@ -390,7 +414,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 603,
+   "count": 611,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -398,7 +422,7 @@
   {
    "t": 57.0,
    "type": "brute",
-   "count": 36,
+   "count": 37,
    "x": 0.0,
    "z": 18.2,
    "flank": true
@@ -406,7 +430,7 @@
   {
    "t": 59.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": -3.5,
    "z": 11.9,
    "flank": true
@@ -421,21 +445,21 @@
   {
    "t": 60.0,
    "type": "sprinter",
-   "count": 37,
+   "count": 38,
    "x": -0.0,
    "z": 13.2
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 83,
+   "count": 84,
    "x": 4.1,
    "z": 14.8
   },
   {
    "t": 66.0,
    "type": "imp",
-   "count": 635,
+   "count": 644,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -443,7 +467,7 @@
   {
    "t": 69.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": 3.5,
    "z": 11.9,
    "flank": true
@@ -451,7 +475,7 @@
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 87,
+   "count": 88,
    "x": -4.1,
    "z": 14.8
   },
@@ -465,7 +489,7 @@
   {
    "t": 77.0,
    "type": "imp",
-   "count": 667,
+   "count": 677,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -473,7 +497,7 @@
   {
    "t": 78.0,
    "type": "brute",
-   "count": 39,
+   "count": 40,
    "x": 0.0,
    "z": 18.2,
    "flank": true
@@ -481,14 +505,14 @@
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 91,
+   "count": 92,
    "x": 4.1,
    "z": 14.8
   },
   {
    "t": 80.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": -3.5,
    "z": 11.9,
    "flank": true
@@ -496,7 +520,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 699,
+   "count": 709,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -504,7 +528,7 @@
   {
    "t": 92.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": 3.5,
    "z": 11.9,
    "flank": true
@@ -512,7 +536,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 731,
+   "count": 742,
    "x": 0.0,
    "z": 18.2,
    "charge": true
@@ -520,7 +544,7 @@
   {
    "t": 103.0,
    "type": "brute",
-   "count": 42,
+   "count": 43,
    "x": 0.0,
    "z": 18.2,
    "flank": true
@@ -528,7 +552,7 @@
   {
    "t": 105.0,
    "type": "sprinter",
-   "count": 58,
+   "count": 59,
    "x": -3.5,
    "z": 11.9,
    "flank": true
@@ -537,16 +561,16 @@
  "boss": {
   "type": "warlord",
   "z": 27.0,
-  "hp_mult": 8.94,
-  "kind": "dragon"
+  "hp_mult": 8.56,
+  "kind": "warlord"
  },
  "crates": [
   {
-   "x": -3.2,
-   "z": 9.0,
-   "hp": 153,
-   "reward": "soldiers",
-   "value": 102
+   "x": 0.0,
+   "z": 11.88,
+   "hp": 56,
+   "reward": "charge",
+   "value": 0
   }
  ],
  "horde": {
@@ -559,20 +583,24 @@
     "type": "golem",
     "x": 0.0,
     "z": 20.88,
-    "hp_mult": 8.98
+    "hp_mult": 9.13
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 23.88,
-    "hp_mult": 4.65
+    "hp_mult": 4.72
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 23.88,
-    "hp_mult": 4.65
+    "hp_mult": 4.72
    }
   ]
- }
+ },
+ "stage_ar": "عرين أمير الحرب",
+ "stage_en": "Warlord's Lair",
+ "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",
+ "hint_en": "Break both side keeps to drop the shield"
 }

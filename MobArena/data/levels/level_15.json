@@ -8,11 +8,11 @@
  "lane": [
   [
    0.0,
-   4.6
+   4.8
   ],
   [
    28.0,
-   4.6
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -21,10 +21,10 @@
   {
    "x": -2.5,
    "z": 26,
-   "hp": 8080,
+   "hp": 13150,
    "spawn": {
     "interval": 1.8,
-    "count": 83,
+    "count": 81,
     "type": "sprinter",
     "delay": 3.0
    }
@@ -32,10 +32,10 @@
   {
    "x": 2.5,
    "z": 26,
-   "hp": 8080,
+   "hp": 13150,
    "spawn": {
     "interval": 1.8,
-    "count": 83,
+    "count": 81,
     "type": "sprinter",
     "delay": 4
    }
@@ -44,58 +44,73 @@
  "gates": [
   {
    "x": -2.2,
-   "z": 9,
-   "w": 2.2,
+   "z": 6.16,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 2
     }
-   ],
-   "move": {
-    "amp": 1.2,
-    "speed": 1.2,
-    "phase": 0.0
-   }
+   ]
   },
   {
    "x": 2.2,
-   "z": 13,
-   "w": 2.2,
+   "z": 6.16,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "add",
+     "value": 7
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 13.44,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
      "value": 3
     }
-   ],
-   "move": {
-    "amp": 1.2,
-    "speed": 1.6,
-    "phase": 2.0
-   }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 20.72,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "speed",
-   "x": -2.2,
-   "z": 5,
-   "w": 1.6,
-   "d": 1.4
-  },
-  {
-   "kind": "speed",
-   "x": 2.2,
-   "z": 5,
-   "w": 1.6,
-   "d": 1.4
+   "kind": "wall",
+   "x": 0,
+   "z": 10.08,
+   "w": 2.8,
+   "d": 0.7,
+   "move": {
+    "amp": 2.9,
+    "speed": 1.125,
+    "phase": 0.0
+   }
   },
   {
    "kind": "wall",
    "x": 0,
-   "z": 16,
-   "w": 1.6,
-   "d": 0.6
+   "z": 17.08,
+   "w": 2.8,
+   "d": 0.7,
+   "move": {
+    "amp": 2.9,
+    "speed": 1.4625000000000001,
+    "phase": 3.14
+   }
   }
  ],
  "turrets": [],
@@ -566,6 +581,9 @@
   ]
  },
  "signature": "runner rush",
- "hint_ar": "احذر: اقتحام العدّائين",
- "hint_en": "Beware: runner rush"
+ "hint_ar": "أطلق حين ينفتح الطريق",
+ "hint_en": "Fire when the way opens",
+ "layout": "pistons",
+ "stage_ar": "المكابس",
+ "stage_en": "Sweeping Walls"
 }

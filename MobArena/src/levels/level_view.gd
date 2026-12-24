@@ -225,10 +225,12 @@ func _strip(lane: Array, length: float, y: float, inner: float, outer: float, si
 		var z1 := minf(z + 1.0, length + FAR)
 		var w0 := LevelData.half_width(lane, clampf(z, 0.0, length))
 		var w1 := LevelData.half_width(lane, clampf(z1, 0.0, length))
-		var a := Vector3(side * (w0 + inner) if side != 0.0 else -w0 - outer, y, -z)
-		var b := Vector3(side * (w0 + outer) if side != 0.0 else w0 + outer, y, -z)
-		var c := Vector3(side * (w1 + outer) if side != 0.0 else w1 + outer, y, -z1)
-		var d := Vector3(side * (w1 + inner) if side != 0.0 else -w1 - outer, y, -z1)
+		var c0 := LevelData.center(lane, clampf(z, 0.0, length))
+		var c1 := LevelData.center(lane, clampf(z1, 0.0, length))
+		var a := Vector3(c0 + (side * (w0 + inner) if side != 0.0 else -w0 - outer), y, -z)
+		var b := Vector3(c0 + (side * (w0 + outer) if side != 0.0 else w0 + outer), y, -z)
+		var c := Vector3(c1 + (side * (w1 + outer) if side != 0.0 else w1 + outer), y, -z1)
+		var d := Vector3(c1 + (side * (w1 + inner) if side != 0.0 else -w1 - outer), y, -z1)
 		if side < 0.0:
 			var swap := a
 			a = b
@@ -257,7 +259,7 @@ func _build_ground(lane: Array, length: float) -> void:
 	# Every world's road is pulled towards the same calm slate: both armies and
 	# the gates stand out on it whatever the scenery does.
 	road.set_shader_parameter("base", (theme["road"] as Color).lerp(Color(0.27, 0.28, 0.33), 0.5))
-	road.set_shader_parameter("half_width", LevelData.half_width(lane, length * 0.5) + 0.3)
+	road.set_shader_parameter("half_width", 99.0 if LevelData.is_curved(lane) else LevelData.half_width(lane, length * 0.5) + 0.3)
 	_mesh_node(_strip(lane, length, 0.0, 0.0, 0.3, 0.0), road, Vector3.ZERO, null, false)
 	var paint := _flat(Color(0.93, 0.94, 0.96))
 	for side: float in [-1.0, 1.0]:
@@ -297,7 +299,7 @@ func _build_ground(lane: Array, length: float) -> void:
 	b.style(Color(0.95, 0.96, 0.98))
 	var z := 1.0
 	while z < length + FAR - 1.0:
-		b.rbox(Vector3(0, 0.0, -z), Vector3(0.14, 0.02, 0.8), 0.005)
+		b.rbox(Vector3(LevelData.center(lane, z), 0.0, -z), Vector3(0.14, 0.02, 0.8), 0.005)
 		z += 2.0
 	# Fences (or stone parapets over water) and the walls of the raised road.
 	var fence: Color = theme["fence"]
@@ -307,8 +309,9 @@ func _build_ground(lane: Array, length: float) -> void:
 		var w0 := LevelData.half_width(lane, clampf(z, 0.0, length))
 		var w1 := LevelData.half_width(lane, clampf(z + 1.0, 0.0, length))
 		for s: float in [-1.0, 1.0]:
-			var p0 := Vector3(s * (w0 + 0.4), 0, -z)
-			var p1 := Vector3(s * (w1 + 0.4), 0, -(z + 1.0))
+			var c0 := LevelData.center(lane, clampf(z, 0.0, length))
+			var p0 := Vector3(c0 + s * (w0 + 0.4), 0, -z)
+			var p1 := Vector3(LevelData.center(lane, clampf(z + 1.0, 0.0, length)) + s * (w1 + 0.4), 0, -(z + 1.0))
 			b.style(fence.lightened(0.1) if n % 2 == 0 else fence)
 			b.lathe([Vector2(0.17, 0), Vector2(0.15, 0.62), Vector2(0.2, 0.64), Vector2(0.19, 0.74), Vector2(0.09, 0.84), Vector2(0, 0.85)], 8,
 				Transform3D(Basis.IDENTITY, p0))
@@ -318,8 +321,8 @@ func _build_ground(lane: Array, length: float) -> void:
 			b.capsule(p0 + Vector3(0, 0.25, 0), p1 + Vector3(0, 0.25, 0), 0.065, 6)
 			if kind == "bridge" or (kind == "coast" and s > 0.0):
 				b.style((theme["rock"] as Color).darkened(0.12 + 0.08 * float(n % 2)))
-				b.rbox(Vector3(s * ((w0 + w1) * 0.5 + 0.62), -1.15, -(z + 0.5)), Vector3(0.45, 2.2 if n % 4 == 0 else 0.55, 1.02 if n % 4 != 0 else 0.6), 0.07)
-				b.rbox(Vector3(s * ((w0 + w1) * 0.5 + 0.62), -0.32, -(z + 0.5)), Vector3(0.5, 0.55, 1.02), 0.07)
+				b.rbox(Vector3(c0 + s * ((w0 + w1) * 0.5 + 0.62), -1.15, -(z + 0.5)), Vector3(0.45, 2.2 if n % 4 == 0 else 0.55, 1.02 if n % 4 != 0 else 0.6), 0.07)
+				b.rbox(Vector3(c0 + s * ((w0 + w1) * 0.5 + 0.62), -0.32, -(z + 0.5)), Vector3(0.5, 0.55, 1.02), 0.07)
 		z += 1.0
 		n += 1
 	_mesh_node(b.commit(), _prop_material)
@@ -489,6 +492,32 @@ func _make_obstacle(o: Dictionary) -> Node3D:
 	var b := Meshes.Builder.new()
 	var stone: Color = (theme["rock"] as Color).lerp(Color(0.24, 0.26, 0.4), 0.55)
 	match o["kind"]:
+		"door":
+			var w: float = o.get("w", 2.0)
+			b.style(Color(0.75, 0.16, 0.14))
+			b.rbox(Vector3(0, 0.45, 0), Vector3(w, 0.9, 0.35), 0.08)
+			b.style(Color(1.0, 0.8, 0.2))
+			for k in int(w / 0.6):
+				b.rbox(Vector3(-w * 0.5 + 0.35 + k * 0.6, 0.45, 0), Vector3(0.14, 0.96, 0.4), 0.03)
+		"barricade":
+			var w: float = o.get("w", 4.0)
+			var n := maxi(1, int(w / 0.8))
+			for k in n:
+				var x := -w * 0.5 + (k + 0.5) * w / n
+				b.style(Color(0.56, 0.34, 0.16) if k % 2 == 0 else Color(0.45, 0.27, 0.12))
+				b.rbox(Vector3(x, 0.4, 0), Vector3(w / n - 0.05, 0.8, 0.5), 0.1)
+				b.style(Color(0.8, 0.8, 0.86))
+				b.lathe([Vector2(0.14, 0), Vector2(0, 0.45)], 5, Transform3D(Basis.IDENTITY, Vector3(x, 0.8, 0)))
+			var tag := Label3D.new()
+			tag.name = "Hp"
+			tag.font = font
+			tag.font_size = 96
+			tag.outline_size = 30
+			tag.pixel_size = 0.0075
+			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			tag.no_depth_test = true
+			tag.position = Vector3(0, 1.45, 0)
+			node.add_child(tag)
 		"wall":
 			var w: float = o.get("w", 1.0)
 			var d: float = o.get("d", 0.6)
@@ -702,11 +731,21 @@ func sync(sim, delta: float) -> void:
 		var o: Dictionary = sim.obstacles[i]
 		var node: Node3D = _obstacle_nodes[i]
 		node.position.x = o["x"]
+		if o["kind"] == "door":
+			# An open door sinks into the road.
+			node.position.y = move_toward(node.position.y, -0.92 if o["open"] else 0.0, delta * 4.0)
+		elif o["kind"] == "barricade":
+			node.visible = not o["open"]
+			var tag: Label3D = node.get_node("Hp")
+			var left := str(int(ceil(o["hp"])))
+			if tag.text != left:
+				tag.text = left
 		if o["kind"] == "rotor":
 			node.rotation.y = o["angle"]
 	for k in mini(_tower_nodes.size(), sim.towers.size()):
 		var t: Dictionary = sim.towers[k]
 		var v: Dictionary = _tower_nodes[k]
+		v["node"].position.x = t["x"]
 		var f: float = t["hp"] / t["max_hp"]
 		var stage := 3 if t["destroyed"] else (2 if f < 0.34 else (1 if f < 0.67 else 0))
 		if stage != v["stage"] and not v["chest"]:

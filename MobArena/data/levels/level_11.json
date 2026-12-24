@@ -8,11 +8,11 @@
  "lane": [
   [
    0.0,
-   4.6
+   4.8
   ],
   [
    27.0,
-   4.6
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 25,
-   "hp": 10730,
+   "hp": 26090,
    "spawn": {
     "interval": 2.2,
     "count": 106,
@@ -32,9 +32,31 @@
  ],
  "gates": [
   {
-   "x": -2.8,
-   "z": 7,
-   "w": 2.8,
+   "x": -2.4,
+   "z": 5.94,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 5.94,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 6
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 15.12,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -43,20 +65,9 @@
    ]
   },
   {
-   "x": 2.8,
-   "z": 7,
-   "w": 2.8,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 3
-    }
-   ]
-  },
-  {
-   "x": 0,
-   "z": 16,
-   "w": 2.8,
+   "x": 2.4,
+   "z": 15.12,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -67,28 +78,12 @@
  ],
  "obstacles": [
   {
-   "kind": "spikes",
-   "x": 0,
-   "z": 10,
-   "w": 3.2,
-   "d": 3.0,
-   "dps": 3.0
-  },
-  {
-   "kind": "spikes",
-   "x": -3.2,
-   "z": 17,
-   "w": 2.4,
-   "d": 2.0,
-   "dps": 3.0
-  },
-  {
-   "kind": "spikes",
-   "x": 3.2,
-   "z": 17,
-   "w": 2.4,
-   "d": 2.0,
-   "dps": 3.0
+   "kind": "barricade",
+   "x": 0.0,
+   "z": 10.8,
+   "w": 9.6,
+   "d": 0.7,
+   "hp": 115
   }
  ],
  "turrets": [],
@@ -551,11 +546,11 @@
  ],
  "crates": [
   {
-   "x": 0,
-   "z": 21,
-   "hp": 160,
-   "reward": "heal",
-   "value": 25
+   "x": 0.0,
+   "z": 13.5,
+   "hp": 26,
+   "reward": "soldiers",
+   "value": 41
   }
  ],
  "horde": {
@@ -573,6 +568,9 @@
   ]
  },
  "signature": "bomber squad",
- "hint_ar": "احذر: فرقة الانتحاريين",
- "hint_en": "Beware: bomber squad"
+ "hint_ar": "حطّم التحصين لتعبر",
+ "hint_en": "Break the palisade to pass",
+ "layout": "barricade",
+ "stage_ar": "خط التحصينات",
+ "stage_en": "Palisade"
 }
