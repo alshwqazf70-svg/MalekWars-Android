@@ -131,8 +131,8 @@ func setup(p_battle) -> void:
 	_banner = UIKit.label("", 60, UIKit.GOLD)
 	_banner.add_theme_constant_override("outline_size", 16)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_banner.offset_top = 300
-	_banner.offset_bottom = 400
+	_banner.offset_top = 232
+	_banner.offset_bottom = 316
 	_banner.modulate.a = 0.0
 	add_child(_banner)
 	battle.announce.connect(show_banner)
@@ -177,7 +177,7 @@ func _skill(preset: int, color: Color, glyph: String, caption: String) -> TouchB
 func show_banner(text: String, color: Color) -> void:
 	_banner.text = text
 	# Long warnings shrink to stay inside the screen.
-	_banner.add_theme_font_size_override("font_size", 64 if text.length() < 16 else 46)
+	_banner.add_theme_font_size_override("font_size", 52 if text.length() < 16 else 40)
 	_banner.pivot_offset = _banner.size * 0.5
 	_banner.scale = Vector2.ONE * 1.5
 	_banner.create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
