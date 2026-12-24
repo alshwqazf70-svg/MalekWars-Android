@@ -11,18 +11,29 @@ Coordinates: `x` is lateral (0 = centre), `z` is depth (0 = player line).
 | `id`, `name_ar`, `name_en` | identity |
 | `theme` | `oasis`, `beach`, `night`, `dunes`, `canyon`, `volcano`, `crystal`, `sakura`, `jungle`, `sunset` |
 | `mode` | `siege`, `boss`, `bonus` (`duration` seconds), `ladder`, or `endless` |
-| `length`, `lane` | lane length and `[z, half_width]` control points |
+| `length`, `lane` | lane length and `[z, half_width, centre?]` control points; a centre offset bends the road |
 | `player_hp`, `enemy_power` | base health; enemies take `damage / enemy_power` |
-| `towers` | `{x, z, hp, spawn?: {type, count, interval, delay}}` |
-| `gates` | `{x, z, w, effects: [...], move?: {amp, speed, phase}, team?}` |
-| `obstacles` | `wall {w,d,move?}`, `post {r}`, `rotor {len,arms,speed,lethal}`, `spikes {w,d,dps}`, `speed {w,d}` |
+| `towers` | `{x, z, hp, spawn?: {type, count, interval, delay}, move?, totem?}`; standing totems shield the boss |
+| `survive` | seconds to hold out; lasting that long wins |
+| `waves` with `ambush: true` | announced surprise attack |
+| `gates` | `{x, z, w, effects: [...], move?: {amp, speed, phase}, team?, from?}`; `from` = seconds before the gate appears |
+| `obstacles` | `wall {w,d,move?}`, `post {r}`, `rotor {len,arms,speed,lethal}`, `spikes {w,d,dps}`, `speed {w,d}`, `door {w,d,period,open_for,phase?}`, `barricade {w,hp}` |
 | `turrets` | `{x, z, range, interval, hp, splash}` |
 | `waves` | `{t, type, x, z, count}` |
 | `initial` | pre-placed `{type, x, z, count}` |
-| `boss` | `{type, x, z, hp_mult}`; the level is won only after it dies |
+| `boss` | `{type, x, z, hp_mult, kind}`; `kind` is `warlord`, `necro` or `dragon`; the level is won only after it dies |
+| `layout`, `stage_ar`, `stage_en` | stage identity (see `tools/stage_layouts.py`); neighbours never share one |
 | `ladder` | siege configuration: boss, elite roster, card pool, horde, and rising pressure values |
 | `hint_ar`, `hint_en` | optional on-screen hint |
 
 Gate effects: `multiply`, `add`, `subtract`, `divide` (with `value`),
 `transform` (`value` = unit name), `shield`, `fire`, `haste`. A new effect needs
 one branch in `src/gates/gate_effects.gd`.
+
+## Boss fights
+
+Three phases, changing at 66% and 33% health. The warlord charges to a flank and
+calls his guard to the other; the necromancer raises a wall of dead across the
+road; the drake calls runners and breathes on the more crowded side (announced
+1.2 s ahead, so the player can move the cannon across). After every blow the
+boss is open for 1.5 s and takes 1.5x damage.

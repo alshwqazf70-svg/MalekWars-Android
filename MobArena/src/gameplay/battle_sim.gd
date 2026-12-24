@@ -36,6 +36,9 @@ const RED_FIELD_LIMIT := 600
 const FEVER_COST := 400
 const FEVER_TIME := 6.0
 
+## Weak point: seconds the boss stays open after a blow, and the extra damage.
+const BOSS_EXPOSED := 1.5
+const BOSS_WEAK_BONUS := 1.5
 var level: Dictionary
 var loadout: Dictionary
 var store = Store.new()
@@ -72,6 +75,14 @@ var _dragon_power := 1.0
 ## "warlord" (stomp), "dragon" (fire breath) or "necro" (raises the dead).
 var boss_kind := "warlord"
 var boss_enraged := false
+## 1 to 3: the fight changes at two thirds and one third of the boss's health.
+var boss_phase := 1
+## After each blow the boss is open for a moment: its weak point.
+var boss_exposed_until := 0.0
+## Where the drake's next breath will fall (announced before it does).
+var boss_aim := 0.0
+## Flank the warlord is charging to.
+var _boss_goal := INF
 var _boss_next := 0.0
 var _boss_warned := -1.0
 var _boss_full := 1.0
@@ -185,6 +196,10 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	dragon_t = -1.0
 	boss_kind = "warlord"
 	boss_enraged = false
+	boss_phase = 1
+	boss_exposed_until = 0.0
+	boss_aim = 0.0
+	_boss_goal = INF
 	_boss_next = 5.0
 	_boss_warned = -1.0
 	_special_next = {}
@@ -436,9 +451,17 @@ func _update_boss() -> void:
 	if not boss_enraged and store.hp[i] < _boss_full * 0.5:
 		boss_enraged = true
 		_event(["enrage", store.x[i], store.z[i]])
-	if time >= _boss_next - 1.0 and _boss_warned != _boss_next and time >= stun_until:
+	var share: float = store.hp[i] / _boss_full
+	var phase := 1 if share > 0.66 else (2 if share > 0.33 else 3)
+	if phase > boss_phase:
+		boss_phase = phase
+		_enter_boss_phase(i)
+	if _boss_goal != INF:
+		store.x[i] = move_toward(store.x[i], _boss_goal, 1.6 / 30.0)
+	if time >= _boss_next - 1.2 and _boss_warned != _boss_next and time >= stun_until:
 		_boss_warned = _boss_next
-		_event(["boss_warn", {"dragon": "drake", "necro": "necro"}.get(boss_kind, "slam"), store.z[i]])
+		boss_aim = _breath_spot(i) if boss_kind == "dragon" else store.x[i]
+		_event(["boss_warn", {"dragon": "drake", "necro": "necro"}.get(boss_kind, "slam"), store.z[i], boss_aim])
 	if time < _boss_next or time < stun_until:
 		return
 	var x: float = store.x[i]
@@ -449,7 +472,7 @@ func _update_boss() -> void:
 			every = 5.0
 			var rng := store.team_range(0)
 			for j in range(rng.x, rng.y):
-				if (store.flags[j] & 1) and absf(store.x[j] - x) < 1.7 and store.z[j] < z and store.z[j] > z - 8.0:
+				if (store.flags[j] & 1) and absf(store.x[j] - boss_aim) < 1.8 and store.z[j] < z and store.z[j] > z - 9.0:
 					var n: int = mini(store.count[j], 6)
 					for k in n:
 						_damage(j, 2.0)
@@ -457,7 +480,7 @@ func _update_boss() -> void:
 			if z < 10.0:
 				player_hp = maxf(0.0, player_hp - 6.0)
 				_event(["base_hit", 6.0])
-			_event(["boss_breath", x, z])
+			_event(["boss_breath", boss_aim, z])
 		"necro":
 			every = 7.0
 			var hw := LevelData.half_width(lane, z) - 1.2
@@ -470,6 +493,38 @@ func _update_boss() -> void:
 			_splash(0, x, z - 0.8, 3.0, 3.0, 36)
 			_event(["boss_stomp", x, z])
 	_boss_next = time + every * (0.6 if boss_enraged else 1.0)
+	boss_exposed_until = time + BOSS_EXPOSED
+	_event(["boss_exposed", store.x[i], store.z[i]])
+
+## The drake breathes on whichever side of the road holds more soldiers, so
+## moving the cannon across after the warning saves the next wave.
+func _breath_spot(i: int) -> float:
+	var mid := LevelData.center(lane, store.z[i])
+	var weight := 0
+	var rng := store.team_range(0)
+	for j in range(rng.x, rng.y):
+		if store.flags[j] & 1:
+			weight += store.count[j] * (1 if store.x[j] >= mid else -1)
+	return mid + (1.8 if weight >= 0 else -1.8)
+
+func _enter_boss_phase(i: int) -> void:
+	var z: float = store.z[i]
+	var hw := LevelData.half_width(lane, z)
+	var mid := LevelData.center(lane, z - 1.5)
+	_event(["boss_phase", boss_phase, store.x[i], z])
+	match boss_kind:
+		"dragon":
+			_spawn_block(UT.SPRINTER, 0.0, z - 1.0, 6 * boss_phase)
+		"necro":
+			# A wall of risen dead across the whole road.
+			for k in 3:
+				_spawn_block(UT.IMP, (k - 1) * (hw - 1.3), z - 2.5, 6 * boss_phase)
+				_event(["summon", mid + (k - 1) * (hw - 1.3), z - 2.5])
+		_:
+			# The warlord charges over to one flank and calls his guard to the other.
+			var side := -1.0 if boss_phase == 2 else 1.0
+			_boss_goal = LevelData.center(lane, z) + side * maxf(0.0, hw - 1.7)
+			_spawn_block(UT.BRUTE, -side * (hw - 1.4), z - 1.0, 2 * boss_phase - 1)
 
 ## Depth of the dragon's fire front; it travels the whole lane once.
 func dragon_front() -> float:
@@ -1080,6 +1135,8 @@ func _damage(i: int, amount: float) -> void:
 		amount /= enemy_power
 		if _shield_was and store.type[i] == UT.WARLORD and boss_shielded():
 			amount *= 0.12
+		elif store.type[i] == UT.WARLORD and time < boss_exposed_until:
+			amount *= BOSS_WEAK_BONUS
 	var x_pos: float = store.x[i]
 	var z_pos: float = store.z[i]
 	var t: int = store.type[i]

@@ -612,3 +612,32 @@ func test_neighbouring_stages_never_share_a_layout() -> void:
 			kinds[key] = true
 		last = key
 	check(kinds.size() >= 12, "twelve distinct layouts")
+
+func test_boss_fights_in_three_phases() -> void:
+	var s = _sim({"boss": {"type": "warlord", "z": 16.0}, "lane": [[0.0, 4.8], [20.0, 4.8]]})
+	var full: float = s.store.hp[s.boss_index]
+	var start_x: float = s.store.x[s.boss_index]
+	s.store.hp[s.boss_index] = full * 0.6
+	_run(s, 1.0)
+	eq(s.boss_phase, 2)
+	check(absf(s.store.x[s.boss_index] - start_x) > 0.8, "warlord charges to a flank")
+	s.store.hp[s.boss_index] = full * 0.2
+	_run(s, 0.5)
+	eq(s.boss_phase, 3)
+
+func test_boss_is_weak_right_after_its_blow() -> void:
+	var s = _sim({"boss": {"type": "warlord", "z": 18.0}})
+	var i: int = s.boss_index
+	var a: float = s.store.hp[i]
+	s._damage(i, 10.0)
+	var normal: float = a - s.store.hp[i]
+	s.boss_exposed_until = s.time + 1.0
+	a = s.store.hp[i]
+	s._damage(i, 10.0)
+	check(a - s.store.hp[i] > normal * 1.4, "weak point takes extra damage")
+
+func test_drake_breath_aims_at_the_crowded_side() -> void:
+	var s = _sim({"boss": {"type": "warlord", "z": 18.0, "kind": "dragon"}})
+	for k in 8:
+		s.store.spawn(UT.SPRITE, -2.5, 4.0 + k * 0.4)
+	check(s._breath_spot(s.boss_index) < 0.0, "breath follows the army")

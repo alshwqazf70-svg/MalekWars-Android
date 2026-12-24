@@ -209,6 +209,8 @@ const S := {
 	"name_drake": ["ملك التنانين", "Drake King"],
 	"warn_ambush": ["كمين!", "Ambush!"],
 	"barricade_down": ["سقط التحصين!", "Barricade down!"],
+	"boss_phase": ["الزعيم: المرحلة %d", "Boss: phase %d"],
+	"weak_point": ["نقطة ضعف!", "Weak point!"],
 	"shield_down": ["تحطم درع الزعيم!", "Boss shield broken!"],
 	"shielded": ["مدرّع: دمّر الأبراج", "Shielded: break the keeps"],
 	"survive": ["اصمد %d", "Hold %d"],

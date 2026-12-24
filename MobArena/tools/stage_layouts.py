@@ -237,6 +237,8 @@ def _boss_stage(d):
     n = d["id"]
     kind, plan = BOSS_PLANS[n]
     d["boss"]["kind"] = kind
+    if n == 8:  # the first lair lasts long enough to show all three phases
+        d["boss"]["hp_mult"] = round(d["boss"]["hp_mult"] * 1.7, 2)
     s = Stage(d)
     d["gates"] = [mul(-2.4, s.z(.26), s.hi, 2.2), mul(2.4, s.z(.26), s.hi, 2.2), mul(0, s.z(.46), 2, 2.4), mul(0, s.z(.70), 2, 3.0)]
     d["obstacles"] = []

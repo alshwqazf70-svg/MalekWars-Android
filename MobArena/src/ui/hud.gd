@@ -135,8 +135,8 @@ func setup(p_battle) -> void:
 	_banner = UIKit.label("", 60, UIKit.GOLD)
 	_banner.add_theme_constant_override("outline_size", 16)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_banner.offset_top = 232
-	_banner.offset_bottom = 316
+	_banner.offset_top = 344 # clear of the boss health bar
+	_banner.offset_bottom = 428
 	_banner.modulate.a = 0.0
 	add_child(_banner)
 	battle.announce.connect(show_banner)
@@ -250,11 +250,12 @@ func _process(delta: float) -> void:
 		_boss_bar.max_value = 1.0
 		_boss_box.visible = sim.boss_alive()
 		var left := int(ceil(sim.store.hp[sim.boss_index])) if sim.boss_alive() else 0
+		_boss_bar.modulate = Color(1.6, 1.4, 0.5) if sim.time < sim.boss_exposed_until else Color.WHITE
 		if sim.boss_alive() and sim.boss_shielded():
 			left = -left
 		if left != _boss_shown: # text is only rebuilt when the number changes
 			_boss_shown = left
-			_boss_label.text = Loc.t("shielded") if left < 0 else "%s  •  %d" % [Loc.t("boss"), left]
+			_boss_label.text = Loc.t("shielded") if left < 0 else "%s %d/3  •  %d" % [Loc.t("boss"), sim.boss_phase, left]
 	_champion.set_charge(float(sim.champion_charge) / sim.champion_cost())
 	_ultimate.set_charge(float(sim.ult_charge) / sim.ult_cost())
 	_flash.color.a = maxf(0.0, _flash.color.a - delta)

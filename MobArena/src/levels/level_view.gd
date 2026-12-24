@@ -114,6 +114,8 @@ void fragment() {
 }
 """
 
+## Doors stand taller than the soldiers crowding against them.
+const DOOR_HEIGHT := 1.35
 var theme: Dictionary
 var theme_name := "oasis"
 var font: Font
@@ -494,20 +496,31 @@ func _make_obstacle(o: Dictionary) -> Node3D:
 	match o["kind"]:
 		"door":
 			var w: float = o.get("w", 2.0)
-			b.style(Color(0.75, 0.16, 0.14))
-			b.rbox(Vector3(0, 0.45, 0), Vector3(w, 0.9, 0.35), 0.08)
-			b.style(Color(1.0, 0.8, 0.2))
+			b.style(Color(0.85, 0.12, 0.1))
+			b.rbox(Vector3(0, DOOR_HEIGHT * 0.5, 0), Vector3(w, DOOR_HEIGHT, 0.35), 0.08)
+			b.style(Color(1.0, 0.82, 0.15))
 			for k in int(w / 0.6):
-				b.rbox(Vector3(-w * 0.5 + 0.35 + k * 0.6, 0.45, 0), Vector3(0.14, 0.96, 0.4), 0.03)
+				b.rbox(Vector3(-w * 0.5 + 0.35 + k * 0.6, DOOR_HEIGHT * 0.5, 0), Vector3(0.16, DOOR_HEIGHT + 0.08, 0.42), 0.03)
+			b.rbox(Vector3(0, DOOR_HEIGHT + 0.08, 0), Vector3(w, 0.16, 0.5), 0.05)
+			# The pillars stay up, so the doorway reads even while it is open.
+			var frame := Meshes.Builder.new()
+			frame.style(stone.lightened(0.2))
+			for side: float in [-1.0, 1.0]:
+				frame.rbox(Vector3(side * w * 0.5, DOOR_HEIGHT * 0.65, 0), Vector3(0.34, DOOR_HEIGHT * 1.3, 0.55), 0.08)
+			var posts := MeshInstance3D.new()
+			posts.mesh = frame.commit()
+			posts.material_override = _prop_material
+			posts.position = node.position
+			add_child(posts)
 		"barricade":
 			var w: float = o.get("w", 4.0)
 			var n := maxi(1, int(w / 0.8))
 			for k in n:
 				var x := -w * 0.5 + (k + 0.5) * w / n
 				b.style(Color(0.56, 0.34, 0.16) if k % 2 == 0 else Color(0.45, 0.27, 0.12))
-				b.rbox(Vector3(x, 0.4, 0), Vector3(w / n - 0.05, 0.8, 0.5), 0.1)
+				b.rbox(Vector3(x, 0.6, 0), Vector3(w / n - 0.05, 1.2, 0.5), 0.1)
 				b.style(Color(0.8, 0.8, 0.86))
-				b.lathe([Vector2(0.14, 0), Vector2(0, 0.45)], 5, Transform3D(Basis.IDENTITY, Vector3(x, 0.8, 0)))
+				b.lathe([Vector2(0.14, 0), Vector2(0, 0.45)], 5, Transform3D(Basis.IDENTITY, Vector3(x, 1.2, 0)))
 			var tag := Label3D.new()
 			tag.name = "Hp"
 			tag.font = font
@@ -516,15 +529,15 @@ func _make_obstacle(o: Dictionary) -> Node3D:
 			tag.pixel_size = 0.0075
 			tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			tag.no_depth_test = true
-			tag.position = Vector3(0, 1.45, 0)
+			tag.position = Vector3(0, 2.1, 0)
 			node.add_child(tag)
 		"wall":
 			var w: float = o.get("w", 1.0)
 			var d: float = o.get("d", 0.6)
 			b.style(stone)
-			b.rbox(Vector3(0, 0.35, 0), Vector3(w, 0.7, d), 0.12)
+			b.rbox(Vector3(0, 0.55, 0), Vector3(w, 1.1, d), 0.12)
 			b.style(Color(1.0, 0.78, 0.2) if o.has("move") else stone.lightened(0.3))
-			b.rbox(Vector3(0, 0.74, 0), Vector3(w * 0.92, 0.1, d * 0.92), 0.04)
+			b.rbox(Vector3(0, 1.14, 0), Vector3(w * 0.92, 0.1, d * 0.92), 0.04)
 		"post":
 			var r: float = o.get("r", 0.5)
 			b.style(stone)
@@ -733,7 +746,7 @@ func sync(sim, delta: float) -> void:
 		node.position.x = o["x"]
 		if o["kind"] == "door":
 			# An open door sinks into the road.
-			node.position.y = move_toward(node.position.y, -0.92 if o["open"] else 0.0, delta * 4.0)
+			node.position.y = move_toward(node.position.y, -DOOR_HEIGHT - 0.2 if o["open"] else 0.0, delta * 4.0)
 		elif o["kind"] == "barricade":
 			node.visible = not o["open"]
 			var tag: Label3D = node.get_node("Hp")

@@ -484,11 +484,25 @@ func _handle_events() -> void:
 					_fx.ring(Vector3(sim.cannon_x, 0.1, -sim.CANNON_Z), 2.0, card.lightened(0.2))
 			"boss_warn":
 				# Telegraph: a ring closes on the tyrant before its blow lands.
-				var x: float = 0.0 if _ladder else sim.store.x[sim.boss_index]
+				var x: float = 0.0 if _ladder else float(e[3])
 				var at := Vector3(x, 0.15, -float(e[2]))
+				if not _ladder and e[1] == "drake":
+					# Mark the whole strip that is about to burn.
+					for k in range(1, 4):
+						_fx.ring(at + Vector3(0, 0, k * 2.6), 1.8, Color(1.0, 0.4, 0.05))
 				_fx.ring(at, 3.4, Color(1.0, 0.1, 0.05))
 				_magic.pillar(at, Color(1.0, 0.12, 0.05))
 				announce.emit(Loc.t("warn_" + str(e[1])), Color(1.0, 0.5, 0.35))
+			"boss_phase":
+				announce.emit(Loc.t("boss_phase") % int(e[1]), Color(1.0, 0.45, 0.2))
+				_magic.pillar(Vector3(e[2], 0.1, -float(e[3])), Color(1.0, 0.3, 0.05))
+				_shake = maxf(_shake, 0.45)
+				Audio.play("boss", 1.3)
+			"boss_exposed":
+				# The open moment after a blow: shoot now.
+				var open_at := Vector3(e[1], 1.3, -float(e[2]))
+				_fx.ring(open_at, 1.6, Color(1.0, 0.9, 0.2))
+				_fx.floating(open_at + Vector3(0, 1.6, 0), Loc.t("weak_point"), Color(1.0, 0.92, 0.3))
 			"ambush":
 				announce.emit(Loc.t("warn_ambush"), Color(1.0, 0.55, 0.25))
 				_fx.ring(Vector3(e[1] + LevelData.center(sim.lane, e[2]), 0.15, -float(e[2])), 2.2, Color(1.0, 0.2, 0.05))
