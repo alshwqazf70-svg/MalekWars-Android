@@ -15,7 +15,7 @@ const THEMES := {
 	"beach": {"sky": Color(0.62, 0.86, 1.0), "road": Color(0.45, 0.45, 0.49), "ground": Color(1.0, 0.86, 0.55), "ground2": Color(0.96, 0.78, 0.46), "fence": Color(0.62, 0.36, 0.17), "rock": Color(0.84, 0.66, 0.48), "leaf": Color(0.20, 0.68, 0.24), "water": Color(0.05, 0.66, 0.82), "land": "coast", "props": ["palm", "rock", "palm", "bush", "flowers"]},
 	"night": {"sky": Color(0.68, 0.84, 1.0), "road": Color(0.45, 0.50, 0.60), "ground": Color(0.76, 0.83, 0.95), "ground2": Color(0.60, 0.70, 0.89), "fence": Color(0.42, 0.45, 0.55), "rock": Color(0.55, 0.62, 0.76), "leaf": Color(0.10, 0.45, 0.36), "land": "ground", "snow": true, "props": ["pine", "pine", "rock", "pine", "bush"]},
 	"dunes": {"sky": Color(1.0, 0.86, 0.62), "road": Color(0.45, 0.41, 0.43), "ground": Color(0.83, 0.60, 0.35), "ground2": Color(0.72, 0.49, 0.27), "fence": Color(0.55, 0.30, 0.14), "rock": Color(0.84, 0.48, 0.24), "leaf": Color(0.28, 0.60, 0.22), "land": "ground", "props": ["cactus", "cliff", "rock", "cactus", "cliff"]},
-	"canyon": {"sky": Color(0.70, 0.88, 1.0), "road": Color(0.44, 0.47, 0.54), "ground": Color(0.74, 0.72, 0.70), "ground2": Color(0.62, 0.60, 0.62), "fence": Color(0.82, 0.84, 0.90), "rock": Color(0.72, 0.72, 0.76), "leaf": Color(0.3, 0.6, 0.2), "water": Color(0.03, 0.58, 0.76), "land": "bridge", "props": ["pillar"]},
+	"canyon": {"sky": Color(0.70, 0.88, 1.0), "road": Color(0.44, 0.47, 0.54), "ground": Color(0.74, 0.72, 0.70), "ground2": Color(0.62, 0.60, 0.62), "fence": Color(0.70, 0.46, 0.24), "rock": Color(0.82, 0.56, 0.34), "leaf": Color(0.3, 0.6, 0.2), "water": Color(0.03, 0.58, 0.76), "land": "bridge", "props": ["pillar"]},
 	"volcano": {"sky": Color(0.30, 0.08, 0.10), "road": Color(0.34, 0.28, 0.32), "ground": Color(0.30, 0.16, 0.16), "ground2": Color(0.22, 0.12, 0.13), "fence": Color(0.20, 0.14, 0.16), "rock": Color(0.34, 0.22, 0.24), "leaf": Color(0.3, 0.2, 0.2), "water": Color(1.0, 0.36, 0.02), "land": "coast", "lava": true, "crystal": Color(1.0, 0.45, 0.08), "props": ["cliff", "rock", "crystals", "cliff"]},
 	"crystal": {"sky": Color(0.22, 0.10, 0.46), "road": Color(0.38, 0.35, 0.53), "ground": Color(0.32, 0.21, 0.52), "ground2": Color(0.34, 0.20, 0.56), "fence": Color(0.66, 0.56, 0.92), "rock": Color(0.52, 0.40, 0.80), "leaf": Color(0.5, 0.3, 0.8), "water": Color(0.45, 0.12, 0.85), "land": "coast", "crystal": Color(0.3, 0.95, 1.0), "props": ["crystals", "rock", "crystals", "cliff"]},
 }
@@ -525,10 +525,10 @@ func _tower_scale(stage: int, chest: bool, big: bool) -> float:
 	if chest:
 		return 9.0
 	if stage >= 3:
-		return 1.5
+		return 1.75
 	if stage == 2:
-		return 1.45
-	return (1.45 if big else 1.7) * (0.93 if stage == 1 else 1.0)
+		return 1.7
+	return (1.8 if big else 2.05) * (0.93 if stage == 1 else 1.0)
 
 func _make_tower(t: Dictionary, chest: bool, big: bool) -> Dictionary:
 	var node := Node3D.new()

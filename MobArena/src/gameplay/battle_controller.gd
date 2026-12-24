@@ -107,7 +107,7 @@ func setup(level_data: Dictionary) -> void:
 ## far end of the lane stays below the HUD, on any aspect ratio.
 func _fit_camera() -> void:
 	var size := get_viewport().get_visible_rect().size
-	var fit := camera_fit(LevelData.half_width(sim.lane, 1.0) + 0.4, sim.length + 1.5,
+	var fit := camera_fit(LevelData.half_width(sim.lane, 1.0) + 1.45, sim.length + 1.5,
 		size.y / maxf(1.0, size.x))
 	_camera.fov = fit["fov"]
 	_cam_base = fit["transform"]

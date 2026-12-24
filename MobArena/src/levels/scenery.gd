@@ -329,7 +329,7 @@ func _mesh(b, parent: Node3D, pos := Vector3.ZERO) -> MeshInstance3D:
 
 ## A colossal skeleton climbing out beside the road, a burning rock in its fist.
 func _skeleton(pos: Vector3, side: float) -> void:
-	var root := _node_at(pos, 1.25, -side * 0.45)
+	var root := _node_at(pos, 1.6, -side * 0.45)
 	var bone := Color(0.95, 0.88, 0.70)
 	var dark := Color(0.14, 0.07, 0.06)
 	var hole := Meshes.Builder.new()
@@ -394,7 +394,7 @@ func _skeleton(pos: Vector3, side: float) -> void:
 	_bob.append(arm)
 
 func _windmill(pos: Vector3, side: float) -> void:
-	var root := _node_at(pos, 1.15, -side * 0.5)
+	var root := _node_at(pos, 1.55, -side * 0.5)
 	var b := Meshes.Builder.new()
 	b.style(Color(0.93, 0.86, 0.68))
 	b.lathe([Vector2(0.75, 0), Vector2(0.48, 2.1), Vector2(0, 2.12)], 10)
@@ -420,7 +420,7 @@ func _windmill(pos: Vector3, side: float) -> void:
 	_spin.append(hub)
 
 func _lighthouse(pos: Vector3) -> void:
-	var root := _node_at(pos, 1.0)
+	var root := _node_at(pos, 1.45)
 	var b := Meshes.Builder.new()
 	_blob(b, Vector3(0, 0.1, 0), 0.95, theme["rock"], 0.5, 8, 5)
 	for k in 5:
@@ -532,14 +532,14 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 	var detail := {}
 	# Landmarks first, so the scatter leaves room around them.
 	var taken: Array[Vector3] = []
-	var marks := [[-1.0, length * 0.56], [1.0, length * 0.84]]
+	var marks := [[-1.0, length * 0.42], [1.0, length * 0.7]]
 	for m: Array in marks:
 		var s: float = m[0]
 		var z: float = m[1]
 		if not open[s]:
 			continue
 		var w := LevelData.half_width(lane, clampf(z, 0.0, length))
-		var at := Vector3(s * (w + 2.3), -0.04, -z)
+		var at := Vector3(s * (w + 1.9), -0.04, -z)
 		match theme_name:
 			"oasis":
 				if s < 0.0:
@@ -551,7 +551,7 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 			"dunes", "volcano":
 				_skeleton(at, s)
 			"night":
-				_place(big, "house", at, 1.2)
+				_place(big, "house", at, 1.7)
 				_place(small, "snowman", at + Vector3(-s * 1.0, 0, 1.3), 1.0)
 			_:
 				_place(big, "crystals" if theme_name == "crystal" else "mesa", at, 1.6)
@@ -565,18 +565,19 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 				z += 2.2
 				continue
 			# Small details hug the fence.
-			for k in 3:
+			for k in 2:
 				_place(detail, _pick(sets["small"]),
-					Vector3(s * (w + _rng.randf_range(0.62, 2.2)), -0.04, -z + _rng.randf_range(-0.6, 0.6)),
-					_rng.randf_range(0.7, 1.15))
-			var mid := Vector3(s * (w + _rng.randf_range(1.0, 2.0)), -0.05, -z + _rng.randf_range(-0.4, 0.4))
+					Vector3(s * (w + _rng.randf_range(0.66, 2.4)), -0.04, -z + _rng.randf_range(-0.8, 0.8)),
+					_rng.randf_range(0.9, 1.4))
+			# One well-sized prop beside the fence, with bare ground between.
+			var mid := Vector3(s * (w + _rng.randf_range(1.3, 2.1)), -0.05, -z + _rng.randf_range(-0.4, 0.4))
 			if _free(taken, mid):
-				_place(small, _pick(sets["mid"]), mid, _rng.randf_range(0.65, 0.95))
-			for row: float in [2.7, 4.1, 5.8]:
-				var at := Vector3(s * (w + row + _rng.randf_range(-0.6, 0.6)), -0.06, -z + _rng.randf_range(-0.8, 0.8))
+				_place(small, _pick(sets["mid"]), mid, _rng.randf_range(1.05, 1.45))
+			for row: float in [3.7, 6.2]:
+				var at := Vector3(s * (w + row + _rng.randf_range(-0.6, 0.8)), -0.06, -z + _rng.randf_range(-0.8, 0.8))
 				if _free(taken, at):
-					_place(big, _pick(sets["big"]), at, _rng.randf_range(0.85, 1.35))
-			z += 1.3
+					_place(big, _pick(sets["big"]), at, _rng.randf_range(1.2, 1.8))
+			z += 2.1
 	for kind in small:
 		_scatter(kind, small[kind], true)
 	for kind in big:
@@ -589,13 +590,13 @@ func _skeleton_or_house(at: Vector3, s: float) -> void:
 	mesh.mesh = _prop_mesh("house")
 	mesh.material_override = _material
 	mesh.position = at
-	mesh.scale = Vector3.ONE * 1.25
+	mesh.scale = Vector3.ONE * 1.7
 	mesh.rotation.y = -s * 0.5
 	add_child(mesh)
 
 func _free(taken: Array[Vector3], at: Vector3) -> bool:
 	for p in taken:
-		if Vector2(at.x - p.x, at.z - p.z).length() < 2.0:
+		if Vector2(at.x - p.x, at.z - p.z).length() < 2.6:
 			return false
 	return true
 
