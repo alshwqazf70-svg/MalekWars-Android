@@ -431,7 +431,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 			var wide := sc * 0.5 * (1.0 + sin(_clock * 5.0) * 0.07)
 			mark.scale = Vector3(wide, 0.3, wide)
 			foe_n += 1
-		if team == 1 and UT.is_big(t) and i != giant_slot and tag_n < _tags.size():
+		if team == 1 and UT.is_big(t) and t != UT.WARLORD and i != giant_slot and tag_n < _tags.size():
 			var tag := _tags[tag_n]
 			tag.visible = true
 			tag.text = ("★ %d" if t == UT.GOLEM else "%d") % int(ceil(store.hp[i]))

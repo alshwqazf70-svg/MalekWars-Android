@@ -86,7 +86,7 @@ func setup(p_battle) -> void:
 	if battle.level.has(stage_key):
 		_title.text = "%s  •  %s" % [_title.text, battle.level[stage_key]]
 	if sim.mode == "ladder":
-		_title.text = "%s  •  %s" % [_title.text, Loc.t("name_" + sim.boss_name)]
+		_title.add_theme_font_size_override("font_size", 26)
 	_enemy_bar = UIKit.progress(1, 1, UIKit.RED, 26)
 	mid.add_child(_enemy_bar)
 	_enemy_text = UIKit.label("", 24)
@@ -103,7 +103,7 @@ func setup(p_battle) -> void:
 	_boss_box.add_child(_boss_label)
 	_boss_bar = UIKit.progress(1, 1, UIKit.RED, 28)
 	_boss_box.add_child(_boss_bar)
-	_boss_box.visible = sim.boss_index >= 0
+	_boss_box.visible = sim.boss_index >= 0 or sim.mode == "ladder"
 	top.add_child(_boss_box)
 	for t in sim.towers:
 		_enemy_max += t["max_hp"]
@@ -207,6 +207,14 @@ func _process(delta: float) -> void:
 	if ladder:
 		_enemy_bar.max_value = sim.boss_max
 		_enemy_bar.value = sim.boss_hp
+		_enemy_bar.visible = false
+		_enemy_text.visible = false
+		_boss_bar.max_value = 1.0
+		_boss_bar.value = clampf(sim.boss_hp / sim.boss_max, 0.0, 1.0)
+		var tyrant := int(ceil(maxf(0.0, sim.boss_hp)))
+		if tyrant != _boss_shown:
+			_boss_shown = tyrant
+			_boss_label.text = "%s  •  %d" % [Loc.t("name_" + sim.boss_name), tyrant]
 		enemy = sim.boss_hp
 		_fever_bar.visible = false
 		# Red edges while the tide or the colossus is at the gates.

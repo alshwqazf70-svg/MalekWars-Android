@@ -68,8 +68,8 @@ func setup(font: Font, p_quality: int) -> void:
 	for i in LABELS:
 		var l := Label3D.new()
 		l.font = font
-		l.font_size = 72
-		l.outline_size = 18
+		l.font_size = 56
+		l.outline_size = 14
 		l.text_direction = TextServer.DIRECTION_LTR
 		l.pixel_size = 0.008
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -139,7 +139,7 @@ func floating(p: Vector3, text: String, color: Color, big: float = 1.0) -> void:
 	l.scale = Vector3.ONE * big
 	l.position = p
 	l.visible = true
-	_label_t[best] = 0.7
+	_label_t[best] = 0.45
 
 func ring(p: Vector3, radius: float, color: Color) -> void:
 	for i in RINGS:

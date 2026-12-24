@@ -477,7 +477,7 @@ func sync(sim, delta: float) -> void:
 	_foam.visible_instance_count = n
 	_ring.position = Vector3(sim.cannon_x, 0.0, -sim.CANNON_Z + 0.15)
 	_squad.visible_instance_count = sim.squad
-	_boss_tag.visible = sim.boss_hp > 0.0
+	_boss_tag.visible = false # the HUD carries the name and health
 	_boss_tag.position = Vector3(0, 4.3, -minf(sim.boss_z, sim.length - 3.0))
 	var f := clampf(sim.boss_hp / sim.boss_max, 0.001, 1.0)
 	_boss_bar.scale.x = f

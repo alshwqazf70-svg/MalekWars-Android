@@ -660,13 +660,14 @@ func _on_gate(id: int, gain: int, x: float, z: float) -> void:
 	if sim.time >= float(_gate_next.get(id, 0.0)) and _gate_gain[id] != 0:
 		var n: int = _gate_gain[id]
 		_gate_gain[id] = 0
-		_gate_next[id] = sim.time + 0.28
+		_gate_next[id] = sim.time + 0.6 # longer than a number lives: no stacking
 		var good := n > 0
 		_magic.spark(Vector3(x, 1.0, -z), Color(0.4, 0.85, 1.0) if good else Color(1.0, 0.25, 0.2),
 			mini(14, 3 + absi(n) / 2), 3.5, 0.24, 0.55, 2.0)
 		# Bigger merges read bigger: a ring at the foot and a larger number.
 		if absi(n) >= 8:
 			_fx.ring(Vector3(x, 0.14, -z), 1.0 + minf(1.6, absi(n) / 40.0), Color(0.45, 0.9, 1.0) if good else Color(1.0, 0.25, 0.2))
-		_fx.floating(Vector3(x, 2.3, -z), ("+%d" % n) if good else str(n), Color(0.55, 0.95, 1.0) if good else Color(1.0, 0.4, 0.35),
-			1.0 + clampf((absi(n) - 8) / 60.0, 0.0, 0.7))
+		if absi(n) >= 3:
+			_fx.floating(Vector3(x, 2.7, -z), ("+%d" % n) if good else str(n), Color(0.55, 0.95, 1.0) if good else Color(1.0, 0.4, 0.35),
+				1.0 + clampf((absi(n) - 8) / 120.0, 0.0, 0.35))
 		Audio.play("gate" if good else "gate_bad", randf_range(0.95, 1.1))

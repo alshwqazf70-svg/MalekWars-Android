@@ -411,8 +411,8 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	_mesh_node(shine, sm, Vector3(0, 1.52, 0.135), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 260 if w >= 2.4 else 214
-	label.outline_size = 72
+	label.font_size = 176 if w >= 2.4 else 150
+	label.outline_size = 48
 	label.outline_modulate = col.darkened(0.9)
 	label.pixel_size = 0.0088
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -422,7 +422,7 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.outline_render_priority = 2
-	label.position = Vector3(0, 1.15, 0.34)
+	label.position = Vector3(0, 1.9, 0.34)
 	_fit_label(label, w * 0.96)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
@@ -455,8 +455,8 @@ func _make_tile(node: Node3D, g: Dictionary, w: float, col: Color) -> Dictionary
 	_mesh_node(slab, pm, Vector3(0, 0.08, 0), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 116
-	label.outline_size = 40
+	label.font_size = 88
+	label.outline_size = 30
 	label.outline_modulate = col.darkened(0.9)
 	label.pixel_size = 0.0088
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
