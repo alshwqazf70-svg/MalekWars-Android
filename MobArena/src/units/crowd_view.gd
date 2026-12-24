@@ -1,9 +1,9 @@
 extends Node3D
 ## Renders every soldier with two MultiMeshes per unit type (running and
 ## attacking), animated on the GPU from vertex-animation textures.
-## Transforms are written into a single preallocated buffer per type — no
-## per-unit nodes, no per-frame allocations. Also draws blob shadows and the
-## short "pop" death animation from a fixed pool.
+## Transforms are written into per-type buffers that grow only to the number
+## of visible instances actually needed — no per-unit nodes or per-frame
+## allocations. Also draws blob shadows and pooled "pop" death animations.
 
 const UT := preload("res://src/units/unit_types.gd")
 const Meshes := preload("res://src/units/mesh_library.gd")
@@ -107,6 +107,29 @@ var _foe_rings: Array[MeshInstance3D] = []
 ## Health numbers over the enemy giants.
 var _tags: Array[Label3D] = []
 
+## Grow geometrically only when a type needs more instances. The old renderer
+## reserved the full team capacity for every unit type and both animation
+## states, then uploaded all those mostly-empty buffers every rendered frame.
+func _ensure_slot_capacity(slot: int, needed: int) -> void:
+	if needed <= _mm[slot].instance_count:
+		return
+	var cap := maxi(8, _mm[slot].instance_count)
+	while cap < needed:
+		cap = mini(Store.CAPACITY + CORPSES, cap * 2)
+	_mm[slot].instance_count = cap
+	_mm[slot].visible_instance_count = 0
+	_buf[slot].resize(cap * STRIDE)
+
+func _ensure_shadow_capacity(needed: int) -> void:
+	if needed <= _shadow.instance_count:
+		return
+	var cap := maxi(32, _shadow.instance_count)
+	while cap < needed:
+		cap = mini(Store.CAPACITY, cap * 2)
+	_shadow.instance_count = cap
+	_shadow.visible_instance_count = 0
+	_sbuf.resize(cap * STRIDE)
+
 func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 	for n in 8:
 		var tag := Label3D.new()
@@ -130,12 +153,11 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 	_cnt.resize(UT.COUNT * 2)
 	for t in UT.COUNT:
 		var model := Models.unit(UT.type_name(t))
-		var cap: int = 48 if UT.is_big(t) else (Store.CAP_BLUE if UT.team_of(t) == 0 else Store.CAP_RED) + CORPSES
 		for state in 2:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = model["mesh"]
-			mm.instance_count = cap
+			mm.instance_count = 8
 			mm.visible_instance_count = 0
 			var mat := ShaderMaterial.new()
 			mat.shader = shader
@@ -167,12 +189,12 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 			add_child(mi)
 			_mm.append(mm)
 			var buf := PackedFloat32Array()
-			buf.resize(cap * STRIDE)
+			buf.resize(8 * STRIDE)
 			_buf.append(buf)
 	_shadow = MultiMesh.new()
 	_shadow.transform_format = MultiMesh.TRANSFORM_3D
 	_shadow.mesh = Meshes.disc_mesh(0.22)
-	_shadow.instance_count = Store.CAPACITY
+	_shadow.instance_count = 32
 	_shadow.visible_instance_count = 0
 	var smat := StandardMaterial3D.new()
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -184,7 +206,7 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 	smi.visible = shadows
 	smi.custom_aabb = AABB(Vector3(-10, -1, -45), Vector3(20, 8, 55))
 	add_child(smi)
-	_sbuf.resize(Store.CAPACITY * 12)
+	_sbuf.resize(32 * STRIDE)
 	_corpse_t.resize(CORPSES)
 	_corpse_pos.resize(CORPSES)
 	_corpse_type.resize(CORPSES)
@@ -323,6 +345,23 @@ static func _put(buf: PackedFloat32Array, o: int, basis: Basis, p: Vector3) -> v
 	buf[o + 11] = p.z
 
 func update_from(store, alpha: float, delta: float) -> void:
+	# Count first so each MultiMesh and its upload buffer are sized to the
+	# active population, not the maximum capacity of every team/type.
+	_cnt.fill(0)
+	var shadow_needed := 0
+	for i in Store.CAPACITY:
+		if (store.flags[i] & 1) == 0 or i == hidden_slot:
+			continue
+		var t: int = store.type[i]
+		var state := 1 if store.flags[i] & Store.F_FIGHTING else 0
+		_cnt[t * 2 + state] += 1
+		shadow_needed += 1
+	for c in CORPSES:
+		if _corpse_t[c] > 0.0:
+			_cnt[_corpse_type[c] * 2] += 1
+	for slot in _cnt.size():
+		_ensure_slot_capacity(slot, _cnt[slot])
+	_ensure_shadow_capacity(shadow_needed)
 	_cnt.fill(0)
 	_clock += delta
 	var shadow_n := 0
