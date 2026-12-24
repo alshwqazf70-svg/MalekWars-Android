@@ -171,12 +171,12 @@ func _build_environment(shadows: bool) -> void:
 	env.ambient_light_energy = 0.44
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.04
-	# Fire and magic bloom on capable phones.
+	env.adjustment_saturation = 1.14
+	env.adjustment_contrast = 1.08
+	# Let enchanted stones and champion auras bloom softly on capable phones.
 	env.glow_enabled = shadows
-	env.glow_intensity = 0.45
-	env.glow_strength = 0.85
+	env.glow_intensity = 0.55
+	env.glow_strength = 0.9
 	env.glow_bloom = 0.0
 	env.glow_hdr_threshold = 1.05
 	env.fog_enabled = true

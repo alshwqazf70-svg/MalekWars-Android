@@ -14,6 +14,7 @@ uniform vec3 base : source_color;
 uniform vec3 alt : source_color;
 uniform vec3 fleck : source_color;
 uniform vec3 glow : source_color;
+uniform vec3 rune : source_color;
 uniform int style = 0;
 varying vec3 world;
 void vertex() {
@@ -47,6 +48,19 @@ void fragment() {
 		float crack = abs(noise(p * 1.1) - 0.5) + abs(noise(p * 2.7) - 0.5) * 0.35;
 		emit = glow * (1.0 - smoothstep(0.02, 0.07, crack)) * (0.8 + 0.2 * sin(TIME * 2.0 + p.y));
 	}
+	// Sparse ley sigils make the surrounding terrain feel ancient without
+	// competing with the battle lane or requiring extra meshes.
+	vec2 rune_grid = p * 0.22;
+	vec2 rune_cell = floor(rune_grid);
+	vec2 rune_uv = fract(rune_grid) - 0.5;
+	float rune_seed = hash(rune_cell + vec2(23.0, 7.0));
+	float rune_radius = mix(0.16, 0.23, hash(rune_cell + vec2(5.0, 11.0)));
+	float ring_mark = 1.0 - smoothstep(0.012, 0.03, abs(length(rune_uv) - rune_radius));
+	float cross_x = 1.0 - smoothstep(0.012, 0.028, abs(rune_uv.x));
+	float cross_y = 1.0 - smoothstep(0.012, 0.028, abs(rune_uv.y));
+	float glyph = max(ring_mark, min(cross_x, cross_y) * step(0.78, rune_seed));
+	float rune_glow = glyph * step(0.82, hash(rune_cell + vec2(17.0, 31.0)));
+	emit += rune * rune_glow * (0.26 + 0.08 * sin(TIME * 1.8 + rune_seed * 6.28));
 	ALBEDO = col;
 	EMISSION = emit;
 }
@@ -75,6 +89,14 @@ void fragment() {
 	ROUGHNESS = 0.18;
 }
 """
+
+const RUNE_COLORS := {
+	"oasis": Color(1.0, 0.72, 0.24), "beach": Color(0.25, 0.88, 1.0),
+	"night": Color(0.65, 0.82, 1.0), "dunes": Color(1.0, 0.58, 0.2),
+	"canyon": Color(0.38, 0.88, 1.0), "volcano": Color(1.0, 0.32, 0.08),
+	"crystal": Color(0.32, 0.92, 1.0), "sakura": Color(1.0, 0.48, 0.72),
+	"jungle": Color(0.36, 1.0, 0.52), "sunset": Color(1.0, 0.58, 0.24),
+}
 
 var theme: Dictionary
 var theme_name := "oasis"
@@ -306,6 +328,18 @@ func _prop_mesh(kind: String) -> ArrayMesh:
 				b.rbox(Vector3(x, 0.62, 0.585), Vector3(0.22, 0.22, 0.02), 0.005)
 			b.style(rock.darkened(0.1))
 			b.rbox(Vector3(0.36, 1.5, -0.2), Vector3(0.18, 0.55, 0.18), 0.03)
+		"obelisk":
+			# Ancient standing stone with an inlaid, world-coloured rune.
+			var rune: Color = RUNE_COLORS.get(theme_name, Color(0.35, 0.85, 1.0))
+			b.style(rock.darkened(0.28))
+			b.lathe([Vector2(0.58, 0), Vector2(0.68, 0.12), Vector2(0.48, 0.22)], 8)
+			b.style(rock.darkened(0.08))
+			b.lathe([Vector2(0.38, 0.18), Vector2(0.3, 0.34), Vector2(0.25, 1.55), Vector2(0.36, 1.68), Vector2(0, 2.08)], 7)
+			b.style(rune.darkened(0.1))
+			b.rbox(Vector3(0, 0.93, 0.255), Vector3(0.07, 0.92, 0.025), 0.012)
+			b.rbox(Vector3(0, 1.27, 0.27), Vector3(0.32, 0.045, 0.025), 0.01)
+			b.style(rune.lightened(0.2))
+			b.sphere(Vector3(0, 2.0, 0.04), 0.12, 8, 5)
 		"spike":
 			# Obsidian shard cluster with ember tips.
 			for k in 4:
@@ -463,6 +497,7 @@ func _ground_material(base: Color, alt: Color, fleck: Color, style: int) -> Shad
 	m.set_shader_parameter("alt", alt)
 	m.set_shader_parameter("fleck", fleck)
 	m.set_shader_parameter("glow", theme.get("crystal", Color(1.0, 0.4, 0.05)))
+	m.set_shader_parameter("rune", RUNE_COLORS.get(theme_name, Color(0.35, 0.85, 1.0)))
 	m.set_shader_parameter("style", style)
 	return m
 
@@ -611,7 +646,8 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 			for row: float in [3.7, 6.2]:
 				var at := Vector3(s * (w + row + _rng.randf_range(-0.6, 0.8)), -0.06, -z + _rng.randf_range(-0.8, 0.8))
 				if _free(taken, at):
-					_place(big, _pick(sets["big"]), at, _rng.randf_range(1.2, 1.8))
+					var kind := "obelisk" if _rng.randf() < 0.12 else _pick(sets["big"])
+					_place(big, kind, at, _rng.randf_range(1.2, 1.8))
 			z += 2.1
 	_build_horizon(length, far)
 	for kind in small:
