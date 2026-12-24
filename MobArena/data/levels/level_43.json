@@ -4,24 +4,24 @@
  "name_en": "Shade Slingers II",
  "theme": "night",
  "mode": "ladder",
- "length": 24.0,
+ "length": 24,
  "lane": [
   [
-   0.0,
+   0,
    4.8
   ],
   [
-   24.0,
+   24,
    4.8
   ]
  ],
  "player_hp": 70,
- "enemy_power": 1.0,
+ "enemy_power": 1,
  "towers": [],
  "gates": [
   {
-   "x": 0.0,
-   "z": 5.0,
+   "x": 0,
+   "z": 5,
    "w": 4.5,
    "effects": [
     {
@@ -58,7 +58,7 @@
   "horde_color": "violet",
   "tier": 2,
   "rich_side": -1,
-  "double_lock": true
+  "double_lock": false
  },
  "hint_ar": "يمين: كبّر فرقتك\nيسار: حطّم الذهب\nوسط: أوقف الزحف",
  "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
