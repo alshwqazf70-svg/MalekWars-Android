@@ -2,7 +2,7 @@
  "id": 55,
  "name_ar": "مملكة البلور ٢",
  "name_en": "Crystal Kingdom II",
- "theme": "crystal",
+ "theme": "beach",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,32 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 4554,
-  "regen": 250,
-  "block": 339,
+  "boss_hp": 4148,
+  "regen": 217,
+  "block": 293,
   "jackpot": 4,
-  "boss_at": 12.5,
-  "boss_speed": 1.07,
+  "boss_at": 13.4,
+  "boss_speed": 1.02,
   "speed": 1.97,
-  "front": 10.2,
-  "starter": 8
+  "front": 10.6,
+  "starter": 8,
+  "boss": "necro",
+  "elites": [
+   "brute",
+   "bomber"
+  ],
+  "elite_every": 7.7,
+  "cards": [
+   "heal",
+   "bomb",
+   "hero",
+   "trap"
+  ],
+  "horde_color": "toxic",
+  "tier": 3,
+  "rich_side": 1,
+  "double_lock": true
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

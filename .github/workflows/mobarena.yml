@@ -122,6 +122,8 @@ jobs:
       matrix:
         include:
           - { level: 1, clip: "1,1,16" }
+          - { level: 7, clip: "7,9,9" }
+          - { level: 16, clip: "16,12,9" }
           - { level: 24, clip: "24,6,8" }
           - { level: 25, clip: "25,7,8,dragon" }
           - { level: 36, clip: "36,9,8,dragon" }

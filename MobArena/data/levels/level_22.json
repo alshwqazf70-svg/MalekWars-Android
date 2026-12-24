@@ -2,7 +2,7 @@
  "id": 22,
  "name_ar": "المرآة الحمراء",
  "name_en": "Red Mirror",
- "theme": "beach",
+ "theme": "oasis",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,32 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 2932,
-  "regen": 185,
-  "block": 205,
+  "boss_hp": 2825,
+  "regen": 178,
+  "block": 194,
   "jackpot": 5,
-  "boss_at": 15.9,
-  "boss_speed": 0.89,
+  "boss_at": 16.2,
+  "boss_speed": 0.87,
   "speed": 1.81,
-  "front": 11.3,
-  "starter": 8
+  "front": 11.5,
+  "starter": 8,
+  "boss": "frost",
+  "elites": [
+   "bomber",
+   "runners"
+  ],
+  "elite_every": 9.1,
+  "cards": [
+   "freeze",
+   "double",
+   "trap",
+   "dragon"
+  ],
+  "horde_color": "crimson",
+  "tier": 1,
+  "rich_side": 1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

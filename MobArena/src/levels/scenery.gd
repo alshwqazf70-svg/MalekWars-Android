@@ -82,6 +82,7 @@ var _material: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 var _spin: Array[Node3D] = []
 var _bob: Array[Node3D] = []
+var _clouds: Array[Node3D] = []
 var _time := 0.0
 
 # ------------------------------------------------------------------- colours
@@ -218,6 +219,22 @@ func _prop_mesh(kind: String) -> ArrayMesh:
 			b.style(Color(1.0, 0.4, 0.58))
 			b.sphere(Vector3(0, 1.32, 0), 0.1, 7, 4)
 			b.sphere(Vector3(0.38, 1.12, 0), 0.07, 7, 4)
+		"lantern":
+			b.style(rock.lightened(0.1))
+			b.lathe([Vector2(0.3, 0), Vector2(0.18, 0.12), Vector2(0.1, 0.2), Vector2(0.09, 0.62), Vector2(0.22, 0.7), Vector2(0, 0.72)], 8)
+			b.style(Color(1.0, 0.82, 0.4))
+			b.rbox(Vector3(0, 0.86, 0), Vector3(0.3, 0.26, 0.3), 0.05)
+			b.style(rock.darkened(0.15))
+			b.lathe([Vector2(0.36, 0.99), Vector2(0.1, 1.16), Vector2(0.07, 1.24), Vector2(0, 1.26)], 8)
+		"ruin":
+			# A broken temple column beside its fallen drum.
+			b.style(rock.lightened(0.12))
+			b.rbox(Vector3(0, 0.1, 0), Vector3(0.7, 0.2, 0.7), 0.05)
+			b.lathe([Vector2(0.24, 0.2), Vector2(0.21, 1.3), Vector2(0.28, 1.36), Vector2(0, 1.38)], 10)
+			b.style(rock.darkened(0.08))
+			b.lathe([Vector2(0.22, 0), Vector2(0.22, 0.4), Vector2(0, 0.41)], 10, Transform3D(Basis.IDENTITY, Vector3(0.55, 0, 0.3)))
+			b.style(leaf)
+			b.sphere(Vector3(-0.15, 1.38, 0.05), 0.17, 8, 5, Vector3(1.2, 0.6, 1.1))
 		"bones":
 			b.style(Color(0.93, 0.88, 0.74))
 			b.sphere(Vector3(0, 0.14, 0), 0.17, 8, 5)
@@ -470,6 +487,11 @@ func ground_material() -> ShaderMaterial:
 			fleck = Color(1.0, 1.0, 1.0)
 		"canyon":
 			fleck = base.darkened(0.18)
+		"sakura":
+			fleck = Color(1.0, 0.72, 0.82)
+		"sunset":
+			style = 1
+			fleck = base.darkened(0.2)
 	return _ground_material(base, alt, fleck, style)
 
 func sea_material(shore: float) -> ShaderMaterial:
@@ -492,6 +514,9 @@ const SETS := {
 	"canyon": {"big": ["mesa"], "mid": ["pine", "rock", "bush"], "small": ["tuft", "pebbles", "flowers"]},
 	"volcano": {"big": ["spike", "spike", "mesa"], "mid": ["spike", "rock", "bones"], "small": ["pebbles", "pebbles", "bones"]},
 	"crystal": {"big": ["crystals", "mesa", "crystals"], "mid": ["crystals", "rock", "mushroom"], "small": ["pebbles", "crystals"]},
+	"sakura": {"big": ["tree", "tree", "house"], "mid": ["lantern", "bush", "tree", "rock"], "small": ["tuft", "flowers", "flowers", "pebbles"]},
+	"jungle": {"big": ["palm", "tree2", "palm", "tree"], "mid": ["mushroom", "bush", "palm", "ruin"], "small": ["tuft", "tuft", "tuft", "flowers", "mushroom"]},
+	"sunset": {"big": ["mesa", "cactus", "spike"], "mid": ["cactus", "rock", "ruin", "bones"], "small": ["tuft", "pebbles", "bones"]},
 }
 
 func _place(out: Dictionary, kind: String, pos: Vector3, scale_by: float) -> void:
@@ -550,6 +575,13 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 				_lighthouse(at)
 			"dunes", "volcano":
 				_skeleton(at, s)
+			"sakura":
+				_place(big, "house", at, 1.9)
+				_place(small, "lantern", at + Vector3(-s * 1.0, 0, 1.4), 1.2)
+			"jungle":
+				_place(big, "ruin", at, 2.0)
+			"sunset":
+				_skeleton(at, s)
 			"night":
 				_place(big, "house", at, 1.7)
 				_place(small, "snowman", at + Vector3(-s * 1.0, 0, 1.3), 1.0)
@@ -578,6 +610,7 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 				if _free(taken, at):
 					_place(big, _pick(sets["big"]), at, _rng.randf_range(1.2, 1.8))
 			z += 2.1
+	_build_horizon(length, far)
 	for kind in small:
 		_scatter(kind, small[kind], true)
 	for kind in big:
@@ -619,8 +652,123 @@ func _over_the_edge(out: Dictionary, s: float, w: float, z: float) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	for c in _clouds:
+		c.position.x += delta * 0.18
+		if c.position.x > 15.0:
+			c.position.x = -15.0
 	for n in _spin:
 		n.rotation.z = _time * 0.9
 	for i in _bob.size():
 		var n := _bob[i]
 		n.rotation.x = sin(_time * 1.6 + i) * 0.07
+
+# ------------------------------------------------------------------ horizon
+
+## The enemy's side of the world: a fortress gate across the road, a mountain
+## range behind it and clouds drifting over the peaks.
+func _build_horizon(length: float, far: float) -> void:
+	var rock: Color = theme["rock"]
+	var sky: Color = theme["sky"]
+	var snow: bool = theme.has("snow")
+	var b := Meshes.Builder.new()
+	for row in 2:
+		var z := length + 9.0 + row * 7.0
+		var x := -19.0 + row * 1.7
+		while x < 19.0:
+			var h := _rng.randf_range(2.4, 4.6) + row * 1.4
+			# The pass the road runs through stays low.
+			if absf(x) < 6.0:
+				h *= 0.45
+			var r := h * _rng.randf_range(0.65, 0.9)
+			var col := rock.lerp(sky, 0.18 + row * 0.22)
+			var at := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), Vector3(x, -0.3, -z - _rng.randf() * 2.0))
+			b.style(col.darkened(0.1))
+			b.lathe([Vector2(r, 0), Vector2(r * 0.62, h * 0.45), Vector2(r * 0.55, h * 0.5)], 7, at)
+			b.style(col.lightened(0.06))
+			b.lathe([Vector2(r * 0.55, h * 0.5), Vector2(r * 0.28, h * 0.78)], 7, at)
+			var cap := col.lightened(0.14)
+			if snow or theme_name in ["oasis", "sakura", "beach"]:
+				cap = Color(0.96, 0.97, 1.0)
+			elif theme.has("lava"):
+				cap = Color(1.0, 0.42, 0.06)
+			elif theme.has("crystal"):
+				cap = theme["crystal"]
+			b.style(cap)
+			b.lathe([Vector2(r * 0.28, h * 0.78), Vector2(r * 0.1, h), Vector2(0, h * 1.02)], 7, at)
+			x += r * 1.35
+	var mountains := MeshInstance3D.new()
+	mountains.mesh = b.commit()
+	mountains.material_override = _material
+	mountains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mountains)
+	_build_gatehouse(length + 3.5)
+	_build_clouds(length + far - 6.0)
+
+func _build_gatehouse(z: float) -> void:
+	var stone: Color = (theme["rock"] as Color).lerp(Color(0.5, 0.5, 0.6), 0.35)
+	var banner := Color(0.85, 0.08, 0.1)
+	var roof: Color = {"night": Color(0.95, 0.97, 1.0), "sakura": Color(0.8, 0.14, 0.18), "jungle": Color(0.62, 0.48, 0.12),
+		"volcano": Color(0.16, 0.08, 0.1), "crystal": Color(0.3, 0.9, 1.0)}.get(theme_name, Color(0.74, 0.16, 0.18))
+	var b := Meshes.Builder.new()
+	for s: float in [-1.0, 1.0]:
+		var at := Transform3D(Basis.IDENTITY, Vector3(s * 3.4, 0, -z))
+		b.style(stone)
+		b.lathe([Vector2(1.05, 0), Vector2(0.86, 0.3), Vector2(0.8, 2.5), Vector2(1.0, 2.62), Vector2(1.0, 2.95), Vector2(0, 2.96)], 10, at)
+		b.style(stone.darkened(0.2))
+		for k in 7:
+			var a := TAU * k / 7.0
+			b.rbox(Vector3(s * 3.4 + cos(a) * 0.84, 3.1, -z + sin(a) * 0.84), Vector3(0.3, 0.32, 0.3), 0.04)
+		b.style(roof)
+		b.lathe([Vector2(0.82, 3.0), Vector2(0.35, 3.8), Vector2(0.05, 4.4), Vector2(0, 4.42)], 10, at)
+		b.style(banner)
+		b.rbox(Vector3(s * 3.4, 1.7, -z + 0.86), Vector3(0.55, 1.1, 0.06), 0.02)
+		b.style(Color(1.0, 0.8, 0.2))
+		b.sphere(Vector3(s * 3.4, 1.85, -z + 0.92), 0.16, 9, 6, Vector3(1, 1, 0.4))
+		b.sphere(Vector3(s * 3.4, 4.5, -z), 0.13, 9, 6)
+		# Side walls run off into the hills.
+		b.style(stone.darkened(0.06))
+		b.rbox(Vector3(s * 7.4, 0.75, -z - 0.2), Vector3(7.0, 1.5, 0.7), 0.08)
+		for k in 7:
+			b.rbox(Vector3(s * (4.6 + k), 1.68, -z - 0.2), Vector3(0.5, 0.36, 0.7), 0.05)
+	# The arch over the road.
+	b.style(stone.lightened(0.08))
+	b.rbox(Vector3(0, 2.55, -z), Vector3(5.6, 0.6, 0.7), 0.12)
+	b.style(stone.darkened(0.2))
+	for k in 6:
+		b.rbox(Vector3(-2.25 + k * 0.9, 3.0, -z), Vector3(0.45, 0.35, 0.7), 0.05)
+	b.style(Color(1.0, 0.8, 0.2))
+	b.sphere(Vector3(0, 2.6, -z + 0.4), 0.34, 12, 8, Vector3(1, 1, 0.5))
+	b.style(Color(0.15, 0.02, 0.04))
+	for s: float in [-1.0, 1.0]:
+		b.sphere(Vector3(s * 0.11, 2.65, -z + 0.58), 0.07, 8, 5)
+	var mi := MeshInstance3D.new()
+	mi.mesh = b.commit()
+	mi.material_override = _material
+	add_child(mi)
+
+func _build_clouds(z: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	var tint := Color(1.0, 1.0, 1.0, 0.82)
+	if theme.has("lava"):
+		tint = Color(0.28, 0.2, 0.22, 0.75)
+	elif theme_name == "sunset":
+		tint = Color(1.0, 0.76, 0.62, 0.82)
+	elif theme_name == "sakura":
+		tint = Color(1.0, 0.9, 0.95, 0.85)
+	mat.albedo_color = tint
+	var b := Meshes.Builder.new()
+	b.style(Color.WHITE)
+	for p: Array in [[0.0, 0.0, 1.0], [0.9, -0.15, 0.7], [-0.95, -0.2, 0.65], [0.35, 0.35, 0.6]]:
+		b.sphere(Vector3(p[0], p[1], 0), p[2], 10, 7, Vector3(1.0, 0.62, 0.8))
+	var mesh := b.commit()
+	for k in 7:
+		var c := MeshInstance3D.new()
+		c.mesh = mesh
+		c.material_override = mat
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		c.position = Vector3(-12.0 + k * 4.1 + _rng.randf_range(-1.0, 1.0), _rng.randf_range(3.6, 5.6), -z - _rng.randf_range(0.0, 4.0))
+		c.scale = Vector3.ONE * _rng.randf_range(0.6, 1.15)
+		add_child(c)
+		_clouds.append(c)

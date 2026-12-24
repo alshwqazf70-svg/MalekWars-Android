@@ -79,14 +79,18 @@ static func _ladder(sim) -> float:
 	elif front > 11.0:
 		defending = false
 	sim.set_meta("defending", defending)
+	var rich: float = sim.rich_side * sim.TILE_X
+	for e in sim.elites:
+		if sim.store.z[e] < 7.0 and sim.elites[e]["kind"] != "runners":
+			return sim.store.x[e]
 	if sim.blocks[0]["hp"] > 0.0 or defending or (sim.squad >= 30 and sim.boss_charging()):
 		return sin(sim.time * 1.7) * 0.4
 	if sim.squad < 14:
-		return -sim.TILE_X
+		return -rich if sim.side_open(-sim.rich_side) else -sim.rich_side * 3.2
 	if not sim.jackpot_open():
-		return 3.2
+		return sim.rich_side * 3.2
 	if sim.squad < 36:
-		return sim.TILE_X
+		return rich
 	return 0.0
 
 ## Plays a full level. Returns a result dictionary.

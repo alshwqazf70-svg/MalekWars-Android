@@ -78,6 +78,7 @@ func setup(level_data: Dictionary) -> void:
 	_crowd.setup(Profile.skin_color(), quality > 0, UIKit.font())
 	if _ladder:
 		_crowd.giant_slot = sim.boss_slot
+		_crowd.set_giant_color(LadderView.BOSSES.get(sim.boss_name, LadderView.BOSSES["colossus"]))
 	elif level.get("mode", "siege") != "bonus":
 		_crowd.set_reserve(LevelData.half_width(sim.lane, sim.length), sim.towers, sim.length + 14.0)
 	_cannon = CannonView.new()
@@ -476,10 +477,29 @@ func _handle_events() -> void:
 				_fx.floating(at, "+%d" % e[2], Color(1.0, 0.82, 0.15) if gold else Color(0.6, 0.95, 1.0))
 				_magic.spark(Vector3(e[1], 0.5, -sim.CANNON_Z), Color(1.0, 0.8, 0.2), 8 if gold else 4, 3.5, 0.22, 0.5, 2.0)
 				Audio.play("coin" if gold else "gate", randf_range(1.0, 1.25))
-				if e[3] == "dragon":
-					announce.emit(Loc.t("tile_dragon"), Color(0.75, 0.45, 1.0))
+				if LadderView.CARDS.has(e[3]):
+					var card: Color = LadderView.CARDS[e[3]][1]
+					announce.emit(Loc.t("tile_" + str(e[3])), card.lightened(0.35))
+					_magic.spark(Vector3(e[1], 0.6, -sim.CANNON_Z), card.lightened(0.2), 22, 5.0, 0.3, 0.6)
+					_fx.ring(Vector3(sim.cannon_x, 0.1, -sim.CANNON_Z), 2.0, card.lightened(0.2))
+			"elite":
+				announce.emit(Loc.t("elite_" + str(e[1])), Color(1.0, 0.45, 0.3))
+				_magic.pillar(Vector3(0, 0.1, -e[2]), Color(1.0, 0.2, 0.1))
+				Audio.play("boss", 1.5)
+			"elite_down":
+				var at := Vector3(e[1], 0.5, -e[2])
+				_fx.ring(at, 1.8, Color(1.0, 0.85, 0.3))
+				_magic.spark(at, Color(1.0, 0.7, 0.2), 30, 6.0, 0.35, 0.7)
+				_shake_by(0.3)
+				Audio.play("tower_hit", 1.3)
+			"freeze":
+				announce.emit(Loc.t("frozen"), Color(0.6, 0.92, 1.0))
+				var at := Vector3(e[1], 0.3, -sim.CANNON_Z)
+				_magic.spark(at, Color(0.7, 0.95, 1.0), 45, 4.0, 0.35, 1.1, 1.0)
+				_fx.ring(at, 2.2, Color(0.6, 0.9, 1.0))
+				Audio.play("gate", 0.5)
 			"block_hit":
-				_ladder.hit_block(e[1])
+				_ladder.hit_block(e[1], e[2])
 			"block_down":
 				_ladder.drop_block(e[1])
 				var p := Vector3(e[2], 0.6, -e[3])
@@ -488,7 +508,7 @@ func _handle_events() -> void:
 				_magic.smoke(p, 10, 1.1)
 				_shake_by(0.6)
 				Audio.play("tower_down", 1.2)
-				if e[1] == 1:
+				if e[1] >= 1:
 					announce.emit(Loc.t("jackpot"), Color(1.0, 0.8, 0.15))
 					_magic.pillar(p, Color(1.0, 0.75, 0.15))
 				Platform.vibrate(80)
@@ -579,7 +599,7 @@ func _handle_events() -> void:
 			"wave":
 				announce.emit(Loc.tf("wave", e[1]), Color(1.0, 0.55, 0.45))
 			"boss_in":
-				announce.emit(Loc.t("warn_boss"), Color(1.0, 0.3, 0.3))
+				announce.emit(Loc.t("boss_" + sim.boss_name) if _ladder else Loc.t("warn_boss"), Color(1.0, 0.3, 0.3))
 				Audio.play("boss")
 			"end":
 				release()

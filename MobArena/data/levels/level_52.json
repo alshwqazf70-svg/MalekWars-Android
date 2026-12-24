@@ -2,7 +2,7 @@
  "id": 52,
  "name_ar": "جيش الرماد ٢",
  "name_en": "Army of Ash II",
- "theme": "dunes",
+ "theme": "oasis",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,32 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 4406,
-  "regen": 244,
-  "block": 327,
+  "boss_hp": 4309,
+  "regen": 245,
+  "block": 325,
   "jackpot": 4,
-  "boss_at": 12.8,
-  "boss_speed": 1.06,
+  "boss_at": 13.7,
+  "boss_speed": 1.0,
   "speed": 1.96,
-  "front": 10.3,
-  "starter": 8
+  "front": 10.7,
+  "starter": 8,
+  "boss": "frost",
+  "elites": [
+   "bomber",
+   "runners"
+  ],
+  "elite_every": 7.8,
+  "cards": [
+   "freeze",
+   "double",
+   "trap",
+   "dragon"
+  ],
+  "horde_color": "crimson",
+  "tier": 3,
+  "rich_side": -1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يمين: كبّر فرقتك\nيسار: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

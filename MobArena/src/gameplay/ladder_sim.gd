@@ -13,6 +13,12 @@ const SQUAD_MAX := 40
 const TILE_REACH := 1.3
 const BOSS_LINE := 2.2    # the colossus slams when it gets this close
 const CHAMP_LIFE := 8.0
+## Elite monsters that walk ahead of the tide: unit type, hp, speed, damage share.
+const ELITES := {
+	"brute": {"type": UT.BRUTE, "hp": 45.0, "speed": 1.0, "damage": 0.12, "count": 1},
+	"runners": {"type": UT.SPRINTER, "hp": 3.0, "speed": 2.4, "damage": 0.03, "count": 6},
+	"bomber": {"type": UT.BOMBER, "hp": 18.0, "speed": 1.5, "damage": 0.18, "count": 1},
+}
 
 var horde_hp := 0.0
 var horde_regen := 80.0
@@ -28,6 +34,16 @@ var boss_speed := 0.75
 var boss_slot := -1
 var slams := 0
 var rapid_until := 0.0
+## Which side holds the rich ladder, and whether the plain one is locked too.
+var rich_side := 1
+var double_lock := false
+var boss_name := "colossus"
+var elites := {}          # pool slot -> {kind, hp}
+var frozen_until := 0.0
+var _elite_kinds: Array = []
+var _elite_every := 8.0
+var _elite_next := 0.0
+var _power_next := 0.0
 var _span := {-1: 1.0, 1: 1.0}
 var _champs := {}         # pool slot -> time it leaves
 var _clash_next := 0.0
@@ -51,25 +67,45 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	boss_speed = float(cfg.get("boss_speed", 0.75))
 	boss_z = far_z() + 0.4
 	boss_slot = store.spawn(UT.GOLEM, 0.0, boss_z)
+	boss_name = str(cfg.get("boss", "colossus"))
+	rich_side = int(cfg.get("rich_side", 1))
+	double_lock = bool(cfg.get("double_lock", false))
+	elites = {}
+	frozen_until = 0.0
+	_elite_kinds = cfg.get("elites", [])
+	_elite_every = float(cfg.get("elite_every", 8.0))
+	_elite_next = 7.0
+	_power_next = boss_at
 	blocks = [
-		{"x": 0.0, "z": 3.7, "half_w": 0.9, "hp": float(cfg.get("starter", 6)), "max_hp": float(cfg.get("starter", 6)), "gate": false},
-		{"x": TILE_X - 0.3, "z": WALL_Z - 1.7, "half_w": 1.45, "hp": float(cfg.get("block", 250)), "max_hp": float(cfg.get("block", 250)), "gate": true},
+		{"x": 0.0, "z": 3.7, "half_w": 0.9, "hp": float(cfg.get("starter", 6)), "side": 0},
+		{"x": rich_side * (TILE_X - 0.3), "z": WALL_Z - 1.7, "half_w": 1.45, "hp": float(cfg.get("block", 250)), "side": rich_side},
 	]
+	if double_lock:
+		blocks.append({"x": -rich_side * (TILE_X - 0.3), "z": WALL_Z - 1.7, "half_w": 1.45,
+			"hp": roundf(float(cfg.get("block", 250)) * 0.4), "side": -rich_side})
+	for blk in blocks:
+		blk["max_hp"] = blk["hp"]
+		blk["gate"] = blk["side"] != 0
 	tiles = []
-	_add_ladder(-1, 1.9, 0.62, 1)
-	_add_ladder(1, WALL_Z + 0.2, 1.0, int(cfg.get("jackpot", 5)))
+	var cards: Array = cfg.get("cards", ["rapid"])
+	_add_ladder(-rich_side, WALL_Z + 0.2 if double_lock else 1.9, 0.62, 1, cards, 0)
+	_add_ladder(rich_side, WALL_Z + 0.2, 1.0, int(cfg.get("jackpot", 5)), cards, 1)
 
-func _add_ladder(side: int, z0: float, gap: float, value: int) -> void:
+## Lays one rolling ladder; the level's special cards are dealt into it.
+func _add_ladder(side: int, z0: float, gap: float, value: int, cards: Array, rich: int) -> void:
 	var z := z0
 	var k := 0
+	var dealt := rich
+	var every := 6 if rich == 1 else 9
 	while z <= length - 0.6:
 		var kind := "squad"
-		# Twists the original does not have: fury and dragon-fire tiles.
-		if side < 0 and k % 11 == 7:
-			kind = "rapid"
-		elif side > 0 and k % 6 == 4:
-			kind = "dragon"
-		tiles.append({"lane": side, "z": z, "value": value, "kind": kind})
+		if k % every == every - 2 and not cards.is_empty():
+			kind = str(cards[dealt % cards.size()])
+			dealt += 1
+		# A trap never sits in the rich ladder: the prize is already locked.
+		if kind == "trap" and rich == 1:
+			kind = "squad"
+		tiles.append({"lane": side, "z": z, "value": value, "kind": kind, "rich": rich == 1})
 		z += gap
 		k += 1
 	_span[side] = z - 0.3
@@ -82,7 +118,18 @@ func horde_front() -> float:
 	return clampf(far_z() - horde_hp / DENSITY, 1.0, far_z())
 
 func jackpot_open() -> bool:
-	return blocks[1]["hp"] <= 0.0
+	return side_open(rich_side)
+
+func side_open(side: int) -> bool:
+	for b in blocks:
+		if int(b["side"]) == side and b["hp"] > 0.0:
+			return false
+	return true
+
+## A frost tyrant can freeze the launcher where it stands.
+func set_cannon_target(x_pos: float) -> void:
+	if time >= frozen_until:
+		super.set_cannon_target(x_pos)
 
 func boss_charging() -> bool:
 	return time >= boss_at
@@ -99,11 +146,15 @@ func step(dt: float) -> void:
 		return
 	time += dt
 	tick += 1
+	_update_movers(dt)
 	_update_cannon(dt)
 	_update_tiles(dt)
 	_update_legion(dt)
 	_update_horde(dt)
 	_update_boss_charge(dt)
+	_update_boss_power()
+	_update_elites(dt)
+	_update_shells_ladder()
 	_update_champions(dt)
 	if dragon_t >= 0.0:
 		dragon_t += dt
@@ -143,8 +194,8 @@ func _update_cannon(dt: float) -> void:
 func _update_tiles(dt: float) -> void:
 	for tl in tiles:
 		var side: int = tl["lane"]
-		# The rich ladder stands still until its block is broken.
-		if side > 0 and not jackpot_open():
+		# A locked ladder stands still until its block is broken.
+		if not side_open(side):
 			continue
 		var before: float = tl["z"]
 		tl["z"] = before - tile_speed * dt
@@ -157,15 +208,33 @@ func _update_tiles(dt: float) -> void:
 
 func _collect(tl: Dictionary) -> void:
 	var value: int = tl["value"]
-	squad = mini(SQUAD_MAX, squad + value)
-	stats["gate_passes"] += value
-	match str(tl["kind"]):
+	var kind := str(tl["kind"])
+	if kind == "trap":
+		value = -4
+		squad = maxi(1, squad + value)
+	elif kind == "double":
+		value = mini(squad, SQUAD_MAX - squad)
+		squad += value
+	else:
+		squad = mini(SQUAD_MAX, squad + value)
+	stats["gate_passes"] += maxi(0, value)
+	match kind:
 		"rapid":
 			rapid_until = time + 5.0
 			_event(["fever"])
 		"dragon":
 			ult_charge = mini(ult_cost(), ult_charge + ult_cost() / 4)
-	_event(["tile", float(tl["lane"]) * TILE_X, value, tl["kind"]])
+		"freeze":
+			stun_until = maxf(stun_until, time + 3.0)
+		"bomb":
+			horde_hp = maxf(0.0, horde_hp - 350.0)
+			_damage_boss(boss_max * 0.04)
+			_event(["blast", 0.0, horde_front() + 1.0])
+		"heal":
+			player_hp = minf(player_max_hp, player_hp + player_max_hp * 0.15)
+		"hero":
+			champion_charge = champion_cost()
+	_event(["tile", float(tl["lane"]) * TILE_X, value, kind])
 
 func _weight(i: int) -> float:
 	var w := float(loadout["mob_power"])
@@ -202,6 +271,8 @@ func _update_legion(dt: float) -> void:
 				break
 		if hit:
 			continue
+		if not elites.is_empty() and _meet_elite(i, nx, nz):
+			continue
 		store.x[i] = nx
 		store.z[i] = nz
 		_cross_ladder_gates(i, z, nz, nx)
@@ -223,7 +294,7 @@ func _hit_block(b: Dictionary, i: int) -> void:
 	var z: float = store.z[i]
 	store.remove(i, n)
 	var idx := blocks.find(b)
-	_event(["block_hit", idx])
+	_event(["block_hit", idx, x])
 	if b["hp"] <= 0.0:
 		_event(["block_down", idx, b["x"], b["z"]])
 	elif tick % 3 == 0:
@@ -295,6 +366,10 @@ func _damage_boss(amount: float) -> void:
 		boss_enraged = true
 		_event(["enrage", 0.0, boss_z])
 	if boss_hp <= 0.0:
+		for e in elites.keys():
+			store.remove(e, store.count[e])
+		elites.clear()
+		shells.clear()
 		stats["bosses"] += 1
 		_event(["boss_down", 0.0, boss_z])
 		horde_hp = 0.0
@@ -325,7 +400,8 @@ func _update_boss_charge(dt: float) -> void:
 		if time - dt < boss_at:
 			_event(["boss_in"])
 			_event(["charge"])
-		boss_z -= boss_speed * (1.45 if boss_enraged else 1.0) * dt
+		var pace := boss_speed * (1.45 if boss_enraged else 1.0) * (1.15 if boss_name == "colossus" else 1.0)
+		boss_z -= pace * dt
 		if boss_z <= BOSS_LINE:
 			_slam()
 	store.z[boss_slot] = boss_z
@@ -344,6 +420,96 @@ func _slam() -> void:
 	boss_z = length * 0.62
 	store.px[boss_slot] = 0.0
 	store.pz[boss_slot] = boss_z
+
+## Each tyrant fights in its own way.
+func _update_boss_power() -> void:
+	if boss_hp <= 0.0 or time < _power_next or time < stun_until:
+		return
+	var every := 7.0
+	match boss_name:
+		"frost":
+			frozen_until = time + 1.1
+			_event(["freeze", cannon_x])
+		"magma":
+			every = 4.2
+			shells.append({"x": cannon_x, "t": time + SHELL_WARNING})
+			_event(["incoming", cannon_x, SHELL_WARNING])
+		"necro":
+			horde_hp = minf((far_z() - 1.0) * DENSITY, horde_hp + 230.0)
+			_event(["boss_raise", 0.0, boss_z])
+		"drake":
+			every = 6.0
+			for i in Store.CAP_BLUE:
+				if store.flags[i] & 1 and not UT.is_champion(store.type[i]) and store.z[i] > boss_z - 7.0 and absf(store.x[i]) < 1.2:
+					store.remove(i, store.count[i])
+			_event(["boss_breath", 0.0, boss_z])
+	_power_next = time + every * (0.7 if boss_enraged else 1.0)
+
+func _update_shells_ladder() -> void:
+	for k in range(shells.size() - 1, -1, -1):
+		var shell: Dictionary = shells[k]
+		if time < float(shell["t"]):
+			continue
+		shells.remove_at(k)
+		var hit := absf(cannon_x - float(shell["x"])) < SHELL_RADIUS
+		if hit:
+			var dmg := player_max_hp * 0.12
+			player_hp = maxf(0.0, player_hp - dmg)
+			squad = maxi(1, squad - 3)
+			_event(["base_hit", dmg])
+		_event(["impact", float(shell["x"]), hit])
+
+## Elite monsters step out of the front rank and march on the launcher.
+func _update_elites(dt: float) -> void:
+	if not _elite_kinds.is_empty() and boss_hp > 0.0 and time >= _elite_next and time >= stun_until and horde_hp > 100.0:
+		_elite_next = time + _elite_every
+		var kind := str(_elite_kinds[int(time / _elite_every) % _elite_kinds.size()])
+		var spec: Dictionary = ELITES[kind]
+		var z := maxf(4.0, horde_front() - 0.2)
+		for n in int(spec["count"]):
+			var x := (n - (int(spec["count"]) - 1) * 0.5) * 0.55 + sin(time * 3.0) * 0.8
+			var i := store.spawn(int(spec["type"]), clampf(x, -1.9, 1.9), z + (n % 2) * 0.4)
+			if i >= 0:
+				elites[i] = {"kind": kind, "hp": float(spec["hp"])}
+				store.hp[i] = float(spec["hp"])
+		_event(["elite", kind, z])
+	for i in elites.keys():
+		var spec: Dictionary = ELITES[elites[i]["kind"]]
+		store.px[i] = store.x[i]
+		store.pz[i] = store.z[i]
+		if time >= stun_until:
+			store.z[i] -= float(spec["speed"]) * dt
+		if store.z[i] > 2.0:
+			continue
+		var dmg := player_max_hp * float(spec["damage"])
+		player_hp = maxf(0.0, player_hp - dmg)
+		if elites[i]["kind"] != "runners":
+			squad = maxi(1, squad - 3)
+			_event(["blast", store.x[i], store.z[i]])
+		_event(["base_hit", dmg])
+		store.remove(i, store.count[i])
+		elites.erase(i)
+
+## A soldier running into an elite trades its blow and falls.
+func _meet_elite(i: int, x: float, z: float) -> bool:
+	for e in elites:
+		if absf(x - store.x[e]) < 0.55 and z >= store.z[e] - 0.45 and z < store.z[e] + 0.6:
+			var mult := 1.0
+			for g in gates:
+				if store.gates[i] & (1 << int(g["id"])):
+					mult = float(g["effects"][0].get("value", 1))
+			elites[e]["hp"] = float(elites[e]["hp"]) - store.count[i] * _weight(i) / maxf(1.0, mult * 0.5)
+			store.hp[e] = maxf(0.0, elites[e]["hp"])
+			store.hurt[e] = 0.12
+			store.remove(i, store.count[i])
+			if elites[e]["hp"] <= 0.0:
+				_event(["die", store.x[e], store.z[e], 1, store.type[e]])
+				_event(["elite_down", store.x[e], store.z[e]])
+				stats["kills"] += 1
+				store.remove(e, store.count[e])
+				elites.erase(e)
+			return true
+	return false
 
 func release_champion() -> bool:
 	if not champion_ready():

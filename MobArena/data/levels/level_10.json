@@ -2,7 +2,7 @@
  "id": 10,
  "name_ar": "الرحى الدوارة",
  "name_en": "Spinning Mill",
- "theme": "canyon",
+ "theme": "sunset",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,31 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 2342,
-  "regen": 162,
-  "block": 156,
+  "boss_hp": 2001,
+  "regen": 120,
+  "block": 115,
   "jackpot": 5,
-  "boss_at": 17.1,
-  "boss_speed": 0.83,
+  "boss_at": 17.2,
+  "boss_speed": 0.82,
   "speed": 1.75,
-  "front": 11.7,
-  "starter": 8
+  "front": 11.8,
+  "starter": 8,
+  "boss": "magma",
+  "elites": [
+   "bomber"
+  ],
+  "elite_every": 9.6,
+  "cards": [
+   "bomb",
+   "heal",
+   "trap",
+   "rapid"
+  ],
+  "horde_color": "ember",
+  "tier": 0,
+  "rich_side": 1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

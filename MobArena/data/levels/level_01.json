@@ -35,16 +35,27 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 1900,
-  "regen": 145,
-  "block": 120,
+  "boss_hp": 2037,
+  "regen": 166,
+  "block": 138,
   "jackpot": 5,
   "boss_at": 18.0,
   "boss_speed": 0.78,
   "speed": 1.7,
   "front": 12.0,
-  "starter": 3
+  "starter": 3,
+  "boss": "colossus",
+  "elites": [],
+  "elite_every": 10.0,
+  "cards": [
+   "rapid",
+   "dragon"
+  ],
+  "horde_color": "red",
+  "tier": 0,
+  "rich_side": 1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

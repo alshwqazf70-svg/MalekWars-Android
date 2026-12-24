@@ -2,7 +2,7 @@
  "id": 7,
  "name_ar": "الصخرة الحية",
  "name_en": "Living Rock",
- "theme": "beach",
+ "theme": "canyon",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,30 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 2194,
-  "regen": 156,
-  "block": 144,
+  "boss_hp": 2248,
+  "regen": 166,
+  "block": 152,
   "jackpot": 5,
-  "boss_at": 17.4,
+  "boss_at": 17.5,
   "boss_speed": 0.81,
   "speed": 1.73,
   "front": 11.8,
-  "starter": 8
+  "starter": 8,
+  "boss": "frost",
+  "elites": [
+   "brute"
+  ],
+  "elite_every": 9.7,
+  "cards": [
+   "freeze",
+   "rapid",
+   "bomb"
+  ],
+  "horde_color": "crimson",
+  "tier": 0,
+  "rich_side": -1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يمين: كبّر فرقتك\nيسار: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

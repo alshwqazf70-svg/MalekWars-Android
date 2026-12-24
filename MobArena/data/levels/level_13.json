@@ -35,16 +35,31 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 2489,
-  "regen": 168,
-  "block": 168,
+  "boss_hp": 2523,
+  "regen": 177,
+  "block": 174,
   "jackpot": 5,
-  "boss_at": 16.8,
-  "boss_speed": 0.85,
+  "boss_at": 17.0,
+  "boss_speed": 0.83,
   "speed": 1.76,
-  "front": 11.6,
-  "starter": 8
+  "front": 11.7,
+  "starter": 8,
+  "boss": "necro",
+  "elites": [
+   "runners",
+   "brute"
+  ],
+  "elite_every": 9.5,
+  "cards": [
+   "hero",
+   "trap",
+   "freeze"
+  ],
+  "horde_color": "violet",
+  "tier": 0,
+  "rich_side": 1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

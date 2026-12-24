@@ -2,7 +2,7 @@
  "id": 49,
  "name_ar": "بوابة الجحيم ٢",
  "name_en": "Hellgate II",
- "theme": "oasis",
+ "theme": "jungle",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,33 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 4259,
-  "regen": 238,
-  "block": 315,
+  "boss_hp": 3766,
+  "regen": 195,
+  "block": 255,
   "jackpot": 4,
-  "boss_at": 13.1,
-  "boss_speed": 1.04,
+  "boss_at": 13.9,
+  "boss_speed": 0.99,
   "speed": 1.94,
-  "front": 10.4,
-  "starter": 8
+  "front": 10.8,
+  "starter": 8,
+  "boss": "colossus",
+  "elites": [
+   "brute",
+   "runners",
+   "bomber"
+  ],
+  "elite_every": 8.0,
+  "cards": [
+   "bomb",
+   "hero",
+   "double",
+   "trap"
+  ],
+  "horde_color": "orange",
+  "tier": 3,
+  "rich_side": 1,
+  "double_lock": true
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

@@ -206,6 +206,12 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 var _reserve: MultiMesh
 ## Pool slot drawn as a colossus (ladder siege boss).
 var giant_slot := -1
+
+## Each tyrant of the ladder siege wears its own colour.
+func set_giant_color(col: Color) -> void:
+	for state in 2:
+		var mat: ShaderMaterial = _mm_material[UT.GOLEM * 2 + state]
+		mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
 var _reserve_total := 0
 
 func set_reserve(lane_half: float, towers: Array, far_z: float) -> void:

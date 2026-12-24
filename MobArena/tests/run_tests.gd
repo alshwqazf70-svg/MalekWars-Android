@@ -9,6 +9,7 @@ const UT := preload("res://src/units/unit_types.gd")
 const GateEffects := preload("res://src/gates/gate_effects.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
 const Loadout := preload("res://src/gameplay/loadout.gd")
+const SimFactory := preload("res://src/gameplay/sim_factory.gd")
 
 const DT := 1.0 / 30.0
 
@@ -526,3 +527,25 @@ func test_procedural_meshes_face_outwards() -> void:
 			if face.dot(n[idx[k]] + n[idx[k + 1]] + n[idx[k + 2]]) > 1e-9:
 				inward += 1
 		check(inward == 0, "%s has %d inside-out faces" % [shape, inward])
+
+func test_neighbouring_levels_never_share_a_world() -> void:
+	for n in range(2, LevelData.count() + 1):
+		check(LevelData.load_level(n)["theme"] != LevelData.load_level(n - 1)["theme"], "level %d repeats a world" % n)
+
+func test_ladder_elites_march_and_bosses_use_powers() -> void:
+	for n in [7, 10, 13, 16]:
+		var data := LevelData.load_level(n)
+		var s = SimFactory.make(data)
+		s.setup(data)
+		s.player_hp = 1.0e9
+		var seen := {}
+		for i in 30 * 30:
+			s.boss_hp = s.boss_max
+			s.boss_z = maxf(s.boss_z, 8.0)
+			s.step(1.0 / 30.0)
+			for e in s.events:
+				seen[e[0]] = true
+			s.events.clear()
+		check(seen.has("elite"), "level %d sends elites" % n)
+		var sign: String = {"frost": "freeze", "magma": "incoming", "necro": "boss_raise", "drake": "boss_breath"}[s.boss_name]
+		check(seen.has(sign), "level %d boss uses %s" % [n, sign])

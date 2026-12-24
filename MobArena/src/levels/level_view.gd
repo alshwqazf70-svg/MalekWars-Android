@@ -18,6 +18,23 @@ const THEMES := {
 	"canyon": {"sky": Color(0.70, 0.88, 1.0), "road": Color(0.44, 0.47, 0.54), "ground": Color(0.74, 0.72, 0.70), "ground2": Color(0.62, 0.60, 0.62), "fence": Color(0.70, 0.46, 0.24), "rock": Color(0.82, 0.56, 0.34), "leaf": Color(0.3, 0.6, 0.2), "water": Color(0.03, 0.58, 0.76), "land": "bridge", "props": ["pillar"]},
 	"volcano": {"sky": Color(0.30, 0.08, 0.10), "road": Color(0.34, 0.28, 0.32), "ground": Color(0.30, 0.16, 0.16), "ground2": Color(0.22, 0.12, 0.13), "fence": Color(0.20, 0.14, 0.16), "rock": Color(0.34, 0.22, 0.24), "leaf": Color(0.3, 0.2, 0.2), "water": Color(1.0, 0.36, 0.02), "land": "coast", "lava": true, "crystal": Color(1.0, 0.45, 0.08), "props": ["cliff", "rock", "crystals", "cliff"]},
 	"crystal": {"sky": Color(0.22, 0.10, 0.46), "road": Color(0.38, 0.35, 0.53), "ground": Color(0.32, 0.21, 0.52), "ground2": Color(0.34, 0.20, 0.56), "fence": Color(0.66, 0.56, 0.92), "rock": Color(0.52, 0.40, 0.80), "leaf": Color(0.5, 0.3, 0.8), "water": Color(0.45, 0.12, 0.85), "land": "coast", "crystal": Color(0.3, 0.95, 1.0), "props": ["crystals", "rock", "crystals", "cliff"]},
+	"sakura": {"sky": Color(1.0, 0.80, 0.88), "road": Color(0.52, 0.47, 0.54), "ground": Color(0.56, 0.76, 0.36), "ground2": Color(0.95, 0.66, 0.76), "fence": Color(0.80, 0.16, 0.16), "rock": Color(0.66, 0.62, 0.72), "leaf": Color(1.0, 0.56, 0.74), "land": "ground", "props": ["tree"]},
+	"jungle": {"sky": Color(0.55, 0.82, 0.72), "road": Color(0.55, 0.43, 0.31), "ground": Color(0.16, 0.48, 0.18), "ground2": Color(0.10, 0.34, 0.14), "fence": Color(0.45, 0.30, 0.12), "rock": Color(0.45, 0.54, 0.42), "leaf": Color(0.08, 0.52, 0.16), "water": Color(0.06, 0.46, 0.36), "land": "coast", "props": ["palm"]},
+	"sunset": {"sky": Color(1.0, 0.52, 0.34), "road": Color(0.40, 0.33, 0.44), "ground": Color(0.78, 0.36, 0.26), "ground2": Color(0.62, 0.24, 0.28), "fence": Color(0.36, 0.18, 0.22), "rock": Color(0.56, 0.26, 0.40), "leaf": Color(0.45, 0.50, 0.14), "land": "ground", "props": ["cactus"]},
+}
+
+## Sunlight of each world: [colour, energy, direction in degrees].
+const SUN := {
+	"oasis": [Color(1.0, 0.93, 0.80), 0.68, Vector3(-55, -32, 0)],
+	"beach": [Color(1.0, 0.95, 0.84), 0.72, Vector3(-60, 30, 0)],
+	"night": [Color(0.90, 0.94, 1.0), 0.62, Vector3(-48, -40, 0)],
+	"dunes": [Color(1.0, 0.90, 0.70), 0.70, Vector3(-52, -38, 0)],
+	"canyon": [Color(1.0, 0.92, 0.84), 0.70, Vector3(-55, 34, 0)],
+	"volcano": [Color(1.0, 0.74, 0.60), 0.68, Vector3(-55, -32, 0)],
+	"crystal": [Color(0.80, 0.82, 1.0), 0.70, Vector3(-58, 28, 0)],
+	"sakura": [Color(1.0, 0.90, 0.90), 0.66, Vector3(-50, -36, 0)],
+	"jungle": [Color(1.0, 0.95, 0.72), 0.72, Vector3(-62, -20, 0)],
+	"sunset": [Color(1.0, 0.66, 0.40), 0.82, Vector3(-38, -52, 0)],
 }
 
 ## Drifting motes of each world: [colour, upward drift, per second, size].
@@ -29,6 +46,9 @@ const AIR := {
 	"night": [Color(1.0, 1.0, 1.0, 0.9), -0.7, 30.0, 0.12],
 	"volcano": [Color(1.0, 0.45, 0.08, 1.0), 1.1, 34.0, 0.2],
 	"crystal": [Color(0.55, 0.85, 1.0, 1.0), 0.45, 26.0, 0.22],
+	"sakura": [Color(1.0, 0.62, 0.78, 0.9), -0.45, 30.0, 0.17],
+	"jungle": [Color(0.75, 1.0, 0.35, 0.9), 0.15, 16.0, 0.15],
+	"sunset": [Color(1.0, 0.72, 0.30, 0.7), 0.3, 14.0, 0.16],
 }
 
 ## Smooth asphalt with a faint grain, so soldiers stand out crisply on it.
@@ -165,15 +185,23 @@ func _build_environment(shadows: bool) -> void:
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, -32, 0)
-	var dark := theme_name == "volcano" or theme_name == "crystal"
-	sun.light_color = Color(1.0, 0.82, 0.68) if dark else Color(1.0, 0.93, 0.80)
-	sun.light_energy = 0.66 if dark else 0.68
+	var light: Array = SUN[theme_name]
+	sun.light_color = light[0]
+	sun.light_energy = light[1]
+	sun.rotation_degrees = light[2]
 	sun.shadow_enabled = shadows
 	sun.shadow_opacity = 0.72
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 50.0
 	add_child(sun)
+	if shadows:
+		# A soft sky-coloured light from the other side rounds off every shape.
+		var fill := DirectionalLight3D.new()
+		fill.rotation_degrees = Vector3(-28, -light[2].y * 3.0, 0)
+		fill.light_color = (theme["sky"] as Color).lerp(Color.WHITE, 0.4)
+		fill.light_energy = 0.14
+		fill.light_specular = 0.2
+		add_child(fill)
 
 func _mesh_node(mesh: Mesh, mat: Material, pos := Vector3.ZERO, parent: Node = null, casts := true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

@@ -2,7 +2,7 @@
  "id": 34,
  "name_ar": "الحصون العائمة",
  "name_en": "Floating Bastions",
- "theme": "crystal",
+ "theme": "volcano",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,30 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 3522,
-  "regen": 209,
-  "block": 254,
+  "boss_hp": 3354,
+  "regen": 198,
+  "block": 237,
   "jackpot": 4,
-  "boss_at": 14.6,
-  "boss_speed": 0.96,
+  "boss_at": 15.2,
+  "boss_speed": 0.93,
   "speed": 1.87,
-  "front": 10.9,
-  "starter": 8
+  "front": 11.2,
+  "starter": 8,
+  "boss": "colossus",
+  "elites": [
+   "runners"
+  ],
+  "elite_every": 8.6,
+  "cards": [
+   "rapid",
+   "heal",
+   "dragon"
+  ],
+  "horde_color": "orange",
+  "tier": 2,
+  "rich_side": -1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يمين: كبّر فرقتك\nيسار: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

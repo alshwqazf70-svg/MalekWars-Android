@@ -8,9 +8,29 @@ const Ladder := preload("res://src/gameplay/ladder_sim.gd")
 
 const BLUE_TILE := Color(0.1, 0.5, 1.0)
 const GOLD_TILE := Color(1.0, 0.72, 0.05)
-const RAPID_TILE := Color(1.0, 0.34, 0.04)
-const DRAGON_TILE := Color(0.62, 0.2, 0.95)
 const CARPET_GAP := 0.27
+const GRAVITY := 16.0
+
+## Card face and colour of every special tile.
+const CARDS := {
+	"rapid": ["⚡", Color(1.0, 0.34, 0.04)],
+	"dragon": ["★", Color(0.62, 0.2, 0.95)],
+	"freeze": ["❄", Color(0.25, 0.85, 1.0)],
+	"bomb": ["✹", Color(0.16, 0.14, 0.2)],
+	"trap": ["✖", Color(0.92, 0.08, 0.1)],
+	"double": ["×2", Color(0.1, 0.78, 0.3)],
+	"heal": ["♥", Color(1.0, 0.36, 0.6)],
+	"hero": ["♛", Color(0.92, 0.94, 1.0)],
+}
+const HORDES := {
+	"red": Color(0.9, 0.08, 0.07), "orange": Color(1.0, 0.42, 0.04), "crimson": Color(0.62, 0.02, 0.12),
+	"ember": Color(0.85, 0.2, 0.02), "violet": Color(0.55, 0.1, 0.85), "magenta": Color(0.92, 0.08, 0.55),
+	"toxic": Color(0.3, 0.72, 0.06),
+}
+const BOSSES := {
+	"colossus": Color(1.0, 0.72, 0.05), "frost": Color(0.45, 0.85, 1.0), "magma": Color(1.0, 0.24, 0.03),
+	"necro": Color(0.5, 0.2, 0.75), "drake": Color(0.72, 0.03, 0.12),
+}
 
 ## Bobbing ranks: every soldier hops to its own beat on the GPU.
 const CARPET_SHADER := """
@@ -45,9 +65,15 @@ var _boss_label: Label3D
 var _boss_bar: MeshInstance3D
 var _materials := {}
 var _clock := 0.0
+var _debris: Array = []    # {node, vel, spin, life}
+var _regalia: Node3D
+var _wings: Array = []
+var _sim
+var _pusher: Node3D
 
 func build(sim, p_font: Font) -> void:
 	font = p_font
+	_sim = sim
 	_build_walls(sim.length)
 	_build_tiles(sim)
 	for b in sim.blocks:
@@ -55,6 +81,8 @@ func build(sim, p_font: Font) -> void:
 	_build_carpet(sim)
 	_build_squad()
 	_build_boss_tag()
+	_build_regalia(sim.boss_name)
+	_build_pusher()
 
 func _mat(col: Color, rough := 0.45, glow := 0.16) -> StandardMaterial3D:
 	var key := [col, rough, glow]
@@ -110,29 +138,37 @@ func _build_walls(length: float) -> void:
 			Vector3(side * Ladder.TILE_X, 0.02, -(length + 0.5) * 0.5 + 0.2), null, false)
 
 func _tile_color(t: Dictionary) -> Color:
-	match str(t["kind"]):
-		"rapid": return RAPID_TILE
-		"dragon": return DRAGON_TILE
-	return BLUE_TILE if int(t["lane"]) < 0 else GOLD_TILE
+	var kind := str(t["kind"])
+	if CARDS.has(kind):
+		return CARDS[kind][1]
+	return GOLD_TILE if t["rich"] else BLUE_TILE
 
 func _build_tiles(sim) -> void:
 	var small := _box(Vector3(1.6, 0.34, 0.52), 0.1)
 	var big := _box(Vector3(1.6, 0.52, 0.82), 0.12)
+	var rim := _box(Vector3(1.72, 0.14, 0.64), 0.05)
+	var rim_big := _box(Vector3(1.72, 0.18, 0.94), 0.06)
 	for t in sim.tiles:
-		var rich: bool = int(t["lane"]) > 0
+		var rich: bool = t["rich"]
+		var kind := str(t["kind"])
 		var node := Node3D.new()
 		add_child(node)
 		var top := 0.52 if rich else 0.34
 		var col := _tile_color(t)
 		_mesh(big if rich else small, _mat(col, 0.3, 0.22), Vector3(0, 0.08 + top * 0.5, 0), node)
+		# Special cards sit in a white frame so they can be spotted coming.
+		if CARDS.has(kind):
+			_mesh(rim_big if rich else rim, _mat(Color(1.0, 0.97, 0.9), 0.3, 0.35), Vector3(0, 0.14, 0), node, false)
 		# The mark keeps "+" in front inside the right-to-left interface.
 		var text := "\u200e+%d" % int(t["value"])
-		if t["kind"] == "rapid":
-			text += " ⚡"
-		elif t["kind"] == "dragon":
-			text += " ★"
+		if kind == "trap":
+			text = "\u200e-4 ✖"
+		elif kind == "double":
+			text = "\u200e×2"
+		elif CARDS.has(kind):
+			text += " " + CARDS[kind][0]
 		var label := _text(text, 92 if rich else 76, node, Vector3(0, 0.1 + top, 0.02),
-			col.darkened(0.65))
+			col.darkened(0.65) if col.get_luminance() > 0.25 else Color.BLACK)
 		label.rotation.x = -PI / 2
 		_tiles.append(node)
 
@@ -161,16 +197,23 @@ func _make_block(b: Dictionary) -> Dictionary:
 	_mesh(head, iron, Vector3(-w * 0.28, high + 0.4, 0), node)
 
 	var label := _text(str(int(b["hp"])), 210 if b["gate"] else 160, node, Vector3(0.12, high * 0.55, 0.46), Color(0.35, 0.18, 0.02))
-	return {"node": node, "label": label, "hp": float(b["hp"]), "shake": 0.0, "fall": 0.0}
+	return {"node": node, "label": label, "hp": float(b["hp"]), "shake": 0.0, "fall": 0.0,
+		"off": 0.0, "vz": 0.0, "yaw": 0.0, "wy": 0.0, "tilt": 0.0, "wx": 0.0, "hop": 0.0, "vy": 0.0,
+		"chip": 0, "high": high, "w": w}
 
 ## A low-poly red soldier: a few dozen triangles, so thousands stay cheap.
-func _carpet_mesh() -> ArrayMesh:
+func _carpet_mesh(red: Color, horns: bool) -> ArrayMesh:
 	var b := Meshes.Builder.new()
-	var red := Color(0.9, 0.08, 0.07)
 	b.style(red.darkened(0.25))
 	b.lathe([Vector2(0.0, 0.0), Vector2(0.1, 0.02), Vector2(0.14, 0.2), Vector2(0.1, 0.34), Vector2(0.0, 0.36)], 6)
 	b.style(red)
 	b.sphere(Vector3(0, 0.46, 0), 0.135, 7, 4)
+	if horns:
+		# Veterans of the later sieges wear bone horns.
+		b.style(Color(0.96, 0.92, 0.8))
+		for side: float in [-1.0, 1.0]:
+			b.lathe([Vector2(0.04, 0.0), Vector2(0.0, 0.14)], 4,
+				Transform3D(Basis(Vector3.BACK, -side * 0.5), Vector3(side * 0.08, 0.53, 0)))
 	return b.commit()
 
 func _build_carpet(sim) -> void:
@@ -191,7 +234,8 @@ func _build_carpet(sim) -> void:
 		row += 1
 	_carpet = MultiMesh.new()
 	_carpet.transform_format = MultiMesh.TRANSFORM_3D
-	_carpet.mesh = _carpet_mesh()
+	var cfg: Dictionary = sim.level["ladder"]
+	_carpet.mesh = _carpet_mesh(HORDES.get(str(cfg.get("horde_color", "red")), HORDES["red"]), int(cfg.get("tier", 0)) > 0)
 	_carpet.instance_count = spots.size()
 	for i in spots.size():
 		_carpet.set_instance_transform(i, spots[i])
@@ -305,38 +349,109 @@ func clash(x: float, z: float) -> void:
 	_foam_t = 0.22
 	_foam_at = Vector3(x, 0.3, -z)
 
-func hit_block(i: int) -> void:
-	_blocks[i]["shake"] = 0.14
+## A soldier rams the block at world x: it is shoved, tipped and twisted.
+func hit_block(i: int, x: float) -> void:
+	var v: Dictionary = _blocks[i]
+	var lever := clampf((x - v["node"].position.x) / (float(v["w"]) * 0.5), -1.0, 1.0)
+	v["shake"] = 0.14
+	v["vz"] = minf(v["vz"] + 0.22, 1.4)
+	v["wy"] = clampf(v["wy"] + lever * 0.35, -1.6, 1.6)
+	v["wx"] = maxf(v["wx"] - 0.3, -1.8)
+	if v["vy"] <= 0.0 and v["hop"] <= 0.01:
+		v["vy"] = 0.7
+	v["chip"] += 1
+	if v["chip"] % 6 == 0:
+		var at: Vector3 = v["node"].position + Vector3(lever * float(v["w"]) * 0.5, randf_range(0.3, v["high"]), 0.45)
+		_chunk(at, 0.09, Color(1.0, 0.76, 0.18), Vector3(randf_range(-1.5, 1.5), randf_range(1.5, 3.5), randf_range(1.0, 3.0)))
 
+## The block gives way: it is hurled back and bursts into heavy gold chunks.
 func drop_block(i: int) -> void:
-	_blocks[i]["fall"] = 0.001
+	var v: Dictionary = _blocks[i]
+	v["fall"] = 0.001
+	v["vy"] = 4.5
+	v["vz"] = 3.5
+	var w: float = v["w"]
+	var high: float = v["high"]
+	for k in 22:
+		var local := Vector3(randf_range(-0.5, 0.5) * w, randf_range(0.15, high), randf_range(-0.3, 0.4))
+		var col := Color(1.0, 0.72, 0.12) if k % 4 else Color(0.28, 0.3, 0.38)
+		_chunk(v["node"].position + local, randf_range(0.14, 0.34), col,
+			Vector3(local.x * 2.4 + randf_range(-1.0, 1.0), randf_range(2.0, 6.5), randf_range(-3.5, 2.0)))
+
+func _chunk(at: Vector3, size: float, col: Color, vel: Vector3) -> void:
+	if _debris.size() >= 90:
+		return
+	var n := _mesh(_box(Vector3(size, size * 0.8, size), size * 0.18), _mat(col, 0.3, 0.2), at, null, false)
+	_debris.append({"node": n, "vel": vel, "size": size, "life": randf_range(1.4, 2.4),
+		"spin": Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))})
+
+func _update_debris(delta: float) -> void:
+	for k in range(_debris.size() - 1, -1, -1):
+		var d: Dictionary = _debris[k]
+		var n: MeshInstance3D = d["node"]
+		var vel: Vector3 = d["vel"]
+		vel.y -= GRAVITY * delta
+		n.position += vel * delta
+		var floor_y: float = float(d["size"]) * 0.4
+		if n.position.y < floor_y:
+			# Bounce, losing most of the energy, and slide to rest.
+			n.position.y = floor_y
+			vel = Vector3(vel.x * 0.6, -vel.y * 0.38 if vel.y < -1.0 else 0.0, vel.z * 0.6)
+			d["spin"] *= 0.5
+		d["vel"] = vel
+		n.rotation += d["spin"] * delta
+		d["life"] -= delta
+		if d["life"] < 0.3:
+			n.scale = Vector3.ONE * maxf(0.01, d["life"] / 0.3)
+		if d["life"] <= 0.0:
+			n.queue_free()
+			_debris.remove_at(k)
+
+## A damped spring: value, its velocity and where it wants to rest.
+func _spring(v: Dictionary, key: String, speed: String, rest: float, stiff: float, damp: float, delta: float) -> void:
+	v[speed] += ((rest - float(v[key])) * stiff - float(v[speed]) * damp) * delta
+	v[key] += float(v[speed]) * delta
 
 func sync(sim, delta: float) -> void:
 	_clock += delta
+	var step := minf(delta, 0.033)
 	for i in _tiles.size():
 		var t: Dictionary = sim.tiles[i]
 		var z: float = t["z"]
 		var node: Node3D = _tiles[i]
 		node.visible = z > -0.6 and z < sim.length
 		node.position = Vector3(float(t["lane"]) * Ladder.TILE_X, 0.0, -z)
+	_update_debris(step)
 	for i in _blocks.size():
 		var v: Dictionary = _blocks[i]
 		var b: Dictionary = sim.blocks[i]
 		var node: Node3D = v["node"]
 		v["label"].text = str(int(ceil(b["hp"])))
+		v["vy"] -= GRAVITY * 0.6 * step
+		v["hop"] += float(v["vy"]) * step
+		if v["hop"] < 0.0:
+			v["hop"] = 0.0
+			v["vy"] = -float(v["vy"]) * 0.3 if v["vy"] < -1.0 else 0.0
 		if v["fall"] > 0.0:
-			# Topples backwards, sinks and is gone.
+			# Thrown back, tumbling, then it sinks and is gone.
 			v["fall"] += delta
-			node.rotation.x = -minf(1.4, v["fall"] * 4.0)
-			node.position.y = -maxf(0.0, v["fall"] - 0.3) * 2.5
-			node.visible = v["fall"] < 0.85
+			node.position.z -= float(v["vz"]) * step
+			node.position.y = v["hop"] - maxf(0.0, v["fall"] - 0.6) * 3.0
+			node.rotation.x -= 4.0 * step
+			node.scale = Vector3.ONE * maxf(0.05, 1.0 - v["fall"] * 0.7)
+			node.visible = v["fall"] < 0.95
 			continue
 		v["shake"] = maxf(0.0, v["shake"] - delta)
 		# The stream visibly shoves the block back as it wears down.
-		var pushed: float = (1.0 - float(b["hp"]) / float(b["max_hp"])) * 0.35
-		node.position.z = -float(b["z"]) - pushed - v["shake"] * 0.5
-		node.position.x = float(b["x"]) + sin(v["shake"] * 150.0) * 0.04
-		node.rotation.y = sin(v["shake"] * 90.0) * 0.03
+		var pushed: float = (1.0 - float(b["hp"]) / float(b["max_hp"])) * 0.55
+		_spring(v, "off", "vz", pushed, 90.0, 9.0, step)
+		_spring(v, "yaw", "wy", 0.0, 70.0, 6.0, step)
+		_spring(v, "tilt", "wx", 0.0, 130.0, 8.0, step)
+		var tilt: float = clampf(v["tilt"], -0.24, 0.1)
+		node.position = Vector3(float(b["x"]) + sin(v["shake"] * 150.0) * 0.03,
+			float(v["hop"]) + absf(tilt) * 0.4, -float(b["z"]) - float(v["off"]))
+		node.rotation = Vector3(tilt, clampf(v["yaw"], -0.22, 0.22), 0.0)
+	_update_pusher(sim)
 	var front: float = sim.horde_front()
 	var rows := 0
 	if sim.horde_hp > 1.0:
@@ -368,3 +483,121 @@ func sync(sim, delta: float) -> void:
 	_boss_bar.scale.x = f
 	_boss_bar.position.x = -1.1 * (1.0 - f)
 	_boss_label.text = str(int(ceil(sim.boss_hp)))
+	_update_regalia(sim)
+
+## Horns, ice, fire, skulls or wings: each tyrant is recognised at a glance.
+func _build_regalia(kind: String) -> void:
+	_regalia = Node3D.new()
+	add_child(_regalia)
+	var k := float(Ladder.UT.TABLE[Ladder.UT.GOLEM][11]) * 1.25 * 1.75
+	_regalia.scale = Vector3.ONE * k
+	var b := Meshes.Builder.new()
+	var glow := Meshes.Builder.new()
+	match kind:
+		"colossus":
+			b.style(Color(1.0, 0.86, 0.3))
+			b.lathe([Vector2(0.12, 0.69), Vector2(0.13, 0.76), Vector2(0.11, 0.76), Vector2(0.1, 0.7)], 12)
+			for n in 6:
+				var a := TAU * n / 6.0
+				b.lathe([Vector2(0.035, 0.0), Vector2(0.0, 0.11)], 5, Transform3D(Basis.IDENTITY, Vector3(cos(a) * 0.115, 0.75, sin(a) * 0.115)))
+		"frost":
+			glow.style(Color(0.8, 0.97, 1.0))
+			for n in 7:
+				var a := (n - 3) * 0.42
+				glow.lathe([Vector2(0.045, 0.0), Vector2(0.0, 0.24 - absf(n - 3) * 0.035)], 5,
+					Transform3D(Basis(Vector3.BACK, -a * 0.8), Vector3(sin(a) * 0.12, 0.7 + cos(a) * 0.03, 0)))
+			for side: float in [-1.0, 1.0]:
+				for n in 3:
+					glow.lathe([Vector2(0.055, 0.0), Vector2(0.0, 0.22 - n * 0.04)], 5,
+						Transform3D(Basis(Vector3.BACK, -side * (0.35 + n * 0.4)), Vector3(side * (0.24 + n * 0.05), 0.53 - n * 0.04, 0)))
+		"magma", "necro", "drake":
+			b.style(Color(0.95, 0.9, 0.78) if kind != "magma" else Color(0.16, 0.08, 0.08))
+			for side: float in [-1.0, 1.0]:
+				var at := Vector3(side * 0.11, 0.66, 0.02)
+				var mid := at + Vector3(side * 0.13, 0.07, 0)
+				var tip := mid + Vector3(side * 0.03, 0.14, 0.02)
+				b.capsule(at, mid, 0.038, 7)
+				b.capsule(mid, tip, 0.022, 6)
+				if kind == "magma":
+					glow.style(Color(1.0, 0.7, 0.1))
+					glow.sphere(tip + Vector3(0, 0.03, 0), 0.045, 8, 5)
+					glow.sphere(Vector3(side * 0.25, 0.56, 0), 0.06, 8, 5)
+				elif kind == "necro":
+					var skull := Vector3(side * 0.42, 0.72, 0)
+					b.sphere(skull, 0.075, 10, 7)
+					glow.style(Color(0.4, 1.0, 0.5))
+					for eye: float in [-1.0, 1.0]:
+						glow.sphere(skull + Vector3(eye * 0.028, 0.0, 0.065), 0.018, 6, 4)
+	if kind != "frost":
+		var solid := MeshInstance3D.new()
+		solid.mesh = b.commit()
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 0.35
+		solid.material_override = m
+		_regalia.add_child(solid)
+	if kind in ["frost", "magma", "necro"]:
+		var shine := MeshInstance3D.new()
+		shine.mesh = glow.commit()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		shine.material_override = m
+		_regalia.add_child(shine)
+	if kind == "drake":
+		var wing := StandardMaterial3D.new()
+		wing.albedo_color = Color(0.45, 0.02, 0.1)
+		wing.cull_mode = BaseMaterial3D.CULL_DISABLED
+		wing.emission_enabled = true
+		wing.emission = Color(0.14, 0.0, 0.02)
+		for side: float in [-1.0, 1.0]:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			var pts := [Vector3(0, 0, 0), Vector3(side * 0.25, 0.32, 0), Vector3(side * 0.62, 0.3, 0),
+				Vector3(side * 0.45, 0.1, 0), Vector3(side * 0.56, -0.08, 0), Vector3(side * 0.3, -0.02, 0), Vector3(side * 0.24, -0.2, 0)]
+			for n in range(1, pts.size() - 1):
+				for p: Vector3 in [pts[0], pts[n], pts[n + 1]]:
+					st.set_normal(Vector3(0, 0, 1))
+					st.add_vertex(p)
+			var hinge := _mesh(st.commit(), wing, Vector3(side * 0.16, 0.45, -0.12), _regalia)
+			_wings.append(hinge)
+
+func _update_regalia(sim) -> void:
+	_regalia.visible = sim.boss_hp > 0.0
+	_regalia.position = Vector3(0.0, 0.0, -sim.boss_z)
+	for n in _wings.size():
+		_wings[n].rotation.y = sin(_clock * 4.0) * 0.45 * (-1.0 if n == 0 else 1.0)
+
+## The opening: a lone recruit heaves the starter block into the road.
+func _build_pusher() -> void:
+	_pusher = Node3D.new()
+	add_child(_pusher)
+	var blue := _mat(Color(0.08, 0.55, 1.0), 0.3, 0.2)
+	var body := CapsuleMesh.new()
+	body.radius = 0.19
+	body.height = 0.58
+	var head := SphereMesh.new()
+	head.radius = 0.23
+	head.height = 0.46
+	_mesh(body, blue, Vector3(0, 0.32, 0), _pusher)
+	_mesh(head, blue, Vector3(0, 0.74, 0), _pusher)
+	for side: float in [-1.0, 1.0]:
+		var arm := _mesh(body, blue, Vector3(side * 0.2, 0.46, -0.2), _pusher)
+		arm.scale = Vector3(0.4, 0.75, 0.4)
+		arm.rotation.x = -1.3
+
+func _update_pusher(sim) -> void:
+	const TIME := 1.6
+	var v: Dictionary = _blocks[0]
+	var k := clampf(sim.time / TIME, 0.0, 1.0)
+	var slide := (1.0 - k) * (1.0 - k) * 2.2
+	if v["fall"] <= 0.0:
+		var node: Node3D = v["node"]
+		node.position.x -= slide
+	_pusher.visible = sim.time < TIME + 0.7
+	var away := maxf(0.0, sim.time - TIME)
+	_pusher.position = Vector3(float(sim.blocks[0]["x"]) - slide - float(v["w"]) * 0.5 - 0.3 - away * 3.0,
+		absf(sin(sim.time * 14.0)) * 0.08, -float(sim.blocks[0]["z"]))
+	_pusher.rotation = Vector3(0.0, -PI / 2, 0.0)

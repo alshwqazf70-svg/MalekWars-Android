@@ -2,7 +2,7 @@
  "id": 16,
  "name_ar": "الحارس القرمزي",
  "name_en": "Crimson Keeper",
- "theme": "oasis",
+ "theme": "sakura",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,32 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 2637,
-  "regen": 174,
-  "block": 181,
+  "boss_hp": 2661,
+  "regen": 182,
+  "block": 186,
   "jackpot": 5,
-  "boss_at": 16.5,
-  "boss_speed": 0.86,
+  "boss_at": 16.7,
+  "boss_speed": 0.85,
   "speed": 1.78,
-  "front": 11.5,
-  "starter": 8
+  "front": 11.6,
+  "starter": 8,
+  "boss": "drake",
+  "elites": [
+   "brute",
+   "bomber"
+  ],
+  "elite_every": 9.4,
+  "cards": [
+   "double",
+   "rapid",
+   "heal",
+   "trap"
+  ],
+  "horde_color": "magenta",
+  "tier": 1,
+  "rich_side": -1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يمين: كبّر فرقتك\nيسار: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

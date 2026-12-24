@@ -4,7 +4,7 @@ extends RefCounted
 ## Blue legionaries wear a helmet with a white plume, enemies grow horns.
 ## Colour alpha is the team-tint weight.
 
-const RUN_FRAMES := 8
+const RUN_FRAMES := 12
 const ATTACK_FRAMES := 8
 const TEX_W := 1024
 
@@ -29,26 +29,31 @@ static func _parts(kind: String) -> Array:
 	if BIG.has(kind):
 		return _big_parts(kind)
 	var foe := kind == "imp" or kind == "brute" or kind == "sprinter"
-	# A glossy toy soldier: a big round head on a small body, so a packed
-	# crowd still reads as hundreds of separate little figures.
+	# A rounded toy soldier: big smooth head, real legs that swing from the
+	# hips and arms that swing from the shoulders.
 	var p := [
-		[Vector3(0, 0.185, 0), Vector3(0.11, 0.135, 0.095), TEAM, "body", 8, 5],
-		[Vector3(0, 0.41, 0), Vector3(0.16, 0.152, 0.152), TEAM, "head", 12, 8],
-		[Vector3(-0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_l", 5, 3],
-		[Vector3(0.068, 0.05, 0), Vector3(0.052, 0.07, 0.07), TEAM, "foot_r", 5, 3],
-		[Vector3(-0.145, 0.2, 0), Vector3(0.048, 0.072, 0.05), TEAM, "hand_l", 5, 3],
-		[Vector3(0.145, 0.2, 0), Vector3(0.048, 0.072, 0.05), TEAM, "hand_r", 5, 3],
+		[Vector3(0, 0.215, 0), Vector3(0.108, 0.118, 0.09), TEAM, "body", 12, 8],
+		[Vector3(0, 0.135, 0), Vector3(0.092, 0.052, 0.078), TEAM_DARK if foe else TEAM, "body", 10, 5],
+		[Vector3(0, 0.435, 0), Vector3(0.152, 0.146, 0.145), TEAM, "head", 16, 11],
 	]
 	for side: float in [-1.0, 1.0]:
-		p.append([Vector3(side * 0.058, 0.42, -0.135), Vector3(0.042, 0.048, 0.024), WHITE, "head", 6, 3])
-		p.append([Vector3(side * 0.05, 0.415, -0.157), Vector3(0.02, 0.027, 0.012), INK, "head", 4, 3])
+		var leg := "leg_l" if side < 0.0 else "leg_r"
+		var arm := "arm_l" if side < 0.0 else "arm_r"
+		p.append([Vector3(side * 0.055, 0.095, 0), Vector3(0.043, 0.082, 0.046), TEAM, leg, 8, 6])
+		p.append([Vector3(side * 0.058, 0.032, -0.022), Vector3(0.05, 0.034, 0.072), TEAM_DARK, leg, 8, 5])
+		p.append([Vector3(side * 0.128, 0.228, 0), Vector3(0.036, 0.085, 0.04), TEAM, arm, 8, 6])
+		p.append([Vector3(side * 0.136, 0.145, -0.008), Vector3(0.037, 0.037, 0.037), SKIN, arm, 7, 5])
+		p.append([Vector3(side * 0.054, 0.445, -0.129), Vector3(0.039, 0.046, 0.022), WHITE, "head", 8, 5])
+		p.append([Vector3(side * 0.048, 0.44, -0.149), Vector3(0.019, 0.026, 0.011), INK, "head", 6, 4])
 	if foe:
 		for side: float in [-1.0, 1.0]:
-			p.append([Vector3(side * 0.1, 0.545, 0), Vector3(0.036, 0.07, 0.036), BONE, "head", 4, 3])
-			p.append([Vector3(side * 0.062, 0.482, -0.13), Vector3(0.05, 0.015, 0.018), INK, "head", 4, 3])
+			p.append([Vector3(side * 0.1, 0.565, 0), Vector3(0.034, 0.072, 0.034), BONE, "head", 7, 5])
+			p.append([Vector3(side * 0.06, 0.505, -0.126), Vector3(0.048, 0.015, 0.018), INK, "head", 6, 3])
+		p.append([Vector3(0, 0.375, -0.132), Vector3(0.055, 0.018, 0.02), INK, "head", 8, 3])
 	else:
-		# Legion crest, so our soldiers are never mistaken for anyone else's.
-		p.append([Vector3(0, 0.565, 0.01), Vector3(0.028, 0.06, 0.11), WHITE, "head", 6, 3])
+		# Legion crest and belt, so our soldiers are never mistaken for anyone else's.
+		p.append([Vector3(0, 0.585, 0.012), Vector3(0.028, 0.058, 0.105), WHITE, "head", 8, 5])
+		p.append([Vector3(0, 0.17, 0), Vector3(0.112, 0.022, 0.094), GOLD, "body", 12, 4])
 	match kind:
 		"guardian":
 			p.append([Vector3(-0.17, 0.2, -0.08), Vector3(0.095, 0.125, 0.028), GOLD, "hand_l", 8, 5])
@@ -133,10 +138,28 @@ static func _big_parts(kind: String) -> Array:
 			p.append([Vector3(0, 0.34, 0.17), Vector3(0.2, 0.26, 0.04), Color(0.3, 0.05, 0.4, 0), "body", 12, 8])
 	return p
 
+## Swing of a limb about its joint: [pivot height, angle in radians].
+static func _swing(motion: String, attack: bool, k: float) -> Vector2:
+	var s := sin(k * TAU)
+	match motion:
+		"leg_l":
+			return Vector2(0.17, 0.0 if attack else s * 0.85)
+		"leg_r":
+			return Vector2(0.17, 0.0 if attack else -s * 0.85)
+		"arm_l":
+			return Vector2(0.29, maxf(0.0, s) * 1.5 if attack else -s * 0.75)
+		"arm_r":
+			return Vector2(0.29, maxf(0.0, -s) * 2.2 if attack else s * 0.75)
+	return Vector2.ZERO
+
 static func _offset(motion: String, attack: bool, k: float) -> Vector3:
 	var s := sin(k * TAU)
 	var bob := Vector3(0, absf(s) * (0.012 if attack else 0.035), 0)
 	var lunge := Vector3(0, 0, -maxf(0.0, s) * 0.05) if attack else Vector3.ZERO
+	if motion.begins_with("leg_"):
+		return Vector3.ZERO
+	if motion.begins_with("arm_"):
+		return bob + lunge
 	match motion:
 		"foot_l":
 			return Vector3.ZERO if attack else Vector3(0, maxf(0.0, s) * 0.06, -s * 0.085)
@@ -193,10 +216,18 @@ static func build(kind: String) -> Dictionary:
 		var attack := f >= RUN_FRAMES
 		var k := float(f % RUN_FRAMES) / RUN_FRAMES
 		for i in verts:
-			var p := base[i] + _offset(parts[owner[i]][3], attack, k)
+			var motion: String = parts[owner[i]][3]
+			var p := base[i]
+			var nr := normals[i]
+			var swing := _swing(motion, attack, k)
+			if swing.y != 0.0:
+				var turn := Basis(Vector3.RIGHT, swing.y)
+				var pivot := Vector3(p.x, swing.x, 0.0)
+				p = pivot + turn * (p - pivot)
+				nr = turn * nr
+			p += _offset(motion, attack, k)
 			if f == 0:
 				rest.append(p)
-			var nr := normals[i]
 			var x := i % TEX_W
 			var y := f * rows + i / TEX_W
 			pos_img.set_pixel(x, y, Color(p.x, p.y, p.z))

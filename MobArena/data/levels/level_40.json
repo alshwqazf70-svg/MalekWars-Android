@@ -2,7 +2,7 @@
  "id": 40,
  "name_ar": "الحارس القرمزي ٢",
  "name_en": "Crimson Keeper II",
- "theme": "volcano",
+ "theme": "sunset",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,31 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 3816,
-  "regen": 221,
-  "block": 278,
+  "boss_hp": 3276,
+  "regen": 169,
+  "block": 211,
   "jackpot": 4,
-  "boss_at": 14.0,
-  "boss_speed": 0.99,
+  "boss_at": 14.7,
+  "boss_speed": 0.95,
   "speed": 1.9,
-  "front": 10.7,
-  "starter": 8
+  "front": 11.0,
+  "starter": 8,
+  "boss": "magma",
+  "elites": [
+   "bomber"
+  ],
+  "elite_every": 8.3,
+  "cards": [
+   "bomb",
+   "heal",
+   "trap",
+   "rapid"
+  ],
+  "horde_color": "ember",
+  "tier": 2,
+  "rich_side": 1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

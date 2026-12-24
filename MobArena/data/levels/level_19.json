@@ -2,7 +2,7 @@
  "id": 19,
  "name_ar": "رماة الظل",
  "name_en": "Shade Slingers",
- "theme": "dunes",
+ "theme": "jungle",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,33 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 2784,
-  "regen": 180,
-  "block": 193,
+  "boss_hp": 2154,
+  "regen": 110,
+  "block": 117,
   "jackpot": 5,
-  "boss_at": 16.2,
-  "boss_speed": 0.88,
+  "boss_at": 16.5,
+  "boss_speed": 0.86,
   "speed": 1.79,
-  "front": 11.4,
-  "starter": 8
+  "front": 11.5,
+  "starter": 8,
+  "boss": "colossus",
+  "elites": [
+   "brute",
+   "runners",
+   "bomber"
+  ],
+  "elite_every": 9.2,
+  "cards": [
+   "bomb",
+   "hero",
+   "double",
+   "trap"
+  ],
+  "horde_color": "orange",
+  "tier": 1,
+  "rich_side": 1,
+  "double_lock": true
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

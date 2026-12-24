@@ -546,24 +546,60 @@ def reinforce(d: dict) -> dict:
     return d
 
 
+# Every level gets the next world, so no two neighbours ever look alike.
+CYCLE = ["dunes", "oasis", "night", "volcano", "beach", "sakura", "canyon", "crystal", "jungle", "sunset"]
+# Ladder sieges, in order: boss, elite monsters, special cards, horde colour.
+# Each new one adds a twist on top of the last.
+SIEGES = [
+    ("colossus", [], ["rapid", "dragon"], "red"),
+    ("colossus", ["runners"], ["rapid", "heal", "dragon"], "orange"),
+    ("frost", ["brute"], ["freeze", "rapid", "bomb"], "crimson"),
+    ("magma", ["bomber"], ["bomb", "heal", "trap", "rapid"], "ember"),
+    ("necro", ["runners", "brute"], ["hero", "trap", "freeze"], "violet"),
+    ("drake", ["brute", "bomber"], ["double", "rapid", "heal", "trap"], "magenta"),
+    ("colossus", ["brute", "runners", "bomber"], ["bomb", "hero", "double", "trap"], "orange"),
+    ("frost", ["bomber", "runners"], ["freeze", "double", "trap", "dragon"], "crimson"),
+    ("necro", ["brute", "bomber"], ["heal", "bomb", "hero", "trap"], "toxic"),
+    ("magma", ["brute", "runners", "bomber"], ["double", "freeze", "trap", "bomb"], "ember"),
+]
+
+
+# Per-siege difficulty trim measured with tests/balance.gd: it evens out the
+# spikes the new bosses and cards add, so the climb stays steady.
+TUNE = {1: 1.15, 4: 1.15, 7: 1.08, 10: 0.76, 13: 1.08, 16: 1.08, 19: 0.64, 22: 1.0, 25: 0.88, 28: 0.88,
+        31: 0.7, 34: 1.0, 37: 0.94, 40: 0.82, 43: 0.88, 46: 1.08, 49: 0.88, 52: 1.08, 55: 0.94, 58: 0.94}
+
+
 def conveyor(d: dict) -> dict:
-    """Levels 1, 4, 7, ... are ladder sieges: rolling upgrade ladders, a golden
-    block, a packed horde behind a multiplier gate and a charging colossus."""
+    """Levels 1, 4, 7, ... are ladder sieges: rolling upgrade ladders, golden
+    blocks, a packed horde behind a multiplier gate and a charging tyrant."""
     n = d["id"]
+    d["theme"] = CYCLE[(n - 1) % len(CYCLE)]
     if (n - 1) % 3 != 0 or d["mode"] == "bonus":
         return d
     k = (n - 1) / 59.0
-    theme = "dunes" if n == 1 else d["theme"]
+    index = (n - 1) // 3
+    boss, elites, cards, horde_color = SIEGES[index % len(SIEGES)]
+    cfg = dict(boss_hp=int(1900 + 2600 * k), regen=int(145 + 95 * k), block=int(120 + 210 * k),
+               jackpot=5 if n < 30 else 4, boss_at=round(18.0 - 5.0 * k, 1), boss_speed=round(0.78 + 0.26 * k, 2),
+               speed=round(1.7 + 0.3 * k, 2), front=round(12.0 - 1.5 * k, 1), starter=3 if n == 1 else 8,
+               boss=boss, elites=elites, elite_every=round(10.0 - 2.5 * k, 1), cards=cards,
+               horde_color=horde_color, tier=index // 5,
+               # The rich ladder changes sides, and late sieges lock both.
+               rich_side=-1 if index % 3 == 2 else 1, double_lock=index >= 6 and index % 2 == 0)
+    trim = TUNE.get(n, 1.0)
+    cfg["regen"] = int(cfg["regen"] * trim)
+    cfg["block"] = int(cfg["block"] * trim)
+    cfg["boss_hp"] = int(cfg["boss_hp"] * trim ** 0.5)
+    rich = "يسار" if cfg["rich_side"] < 0 else "يمين"
+    plain = "يمين" if cfg["rich_side"] < 0 else "يسار"
     return dict(
-        id=n, name_ar=d["name_ar"], name_en=d["name_en"], theme=theme, mode="ladder", length=24.0,
+        id=n, name_ar=d["name_ar"], name_en=d["name_en"], theme=d["theme"], mode="ladder", length=24.0,
         lane=[[0.0, 4.8], [24.0, 4.8]], player_hp=d["player_hp"], enemy_power=1.0, towers=[],
         gates=[dict(x=0.0, z=5.0, w=4.5, effects=[dict(type="multiply", value=5)])],
-        obstacles=[], turrets=[], waves=[],
-        ladder=dict(boss_hp=int(1900 + 2900 * k), regen=int(145 + 115 * k), block=int(120 + 240 * k),
-                    jackpot=5 if n < 30 else 4, boss_at=round(18.0 - 6.0 * k, 1), boss_speed=round(0.78 + 0.32 * k, 2),
-                    speed=round(1.7 + 0.3 * k, 2), front=round(12.0 - 2.0 * k, 1), starter=3 if n == 1 else 8),
-        hint_ar="يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
-        hint_en="Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide",
+        obstacles=[], turrets=[], waves=[], ladder=cfg,
+        hint_ar=f"{plain}: كبّر فرقتك\n{rich}: حطّم الذهب\nوسط: أوقف الزحف",
+        hint_en="Smash the gold\nGrow your squad\nStop the tide",
     )
 
 

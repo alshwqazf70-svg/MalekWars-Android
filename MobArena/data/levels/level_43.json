@@ -2,7 +2,7 @@
  "id": 43,
  "name_ar": "رماة الظل ٢",
  "name_en": "Shade Slingers II",
- "theme": "beach",
+ "theme": "night",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,31 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 3964,
-  "regen": 226,
-  "block": 290,
+  "boss_hp": 3517,
+  "regen": 186,
+  "block": 236,
   "jackpot": 4,
-  "boss_at": 13.7,
-  "boss_speed": 1.01,
+  "boss_at": 14.4,
+  "boss_speed": 0.97,
   "speed": 1.91,
-  "front": 10.6,
-  "starter": 8
+  "front": 10.9,
+  "starter": 8,
+  "boss": "necro",
+  "elites": [
+   "runners",
+   "brute"
+  ],
+  "elite_every": 8.2,
+  "cards": [
+   "hero",
+   "trap",
+   "freeze"
+  ],
+  "horde_color": "violet",
+  "tier": 2,
+  "rich_side": -1,
+  "double_lock": true
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يمين: كبّر فرقتك\nيسار: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

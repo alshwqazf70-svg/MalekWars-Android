@@ -2,7 +2,7 @@
  "id": 46,
  "name_ar": "المرآة الحمراء ٢",
  "name_en": "Red Mirror II",
- "theme": "canyon",
+ "theme": "sakura",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,32 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 4111,
-  "regen": 232,
-  "block": 303,
+  "boss_hp": 4035,
+  "regen": 234,
+  "block": 302,
   "jackpot": 4,
-  "boss_at": 13.4,
-  "boss_speed": 1.02,
+  "boss_at": 14.2,
+  "boss_speed": 0.98,
   "speed": 1.93,
-  "front": 10.5,
-  "starter": 8
+  "front": 10.9,
+  "starter": 8,
+  "boss": "drake",
+  "elites": [
+   "brute",
+   "bomber"
+  ],
+  "elite_every": 8.1,
+  "cards": [
+   "double",
+   "rapid",
+   "heal",
+   "trap"
+  ],
+  "horde_color": "magenta",
+  "tier": 3,
+  "rich_side": 1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

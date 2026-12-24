@@ -2,7 +2,7 @@
  "id": 37,
  "name_ar": "أبراج الرصد ٢",
  "name_en": "Watch Spires II",
- "theme": "night",
+ "theme": "canyon",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,30 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 3669,
-  "regen": 215,
-  "block": 266,
+  "boss_hp": 3379,
+  "regen": 189,
+  "block": 233,
   "jackpot": 4,
-  "boss_at": 14.3,
-  "boss_speed": 0.98,
+  "boss_at": 14.9,
+  "boss_speed": 0.94,
   "speed": 1.88,
-  "front": 10.8,
-  "starter": 8
+  "front": 11.1,
+  "starter": 8,
+  "boss": "frost",
+  "elites": [
+   "brute"
+  ],
+  "elite_every": 8.5,
+  "cards": [
+   "freeze",
+   "rapid",
+   "bomb"
+  ],
+  "horde_color": "crimson",
+  "tier": 2,
+  "rich_side": 1,
+  "double_lock": true
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

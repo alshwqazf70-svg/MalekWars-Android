@@ -2,7 +2,7 @@
  "id": 28,
  "name_ar": "جيش الرماد",
  "name_en": "Army of Ash",
- "theme": "volcano",
+ "theme": "crystal",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,33 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 3227,
-  "regen": 197,
-  "block": 229,
+  "boss_hp": 2897,
+  "regen": 165,
+  "block": 190,
   "jackpot": 5,
-  "boss_at": 15.3,
-  "boss_speed": 0.93,
+  "boss_at": 15.7,
+  "boss_speed": 0.9,
   "speed": 1.84,
-  "front": 11.1,
-  "starter": 8
+  "front": 11.3,
+  "starter": 8,
+  "boss": "magma",
+  "elites": [
+   "brute",
+   "runners",
+   "bomber"
+  ],
+  "elite_every": 8.9,
+  "cards": [
+   "double",
+   "freeze",
+   "trap",
+   "bomb"
+  ],
+  "horde_color": "ember",
+  "tier": 1,
+  "rich_side": 1,
+  "double_lock": false
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }

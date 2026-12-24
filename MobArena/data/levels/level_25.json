@@ -2,7 +2,7 @@
  "id": 25,
  "name_ar": "بوابة الجحيم",
  "name_en": "Hellgate",
- "theme": "volcano",
+ "theme": "beach",
  "mode": "ladder",
  "length": 24.0,
  "lane": [
@@ -35,16 +35,32 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 3079,
-  "regen": 191,
-  "block": 217,
+  "boss_hp": 2773,
+  "regen": 161,
+  "block": 180,
   "jackpot": 5,
-  "boss_at": 15.6,
-  "boss_speed": 0.91,
+  "boss_at": 16.0,
+  "boss_speed": 0.89,
   "speed": 1.82,
-  "front": 11.2,
-  "starter": 8
+  "front": 11.4,
+  "starter": 8,
+  "boss": "necro",
+  "elites": [
+   "brute",
+   "bomber"
+  ],
+  "elite_every": 9.0,
+  "cards": [
+   "heal",
+   "bomb",
+   "hero",
+   "trap"
+  ],
+  "horde_color": "toxic",
+  "tier": 1,
+  "rich_side": -1,
+  "double_lock": true
  },
- "hint_ar": "يسار: كبّر فرقتك\nيمين: حطّم الذهب\nوسط: أوقف الأحمر",
- "hint_en": "Left: grow your squad\nRight: smash the gold\nMiddle: stop the red tide"
+ "hint_ar": "يمين: كبّر فرقتك\nيسار: حطّم الذهب\nوسط: أوقف الزحف",
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
 }
