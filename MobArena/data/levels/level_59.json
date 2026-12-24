@@ -195,6 +195,13 @@
    "z": 14.4
   },
   {
+   "t": 15.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 19.2
+  },
+  {
    "t": 17.0,
    "type": "imp",
    "count": 428,
@@ -335,6 +342,13 @@
    "x": -3.5,
    "z": 11.5,
    "flank": true
+  },
+  {
+   "t": 45.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 19.2
   },
   {
    "t": 47.0,
@@ -554,5 +568,8 @@
     "hp_mult": 4.5
    }
   ]
- }
+ },
+ "signature": "dark summoners",
+ "hint_ar": "احذر: مستدعو الظلام",
+ "hint_en": "Beware: dark summoners"
 }

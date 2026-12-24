@@ -181,6 +181,13 @@
    "flank": true
   },
   {
+   "t": 13.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 18.6
+  },
+  {
    "t": 14,
    "type": "golem",
    "count": 7,
@@ -269,6 +276,13 @@
    "flank": true
   },
   {
+   "t": 27.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 18.6
+  },
+  {
    "t": 30.0,
    "type": "bomber",
    "count": 5,
@@ -329,6 +343,13 @@
    "flank": true
   },
   {
+   "t": 41.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 18.6
+  },
+  {
    "t": 42.0,
    "type": "sprinter",
    "count": 31,
@@ -386,6 +407,13 @@
    "count": 78,
    "x": -4.1,
    "z": 14.0
+  },
+  {
+   "t": 55.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 18.6
   },
   {
    "t": 56.0,
@@ -454,6 +482,13 @@
    "x": 3.5,
    "z": 11.2,
    "flank": true
+  },
+  {
+   "t": 69.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 18.6
   },
   {
    "t": 71.0,
@@ -575,5 +610,8 @@
     "hp_mult": 4.5
    }
   ]
- }
+ },
+ "signature": "bomber squad",
+ "hint_ar": "احذر: فرقة الانتحاريين",
+ "hint_en": "Beware: bomber squad"
 }

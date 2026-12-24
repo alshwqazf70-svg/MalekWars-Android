@@ -45,11 +45,11 @@
   {
    "x": -2.6,
    "z": 8,
-   "w": 3.85,
+   "w": 2.5,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 4
     }
    ]
   },
@@ -180,6 +180,13 @@
    "count": 62,
    "x": 4.1,
    "z": 13.1
+  },
+  {
+   "t": 15.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 17.4
   },
   {
    "t": 17.0,
@@ -336,6 +343,13 @@
    "type": "bomber",
    "count": 6,
    "x": -1.8,
+   "z": 17.4
+  },
+  {
+   "t": 45.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
    "z": 17.4
   },
   {
@@ -563,5 +577,8 @@
     "hp_mult": 4.5
    }
   ]
- }
+ },
+ "signature": "dark summoners",
+ "hint_ar": "احذر: مستدعو الظلام",
+ "hint_en": "Beware: dark summoners"
 }

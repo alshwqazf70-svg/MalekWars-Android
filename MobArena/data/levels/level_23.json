@@ -53,11 +53,11 @@
   {
    "x": -2.0,
    "z": 17,
-   "w": 2.7,
+   "w": 1.76,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 4
     }
    ]
   },
@@ -145,6 +145,13 @@
    "flank": true
   },
   {
+   "t": 9.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.6,
+   "z": 18.0
+  },
+  {
    "t": 10,
    "type": "brute",
    "count": 90,
@@ -216,6 +223,13 @@
    "x": 2.1,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.6,
+   "z": 18.0
   },
   {
    "t": 23.0,
@@ -291,6 +305,13 @@
    "charge": true
   },
   {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.6,
+   "z": 18.0
+  },
+  {
    "t": 34.0,
    "type": "sprinter",
    "count": 56,
@@ -344,6 +365,13 @@
    "flank": true
   },
   {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.6,
+   "z": 18.0
+  },
+  {
    "t": 44.0,
    "type": "bomber",
    "count": 4,
@@ -379,6 +407,13 @@
    "x": 2.1,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 53.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": -2.6,
+   "z": 18.0
   },
   {
    "t": 55.0,
@@ -438,6 +473,13 @@
    "count": 78,
    "x": 2.7,
    "z": 13.5
+  },
+  {
+   "t": 64.0,
+   "type": "sprinter",
+   "count": 16,
+   "x": 2.6,
+   "z": 18.0
   },
   {
    "t": 66.0,
@@ -575,5 +617,8 @@
     "hp_mult": 4.32
    }
   ]
- }
+ },
+ "signature": "runner rush",
+ "hint_ar": "احذر: اقتحام العدّائين",
+ "hint_en": "Beware: runner rush"
 }

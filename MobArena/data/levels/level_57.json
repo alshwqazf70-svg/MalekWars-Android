@@ -34,11 +34,11 @@
   {
    "x": 2.6,
    "z": 7,
-   "w": 3.85,
+   "w": 2.5,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 4
     }
    ]
   },
@@ -178,6 +178,13 @@
    "flank": true
   },
   {
+   "t": 13.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 19.2
+  },
+  {
    "t": 15.0,
    "type": "sprinter",
    "count": 62,
@@ -266,6 +273,13 @@
    "flank": true
   },
   {
+   "t": 27.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 19.2
+  },
+  {
    "t": 31.0,
    "type": "sprinter",
    "count": 67,
@@ -319,6 +333,13 @@
    "flank": true
   },
   {
+   "t": 41.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 19.2
+  },
+  {
    "t": 42.0,
    "type": "sprinter",
    "count": 34,
@@ -369,6 +390,13 @@
    "count": 78,
    "x": 4.1,
    "z": 14.4
+  },
+  {
+   "t": 55.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 19.2
   },
   {
    "t": 56.0,
@@ -430,6 +458,13 @@
    "x": 3.5,
    "z": 11.5,
    "flank": true
+  },
+  {
+   "t": 69.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 19.2
   },
   {
    "t": 71.0,
@@ -551,5 +586,8 @@
     "hp_mult": 4.5
    }
   ]
- }
+ },
+ "signature": "bomber squad",
+ "hint_ar": "احذر: فرقة الانتحاريين",
+ "hint_en": "Beware: bomber squad"
 }

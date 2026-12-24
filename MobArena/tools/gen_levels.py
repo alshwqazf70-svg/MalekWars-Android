@@ -603,6 +603,107 @@ def conveyor(d: dict) -> dict:
     )
 
 
+# Siege stages take turns at these signature assaults, so two sieges in a row
+# never send the same monsters at the same pace or offer the same gate bet.
+# (name_ar, name_en, type, squad size, first, every, how many squads, spread)
+ASSAULTS = [
+    ("اقتحام العدّائين", "runner rush", "sprinter", 14, 9.0, 11.0, 6, 2.6),
+    ("رماة السحر", "hexer line", "hexer", 5, 12.0, 16.0, 4, 2.0),
+    ("جدار العمالقة", "brute wall", "brute", 9, 14.0, 15.0, 4, 0.0),
+    ("فرقة الانتحاريين", "bomber squad", "bomber", 3, 13.0, 14.0, 5, 1.8),
+    ("مستدعو الظلام", "dark summoners", "summoner", 1, 15.0, 30.0, 2, 2.6),
+]
+
+
+def variety(built: list) -> list:
+    sieges = [d for d in built if d["mode"] == "siege" and d["id"] >= 5 and "ladder" not in d]
+    for i, d in enumerate(sieges):
+        name_ar, name_en, kind, size, first, every, squads, spread = ASSAULTS[i % len(ASSAULTS)]
+        d["signature"] = name_en
+        if "hint_ar" not in d:
+            d["hint_ar"], d["hint_en"] = "احذر: " + name_ar, "Beware: " + name_en
+        grow = 1.0 + d["id"] / 120.0
+        for k in range(squads):
+            d["waves"].append(wave(first + k * every, kind, max(1, int(size * grow)),
+                                   x=(spread if k % 2 else -spread), z=round(d["length"] * 0.6, 1)))
+        d["waves"].sort(key=lambda w: w["t"])
+        # Risk and reward: in later twin-gate roads the richer gate turns narrow.
+        if d["id"] >= 20 and i % 2 == 0:
+            muls = [g for g in d["gates"] if not g.get("rung") and not g.get("move")
+                    and len(g["effects"]) == 1 and g["effects"][0]["type"] == "multiply"]
+            for a in muls:
+                if any(b is not a and abs(a["z"] - b["z"]) < 1.0 for b in muls) and a["effects"][0]["value"] < 5:
+                    a["effects"][0]["value"] += 1
+                    a["w"] = round(max(1.4, a["w"] * 0.65), 2)
+                    break
+    return built
+
+
+def never_easier(values: list, step: float = 1.004) -> list:
+    """The closest rising curve to the hand-tuned numbers (pool adjacent
+    violators), then nudged so every stage is a little above the one before."""
+    blocks = []
+    for v in values:
+        blocks.append([float(v), 1])
+        while len(blocks) > 1 and blocks[-2][0] > blocks[-1][0]:
+            v2, n2 = blocks.pop()
+            v1, n1 = blocks.pop()
+            blocks.append([(v1 * n1 + v2 * n2) / (n1 + n2), n1 + n2])
+    out, prev = [], 0.0
+    for v, n in blocks:
+        for _ in range(n):
+            prev = max(v, prev * step)
+            out.append(prev)
+    return out
+
+
+def steady_climb(built: list) -> list:
+    sieges = [d for d in built if d["mode"] != "bonus" and "ladder" not in d and d["towers"]]
+
+    def curve_of(levels, read, write, step=1.004):
+        for d, target in zip(levels, never_easier([read(d) for d in levels], step)):
+            if read(d) > 0:
+                write(d, target / read(d), target)
+
+    def keeps(d, k, _):
+        for t in d["towers"]:
+            t["hp"] = int(round(t["hp"] * k / 10.0) * 10)
+
+    horde_kinds = ("imp", "sprinter", "brute")
+
+    def troops(d, k, _):
+        for w in d["waves"]:
+            if w["type"] in horde_kinds:
+                w["count"] = max(1, int(round(w["count"] * k)))
+
+    def spawn_rate(d):
+        return sum(t["spawn"]["count"] / t["spawn"]["interval"] for t in d["towers"] if "spawn" in t)
+
+    def spawns(d, k, _):
+        for t in d["towers"]:
+            if "spawn" in t:
+                t["spawn"]["count"] = max(1, int(round(t["spawn"]["count"] * k)))
+
+    def giants(d, k, _):
+        for g in d["horde"]["giants"]:
+            g["hp_mult"] = round(g["hp_mult"] * k, 2)
+
+    curve_of(sieges, lambda d: sum(t["hp"] for t in d["towers"]), keeps)
+    curve_of(sieges, lambda d: sum(w["count"] for w in d["waves"] if w["type"] in horde_kinds), troops)
+    curve_of(sieges, spawn_rate, spawns)
+    curve_of(sieges, lambda d: d["enemy_power"],
+             lambda d, _, v: d.__setitem__("enemy_power", round(v, 3)), 1.001)
+    curve_of([d for d in sieges if d.get("horde", {}).get("giants")],
+             lambda d: sum(g["hp_mult"] for g in d["horde"]["giants"]), giants)
+    curve_of([d for d in sieges if "boss" in d], lambda d: d["boss"]["hp_mult"],
+             lambda d, _, v: d["boss"].__setitem__("hp_mult", round(v, 2)), 1.03)
+    ladders = [d["ladder"] for d in built if "ladder" in d]
+    for key in ("regen", "block", "boss_hp"):
+        for cfg, v in zip(ladders, never_easier([c[key] for c in ladders], 1.01)):
+            cfg[key] = int(round(v))
+    return built
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
@@ -613,6 +714,7 @@ def main() -> None:
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
     built = [conveyor(ladder(widen_gates(reinforce(horde(d))))) for d in built]
+    built = variety(built)
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

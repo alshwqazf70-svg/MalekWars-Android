@@ -153,6 +153,13 @@
    "z": 12.2
   },
   {
+   "t": 15.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 16.2
+  },
+  {
    "t": 17.0,
    "type": "bomber",
    "count": 3,
@@ -313,6 +320,13 @@
    "type": "bomber",
    "count": 3,
    "x": -1.8,
+   "z": 16.2
+  },
+  {
+   "t": 45.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
    "z": 16.2
   },
   {
@@ -530,5 +544,6 @@
     "hp_mult": 5.7
    }
   ]
- }
+ },
+ "signature": "dark summoners"
 }

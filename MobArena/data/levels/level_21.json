@@ -235,6 +235,13 @@
    "z": 13.5
   },
   {
+   "t": 15.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 18.0
+  },
+  {
    "t": 17.0,
    "type": "bomber",
    "count": 4,
@@ -389,6 +396,13 @@
    "type": "bomber",
    "count": 4,
    "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 45.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
    "z": 18.0
   },
   {
@@ -623,5 +637,8 @@
     "hp_mult": 3.93
    }
   ]
- }
+ },
+ "signature": "dark summoners",
+ "hint_ar": "احذر: مستدعو الظلام",
+ "hint_en": "Beware: dark summoners"
 }

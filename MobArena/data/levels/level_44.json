@@ -156,6 +156,13 @@
    "flank": true
   },
   {
+   "t": 12.0,
+   "type": "hexer",
+   "count": 6,
+   "x": -2.0,
+   "z": 18.0
+  },
+  {
    "t": 13.0,
    "type": "sprinter",
    "count": 56,
@@ -252,6 +259,13 @@
    "flank": true
   },
   {
+   "t": 28.0,
+   "type": "hexer",
+   "count": 6,
+   "x": 2.0,
+   "z": 18.0
+  },
+  {
    "t": 31.0,
    "type": "sprinter",
    "count": 57,
@@ -318,6 +332,13 @@
    "x": -3.3,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 44.0,
+   "type": "hexer",
+   "count": 6,
+   "x": -2.0,
+   "z": 18.0
   },
   {
    "t": 47.0,
@@ -393,6 +414,13 @@
    "count": 25,
    "x": 0.0,
    "z": 12.0
+  },
+  {
+   "t": 60.0,
+   "type": "hexer",
+   "count": 6,
+   "x": 2.0,
+   "z": 18.0
   },
   {
    "t": 63.0,
@@ -537,5 +565,8 @@
     "hp_mult": 4.5
    }
   ]
- }
+ },
+ "signature": "hexer line",
+ "hint_ar": "احذر: رماة السحر",
+ "hint_en": "Beware: hexer line"
 }

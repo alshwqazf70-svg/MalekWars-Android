@@ -148,6 +148,13 @@
    "charge": false
   },
   {
+   "t": 9.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -2.6,
+   "z": 15.0
+  },
+  {
    "t": 10,
    "type": "brute",
    "count": 13,
@@ -183,6 +190,13 @@
    "x": 3.3,
    "z": 9.0,
    "flank": true
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": 2.6,
+   "z": 15.0
   },
   {
    "t": 21.0,
@@ -223,6 +237,13 @@
    "z": 11.2
   },
   {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -2.6,
+   "z": 15.0
+  },
+  {
    "t": 34.0,
    "type": "sprinter",
    "count": 49,
@@ -252,6 +273,13 @@
    "x": -3.3,
    "z": 9.0,
    "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": 2.6,
+   "z": 15.0
   },
   {
    "t": 43.0,
@@ -285,6 +313,13 @@
    "charge": false
   },
   {
+   "t": 53.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": -2.6,
+   "z": 15.0
+  },
+  {
    "t": 55.0,
    "type": "sprinter",
    "count": 32,
@@ -313,6 +348,13 @@
    "count": 34,
    "x": 3.9,
    "z": 11.2
+  },
+  {
+   "t": 64.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": 2.6,
+   "z": 15.0
   },
   {
    "t": 69.0,
@@ -417,5 +459,6 @@
     "hp_mult": 3.0
    }
   ]
- }
+ },
+ "signature": "runner rush"
 }

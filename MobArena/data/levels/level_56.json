@@ -175,6 +175,13 @@
    "flank": true
   },
   {
+   "t": 14.0,
+   "type": "brute",
+   "count": 13,
+   "x": -0.0,
+   "z": 17.4
+  },
+  {
    "t": 15.0,
    "type": "sprinter",
    "count": 62,
@@ -255,6 +262,13 @@
    "x": -3.5,
    "z": 10.4,
    "flank": true
+  },
+  {
+   "t": 29.0,
+   "type": "brute",
+   "count": 13,
+   "x": 0.0,
+   "z": 17.4
   },
   {
    "t": 30.0,
@@ -339,6 +353,13 @@
    "z": 17.4
   },
   {
+   "t": 44.0,
+   "type": "brute",
+   "count": 13,
+   "x": -0.0,
+   "z": 17.4
+  },
+  {
    "t": 47.0,
    "type": "sprinter",
    "count": 73,
@@ -405,6 +426,13 @@
    "x": -3.5,
    "z": 10.4,
    "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "brute",
+   "count": 13,
+   "x": 0.0,
+   "z": 17.4
   },
   {
    "t": 60.0,
@@ -563,5 +591,8 @@
     "hp_mult": 4.5
    }
   ]
- }
+ },
+ "signature": "brute wall",
+ "hint_ar": "احذر: جدار العمالقة",
+ "hint_en": "Beware: brute wall"
 }

@@ -56,11 +56,11 @@
   {
    "x": 3.0,
    "z": 9,
-   "w": 2.8,
+   "w": 1.82,
    "effects": [
     {
      "type": "multiply",
-     "value": 4
+     "value": 5
     }
    ]
   },
@@ -236,6 +236,13 @@
    "flank": true
   },
   {
+   "t": 14.0,
+   "type": "brute",
+   "count": 12,
+   "x": -0.0,
+   "z": 18.0
+  },
+  {
    "t": 15.0,
    "type": "sprinter",
    "count": 55,
@@ -316,6 +323,13 @@
    "x": -3.5,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 29.0,
+   "type": "brute",
+   "count": 12,
+   "x": 0.0,
+   "z": 18.0
   },
   {
    "t": 30.0,
@@ -400,6 +414,13 @@
    "z": 18.0
   },
   {
+   "t": 44.0,
+   "type": "brute",
+   "count": 12,
+   "x": -0.0,
+   "z": 18.0
+  },
+  {
    "t": 47.0,
    "type": "sprinter",
    "count": 69,
@@ -466,6 +487,13 @@
    "x": -3.5,
    "z": 10.8,
    "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "brute",
+   "count": 12,
+   "x": 0.0,
+   "z": 18.0
   },
   {
    "t": 60.0,
@@ -631,5 +659,8 @@
     "hp_mult": 4.5
    }
   ]
- }
+ },
+ "signature": "brute wall",
+ "hint_ar": "احذر: جدار العمالقة",
+ "hint_en": "Beware: brute wall"
 }
