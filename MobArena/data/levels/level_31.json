@@ -35,9 +35,9 @@
  "turrets": [],
  "waves": [],
  "ladder": {
-  "boss_hp": 2695,
-  "regen": 135,
-  "block": 158,
+  "boss_hp": 2926,
+  "regen": 192,
+  "block": 200,
   "jackpot": 4,
   "boss_at": 15.5,
   "boss_speed": 0.91,

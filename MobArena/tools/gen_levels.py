@@ -6,6 +6,7 @@ and re-run `python3 tools/gen_levels.py`. Every level is validated by the test
 suite and played by the balance bot.
 """
 import json
+import math
 import pathlib
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "levels"
@@ -702,6 +703,24 @@ def steady_climb(built: list) -> list:
     return built
 
 
+def steady_ladder_climb(built: list, step: float = 1.01) -> list:
+    """Keep every ladder siege's core pressure above the previous one.
+
+    TUNE still softens unusually punishing boss/card combinations, but it may
+    not make a later ladder cheaper in boss health, horde regeneration, or the
+    golden block. The boss abilities and cards provide variety between stages.
+    """
+    ladders = [d for d in built if "ladder" in d]
+    floors = {key: 0.0 for key in ("boss_hp", "regen", "block")}
+    for d in ladders:
+        cfg = d["ladder"]
+        for key, floor in floors.items():
+            value = float(cfg[key])
+            cfg[key] = max(int(math.ceil(value)), int(math.ceil(floor * step)))
+            floors[key] = float(cfg[key])
+    return built
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
@@ -712,7 +731,7 @@ def main() -> None:
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
     built = [conveyor(ladder(widen_gates(reinforce(horde(d))))) for d in built]
-    built = steady_climb(variety(built))
+    built = steady_ladder_climb(steady_climb(variety(built)))
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

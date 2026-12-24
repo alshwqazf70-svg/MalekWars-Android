@@ -36,8 +36,8 @@
  "waves": [],
  "ladder": {
   "boss_hp": 2897,
-  "regen": 165,
-  "block": 190,
+  "regen": 190,
+  "block": 198,
   "jackpot": 5,
   "boss_at": 15.7,
   "boss_speed": 0.9,
