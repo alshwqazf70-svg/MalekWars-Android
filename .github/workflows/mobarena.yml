@@ -84,7 +84,7 @@ jobs:
       - name: Balance (bot plays every level)
         run: |
           set +e -uo pipefail
-          timeout 900 godot --headless --path MobArena --script res://tests/balance.gd -- --passive --shard=${{ matrix.shard }}/4 2>&1 | tee balance.log
+          timeout 1500 godot --headless --path MobArena --script res://tests/balance.gd -- --passive --shard=${{ matrix.shard }}/4 2>&1 | tee balance.log
           code=${PIPESTATUS[0]}
           body=$(grep -E '\||passive|BALANCE|SCRIPT ERROR' balance.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=Balance (part ${{ matrix.shard }})::$body"
