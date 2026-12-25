@@ -90,16 +90,23 @@ func _init() -> void:
 		# being a stage that every player meets regardless of progress.
 		var day := int(floor(Time.get_unix_time_from_system() / 86400.0))
 		var week := int(floor(Time.get_unix_time_from_system() / 604800.0))
-		var timed := {
-			"daily": LevelData.daily(day),
-			"weekly": LevelData.weekly(week),
-		}
+		var timed := {"daily": LevelData.daily(day)}
 		for name: String in timed:
 			var sim = SimFactory.make(timed[name])
 			sim.setup(timed[name], expected_loadout(30))
 			var r := Bot.play(sim, 200.0, 1.0 / 30.0)
 			print("%s | %s | %.1f | %.0f%%" % [name, r["result"], r["time"], r["hp"] * 100.0])
 			if r["result"] != "win":
+				failed += 1
+		# Every weekly boss kind, not just this week's: the rotation
+		# reaches a new kind each week and each must be beatable.
+		for wk in range(6):
+			var wdata := LevelData.weekly(wk)
+			var wsim = SimFactory.make(wdata)
+			wsim.setup(wdata, expected_loadout(30))
+			var wr := Bot.play(wsim, 200.0, 1.0 / 30.0)
+			print("weekly %s | %s | %.1f | %.0f%%" % [str(wdata["boss"]["kind"]), wr["result"], wr["time"], wr["hp"] * 100.0])
+			if wr["result"] != "win":
 				failed += 1
 		# Heroic must stay winnable on the stage the player is on, not a wall.
 		var hero := LevelData.heroic(LevelData.load_level(30))
