@@ -16,15 +16,15 @@
   ]
  ],
  "player_hp": 100,
- "enemy_power": 1.438,
+ "enemy_power": 1.426,
  "towers": [
   {
    "x": 0,
    "z": 28,
-   "hp": 63310,
+   "hp": 60600,
    "spawn": {
     "interval": 2.2,
-    "count": 245,
+    "count": 244,
     "type": "imp",
     "delay": 3.0
    }
@@ -173,6 +173,13 @@
    "flank": true
   },
   {
+   "t": 11.0,
+   "type": "shielder",
+   "count": 5,
+   "x": 0.0,
+   "z": 18.6
+  },
+  {
    "t": 13.0,
    "type": "sprinter",
    "count": 63,
@@ -201,6 +208,13 @@
    "x": 0.0,
    "z": 16.5,
    "charge": true
+  },
+  {
+   "t": 18.0,
+   "type": "splitter",
+   "count": 8,
+   "x": 0.0,
+   "z": 18.6
   },
   {
    "t": 20.0,
@@ -238,6 +252,13 @@
    "x": 0.0,
    "z": 16.5,
    "charge": true
+  },
+  {
+   "t": 24.0,
+   "type": "totem",
+   "count": 1,
+   "x": 0.0,
+   "z": 18.6
   },
   {
    "t": 25.0,

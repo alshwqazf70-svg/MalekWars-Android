@@ -18,7 +18,10 @@ const SUMMONER := 12   # enemy: keeps calling imps until killed
 const CHAMP_DINO := 13   # player champion: flame breath
 const CHAMP_MECHA := 14  # player champion: fast melee
 const GIANT := 15        # player heavy ally fired by the Bertha cannon
-const COUNT := 16
+const SHIELDER := 16     # enemy: tower shield, only a flank or a back hurts it
+const SPLITTER := 17     # enemy: breaks into two halves when it dies
+const TOTEM := 18        # enemy: a stationary idol that heals the line
+const COUNT := 19
 
 const TEAM_BLUE := 0
 const TEAM_RED := 1
@@ -41,6 +44,9 @@ const TABLE := [
 	["champ_dino", 0, 130.0, 5.0, 0.70, 1.9, 0.80, 3.80, 22.0, 1.7, 10, 3.6],
 	["champ_mecha", 0, 70.0, 4.5, 0.28, 3.4, 0.65, 1.00, 14.0, 1.2, 6, 3.0],
 	["giant", 0, 24.0, 3.0, 0.50, 2.8, 0.45, 0.80, 8.0, 0.9, 3, 2.2],
+	["shielder", 1, 9.0, 2.0, 0.70, 1.5, 0.34, 0.60, 4.0, 0.0, 1, 1.5],
+	["splitter", 1, 4.0, 1.5, 0.50, 2.6, 0.28, 0.50, 2.0, 0.0, 1, 1.1],
+	["totem", 1, 14.0, 0.0, 1.00, 0.0, 0.40, 0.00, 0.0, 0.0, 1, 1.6],
 ]
 
 static func type_name(t: int) -> String:
@@ -63,3 +69,11 @@ static func is_big(t: int) -> bool:
 
 static func is_ranged(t: int) -> bool:
 	return t == CHAMP_ARCHER or t == HEXER or t == CHAMP_DINO
+
+## The tower shield only covers the way the shielder is facing: a hit from the
+## side or from behind is a hit.
+static func is_shielded(t: int) -> bool:
+	return t == SHIELDER
+
+static func is_totem(t: int) -> bool:
+	return t == TOTEM

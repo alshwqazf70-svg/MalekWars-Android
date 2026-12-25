@@ -1,0 +1,582 @@
+{
+ "id": 89,
+ "name_ar": "لهب الوادي ٤",
+ "name_en": "Valley Flame IV",
+ "theme": "jungle",
+ "mode": "siege",
+ "length": 28.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   28.0,
+   4.8
+  ]
+ ],
+ "player_hp": 70,
+ "enemy_power": 1.475,
+ "towers": [
+  {
+   "x": 0,
+   "z": 26,
+   "hp": 69410,
+   "spawn": {
+    "interval": 2.0,
+    "count": 254,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.2,
+   "z": 6.16,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 2.2,
+   "z": 6.16,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "add",
+     "value": 19
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 13.44,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 20.72,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 10.08,
+   "w": 2.8,
+   "d": 0.7,
+   "move": {
+    "amp": 2.9,
+    "speed": 1.7416666666666667,
+    "phase": 0.0
+   }
+  },
+  {
+   "kind": "wall",
+   "x": 0,
+   "z": 17.08,
+   "w": 2.8,
+   "d": 0.7,
+   "move": {
+    "amp": 2.9,
+    "speed": 2.2641666666666667,
+    "phase": 3.14
+   }
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 479,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 23.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 51,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": 3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 8,
+   "type": "brute",
+   "count": 86,
+   "x": 0.0
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 520,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 11.0,
+   "type": "brute",
+   "count": 35,
+   "x": 0.0,
+   "z": 15.4,
+   "flank": true
+  },
+  {
+   "t": 12.0,
+   "type": "hexer",
+   "count": 8,
+   "x": -2.0,
+   "z": 16.8
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": -3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 55,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 16,
+   "type": "golem",
+   "count": 6,
+   "x": 0.0
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 559,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 15.4
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": 3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 59,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 24,
+   "type": "brute",
+   "count": 86,
+   "x": 0.0
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 23.0
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 29,
+   "x": 2.0,
+   "z": 11.2
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 599,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 20,
+   "x": 3.9,
+   "z": 14.6
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 38,
+   "x": 0.0,
+   "z": 15.4,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": -3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 28.0,
+   "type": "hexer",
+   "count": 8,
+   "x": 2.0,
+   "z": 16.8
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 640,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": 3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 15.4
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 68,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 680,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 40.0,
+   "type": "brute",
+   "count": 42,
+   "x": 0.0,
+   "z": 15.4,
+   "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 29,
+   "x": -2.0,
+   "z": 11.2
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": -3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 44.0,
+   "type": "hexer",
+   "count": 8,
+   "x": -2.0,
+   "z": 16.8
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 72,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 721,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 20,
+   "x": -3.9,
+   "z": 14.6
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": 3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0,
+   "z": 15.4
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 760,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 46,
+   "x": 0.0,
+   "z": 15.4,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": -3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 29,
+   "x": -0.0,
+   "z": 11.2
+  },
+  {
+   "t": 60.0,
+   "type": "hexer",
+   "count": 8,
+   "x": 2.0,
+   "z": 16.8
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 78,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 800,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": 3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 84,
+   "x": -3.9,
+   "z": 12.6
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 20,
+   "x": 3.9,
+   "z": 14.6
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 841,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 78.0,
+   "type": "brute",
+   "count": 50,
+   "x": 0.0,
+   "z": 15.4,
+   "flank": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 86,
+   "x": 3.9,
+   "z": 12.6
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": -3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 881,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": 3.3,
+   "z": 10.1,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 922,
+   "x": 0.0,
+   "z": 15.4,
+   "charge": true
+  },
+  {
+   "t": 103.0,
+   "type": "brute",
+   "count": 54,
+   "x": 0.0,
+   "z": 15.4,
+   "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": -3.3,
+   "z": 10.1,
+   "flank": true
+  }
+ ],
+ "crates": [
+  {
+   "x": 0,
+   "z": 12,
+   "hp": 224,
+   "reward": "charge",
+   "value": 0
+  }
+ ],
+ "horde": {
+  "z0": 14.0,
+  "z1": 24.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 17.5,
+    "hp_mult": 11.1
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 20.5,
+    "hp_mult": 5.74
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 20.5,
+    "hp_mult": 5.74
+   }
+  ]
+ },
+ "signature": "hexer line",
+ "hint_ar": "أطلق حين ينفتح الطريق",
+ "hint_en": "Fire when the way opens",
+ "layout": "pistons",
+ "stage_ar": "المكابس",
+ "stage_en": "Sweeping Walls"
+}

@@ -1,0 +1,581 @@
+{
+ "id": 62,
+ "name_ar": "بوابة الحرس ٣ ٣",
+ "name_en": "Guard Gate III III",
+ "theme": "oasis",
+ "mode": "siege",
+ "length": 27.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   27.0,
+   4.8
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.436,
+ "towers": [
+  {
+   "x": 0,
+   "z": 25,
+   "hp": 62320,
+   "spawn": {
+    "interval": 2.0,
+    "count": 228,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -3.1,
+   "z": 12.96,
+   "w": 1.5,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 10.8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 3.1,
+   "z": 10.8,
+   "w": 1.6,
+   "effects": [
+    {
+     "type": "add",
+     "value": 30
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 19.98,
+   "w": 3.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "wall",
+   "x": -1.55,
+   "z": 12.15,
+   "w": 0.45,
+   "d": 6.48
+  },
+  {
+   "kind": "wall",
+   "x": 1.55,
+   "z": 12.15,
+   "w": 0.45,
+   "d": 6.48
+  },
+  {
+   "kind": "spikes",
+   "x": -3.15,
+   "z": 10.26,
+   "w": 2.2,
+   "d": 2.2,
+   "dps": 1.5
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 438,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 16.2
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 42,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 63,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 8,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 475,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 11.0,
+   "type": "brute",
+   "count": 32,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 45,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 15.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 16.2
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.2
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 511,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 18,
+   "type": "brute",
+   "count": 68,
+   "x": 0.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 14.9
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 47,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 25,
+   "x": 2.0,
+   "z": 10.8
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 548,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 13,
+   "x": 3.9,
+   "z": 14.2
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 35,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 16.2
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 51,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 585,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 14.9
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 57,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 622,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 40.0,
+   "type": "brute",
+   "count": 38,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 25,
+   "x": -2.0,
+   "z": 10.8
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.2
+  },
+  {
+   "t": 45.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 16.2
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 58,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 659,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 13,
+   "x": -3.9,
+   "z": 14.2
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 62,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 694,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 42,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 16.2
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 25,
+   "x": -0.0,
+   "z": 10.8
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 66,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 731,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 68,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 13,
+   "x": 3.9,
+   "z": 14.2
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 768,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 78.0,
+   "type": "brute",
+   "count": 45,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 805,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 842,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 103.0,
+   "type": "brute",
+   "count": 49,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  }
+ ],
+ "hint_ar": "ثلاثة طرق وثلاث صفقات",
+ "hint_en": "Three roads, three bargains",
+ "crates": [
+  {
+   "x": -3.2,
+   "z": 9.0,
+   "hp": 83,
+   "reward": "fever",
+   "value": 0
+  }
+ ],
+ "horde": {
+  "z0": 13.5,
+  "z1": 23.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 16.82,
+    "hp_mult": 9.96
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 19.82,
+    "hp_mult": 5.15
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 19.82,
+    "hp_mult": 5.15
+   }
+  ]
+ },
+ "signature": "dark summoners",
+ "layout": "three",
+ "stage_ar": "ثلاث مسارات",
+ "stage_en": "Three Roads"
+}

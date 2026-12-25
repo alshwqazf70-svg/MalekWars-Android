@@ -24,7 +24,7 @@
    "hp": 25660,
    "spawn": {
     "interval": 2.4,
-    "count": 120,
+    "count": 119,
     "type": "imp",
     "delay": 3.0
    }
@@ -35,7 +35,7 @@
    "hp": 25660,
    "spawn": {
     "interval": 2.4,
-    "count": 120,
+    "count": 119,
     "type": "imp",
     "delay": 5
    }

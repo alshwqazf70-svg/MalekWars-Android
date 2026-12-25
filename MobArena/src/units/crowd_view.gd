@@ -461,6 +461,12 @@ func _team_color(t: int) -> Color:
 			return Color(1.0, 0.55, 0.05)
 		UT.SUMMONER:
 			return Color(0.2, 0.85, 0.45)
+		UT.SHIELDER:
+			return Color(0.55, 0.35, 0.9) # iron and violet boards
+		UT.SPLITTER:
+			return Color(0.9, 0.4, 0.55)
+		UT.TOTEM:
+			return Color(0.35, 0.95, 0.6)
 		UT.GOLEM:
 			return Color(1.0, 0.72, 0.05) # the big yellow brute
 		UT.WARLORD:

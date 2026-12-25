@@ -246,6 +246,13 @@
    "flank": true
   },
   {
+   "t": 13.0,
+   "type": "shielder",
+   "count": 4,
+   "x": 0.0,
+   "z": 17.4
+  },
+  {
    "t": 14.0,
    "type": "brute",
    "count": 10,

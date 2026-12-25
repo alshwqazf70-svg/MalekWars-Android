@@ -624,6 +624,12 @@ func _handle_events() -> void:
 				_fx.burst(Vector3(e[1], 0.2, -e[2]), Color(0.9, 0.85, 0.7), 6, 3.0)
 				_shake_by(0.18)
 				Audio.play("hit")
+			"shield_block":
+				# The boards ate the blow: a ring tells the player to go round.
+				if randf() < 0.35:
+					_fx.ring(Vector3(e[1], 0.12, -e[2]), 0.7, Color(0.65, 0.55, 1.0))
+			"split":
+				_fx.burst(Vector3(e[1], 0.35, -e[2]), Color(0.95, 0.45, 0.6), 16, 3.4, 0.9)
 			"die":
 				_crowd.pop(e[1], e[2], e[4])
 				if e[3] == 1:

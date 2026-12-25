@@ -1,0 +1,635 @@
+{
+ "id": 70,
+ "name_ar": "المرآة الحمراء ٣ ٣",
+ "name_en": "Red Mirror III III",
+ "theme": "sunset",
+ "mode": "siege",
+ "length": 30.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   30.0,
+   4.8
+  ]
+ ],
+ "player_hp": 80,
+ "enemy_power": 1.447,
+ "towers": [
+  {
+   "x": 0,
+   "z": 28,
+   "hp": 64340,
+   "spawn": {
+    "interval": 2.4,
+    "count": 282,
+    "type": "imp",
+    "delay": 5
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 2.0,
+   "z": 6.0,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": -2.0,
+   "z": 6.0,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "add",
+     "value": 16
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 9.9,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "post",
+   "x": 3.6,
+   "z": 8.1,
+   "r": 0.7
+  },
+  {
+   "kind": "post",
+   "x": -3.6,
+   "z": 8.1,
+   "r": 0.7
+  },
+  {
+   "kind": "post",
+   "x": 0,
+   "z": 13.8,
+   "r": 0.8
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 436,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 25.0
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 63,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 63,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 9.0,
+   "type": "sprinter",
+   "count": 26,
+   "x": 3.8,
+   "z": 13.8,
+   "ambush": true
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 473,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 11.0,
+   "type": "brute",
+   "count": 32,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 12,
+   "type": "golem",
+   "count": 7,
+   "x": -0.0
+  },
+  {
+   "t": 12.0,
+   "type": "hexer",
+   "count": 7,
+   "x": 2.0,
+   "z": 18.0
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 65,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 508,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 16.5
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 26,
+   "x": -3.8,
+   "z": 13.8,
+   "ambush": true
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 70,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 25.0
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 32,
+   "x": -2.0,
+   "z": 12.0
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 545,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 25,
+   "x": -3.9,
+   "z": 15.5
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 34,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 26,
+   "type": "golem",
+   "count": 7,
+   "x": -0.0
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 28.0,
+   "type": "hexer",
+   "count": 7,
+   "x": -2.0,
+   "z": 18.0
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 582,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 26,
+   "x": 3.8,
+   "z": 13.8,
+   "ambush": true
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 16.5
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 78,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 619,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 40.0,
+   "type": "brute",
+   "count": 38,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 32,
+   "x": 2.0,
+   "z": 12.0
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 26,
+   "x": -3.8,
+   "z": 13.8,
+   "ambush": true
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 44.0,
+   "type": "hexer",
+   "count": 7,
+   "x": 2.0,
+   "z": 18.0
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 83,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 656,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 25,
+   "x": 3.9,
+   "z": 15.5
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 53.0,
+   "type": "sprinter",
+   "count": 26,
+   "x": 3.8,
+   "z": 13.8,
+   "ambush": true
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 84,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0,
+   "z": 16.5
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 691,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 42,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 32,
+   "x": 0.0,
+   "z": 12.0
+  },
+  {
+   "t": 60.0,
+   "type": "hexer",
+   "count": 7,
+   "x": -2.0,
+   "z": 18.0
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 90,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 728,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 91,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 25,
+   "x": -3.9,
+   "z": 15.5
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 765,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 78.0,
+   "type": "brute",
+   "count": 45,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 96,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 802,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 839,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 103.0,
+   "type": "brute",
+   "count": 49,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 67,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  }
+ ],
+ "hint_ar": "اصمد حتى ينتهي العدّاد",
+ "hint_en": "Hold until the count ends",
+ "crates": [
+  {
+   "x": 3.2,
+   "z": 9.0,
+   "hp": 108,
+   "reward": "fever",
+   "value": 0
+  }
+ ],
+ "horde": {
+  "z0": 15.0,
+  "z1": 26.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 18.85,
+    "hp_mult": 10.29
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 21.85,
+    "hp_mult": 5.32
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 21.85,
+    "hp_mult": 5.32
+   }
+  ]
+ },
+ "signature": "hexer line",
+ "survive": 68,
+ "layout": "survival",
+ "stage_ar": "الصمود",
+ "stage_en": "Last Stand"
+}

@@ -1,0 +1,611 @@
+{
+ "id": 94,
+ "name_ar": "المرآة الحمراء ٤",
+ "name_en": "Red Mirror IV",
+ "theme": "volcano",
+ "mode": "siege",
+ "length": 30.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   30.0,
+   4.8
+  ]
+ ],
+ "player_hp": 80,
+ "enemy_power": 1.482,
+ "towers": [
+  {
+   "x": 0,
+   "z": 28,
+   "hp": 70810,
+   "spawn": {
+    "interval": 2.4,
+    "count": 310,
+    "type": "imp",
+    "delay": 5
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 0,
+   "z": 7.2,
+   "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 15.6,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": -3.2,
+   "z": 15.6,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "add",
+     "value": 20
+    }
+   ]
+  },
+  {
+   "x": 3.2,
+   "z": 15.6,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "add",
+     "value": 20
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "rotor",
+   "x": -2.2,
+   "z": 12.0,
+   "len": 1.7,
+   "speed": 1.94,
+   "arms": 2
+  },
+  {
+   "kind": "rotor",
+   "x": 2.2,
+   "z": 12.0,
+   "len": 1.7,
+   "speed": -1.94,
+   "arms": 2
+  },
+  {
+   "kind": "rotor",
+   "x": 0.0,
+   "z": 19.8,
+   "len": 1.8,
+   "speed": 1.552,
+   "arms": 3
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 486,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 5.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 25.0
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 70,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 70,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 527,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 11.0,
+   "type": "brute",
+   "count": 36,
+   "x": 0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 12,
+   "type": "golem",
+   "count": 7,
+   "x": 0.0
+  },
+  {
+   "t": 12.0,
+   "type": "hexer",
+   "count": 8,
+   "x": -2.0,
+   "z": 18.0
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 73,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 567,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 16.5
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 78,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 24.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 25.0
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 36,
+   "x": 2.0,
+   "z": 12.0
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 608,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 28,
+   "x": 3.9,
+   "z": 15.5
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 38,
+   "x": 0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 26,
+   "type": "golem",
+   "count": 7,
+   "x": 0.0
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 28.0,
+   "type": "hexer",
+   "count": 8,
+   "x": 2.0,
+   "z": 18.0
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 82,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 649,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 16.5
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 87,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 690,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 40.0,
+   "type": "brute",
+   "count": 42,
+   "x": 0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 36,
+   "x": -2.0,
+   "z": 12.0
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 44.0,
+   "type": "hexer",
+   "count": 8,
+   "x": -2.0,
+   "z": 18.0
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 93,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 732,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 28,
+   "x": -3.9,
+   "z": 15.5
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 94,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0,
+   "z": 16.5
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 771,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 46,
+   "x": 0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 36,
+   "x": -0.0,
+   "z": 12.0
+  },
+  {
+   "t": 60.0,
+   "type": "hexer",
+   "count": 8,
+   "x": 2.0,
+   "z": 18.0
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 101,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 812,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 102,
+   "x": -3.9,
+   "z": 13.5
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 28,
+   "x": 3.9,
+   "z": 15.5
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 853,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 78.0,
+   "type": "brute",
+   "count": 50,
+   "x": 0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 107,
+   "x": 3.9,
+   "z": 13.5
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 895,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 3.3,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 936,
+   "x": 0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 103.0,
+   "type": "brute",
+   "count": 54,
+   "x": 0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -3.3,
+   "z": 10.8,
+   "flank": true
+  }
+ ],
+ "hint_ar": "مرّ بين الطاحونتين",
+ "hint_en": "Slip between the mills",
+ "crates": [
+  {
+   "x": -3.2,
+   "z": 9.0,
+   "hp": 108,
+   "reward": "fever",
+   "value": 0
+  }
+ ],
+ "horde": {
+  "z0": 15.0,
+  "z1": 26.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 18.85,
+    "hp_mult": 11.32
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 21.85,
+    "hp_mult": 5.86
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 21.85,
+    "hp_mult": 5.86
+   }
+  ]
+ },
+ "signature": "hexer line",
+ "layout": "mills",
+ "stage_ar": "طاحونتا الموت",
+ "stage_en": "Twin Mills"
+}

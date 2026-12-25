@@ -128,6 +128,10 @@ var _pending_target := PackedInt32Array()
 var _pending_damage := PackedFloat32Array()
 var _pending_type := PackedInt32Array()
 var _pending_count := 0
+## Where the attacker stood when the blow was struck (the shield reads it).
+var _totem_at := 0.0
+var _pending_x := PackedFloat32Array()
+var _pending_z := PackedFloat32Array()
 
 var time := 0.0
 var tick := 0
@@ -146,6 +150,8 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	_pending_target.resize(Store.CAPACITY)
 	_pending_damage.resize(Store.CAPACITY)
 	_pending_type.resize(Store.CAPACITY)
+	_pending_x.resize(Store.CAPACITY)
+	_pending_z.resize(Store.CAPACITY)
 	loadout = Loadout.default_loadout()
 	loadout.merge(p_loadout, true)
 	store.clear()
@@ -425,6 +431,7 @@ func step(dt: float) -> void:
 	time += dt
 	tick += 1
 	_update_movers(dt)
+	_update_totems(dt)
 	_update_cannon(dt)
 	_update_spawners(dt)
 	_build_grids()
@@ -1254,6 +1261,8 @@ func _attack(i: int, tgt: int) -> void:
 	_pending_target[_pending_count] = tgt
 	_pending_damage[_pending_count] = dmg
 	_pending_type[_pending_count] = t
+	_pending_x[_pending_count] = store.x[i]
+	_pending_z[_pending_count] = store.z[i]
 	_pending_count += 1
 
 func _resolve_attacks() -> void:
@@ -1261,6 +1270,15 @@ func _resolve_attacks() -> void:
 		var tgt: int = _pending_target[k]
 		var t: int = _pending_type[k]
 		var row: Array = UT.TABLE[t]
+		if UT.is_shielded(store.type[tgt]):
+			# The shield is a wall only the way it faces: a blow from the front
+			# (the army always comes from the low z) lands on the boards, a blow
+			# from the flank or from behind is a blow on a man.
+			var side: float = absf(_pending_x[k] - store.x[tgt])
+			var front: bool = _pending_z[k] < store.z[tgt] - 0.35
+			if front and side < 0.55:
+				_pending_damage[k] *= 0.45
+				_event(["shield_block", store.x[tgt], store.z[tgt]])
 		var cleave: float = row[9]
 		if cleave > 0.0:
 			var cx: float = store.x[tgt]
@@ -1339,6 +1357,34 @@ func _damage(i: int, amount: float) -> void:
 		_event(["die", x_pos, z_pos, team, t])
 		if t == UT.BOMBER:
 			_blasts.append(Vector2(x_pos, z_pos))
+		elif t == UT.SPLITTER:
+			# It comes apart: two half-creatures, thrown left and right. They are
+			# sprinters rather than splitters again, or a squad would never die.
+			var half: int = maxi(1, (killed + 1) / 2)
+			store.spawn(UT.SPRINTER, clampf(x_pos - 0.35, -3.4, 3.4), z_pos, half)
+			store.spawn(UT.SPRINTER, clampf(x_pos + 0.35, -3.4, 3.4), z_pos, half)
+			_event(["split", x_pos, z_pos])
+
+## The totem is a stationary idol: every half second it mends the enemy line
+## around it, so it has to be shot out of the crowd rather than walked past.
+func _update_totems(dt: float) -> void:
+	if _totem_at > time:
+		return
+	_totem_at = time + 0.5
+	var rng := store.team_range(1)
+	for i in range(rng.x, rng.y):
+		if (store.flags[i] & 1) == 0 or store.type[i] != UT.TOTEM:
+			continue
+		var radius := 3.2
+		for j in range(rng.x, rng.y):
+			if (store.flags[j] & 1) == 0 or j == i:
+				continue
+			var dx: float = store.x[j] - store.x[i]
+			var dz: float = store.z[j] - store.z[i]
+			if dx * dx + dz * dz > radius * radius:
+				continue
+			var row: Array = UT.TABLE[store.type[j]]
+			store.hp[j] = minf(float(row[2]) * store.count[j], store.hp[j] + 1.4 * 0.5)
 
 func _resolve_blasts() -> void:
 	while not _blasts.is_empty():

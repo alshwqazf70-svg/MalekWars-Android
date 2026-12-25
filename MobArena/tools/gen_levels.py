@@ -738,6 +738,30 @@ def LevelData_width(lane, z):
     return float(lane[-1][1])
 
 
+# The three new raiders are introduced one at a time, then together, so the
+# player meets each silhouette in a stage where it is the point of the stage.
+NEW_FOE_STAGES = {
+    15: [("shielder", 4, 13.0)],
+    25: [("splitter", 6, 11.0), ("splitter", 6, 22.0)],
+    35: [("totem", 1, 10.0), ("shielder", 5, 16.0)],
+    45: [("splitter", 8, 12.0), ("totem", 1, 20.0)],
+    55: [("shielder", 5, 11.0), ("splitter", 8, 18.0), ("totem", 1, 24.0)],
+}
+
+
+def new_foes(built: list) -> list:
+    """Drop the new raiders into five named stages, with their own hint."""
+    for d in built:
+        plan = NEW_FOE_STAGES.get(int(d["id"]))
+        if not plan or "ladder" in d:
+            continue
+        for kind, n, t in plan:
+            z = round(float(d["length"]) * 0.62, 1)
+            d["waves"].append({"t": t, "type": kind, "count": n, "x": 0.0, "z": z})
+        d["waves"].sort(key=lambda w: w["t"])
+    return built
+
+
 def trim_keeps(built: list) -> list:
     """Layouts that cost the army on the way in ask for a slightly lighter keep.
 
@@ -781,10 +805,30 @@ def main() -> None:
             d["theme"] = WORLDS[(d["id"] - 1) % len(WORLDS)]
     sources = [d for d in built if d["id"] >= 13 and d["mode"] != "bonus"]
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
+    # 61-84: the remixes come back in the other worlds, rotated so a world never
+    # repeats two stages running. 85-100: the deep campaign reworks the older
+    # remixes once more, with the full strength curve behind them.
+    remixes = [d for d in built if 37 <= d["id"] <= 60]
+    for k, src in enumerate(remixes):
+        d = mirrored(src, 61 + k)
+        d["name_ar"] = d["name_ar"].replace(" ٢", " ٣")
+        d["name_en"] = d["name_en"].replace(" II", " III")
+        d["theme"] = WORLDS[(k + 2) % len(WORLDS)]
+        built.append(d)
+    deep = [d for d in built if 13 <= d["id"] <= 28][:16]
+    for k, src in enumerate(deep):
+        d = json.loads(json.dumps(src))
+        d["id"] = 85 + k
+        d["name_ar"] = d["name_ar"] + " ٤"
+        d["name_en"] = d["name_en"] + " IV"
+        d["theme"] = WORLDS[(k + 4) % len(WORLDS)]
+        built.append(d)
+    built.sort(key=lambda d: d["id"])
     built = [conveyor(ladder(widen_gates(reinforce(horde(d))))) for d in built]
     built = steady_ladder_climb(steady_climb(apply_layouts(variety(built))))
     built = trim_keeps(built)
     built = add_pipes(built)
+    built = new_foes(built)
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

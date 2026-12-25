@@ -272,7 +272,14 @@ def _totems(d):
 
 def _boss_stage(d):
     n = d["id"]
-    kind, plan = BOSS_PLANS[n]
+    # The campaign runs past the hand-planned lairs: the later ones cycle the
+    # same three fight styles through the arena plans, so no two neighbours
+    # repeat the same fight.
+    if n in BOSS_PLANS:
+        kind, plan = BOSS_PLANS[n]
+    else:
+        keys = sorted(BOSS_PLANS)
+        kind, plan = BOSS_PLANS[keys[(n * 7) % len(keys)]]
     d["boss"]["kind"] = kind
     if n == 8:  # the first lair lasts long enough to show all three phases
         d["boss"]["hp_mult"] = round(d["boss"]["hp_mult"] * 1.7, 2)

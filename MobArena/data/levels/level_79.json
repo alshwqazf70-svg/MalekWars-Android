@@ -1,0 +1,627 @@
+{
+ "id": 79,
+ "name_ar": "مملكة البلور ٣ ٣",
+ "name_en": "Crystal Kingdom III III",
+ "theme": "jungle",
+ "mode": "siege",
+ "length": 30.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   30.0,
+   4.8
+  ]
+ ],
+ "player_hp": 100,
+ "enemy_power": 1.46,
+ "towers": [
+  {
+   "x": 0,
+   "z": 28,
+   "hp": 66690,
+   "spawn": {
+    "interval": 2.2,
+    "count": 268,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 2.5,
+   "z": 6.6,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": -2.5,
+   "z": 6.6,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 14.1,
+   "w": 1.8,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 21.6,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 3.0,
+   "z": 19.8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "add",
+     "value": 18
+    }
+   ]
+  },
+  {
+   "x": -3.0,
+   "z": 19.8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "add",
+     "value": 18
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "post",
+   "x": 3.2,
+   "z": 9.6,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": 1.1,
+   "z": 9.6,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -1.1,
+   "z": 9.6,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -3.2,
+   "z": 9.6,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": 2.2,
+   "z": 11.7,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -0.0,
+   "z": 11.7,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -2.2,
+   "z": 11.7,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": 3.2,
+   "z": 17.1,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": 1.1,
+   "z": 17.1,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -1.1,
+   "z": 17.1,
+   "r": 0.42
+  },
+  {
+   "kind": "post",
+   "x": -3.2,
+   "z": 17.1,
+   "r": 0.42
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 454,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 66,
+   "x": -3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 493,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 11,
+   "type": "golem",
+   "count": 4,
+   "x": -0.0
+  },
+  {
+   "t": 11.0,
+   "type": "brute",
+   "count": 33,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": 3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 77,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 530,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 3,
+   "x": 2.0,
+   "z": 16.5
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": -3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 78,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": -2.0,
+   "z": 12.0
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 568,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 26,
+   "x": -4.1,
+   "z": 15.5
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 36,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": 3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 83,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 607,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": -3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 3,
+   "x": -2.0,
+   "z": 16.5
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 88,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 645,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 40.0,
+   "type": "brute",
+   "count": 40,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 41.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": 2.0,
+   "z": 12.0
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": 3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 90,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 683,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 26,
+   "x": 4.1,
+   "z": 15.5
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": -3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 97,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 55.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 3,
+   "x": -0.0,
+   "z": 16.5
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 721,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 43,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": 3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": 0.0,
+   "z": 12.0
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 99,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 759,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": -3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 69.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 104,
+   "x": 4.1,
+   "z": 13.5
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 26,
+   "x": -4.1,
+   "z": 15.5
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 797,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 78.0,
+   "type": "brute",
+   "count": 47,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 109,
+   "x": -4.1,
+   "z": 13.5
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": 3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 836,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": -3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 874,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 103.0,
+   "type": "brute",
+   "count": 51,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": 3.5,
+   "z": 10.8,
+   "flank": true
+  }
+ ],
+ "crates": [
+  {
+   "x": 0,
+   "z": 12,
+   "hp": 288,
+   "reward": "charge",
+   "value": 0
+  }
+ ],
+ "horde": {
+  "z0": 15.0,
+  "z1": 26.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 18.85,
+    "hp_mult": 10.66
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 21.85,
+    "hp_mult": 5.52
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 21.85,
+    "hp_mult": 5.52
+   }
+  ]
+ },
+ "signature": "bomber squad",
+ "hint_ar": "الأعمدة تقسم جيشك",
+ "hint_en": "Pillars split your army",
+ "layout": "pillars",
+ "stage_ar": "حقل الأعمدة",
+ "stage_en": "Pillar Field"
+}

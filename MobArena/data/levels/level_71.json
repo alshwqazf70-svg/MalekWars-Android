@@ -1,0 +1,613 @@
+{
+ "id": 71,
+ "name_ar": "نصل العاصفة ٣ ٣",
+ "name_en": "Storm Blades III III",
+ "theme": "dunes",
+ "mode": "siege",
+ "length": 30.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   30.0,
+   4.8
+  ]
+ ],
+ "player_hp": 80,
+ "enemy_power": 1.449,
+ "towers": [
+  {
+   "x": 0,
+   "z": 28,
+   "hp": 48450,
+   "spawn": {
+    "interval": 2.0,
+    "count": 236,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": 2.4,
+   "z": 6.6,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 6.6,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 32
+    }
+   ]
+  },
+  {
+   "x": -0.0,
+   "z": 14.4,
+   "w": 3.2,
+   "effects": [
+    {
+     "type": "add",
+     "value": 16
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 16.8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 16.8,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "barricade",
+   "x": -0.0,
+   "z": 12.0,
+   "w": 9.6,
+   "d": 0.7,
+   "hp": 339
+  },
+  {
+   "kind": "barricade",
+   "x": -0.0,
+   "z": 19.8,
+   "w": 4.4,
+   "d": 0.7,
+   "hp": 273
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 422,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": -2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 104,
+   "x": -0.0
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 458,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 11.0,
+   "type": "brute",
+   "count": 31,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": 2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 14.0,
+   "type": "brute",
+   "count": 16,
+   "x": 0.0,
+   "z": 18.0
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 69,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 492,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 18,
+   "type": "golem",
+   "count": 7,
+   "x": -0.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 16.5
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": -2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 71,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 31,
+   "x": -2.0,
+   "z": 12.0
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 528,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 24,
+   "x": -2.7,
+   "z": 15.5
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 33,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 26,
+   "type": "sprinter",
+   "count": 259,
+   "x": -0.0
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": 2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 29.0,
+   "type": "brute",
+   "count": 16,
+   "x": -0.0,
+   "z": 18.0
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 76,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 564,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": -2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 16.5
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 81,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 599,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 40.0,
+   "type": "brute",
+   "count": 37,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 31,
+   "x": 2.0,
+   "z": 12.0
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": 2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 18.0
+  },
+  {
+   "t": 44.0,
+   "type": "brute",
+   "count": 16,
+   "x": 0.0,
+   "z": 18.0
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 84,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 635,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 24,
+   "x": 2.7,
+   "z": 15.5
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": -2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 89,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": -0.0,
+   "z": 16.5
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 670,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 40,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": 2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "brute",
+   "count": 16,
+   "x": -0.0,
+   "z": 18.0
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 18.0
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 31,
+   "x": 0.0,
+   "z": 12.0
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 90,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 705,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": -2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 95,
+   "x": 2.7,
+   "z": 13.5
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 24,
+   "x": -2.7,
+   "z": 15.5
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 741,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 78.0,
+   "type": "brute",
+   "count": 44,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 100,
+   "x": -2.7,
+   "z": 13.5
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": 2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 777,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": -2.1,
+   "z": 10.8,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 812,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 103.0,
+   "type": "brute",
+   "count": 47,
+   "x": -0.0,
+   "z": 16.5,
+   "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": 2.1,
+   "z": 10.8,
+   "flank": true
+  }
+ ],
+ "crates": [
+  {
+   "x": 2.2,
+   "z": 10.2,
+   "hp": 47,
+   "reward": "charge",
+   "value": 0
+  },
+  {
+   "x": -2.2,
+   "z": 15.0,
+   "hp": 86,
+   "reward": "soldiers",
+   "value": 101
+  }
+ ],
+ "horde": {
+  "z0": 15.0,
+  "z1": 26.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 18.85,
+    "hp_mult": 10.33
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 21.85,
+    "hp_mult": 5.34
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 21.85,
+    "hp_mult": 5.34
+   }
+  ]
+ },
+ "signature": "brute wall",
+ "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
+ "hint_en": "The gifts are behind it: break it with the hero",
+ "layout": "barricade",
+ "stage_ar": "خط التحصينات",
+ "stage_en": "Palisade"
+}

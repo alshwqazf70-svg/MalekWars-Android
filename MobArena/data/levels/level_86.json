@@ -1,0 +1,593 @@
+{
+ "id": 86,
+ "name_ar": "بوابة الحرس ٤",
+ "name_en": "Guard Gate IV",
+ "theme": "sakura",
+ "mode": "siege",
+ "length": 27.0,
+ "lane": [
+  [
+   0.0,
+   4.8
+  ],
+  [
+   27.0,
+   4.8
+  ]
+ ],
+ "player_hp": 60,
+ "enemy_power": 1.471,
+ "towers": [
+  {
+   "x": 0,
+   "z": 25,
+   "hp": 51440,
+   "spawn": {
+    "interval": 2.0,
+    "count": 251,
+    "type": "imp",
+    "delay": 3.0
+   }
+  }
+ ],
+ "gates": [
+  {
+   "x": -2.4,
+   "z": 5.94,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 5.94,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 38
+    }
+   ]
+  },
+  {
+   "x": 0.0,
+   "z": 12.96,
+   "w": 3.2,
+   "effects": [
+    {
+     "type": "add",
+     "value": 19
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 15.12,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 15.12,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  }
+ ],
+ "obstacles": [
+  {
+   "kind": "barricade",
+   "x": 0.0,
+   "z": 10.8,
+   "w": 9.6,
+   "d": 0.7,
+   "hp": 399
+  },
+  {
+   "kind": "barricade",
+   "x": 0.0,
+   "z": 17.82,
+   "w": 4.4,
+   "d": 0.7,
+   "hp": 318
+  }
+ ],
+ "turrets": [],
+ "waves": [
+  {
+   "t": 4.0,
+   "type": "imp",
+   "count": 482,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 16.2
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 46,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 70,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 8,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 523,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 11.0,
+   "type": "brute",
+   "count": 35,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 15.0,
+   "type": "sprinter",
+   "count": 50,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 15.0,
+   "type": "summoner",
+   "count": 1,
+   "x": -2.6,
+   "z": 16.2
+  },
+  {
+   "t": 17.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.2
+  },
+  {
+   "t": 17.0,
+   "type": "imp",
+   "count": 562,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 18,
+   "type": "brute",
+   "count": 75,
+   "x": 0.0
+  },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 14.9
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 23.0,
+   "type": "sprinter",
+   "count": 51,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 24.0,
+   "type": "sprinter",
+   "count": 28,
+   "x": 2.0,
+   "z": 10.8
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 603,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 14,
+   "x": 3.9,
+   "z": 14.2
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 38,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 16.2
+  },
+  {
+   "t": 31.0,
+   "type": "sprinter",
+   "count": 56,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 31.0,
+   "type": "imp",
+   "count": 643,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 34.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 38.0,
+   "type": "golem",
+   "count": 2,
+   "x": 2.0,
+   "z": 14.9
+  },
+  {
+   "t": 39.0,
+   "type": "sprinter",
+   "count": 63,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 39.0,
+   "type": "imp",
+   "count": 684,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 40.0,
+   "type": "brute",
+   "count": 42,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 28,
+   "x": -2.0,
+   "z": 10.8
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 44.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 16.2
+  },
+  {
+   "t": 45.0,
+   "type": "summoner",
+   "count": 1,
+   "x": 2.6,
+   "z": 16.2
+  },
+  {
+   "t": 47.0,
+   "type": "sprinter",
+   "count": 64,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 47.0,
+   "type": "imp",
+   "count": 725,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 14,
+   "x": -3.9,
+   "z": 14.2
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 55.0,
+   "type": "sprinter",
+   "count": 68,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 56.0,
+   "type": "golem",
+   "count": 2,
+   "x": 0.0,
+   "z": 14.9
+  },
+  {
+   "t": 56.0,
+   "type": "imp",
+   "count": 764,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 46,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 60.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 16.2
+  },
+  {
+   "t": 60.0,
+   "type": "sprinter",
+   "count": 28,
+   "x": -0.0,
+   "z": 10.8
+  },
+  {
+   "t": 63.0,
+   "type": "sprinter",
+   "count": 72,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 66.0,
+   "type": "imp",
+   "count": 805,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 69.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 71.0,
+   "type": "sprinter",
+   "count": 75,
+   "x": -3.9,
+   "z": 12.2
+  },
+  {
+   "t": 73.0,
+   "type": "brute",
+   "count": 14,
+   "x": 3.9,
+   "z": 14.2
+  },
+  {
+   "t": 77.0,
+   "type": "imp",
+   "count": 846,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 78.0,
+   "type": "brute",
+   "count": 50,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 79.0,
+   "type": "sprinter",
+   "count": 81,
+   "x": 3.9,
+   "z": 12.2
+  },
+  {
+   "t": 80.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 89.0,
+   "type": "imp",
+   "count": 886,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": 1.7,
+   "z": 9.7,
+   "flank": true
+  },
+  {
+   "t": 102.0,
+   "type": "imp",
+   "count": 927,
+   "x": 0.0,
+   "z": 14.9,
+   "charge": true
+  },
+  {
+   "t": 103.0,
+   "type": "brute",
+   "count": 54,
+   "x": 0.0,
+   "z": 14.9,
+   "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 74,
+   "x": -1.7,
+   "z": 9.7,
+   "flank": true
+  }
+ ],
+ "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
+ "hint_en": "The gifts are behind it: break it with the hero",
+ "crates": [
+  {
+   "x": -2.2,
+   "z": 9.18,
+   "hp": 55,
+   "reward": "charge",
+   "value": 0
+  },
+  {
+   "x": 2.2,
+   "z": 13.5,
+   "hp": 101,
+   "reward": "soldiers",
+   "value": 116
+  }
+ ],
+ "horde": {
+  "z0": 13.5,
+  "z1": 23.0,
+  "fill": 1.0,
+  "brutes": true,
+  "giants": [
+   {
+    "type": "golem",
+    "x": 0.0,
+    "z": 16.82,
+    "hp_mult": 10.97
+   },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 19.82,
+    "hp_mult": 5.67
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 19.82,
+    "hp_mult": 5.67
+   }
+  ]
+ },
+ "signature": "dark summoners",
+ "layout": "barricade",
+ "stage_ar": "خط التحصينات",
+ "stage_en": "Palisade"
+}

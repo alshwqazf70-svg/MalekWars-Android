@@ -964,3 +964,51 @@ func test_pipe_carries_a_soldier_forward() -> void:
 		for o in d.get("obstacles", []):
 			if o.get("kind", "") == "pipe":
 				check(float(o["to_z"]) > float(o["z"]), "level %d pipe leads forward" % n)
+
+## The tower shield only covers the front. A blow from the line in front is
+## halved; the same blow from the flank goes through.
+func test_tower_shield_only_covers_the_front() -> void:
+	var sim = _sim({"waves": []})
+	var foe: int = sim.store.spawn(UT.SHIELDER, 0.0, 10.0, 2)
+	var hp: float = sim.store.hp[foe]
+	# An attacker straight in front of it (lower z) hits the boards.
+	sim.store.spawn(UT.SPRITE, 0.0, 9.7, 3)
+	sim._attack(sim.store.team_range(0).x, foe)
+	sim._resolve_attacks()
+	var front_loss: float = hp - sim.store.hp[foe]
+	check(front_loss > 0.0, "the boards still take damage (%.2f)" % front_loss)
+	# Reset and hit the same soldier from behind.
+	sim.store.hp[foe] = hp
+	var behind: int = sim.store.spawn(UT.SPRITE, 0.0, 10.6, 3)
+	sim._attack(behind, foe)
+	sim._resolve_attacks()
+	var back_loss: float = hp - sim.store.hp[foe]
+	check(back_loss > front_loss * 1.5, "a blow from behind goes through (%.2f vs %.2f)" % [back_loss, front_loss])
+
+## A splitter comes apart into two half-creatures when it dies.
+func test_splitter_breaks_in_two() -> void:
+	var sim = _sim({"waves": []})
+	var a: int = sim.store.spawn(UT.SPLITTER, 0.0, 9.0, 4)
+	var before: int = sim.store.logical[1]
+	sim._damage(a, 999.0)
+	var after: int = sim.store.logical[1]
+	check(after >= before, "the split does not lose the count (%d -> %d)" % [before, after])
+	var halves: int = 0
+	var rng: Vector2i = sim.store.team_range(1)
+	for i in range(rng.x, rng.y):
+		if (sim.store.flags[i] & 1) and sim.store.type[i] == UT.SPRINTER:
+			halves += 1
+	check(halves >= 2, "two halves appear (%d)" % halves)
+
+## The totem mends the enemy line around it, and does nothing for the army.
+func test_totem_heals_the_line() -> void:
+	var sim = _sim({"waves": []})
+	var hurt: int = sim.store.spawn(UT.BRUTE, 0.6, 9.0, 1)
+	sim.store.hp[hurt] = 1.0
+	sim.store.spawn(UT.TOTEM, 0.0, 9.0, 1)
+	var before: float = sim.store.hp[hurt]
+	for k in 40:
+		sim.step(1.0 / 30.0)
+		if sim.store.hp[hurt] > before:
+			break
+	check(sim.store.hp[hurt] > before, "the totem mends a wounded neighbour (%.2f -> %.2f)" % [before, sim.store.hp[hurt]])

@@ -21,6 +21,7 @@ const STEEL := Color(0.85, 0.9, 1.0, 0)
 const BONE := Color(1.0, 0.93, 0.75, 0)
 
 const KINDS := ["sprite", "guardian", "dasher", "imp", "brute", "sprinter",
+	"shielder", "splitter", "totem",
 	"champ_titan", "champ_archer", "champ_mecha", "champ_dino", "giant", "golem", "warlord"]
 const BIG := ["champ_titan", "champ_archer", "champ_mecha", "champ_dino", "giant", "golem", "warlord"]
 const CAPE := Color(0.12, 0.36, 0.95, 0)
@@ -50,6 +51,10 @@ static func _weapon(p: Array, kind: String) -> void:
 			p.append([Vector3(0.225, 0.47, -0.05), Vector3(0.028, 0.10, 0.075), STEEL, "hand_r", 7, 5])
 		"sprinter":
 			p.append([Vector3(0.155, 0.25, -0.03), Vector3(0.011, 0.068, 0.017), STEEL, "hand_r", 6, 5])
+		"shielder":
+			p.append([Vector3(0.18, 0.27, -0.03), Vector3(0.012, 0.09, 0.018), STEEL, "hand_r", 6, 5])
+		"splitter":
+			p.append([Vector3(0.15, 0.24, -0.03), Vector3(0.012, 0.06, 0.016), BONE, "hand_r", 6, 5])
 		"hexer":
 			p.append([Vector3(0.17, 0.32, -0.02), Vector3(0.011, 0.26, 0.011), Color(0.32, 0.18, 0.42, 0), "hand_r", 6, 4])
 			p.append([Vector3(0.17, 0.60, -0.02), Vector3(0.034, 0.034, 0.034), Color(0.72, 0.42, 1.0, 0), "hand_r", 7, 5])
@@ -85,7 +90,7 @@ static func _trim(p: Array, kind: String, tier: int, foe: bool) -> void:
 static func _parts(kind: String, tier := 0) -> Array:
 	if BIG.has(kind):
 		return _big_parts(kind)
-	var foe := kind == "imp" or kind == "brute" or kind == "sprinter"
+	var foe := kind in ["imp", "brute", "sprinter", "shielder", "splitter", "totem"]
 	# A rounded toy soldier: big smooth head, real legs that swing from the
 	# hips and arms that swing from the shoulders.
 	var p := [
@@ -126,6 +131,26 @@ static func _parts(kind: String, tier := 0) -> Array:
 			p.append([Vector3(0.2, 0.27, -0.04), Vector3(0.07, 0.11, 0.07), STEEL, "hand_r", 7, 5])
 		"dasher", "sprinter":
 			p.append([Vector3(0, 0.26, 0.13), Vector3(0.09, 0.028, 0.09), GOLD, "body", 6, 3])
+	match kind:
+		"shielder":
+			# A tower shield: a wall of boards and iron across the whole front.
+			p.append([Vector3(0, 0.28, -0.15), Vector3(0.19, 0.24, 0.035), TEAM_DARK, "body", 10, 6])
+			p.append([Vector3(0, 0.28, -0.175), Vector3(0.15, 0.19, 0.02), STEEL, "body", 9, 5])
+			p.append([Vector3(0, 0.44, -0.18), Vector3(0.05, 0.05, 0.02), GOLD, "body", 7, 4])
+		"splitter":
+			# An unstable blob: a second lobe growing out of its shoulder.
+			p.append([Vector3(0.12, 0.34, 0.04), Vector3(0.085, 0.085, 0.085), TEAM, "body", 9, 6])
+			p.append([Vector3(-0.11, 0.2, 0.03), Vector3(0.07, 0.07, 0.07), TEAM_DARK, "body", 8, 5])
+			for side: float in [-1.0, 1.0]:
+				p.append([Vector3(side * 0.05, 0.5, -0.1), Vector3(0.014, 0.05, 0.014), BONE, "head", 5, 4])
+		"totem":
+			# A carved idol on a plinth with a healing crystal in its chest.
+			p.append([Vector3(0, 0.09, 0), Vector3(0.2, 0.09, 0.2), TEAM_DARK, "body", 10, 5])
+			p.append([Vector3(0, 0.38, 0), Vector3(0.15, 0.26, 0.14), Color(0.62, 0.6, 0.52, 0), "body", 10, 7])
+			p.append([Vector3(0, 0.38, -0.145), Vector3(0.07, 0.09, 0.03), Color(0.3, 1.0, 0.55, 0), "body", 8, 5])
+			p.append([Vector3(0, 0.68, 0), Vector3(0.13, 0.09, 0.13), Color(0.75, 0.72, 0.6, 0), "head", 10, 6])
+			for side: float in [-1.0, 1.0]:
+				p.append([Vector3(side * 0.09, 0.74, -0.06), Vector3(0.03, 0.03, 0.02), Color(0.4, 1.0, 0.6, 0), "head", 6, 4])
 	_weapon(p, kind)
 	_trim(p, kind, tier, foe)
 	return p

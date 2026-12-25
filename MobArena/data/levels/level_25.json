@@ -24,7 +24,7 @@
    "hp": 51120,
    "spawn": {
     "interval": 2.2,
-    "count": 219,
+    "count": 218,
     "type": "imp",
     "delay": 3.0
    }
@@ -163,6 +163,13 @@
    "flank": true
   },
   {
+   "t": 11.0,
+   "type": "splitter",
+   "count": 6,
+   "x": 0.0,
+   "z": 18.6
+  },
+  {
    "t": 12.0,
    "type": "sprinter",
    "count": 11,
@@ -214,6 +221,13 @@
    "count": 16,
    "x": 2.6,
    "z": 18.0
+  },
+  {
+   "t": 22.0,
+   "type": "splitter",
+   "count": 6,
+   "x": 0.0,
+   "z": 18.6
   },
   {
    "t": 23.0,

@@ -43,15 +43,15 @@
   ]
  ],
  "player_hp": 100,
- "enemy_power": 1.435,
+ "enemy_power": 1.423,
  "towers": [
   {
    "x": 0,
    "z": 29,
-   "hp": 62810,
+   "hp": 60120,
    "spawn": {
     "interval": 2.0,
-    "count": 221,
+    "count": 220,
     "type": "imp",
     "delay": 3.0
    }
