@@ -626,6 +626,7 @@
   ]
  },
  "nav": true,
+ "adventure": "boss",
  "stage_ar": "عرين التنين",
  "stage_en": "Dragon's Lair",
  "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",

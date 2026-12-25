@@ -591,6 +591,7 @@
  "hint_ar": "القلعة تتحرك: لاحقها",
  "hint_en": "The keep rides away: chase it",
  "layout": "chase",
+ "adventure": "chase",
  "stage_ar": "القلعة الهاربة",
  "stage_en": "Fleeing Keep"
 }

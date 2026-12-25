@@ -647,6 +647,7 @@
   ]
  },
  "nav": true,
+ "adventure": "boss",
  "stage_ar": "عرين أمير الحرب",
  "stage_en": "Warlord's Lair",
  "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",

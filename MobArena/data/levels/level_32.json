@@ -614,6 +614,7 @@
  "hint_ar": "الأبواب تنغلق بالتناوب: بدّل جهتك",
  "hint_en": "Doors shut in turn: switch sides",
  "layout": "doors",
+ "adventure": "timing",
  "stage_ar": "بوابات الإغلاق",
  "stage_en": "Falling Doors"
 }

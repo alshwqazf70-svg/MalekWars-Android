@@ -610,7 +610,16 @@
  "hint_ar": "ثلاثة طرق: أشواك، عطاء، أو اللفة الطويلة",
  "hint_en": "Three roads: thorns, tithe, or the long way",
  "nav": true,
+ "events": [
+  {
+   "t": 22.0,
+   "kind": "rockfall",
+   "x": 0.0,
+   "z": 16.64
+  }
+ ],
  "layout": "crossroads",
+ "adventure": "branching",
  "stage_ar": "الملتقى",
  "stage_en": "The Crossroads"
 }

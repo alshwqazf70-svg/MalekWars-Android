@@ -632,6 +632,7 @@
  "hint_ar": "الأعمدة تقسم جيشك",
  "hint_en": "Pillars split your army",
  "layout": "pillars",
+ "adventure": "open_field",
  "stage_ar": "حقل الأعمدة",
  "stage_en": "Pillar Field"
 }

@@ -1269,6 +1269,82 @@ func test_variant_stays_winnable() -> void:
 		eq(str(r["result"]), "win", "variant of %d attempt %d (%s)" % [id, attempt, str(r["result"])])
 
 
+## ------------------------------------------------------------ world events
+
+func test_meteor_warns_then_hits_the_stream() -> void:
+	var s = _sim({"events": [{"t": 0.5, "kind": "meteor", "x": 0.0, "z": 8.0}]})
+	for k in 10:
+		s.store.spawn(UT.SPRITE, -0.5 + k * 0.11, 8.0)
+	var warned := false
+	for i in int(1.2 / DT):
+		s.step(DT)
+		for e: Array in s.events:
+			if e[0] == "meteor_warn":
+				warned = true
+		s.events.clear()
+	check(warned, "the meteor is telegraphed")
+	eq(s.store.logical[0], 10, "nothing lands before the warning ends")
+	for i in int(1.2 / DT):
+		s.step(DT)
+		s.events.clear()
+	check(s.store.logical[0] < 10, "the stream under the marker is hit (%d left)" % s.store.logical[0])
+
+
+func test_rockfall_hits_both_armies() -> void:
+	var s = _sim({"events": [{"t": 0.3, "kind": "rockfall", "x": 0.0, "z": 9.0}]})
+	for k in 5:
+		s.store.spawn(UT.SPRITE, -0.4 + k * 0.2, 9.0)
+		s.store.spawn(UT.IMP, -0.4 + k * 0.2, 10.2)
+	_run(s, 2.2)
+	check(s.store.logical[0] < 5, "blue loses soldiers to the rocks")
+	check(s.store.logical[1] < 5, "red loses soldiers too")
+
+
+func test_storm_slows_the_enemy_line() -> void:
+	var run_storm := func(with_storm: bool) -> float:
+		var ev: Array = [{"t": 0.2, "kind": "storm", "value": 3.0}] if with_storm else []
+		var s = _sim({"events": ev})
+		var i: int = s.store.spawn(UT.IMP, 0.0, 16.0)
+		_run(s, 2.0)
+		return s.store.z[i]
+	var calm: float = run_storm.call(false)
+	var stormed: float = run_storm.call(true)
+	check(stormed > calm + 0.5, "the storm holds the enemy back (%.1f vs %.1f)" % [stormed, calm])
+
+
+func test_rescue_crate_frees_a_guardian_squad() -> void:
+	var s = _sim({"crates": [{"x": 0.0, "z": 8.0, "hp": 3, "reward": "rescue", "value": 12}]})
+	for i in 4:
+		s.store.spawn(UT.SPRITE, -0.3 + i * 0.2, 6.5)
+	_run(s, 1.2)
+	eq(s.crates[0]["hp"], 0.0)
+	var freed := 0
+	var rng: Vector2i = s.store.team_range(0)
+	for i in range(rng.x, rng.y):
+		if (s.store.flags[i] & 1) and s.store.type[i] == UT.GUARDIAN:
+			freed += s.store.count[i]
+	check(freed >= 12, "the caged guardians join (%d)" % freed)
+
+
+func test_generated_stages_carry_events_and_rescues() -> void:
+	var with_events := 0
+	var with_rescue := 0
+	var adventures := {}
+	for n in range(1, LevelData.count() + 1):
+		var d: Dictionary = LevelData.load_level(n)
+		check(LevelData.validate(d).is_empty(), "level %d still valid with events" % n)
+		if not d.get("events", []).is_empty():
+			with_events += 1
+		for c: Dictionary in d.get("crates", []):
+			if str(c.get("reward", "")) == "rescue":
+				with_rescue += 1
+				break
+		adventures[str(d.get("adventure", ""))] = true
+	check(with_events >= 8, "world events spread across stages (%d)" % with_events)
+	check(with_rescue >= 6, "rescue decisions spread across stages (%d)" % with_rescue)
+	check(adventures.size() >= 10, "ten adventure kinds (%d)" % adventures.size())
+
+
 ## Arabic must not mirror a ratio or a plus sign: they travel inside an LTR
 ## isolate so "0 / 300" and "+40" read the same in both directions.
 func test_numbers_are_isolated_left_to_right() -> void:

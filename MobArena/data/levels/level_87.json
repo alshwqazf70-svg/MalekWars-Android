@@ -611,6 +611,7 @@
  "hint_ar": "وجّه جيشك إلى فم الجسر",
  "hint_en": "Aim your army at the bridge",
  "layout": "bridges",
+ "adventure": "bridges",
  "stage_ar": "الجسور الضيقة",
  "stage_en": "Narrow Bridges"
 }

@@ -466,6 +466,7 @@ func step(dt: float) -> void:
 	_update_shells()
 	_update_boss()
 	_update_boss_strikes()
+	_update_world_events()
 	_update_units(dt)
 	_update_turrets(dt)
 	_check_end()
@@ -1572,6 +1573,12 @@ func _hit_crate(k: int, dmg: float) -> void:
 		"fever":
 			fever_until = time + FEVER_TIME
 			_event(["fever"])
+		"rescue":
+			# A trapped squad breaks out of the cage and joins the march:
+			# guardians hold the front it frees, and the base is patched up.
+			_spawn_block(UT.GUARDIAN, c["x"] - (LevelData.center(lane, c["z"]) if curved else 0.0), c["z"] + 0.3, maxi(6, value))
+			player_hp = minf(player_max_hp, player_hp + 5.0)
+			_event(["rescue", c["x"], c["z"]])
 	_event(["crate", k, c["x"], c["z"], c["reward"], value])
 
 func _hit_base(i: int, t: int) -> void:

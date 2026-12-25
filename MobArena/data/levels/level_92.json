@@ -594,7 +594,16 @@
  "signature": "dark summoners",
  "hint_ar": "البوابات تظهر وتختفي",
  "hint_en": "Gates come and go",
+ "events": [
+  {
+   "t": 20.0,
+   "kind": "rockfall",
+   "x": 0.0,
+   "z": 15.0
+  }
+ ],
  "layout": "surprise",
+ "adventure": "ambush",
  "stage_ar": "مفاجآت الميدان",
  "stage_en": "Ambush Field"
 }

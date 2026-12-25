@@ -563,6 +563,13 @@
    "hp": 72,
    "reward": "soldiers",
    "value": 87
+  },
+  {
+   "x": 2.4,
+   "z": 18.56,
+   "hp": 73,
+   "reward": "rescue",
+   "value": 12
   }
  ],
  "horde": {
@@ -595,6 +602,7 @@
  "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
  "hint_en": "The gifts are behind it: break it with the hero",
  "layout": "barricade",
+ "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",
  "stage_en": "Palisade"
 }

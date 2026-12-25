@@ -74,5 +74,6 @@
   "fill": 0.75,
   "brutes": false,
   "giants": []
- }
+ },
+ "adventure": "tutorial"
 }

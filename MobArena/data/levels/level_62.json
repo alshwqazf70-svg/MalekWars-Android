@@ -576,6 +576,7 @@
  },
  "signature": "dark summoners",
  "layout": "three",
+ "adventure": "branching",
  "stage_ar": "ثلاث مسارات",
  "stage_en": "Three Roads"
 }

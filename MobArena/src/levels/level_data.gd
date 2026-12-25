@@ -78,6 +78,21 @@ static func validate(d: Dictionary) -> PackedStringArray:
 	for w in d.get("waves", []):
 		if UT.id_of(str(w.get("type", ""))) < 0:
 			errs.append("unknown wave type")
+	for ev: Dictionary in d.get("events", []):
+		var kind := str(ev.get("kind", ""))
+		if not kind in ["meteor", "rockfall", "storm"]:
+			errs.append("unknown world event %s" % kind)
+			continue
+		if float(ev.get("t", -1.0)) < 0.0:
+			errs.append("world event without a time")
+		if kind != "storm":
+			var ez := float(ev.get("z", -1.0))
+			if ez <= 0.5 or ez >= length:
+				errs.append("world event outside lane")
+			else:
+				var reach2 := half_width(lane, ez) - 0.2
+				if absf(float(ev.get("x", 0.0)) - center(lane, ez)) > reach2:
+					errs.append("world event off the road")
 	for o in d.get("obstacles", []):
 		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe", "door", "barricade", "pit"]:
 			errs.append("unknown obstacle %s" % str(o.get("kind")))

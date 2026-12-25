@@ -85,5 +85,6 @@
  "waves": [],
  "hint_ar": "أوصل أكبر عدد إلى الصندوق",
  "hint_en": "Get as many as you can to the chest",
- "duration": 22.0
+ "duration": 22.0,
+ "adventure": "bonus"
 }

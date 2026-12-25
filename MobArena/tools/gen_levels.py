@@ -830,6 +830,17 @@ def main() -> None:
     built = add_pipes(built)
     built = new_foes(built)
     for d in built:
+        if "adventure" not in d:
+            if d.get("mode") == "ladder":
+                d["adventure"] = "ladder"
+            elif d.get("mode") == "bonus":
+                d["adventure"] = "bonus"
+            elif "boss" in d:
+                d["adventure"] = "boss"
+            elif d["id"] < 4:
+                d["adventure"] = "tutorial"
+            else:
+                d["adventure"] = "siege"
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"wrote {len(built)} levels to {OUT}")

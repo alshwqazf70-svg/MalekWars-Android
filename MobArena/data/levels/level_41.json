@@ -716,6 +716,7 @@
  "hint_en": "Two roads over one chasm: cross, or hold a side",
  "nav": true,
  "layout": "viaduct",
+ "adventure": "bridges",
  "stage_ar": "الجسران",
  "stage_en": "Twin Viaducts"
 }

@@ -609,6 +609,7 @@
  "hint_ar": "أطلق حين ينفتح الطريق",
  "hint_en": "Fire when the way opens",
  "layout": "pistons",
+ "adventure": "timing",
  "stage_ar": "المكابس",
  "stage_en": "Sweeping Walls"
 }

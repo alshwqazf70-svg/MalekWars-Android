@@ -586,6 +586,7 @@
  "hint_en": "Hold until the count ends",
  "survive": 51,
  "layout": "survival",
+ "adventure": "survival",
  "stage_ar": "الصمود",
  "stage_en": "Last Stand"
 }

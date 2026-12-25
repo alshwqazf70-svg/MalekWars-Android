@@ -608,6 +608,7 @@
  "hint_ar": "ثلاثة طرق وثلاث صفقات",
  "hint_en": "Three roads, three bargains",
  "layout": "three",
+ "adventure": "branching",
  "stage_ar": "ثلاث مسارات",
  "stage_en": "Three Roads"
 }

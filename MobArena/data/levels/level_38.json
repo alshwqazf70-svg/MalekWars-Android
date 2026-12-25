@@ -606,6 +606,7 @@
  },
  "signature": "runner rush",
  "layout": "pistons",
+ "adventure": "timing",
  "stage_ar": "المكابس",
  "stage_en": "Sweeping Walls"
 }

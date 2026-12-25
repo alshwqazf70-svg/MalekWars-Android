@@ -85,6 +85,8 @@ def fork(s):
     d["gates"] = [mul(-2.4, s.z(.46), s.hi + 1, 1.7), add(2.4, s.z(.34), s.bonus, 2.4),
                   mul(2.4, s.z(.52), 3, 2.4), mul(0, s.z(.70), 3, 3.4)]
     d["obstacles"] = [wall(0, s.z(.42), .7, s.L * .30), spikes(-2.4, s.z(.34), 2.6, 1.8)]
+    d["crates"] = d.get("crates", []) + [dict(x=2.4, z=s.z(.60), hp=14 + s.n, reward="rescue", value=12)]
+    d["events"] = [dict(t=16.0, kind="rockfall", x=-2.4, z=s.z(.40))]
     if s.hard:
         d["obstacles"].append(spikes(2.4, s.z(.43), 1.4, 1.0))
 
@@ -161,7 +163,8 @@ def barricade(s):
     # A charge crate sits in front of the palisade: a champion breaks it far
     # more cheaply than a column of soldiers.
     d["crates"] = [dict(x=-2.2, z=s.z(.34), hp=12 + n // 2, reward="charge", value=0),
-                   dict(x=2.2, z=s.z(.50), hp=15 + n, reward="soldiers", value=30 + n)]
+                   dict(x=2.2, z=s.z(.50), hp=15 + n, reward="soldiers", value=30 + n),
+                   dict(x=2.4, z=s.z(.58), hp=16 + n, reward="rescue", value=12)]
     # A stage that eats soldiers on the way in needs a keep it can still crack.
     d["keep_trim"] = 0.75
 
@@ -215,6 +218,7 @@ def surprises(s):
                   mul(0, s.z(.68), 2, 3.0, **{"from": 28.0})]
     d["obstacles"] = [dict(kind="speed", x=-2.4, z=s.z(.40), w=1.8, d=1.6),
                       dict(kind="speed", x=2.4, z=s.z(.46), w=1.8, d=1.6)]
+    d["events"] = [dict(t=20.0, kind="rockfall", x=0.0, z=s.z(.50))]
     for k in range(4):
         d["waves"].append(dict(t=12.0 + k * 12.0, type="brute" if k % 2 else "sprinter",
                                count=(3 if k % 2 else 9) + s.n // 12,
@@ -250,7 +254,7 @@ LAYOUTS = [
 
 
 def _mirror(d):
-    for group in ("gates", "obstacles", "crates", "turrets", "waves", "towers"):
+    for group in ("gates", "obstacles", "crates", "turrets", "waves", "towers", "events"):
         for item in d.get(group, []):
             if "x" in item:
                 item["x"] = -item["x"]
@@ -294,6 +298,7 @@ def _boss_stage(d):
     d["crates"] = [dict(x=0.0, z=s.z(.36), hp=20 + n, reward="charge", value=0)]
     names = {"warlord": ("أمير الحرب", "Warlord"), "necro": ("سيّد الأرواح", "Necromancer"), "dragon": ("التنين", "Dragon")}
     ar, en = names[kind]
+    d["adventure"] = "boss"
     d["stage_ar"], d["stage_en"] = "عرين " + ar, en + "'s Lair"
     if plan.startswith("totems"):
         _totems(d)
@@ -356,6 +361,7 @@ def crossroads(s):
                   mul(5.9, s.z(.42), 2, 3.1), add(5.9, s.z(.66), s.bonus, 3.4),
                   mul(0.0, s.z(.84), 3, 5.3)]
     d["turrets"] = []
+    d["events"] = [dict(t=22.0, kind="rockfall", x=0.0, z=s.z(.52))]
     if s.hard:
         d["obstacles"].append(dict(kind="rotor", x=-5.9, z=s.z(.47), len=1.6, speed=1.4, arms=2))
         d["obstacles"].append(dict(kind="rotor", x=5.9, z=s.z(.55), len=1.6, speed=-1.4, arms=2))
@@ -402,6 +408,8 @@ def arena(s):
                   mul(0.0, s.z(.48), s.hi + 1, 4.7),
                   add(-6.4, s.z(.70), s.bonus, 3.4), mul(6.4, s.z(.70), s.hi, 3.4),
                   mul(0.0, s.z(.86), 3, 5.4)]
+    d["crates"] = d.get("crates", []) + [dict(x=-6.4, z=s.z(.70), hp=18 + s.n, reward="rescue", value=12)]
+    d["events"] = [dict(t=20.0, kind="meteor", x=-3.0, z=s.z(.45)), dict(t=38.0, kind="meteor", x=3.0, z=s.z(.60))]
     # The horde holds the square itself, so the fight is in the open.
     d["horde"] = {"z0": s.z(.30), "z1": s.z(.66), "brutes": True}
     for k in range(3):
@@ -430,6 +438,7 @@ def labyrinth(s):
     obs += [wall(-6.2, z, 2.6, 0.8), wall(0.0, z, 3.2, 0.8), wall(6.2, z, 2.6, 0.8)]
     # Pockets off the main path, with a bonus gate tucked inside each.
     obs += [wall(-6.4, s.z(.52), 2.4, 0.8), wall(6.4, s.z(.70), 2.4, 0.8)]
+    d["events"] = [dict(t=26.0, kind="storm", value=6.0)]
     if s.hard:
         obs.append(dict(kind="spikes", x=4.6, z=s.z(.74), w=3.2, d=1.4, dps=3.0))
     d["obstacles"] = obs
@@ -470,6 +479,7 @@ def causeway(s):
                   mul(6.0, s.z(.58), s.hi + 1, 3.1),
                   mul(0.0, s.z(.94), 3, 5.4)]
     d["turrets"] = []
+    d["events"] = [dict(t=24.0, kind="meteor", x=right_x, z=s.z(.60))]
     if s.hard:
         d["obstacles"].append(dict(kind="rotor", x=right_x, z=s.z(.66), len=1.5, speed=1.6, arms=2))
 
@@ -494,6 +504,8 @@ def hunt(s):
     # guards. A horde would simply walk past the hunters to the cannon.
     d["horde"] = {}
     d["turrets"] = []
+    d["events"] = [dict(t=14.0, kind="storm", value=7.0)]
+    d["crates"] = d.get("crates", []) + [dict(x=-5.6, z=s.z(.52), hp=16 + s.n, reward="rescue", value=12)]
     d["stage_ar"], d["stage_en"] = "المطاردة", "The Hunt"
     d["hint_ar"], d["hint_en"] = "القلعة تهرب: اقتطع طريقها بالمدفع", "The keep runs: cut it off with the cannon"
 
@@ -524,6 +536,15 @@ FIXED = {
 }
 
 
+ADVENTURE_OF = {
+    "fork": "branching", "serpent": "timing", "doors": "timing", "survival": "survival",
+    "barricade": "siege_treasure", "bridges": "bridges", "pistons": "timing", "chase": "chase",
+    "three": "branching", "surprise": "ambush", "pillars": "open_field", "mills": "timing",
+    "crossroads": "branching", "viaduct": "bridges", "arena": "arena", "labyrinth": "maze",
+    "causeway": "bridges", "hunt": "chase", "ramparts": "siege_treasure", "maze": "maze",
+}
+
+
 def apply_layouts(built):
     index = 0
     for d in built:
@@ -548,6 +569,7 @@ def apply_layouts(built):
             if key == "fork":
                 hint_ar, hint_en = "يمين: أشواك وكنز\nيسار: طريق آمن", "Right: thorns and riches. Left: safety"
         d["layout"] = key
+        d["adventure"] = ADVENTURE_OF.get(key, key)
         d["stage_ar"], d["stage_en"] = ar, en
         d["hint_ar"], d["hint_en"] = hint_ar, hint_en
         d["waves"].sort(key=lambda w: w["t"])

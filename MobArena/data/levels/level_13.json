@@ -665,7 +665,15 @@
  "hint_ar": "طرق مسدودة وممران ناجحان: اختر",
  "hint_en": "Dead ends and two ways through: choose",
  "nav": true,
+ "events": [
+  {
+   "t": 26.0,
+   "kind": "storm",
+   "value": 6.0
+  }
+ ],
  "layout": "labyrinth",
+ "adventure": "maze",
  "stage_ar": "المتاهة",
  "stage_en": "The Labyrinth"
 }

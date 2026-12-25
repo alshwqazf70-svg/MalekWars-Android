@@ -626,6 +626,7 @@
  },
  "signature": "bomber squad",
  "layout": "chase",
+ "adventure": "chase",
  "stage_ar": "القلعة الهاربة",
  "stage_en": "Fleeing Keep"
 }

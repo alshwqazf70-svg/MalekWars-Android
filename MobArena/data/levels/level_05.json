@@ -481,7 +481,16 @@
  },
  "signature": "runner rush",
  "nav": true,
+ "events": [
+  {
+   "t": 22.0,
+   "kind": "rockfall",
+   "x": 0.0,
+   "z": 13.0
+  }
+ ],
  "layout": "crossroads",
+ "adventure": "branching",
  "stage_ar": "الملتقى",
  "stage_en": "The Crossroads"
 }

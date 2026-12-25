@@ -596,6 +596,7 @@
  },
  "signature": "bomber squad",
  "layout": "serpent",
+ "adventure": "timing",
  "stage_ar": "الطريق الأفعواني",
  "stage_en": "Serpent Road"
 }

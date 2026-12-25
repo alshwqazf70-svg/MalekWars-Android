@@ -277,6 +277,13 @@
    "hp": 51,
    "reward": "soldiers",
    "value": 38
+  },
+  {
+   "x": 2.4,
+   "z": 14.4,
+   "hp": 18,
+   "reward": "rescue",
+   "value": 12
   }
  ],
  "horde": {
@@ -293,7 +300,16 @@
    }
   ]
  },
+ "events": [
+  {
+   "t": 16.0,
+   "kind": "rockfall",
+   "x": -2.4,
+   "z": 9.6
+  }
+ ],
  "layout": "fork",
+ "adventure": "branching",
  "stage_ar": "مفترق الطريقين",
  "stage_en": "Forked Road",
  "hint_ar": "يسار: أشواك وكنز\nيمين: طريق آمن",

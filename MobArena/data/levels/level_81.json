@@ -560,6 +560,13 @@
    "hp": 288,
    "reward": "soldiers",
    "value": 120
+  },
+  {
+   "x": 2.4,
+   "z": 19.2,
+   "hp": 95,
+   "reward": "rescue",
+   "value": 12
   }
  ],
  "horde": {
@@ -591,7 +598,16 @@
  "signature": "runner rush",
  "hint_ar": "يسار: أشواك وكنز\nيمين: طريق آمن",
  "hint_en": "Left: thorns and riches. Right: safety",
+ "events": [
+  {
+   "t": 16.0,
+   "kind": "rockfall",
+   "x": -2.4,
+   "z": 12.8
+  }
+ ],
  "layout": "fork",
+ "adventure": "branching",
  "stage_ar": "مفترق الطريقين",
  "stage_en": "Forked Road"
 }

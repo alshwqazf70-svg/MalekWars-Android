@@ -241,5 +241,6 @@
   "fill": 1.0,
   "brutes": false,
   "giants": []
- }
+ },
+ "adventure": "tutorial"
 }

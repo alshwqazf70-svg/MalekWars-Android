@@ -659,6 +659,13 @@
    "hp": 288,
    "reward": "soldiers",
    "value": 100
+  },
+  {
+   "x": -5.6,
+   "z": 15.6,
+   "hp": 63,
+   "reward": "rescue",
+   "value": 12
   }
  ],
  "horde": {},
@@ -666,7 +673,15 @@
  "hint_ar": "القلعة تهرب: اقتطع طريقها بالمدفع",
  "hint_en": "The keep runs: cut it off with the cannon",
  "nav": true,
+ "events": [
+  {
+   "t": 14.0,
+   "kind": "storm",
+   "value": 7.0
+  }
+ ],
  "stage_ar": "المطاردة",
  "stage_en": "The Hunt",
- "layout": "hunt"
+ "layout": "hunt",
+ "adventure": "chase"
 }

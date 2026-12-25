@@ -569,6 +569,13 @@
    "hp": 131,
    "reward": "charge",
    "value": 0
+  },
+  {
+   "x": -2.4,
+   "z": 18.6,
+   "hp": 43,
+   "reward": "rescue",
+   "value": 12
   }
  ],
  "horde": {
@@ -600,7 +607,16 @@
  "signature": "bomber squad",
  "hint_ar": "يمين: أشواك وكنز\nيسار: طريق آمن",
  "hint_en": "Right: thorns and riches. Left: safety",
+ "events": [
+  {
+   "t": 16.0,
+   "kind": "rockfall",
+   "x": 2.4,
+   "z": 12.4
+  }
+ ],
  "layout": "fork",
+ "adventure": "branching",
  "stage_ar": "مفترق الطريقين",
  "stage_en": "Forked Road"
 }

@@ -62,5 +62,6 @@
   "double_lock": false
  },
  "hint_ar": "يمين: كبّر فرقتك\nيسار: حطّم الذهب\nوسط: أوقف الزحف",
- "hint_en": "Smash the gold\nGrow your squad\nStop the tide"
+ "hint_en": "Smash the gold\nGrow your squad\nStop the tide",
+ "adventure": "ladder"
 }

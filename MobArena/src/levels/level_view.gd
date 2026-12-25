@@ -832,6 +832,13 @@ func _make_crate(c: Dictionary) -> Dictionary:
 	b.style(col)
 	b.rbox(Vector3(0, 0.49, 0), Vector3(0.95, 0.1, 0.68), 0.04)
 	match str(c["reward"]):
+		"rescue": # a caged squad: bars over a guardian waiting to break out
+			b.style(Color(0.85, 0.88, 0.95))
+			for bx: float in [-0.3, -0.1, 0.1, 0.3]:
+				b.capsule(Vector3(bx, 1.0, 0.28), Vector3(0.05, 1.1, 0.05), 0.035, 6)
+			b.style(col)
+			b.capsule(Vector3(0, 0.72, 0), Vector3(0.26, 0.9, 0.22), 0.2, 10)
+			b.sphere(Vector3(0, 1.28, 0), 0.19, 10, 7)
 		"soldiers": # a golden recruit waiting to be freed
 			b.style(col.lightened(0.15))
 			b.capsule(Vector3(0, 0.68, 0), Vector3(0, 0.95, 0), 0.2, 10)

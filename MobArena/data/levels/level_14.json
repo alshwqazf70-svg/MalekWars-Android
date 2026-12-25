@@ -680,6 +680,13 @@
    "hp": 83,
    "reward": "fever",
    "value": 0
+  },
+  {
+   "x": -6.4,
+   "z": 18.9,
+   "hp": 32,
+   "reward": "rescue",
+   "value": 12
   }
  ],
  "horde": {
@@ -689,7 +696,22 @@
  },
  "signature": "hexer line",
  "nav": true,
+ "events": [
+  {
+   "t": 20.0,
+   "kind": "meteor",
+   "x": -3.0,
+   "z": 12.15
+  },
+  {
+   "t": 38.0,
+   "kind": "meteor",
+   "x": 3.0,
+   "z": 16.2
+  }
+ ],
  "layout": "arena",
+ "adventure": "arena",
  "stage_ar": "الساحة",
  "stage_en": "The Arena"
 }

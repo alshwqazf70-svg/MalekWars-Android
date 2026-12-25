@@ -637,6 +637,7 @@
   ]
  },
  "nav": true,
+ "adventure": "boss",
  "stage_ar": "عرين التنين",
  "stage_en": "Dragon's Lair",
  "hint_ar": "نَفَس التنين يحرق خطاً: هاجم من الجانبين",

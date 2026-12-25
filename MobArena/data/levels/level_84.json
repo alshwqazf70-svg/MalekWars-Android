@@ -624,6 +624,7 @@
   ]
  },
  "nav": true,
+ "adventure": "boss",
  "stage_ar": "عرين سيّد الأرواح",
  "stage_en": "Necromancer's Lair",
  "hint_ar": "يستدعي الموتى: أبقِ السيل متواصلاً",

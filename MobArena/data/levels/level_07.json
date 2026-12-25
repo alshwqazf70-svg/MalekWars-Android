@@ -498,6 +498,7 @@
  },
  "signature": "brute wall",
  "layout": "ramparts",
+ "adventure": "siege_treasure",
  "stage_ar": "الأسوار الثلاثة",
  "stage_en": "Three Ramparts"
 }

@@ -640,6 +640,7 @@
  "hint_ar": "الطريق يتلوّى: استبق المنعطف",
  "hint_en": "The road coils: steer ahead",
  "layout": "serpent",
+ "adventure": "timing",
  "stage_ar": "الطريق الأفعواني",
  "stage_en": "Serpent Road"
 }

@@ -707,7 +707,16 @@
  "hint_ar": "الجسر الغني يسقط بعد 14 ثانية",
  "hint_en": "The rich bridge falls at 14 seconds",
  "nav": true,
+ "events": [
+  {
+   "t": 24.0,
+   "kind": "meteor",
+   "x": 3.0,
+   "z": 18.0
+  }
+ ],
  "layout": "causeway",
+ "adventure": "bridges",
  "stage_ar": "الطريق المنهار",
  "stage_en": "The Falling Road"
 }

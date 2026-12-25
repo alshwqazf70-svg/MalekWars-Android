@@ -527,6 +527,34 @@ func _handle_events() -> void:
 				Audio.play("tower_hit", 0.6)
 				if e[2]:
 					Platform.vibrate(120)
+			"meteor_warn", "rockfall_warn":
+				var at := Vector3(e[1], 0.15, -e[2])
+				_fx.ring(at, 2.2 if e[0] == "meteor_warn" else 1.6, Color(1.0, 0.45, 0.1))
+				_magic.pillar(at, Color(1.0, 0.5, 0.12))
+				announce.emit(Loc.t(str(e[0])), Color(1.0, 0.55, 0.2))
+				Audio.play("gate", 0.55)
+			"meteor_hit":
+				var at := Vector3(e[1], 0.3, -e[2])
+				_fx.burst(at, Color(1.0, 0.5, 0.12), 34, 6.0, 1.8)
+				_fx.ring(at, 2.4, Color(1.0, 0.5, 0.15))
+				_magic.smoke(at, 8, 1.0, Color(0.3, 0.22, 0.2, 0.6))
+				_shake_by(0.55)
+				Audio.play("tower_hit", 0.6)
+			"rockfall_hit":
+				var at := Vector3(e[1], 0.3, -e[2])
+				_fx.burst(at, Color(0.72, 0.66, 0.6), 30, 5.0, 1.7)
+				_fx.ring(at, 1.8, Color(0.8, 0.72, 0.62))
+				_magic.smoke(at, 8, 1.1, Color(0.35, 0.3, 0.26, 0.6))
+				_shake_by(0.45)
+				Audio.play("tower_hit", 0.75)
+			"storm":
+				announce.emit(Loc.t("storm_now"), Color(0.65, 0.85, 1.0))
+				Audio.play("ult", 0.7)
+			"rescue":
+				var at := Vector3(e[1], 0.6, -e[2])
+				_fx.ring(at, 2.0, Color(1.0, 0.5, 0.78))
+				_magic.spark(at, Color(1.0, 0.6, 0.85), 26, 5.0, 0.35, 0.7)
+				Audio.play("champion", 1.25)
 			"special":
 				_special(e)
 			"boss_breath":
