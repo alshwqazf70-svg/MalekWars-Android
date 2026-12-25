@@ -935,26 +935,46 @@ def uniquify_roads(built):
 # trim cannot disturb its neighbours. These stages get a slightly
 # softer keep line (and, where the bot actually lost, a little less
 # enemy bite) until they are winnable again with margin to spare.
-_TRIM_TIMEOUT = {19, 21, 22, 26, 29, 31, 32, 35, 38, 50, 53, 55, 57, 67, 68, 69, 76, 90, 97, 98, 100}
-_TRIM_LOSE = {39, 61, 71, 81, 86, 95}
+_TRIM_TIMEOUT = {21, 50, 55, 76, 97}
+_TRIM_LOSE = {39}
+# Round two: the first trim (keeps only) was not enough on these stages:
+# the front stalls against the horde legion and the keep-spawned
+# defenders long before it ever reaches the towers, so the deeper trim
+# thins the legion, the defender stream and the wave pressure too.
+_STUB_TIMEOUT = {19, 22, 26, 29, 31, 32, 35, 38, 53, 57, 67, 68, 81, 95, 98, 100}
+_STUB_LOSE = {61, 69, 71, 86, 90}
+
+
+def _trim(d: dict, tower_mult: float, giant_mult: float, ep_mult: float,
+          fill_mult: float = 1.0, spawn_mult: float = 1.0, wave_mult: float = 1.0) -> None:
+    for t in d.get("towers", []):
+        t["hp"] = round(float(t["hp"]) * tower_mult, 1)
+        sp = t.get("spawn") or {}
+        if "count" in sp:
+            sp["count"] = max(1, round(int(sp["count"]) * spawn_mult))
+    horde = d.get("horde", {})
+    for g in horde.get("giants", []):
+        g["hp_mult"] = round(float(g.get("hp_mult", 1.0)) * giant_mult, 2)
+    if "fill" in horde:
+        horde["fill"] = round(float(horde["fill"]) * fill_mult, 2)
+    d["enemy_power"] = round(float(d.get("enemy_power", 1.0)) * ep_mult, 3)
+    if wave_mult < 1.0:
+        for w in d.get("waves", []):
+            w["count"] = max(1, round(int(w["count"]) * wave_mult))
 
 
 def balance_trims(built: list) -> list:
     for d in built:
         n = int(d["id"])
-        if n in _TRIM_TIMEOUT:
-            tower_mult, giant_mult, ep_mult = 0.72, 0.8, 1.05
+        if n in _STUB_TIMEOUT:
+            _trim(d, 0.6, 0.55, 1.18, fill_mult=0.65, spawn_mult=0.55, wave_mult=0.85)
+        elif n in _STUB_LOSE:
+            _trim(d, 0.65, 0.6, 1.3, fill_mult=0.7, spawn_mult=0.6, wave_mult=0.8)
+        elif n in _TRIM_TIMEOUT:
+            _trim(d, 0.72, 0.8, 1.05)
         elif n in _TRIM_LOSE:
-            tower_mult, giant_mult, ep_mult = 0.78, 0.85, 1.12
-        else:
-            continue
-        for t in d.get("towers", []):
-            t["hp"] = round(float(t["hp"]) * tower_mult, 1)
-        for g in d.get("horde", {}).get("giants", []):
-            g["hp_mult"] = round(float(g.get("hp_mult", 1.0)) * giant_mult, 2)
-        d["enemy_power"] = round(float(d.get("enemy_power", 1.0)) * ep_mult, 3)
+            _trim(d, 0.78, 0.85, 1.12)
     return built
-
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
