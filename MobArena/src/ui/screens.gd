@@ -367,7 +367,7 @@ static func _item_card(kind: String, id: String, nav: Callable) -> Control:
 
 ## The talent tree: one active node per item. Owned nodes switch for free;
 ## unowned ones cost coins once. Built at card size, so kind is passed in.
-func _spec_row(kind: String, id: String, nav: Callable) -> Control:
+static func _spec_row(kind: String, id: String, nav: Callable) -> Control:
 	var table: Dictionary = Profile.Loadout.CHAMPION_SPECS if kind == "champion" else Profile.Loadout.ULTIMATE_SPECS
 	var nodes: Array = table.get(id, [])
 	var row := UIKit.hbox(8)

@@ -1436,21 +1436,22 @@ func test_spec_nodes_change_how_the_champion_fights() -> void:
 	var widened = _sim({"lane": [[0.0, 6.0], [20.0, 6.0]]}, {"spec_radius": 2.0})
 	base.champion_charge = base.champion_cost()
 	widened.champion_charge = widened.champion_cost()
-	base.store.spawn(UT.CHAMP_TITAN, 0.0, 9.0)
-	widened.store.spawn(UT.CHAMP_TITAN, 0.0, 9.0)
 	check(base.release_champion(), "the plain champion answers")
 	check(widened.release_champion(), "the widened champion answers")
-	var i0 := -1
-	var i1 := -1
-	for j in range(Store.CAP_BLUE):
-		if (base.store.flags[j] & 1) and UT.is_champion(base.store.type[j]) and j > 0:
-			i0 = j
-		if (widened.store.flags[j] & 1) and UT.is_champion(widened.store.type[j]) and j > 0:
-			i1 = j
-	check(i0 >= 0 and i1 >= 0, "both giants are on the field")
-	for k in 40:
-		base.store.spawn(UT.GRUNT, 0.0, 15.0)
-		widened.store.spawn(UT.GRUNT, 0.0, 15.0)
+	var i0: int = int(base._special_next.keys()[0])
+	var i1: int = int(widened._special_next.keys()[0])
+	check(UT.is_champion(base.store.type[i0]) and UT.is_champion(widened.store.type[i1]), "both giants are on the field")
+	# The released titan stands at the cannon (z = 1.3), so its slam centres
+	# near z = 2.3: a core both ellipses reach, and a ring only the wider
+	# ellipse (rx 5.6 instead of 2.8) can touch.
+	for k in 20:
+		base.store.spawn(UT.GRUNT, 0.0, 2.3)
+		widened.store.spawn(UT.GRUNT, 0.0, 2.3)
+	for k in 10:
+		base.store.spawn(UT.GRUNT, -4.0, 2.3)
+		widened.store.spawn(UT.GRUNT, -4.0, 2.3)
+		base.store.spawn(UT.GRUNT, 4.0, 2.3)
+		widened.store.spawn(UT.GRUNT, 4.0, 2.3)
 	base._special_next[i0] = 0.0
 	widened._special_next[i1] = 0.0
 	base._update_specials()
@@ -1473,14 +1474,14 @@ func test_passive_trait_only_guards_the_equipped_champion() -> void:
 	for j in range(Store.CAP_BLUE):
 		if (s.store.flags[j] & 1) and UT.is_champion(s.store.type[j]):
 			i = j
-	var titan: int = s.store.spawn(UT.CHAMP_TITAN, 0.0, 10.0)
-	check(i >= 0 and titan >= 0, "both giants are fielded")
+	var other: int = s.store.spawn(UT.CHAMP_MECHA, 0.0, 10.0)
+	check(i >= 0 and other >= 0, "both giants are fielded")
 	var a: float = s.store.hp[i]
 	s._damage(i, 10.0)
 	var guarded: float = a - s.store.hp[i]
-	var b: float = s.store.hp[titan]
-	s._damage(titan, 10.0)
-	var plain: float = b - s.store.hp[titan]
+	var b: float = s.store.hp[other]
+	s._damage(other, 10.0)
+	var plain: float = b - s.store.hp[other]
 	check(guarded < plain * 0.75, "the equipped champion takes the trait (%.2f vs %.2f)" % [guarded, plain])
 
 
@@ -1490,7 +1491,12 @@ func test_ultimate_specs_widen_the_blast() -> void:
 	for s in [base, widened]:
 		for k in 40:
 			s.store.spawn(UT.GRUNT, 0.0, 15.0)
-			s.ult_charge = s.ult_cost()
+		for k in 10:
+			s.store.spawn(UT.GRUNT, -4.0, 15.0)
+			s.store.spawn(UT.GRUNT, 4.0, 15.0)
+		s.ult_charge = s.ult_cost()
+		# _blast reads the red grid built per step; build it the way step would.
+		s._build_grids()
 	var hp0 := _type_hp(base, UT.GRUNT)
 	var hp1 := _type_hp(widened, UT.GRUNT)
 	check(base.use_ultimate(), "the plain meteor ultimate fires")
