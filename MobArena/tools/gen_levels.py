@@ -832,11 +832,16 @@ def _interp_lane(lane, z):
     return pt(lane[-1])
 
 
-def _fit_x(d, item, half_needed, key="x", zkey="z"):
+def _fit_x(d, item, half_needed, key="x", zkey="z", old_lane=None):
     if key not in item:
         return
     z = min(max(float(item.get(zkey, 0.0)), 0.0), float(d["length"]))
     hw, c = _interp_lane(d["lane"], z)
+    if old_lane is not None:
+        # The road bent under this thing: travel with it, keeping the
+        # authored offset from the centre, or gates end up beside the
+        # swarm's path and whole armies march past them.
+        item[key] = float(item[key]) + c - _interp_lane(old_lane, z)[1]
     lim = max(0.0, hw - half_needed)
     item[key] = round(min(max(float(item[key]), c - lim), c + lim), 2)
 
@@ -852,23 +857,24 @@ def _fit_move(d, item, half_needed):
         m["amp"] = round(max(0.3, avail), 2)
 
 
-def fit_to_lane(d):
-    """Ease every placed thing back onto the road it stands on."""
+def fit_to_lane(d, old_lane=None):
+    """Ease every placed thing back onto the road it stands on, carrying
+    it with the centre if the road shape just changed (old_lane)."""
     if d.get("mode") == "ladder":
         return d
     for g in d.get("gates", []):
         w = float(g.get("w", 2.2))
-        _fit_x(d, g, w / 2 + 0.1)
+        _fit_x(d, g, w / 2 + 0.1, old_lane=old_lane)
         _fit_move(d, g, w / 2 + 0.05)
     for c in d.get("crates", []):
-        _fit_x(d, c, 0.85)
+        _fit_x(d, c, 0.85, old_lane=old_lane)
     for t in d.get("turrets", []):
-        _fit_x(d, t, 0.6)
+        _fit_x(d, t, 0.6, old_lane=old_lane)
     for t in d.get("towers", []):
-        _fit_x(d, t, 0.9)
+        _fit_x(d, t, 0.9, old_lane=old_lane)
         _fit_move(d, t, 1.1)
     if "boss" in d:
-        _fit_x(d, d["boss"], 1.1)
+        _fit_x(d, d["boss"], 1.1, old_lane=old_lane)
     for o in d.get("obstacles", []):
         k = o.get("kind", "")
         half = 0.3
@@ -878,13 +884,13 @@ def fit_to_lane(d):
             half = float(o.get("r", 0.5)) + 0.1
         elif k == "rotor":
             half = float(o.get("len", 1.5)) + 0.2
-        _fit_x(d, o, half)
+        _fit_x(d, o, half, old_lane=old_lane)
         if k == "pipe":
-            _fit_x(d, o, 0.8, "to_x", "to_z")
+            _fit_x(d, o, 0.8, "to_x", "to_z", old_lane)
         _fit_move(d, o, half)
     for ev in d.get("events", []):
         if "x" in ev:
-            _fit_x(d, ev, 0.6)
+            _fit_x(d, ev, 0.6, old_lane=old_lane)
     for g in d.get("horde", {}).get("giants", []):
         # Centre-relative, like waves: clamp the offset, not the absolute x.
         z = min(max(float(g["z"]), 0.0), float(d["length"]))
@@ -920,6 +926,7 @@ def uniquify_roads(built):
             d["lane"] = [[0.0, w], [float(d["length"]), w]]
             seen.add(_lane_sig(d))
             continue
+        old_lane = [list(pt) for pt in d["lane"]]
         if _is_plain(d["lane"]) and d["id"] > 1:
             rng = random.Random(7919 * d["id"] + 13)
             L = float(d["length"])
@@ -953,7 +960,7 @@ def uniquify_roads(built):
                     d["lane"] = trial
                     break
         seen.add(_lane_sig(d))
-        fit_to_lane(d)
+        fit_to_lane(d, old_lane)
     return built
 
 
