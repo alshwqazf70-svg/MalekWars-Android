@@ -103,6 +103,13 @@ var _shell_next := 0.0
 var _shell_every := 0.0 # 0 = this battle has no bombardment
 var stun_until := 0.0
 var bonus_score := 0
+## The loot window: when a keep cracks, every kill for the next seconds pays
+## double (triple if a second keep cracks inside the window). Timing a burst --
+## or the ult -- to that window is the reward for reading the fight.
+const LOOT_TIME := 3.0
+var loot_until := 0.0
+var loot_mult := 1
+var _looted := {}
 var boss_index := -1
 var boss_required := false
 ## Winding road: soldiers follow the bend instead of scraping along the edge.
@@ -128,7 +135,7 @@ var result := "" # "", "win", "lose"
 var events: Array = []
 var _blue_front := 0.0
 var _blue_cx := 0.0
-var stats := {"fired": 0, "kills": 0, "gate_passes": 0, "champions": 0, "ultimates": 0, "towers": 0, "losses": 0, "bosses": 0}
+var stats := {"fired": 0, "kills": 0, "gate_passes": 0, "champions": 0, "ultimates": 0, "towers": 0, "losses": 0, "bosses": 0, "loot": 0}
 
 func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	level = level_data.duplicate(true)
@@ -230,6 +237,9 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	_special_next = {}
 	stun_until = 0.0
 	bonus_score = 0
+	loot_until = 0.0
+	loot_mult = 1
+	_looted = {}
 	boss_index = -1
 	boss_required = level.has("boss")
 	_shield_was = false
@@ -362,6 +372,25 @@ func use_ultimate() -> bool:
 		"sandstorm":
 			stun_until = time + 4.0 * power
 			_event(["ult", "sandstorm", 0.0, length * 0.5])
+		"legion":
+			# Every champion already on the field answers the call again, twice,
+			# beside himself. With nobody out there the equipped champion is
+			# called instead, so the button is never a wasted tap.
+			var calls: Array = []
+			var rng := store.team_range(0)
+			for i in range(rng.x, rng.y):
+				if (store.flags[i] & 1) and UT.is_champion(store.type[i]):
+					calls.append([store.type[i], store.x[i], store.z[i], store.count[i]])
+			for c in calls:
+				var hw := LevelData.half_width(lane, float(c[2])) - 0.4
+				for side: float in [-1.0, 1.0]:
+					var ux := clampf(float(c[1]) + side * 0.85, -hw, hw)
+					_spawn_block(int(c[0]), ux, float(c[2]) - 0.3, int(c[3]))
+			if calls.is_empty():
+				var t := UT.id_of(str(loadout["champion"]))
+				for side: float in [-1.0, 1.0]:
+					_spawn_block(t, clampf(cannon_x + side * 0.9, -3.5, 3.5), CANNON_Z + 0.6, 1)
+			_event(["ult", "legion", cannon_x, CANNON_Z])
 		"portal":
 			var z := minf(length * 0.35, 7.0)
 			var gate := {
@@ -1299,6 +1328,8 @@ func _damage(i: int, amount: float) -> void:
 	if killed > 0:
 		if team == 1:
 			stats["kills"] += killed
+			if time < loot_until:
+				stats["loot"] += killed * loot_mult
 			ult_charge = mini(ult_charge + killed, ult_cost())
 			if t == UT.WARLORD and (store.flags[i] & 1) == 0:
 				stats["bosses"] += 1
@@ -1328,11 +1359,28 @@ func _nearest_tower(ux: float, uz: float) -> int:
 			best = k
 	return best
 
+## Called whenever a keep loses health: the first time it drops under 15 % the
+## loot window opens for LOOT_TIME seconds.
+func _crack_check(k: int) -> void:
+	if _looted.has(k):
+		return
+	var t: Dictionary = towers[k]
+	if float(t["hp"]) > float(t["max_hp"]) * 0.15:
+		return
+	_looted[k] = true
+	loot_mult = mini(3, loot_mult + 1)
+	loot_until = maxf(loot_until, time + LOOT_TIME)
+	_event(["loot", loot_until - time, loot_mult])
+
+func loot_left() -> float:
+	return maxf(0.0, loot_until - time)
+
 func _hit_tower(k: int, dmg: float) -> void:
 	var t: Dictionary = towers[k]
 	if t["destroyed"]:
 		return
 	t["hp"] = maxf(0.0, t["hp"] - dmg)
+	_crack_check(k)
 	_event(["tower_hit", k, dmg])
 	if t["hp"] <= 0.0:
 		t["destroyed"] = true

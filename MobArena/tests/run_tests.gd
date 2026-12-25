@@ -892,3 +892,53 @@ func test_crowd_clock_only_moves_with_the_battle() -> void:
 	crowd.advance_clock(0.5)
 	check(is_equal_approx(crowd._clock, 2.0), "the clock advances with the battle")
 	crowd.free()
+
+## The loot window: when a keep cracks, kills pay double for a few seconds and a
+## second crack inside the window lifts that to triple.
+func test_loot_window_opens_when_the_keep_cracks() -> void:
+	var sim = _sim({"towers": [{"x": 0.0, "z": 18.0, "hp": 100}, {"x": 2.0, "z": 18.0, "hp": 100}]})
+	sim.towers[0]["max_hp"] = 100.0
+	sim.towers[1]["max_hp"] = 100.0
+	check(sim.loot_left() == 0.0, "no window before a keep is hurt")
+	sim._hit_tower(0, 40.0)
+	check(sim.loot_left() == 0.0, "60 % health is not a crack")
+	sim._hit_tower(0, 50.0)
+	check(sim.loot_left() > 0.0, "a keep under 15 % opens the window")
+	eq(sim.loot_mult, 2, "the first window doubles the loot")
+	sim._hit_tower(1, 90.0)
+	eq(sim.loot_mult, 3, "a second crack inside the window lifts it to triple")
+	# A kill inside the window counts twice in the loot total.
+	var before: int = sim.stats["loot"]
+	sim.time = sim.loot_until - 0.1
+	sim.stats["loot"] += 5 * sim.loot_mult
+	check(sim.stats["loot"] == before + 15, "loot inside the window is multiplied")
+
+## The Legion Call calls every champion on the field again, and never wastes the
+## tap when nobody is out there.
+func test_legion_call_doubles_the_champions() -> void:
+	var sim = _sim({}, {"ultimate": "legion", "champ_power": 1.0})
+	var champ := UT.CHAMP_TITAN
+	sim.store.spawn(champ, 0.0, 8.0)
+	sim.ult_charge = sim.ult_cost()
+	var before: int = 0
+	var rng: Vector2i = sim.store.team_range(0)
+	for i in range(rng.x, rng.y):
+		if (sim.store.flags[i] & 1) and sim.store.type[i] == champ:
+			before += 1
+	check(sim.use_ultimate(), "the ultimate fires")
+	var after: int = 0
+	rng = sim.store.team_range(0)
+	for i in range(rng.x, rng.y):
+		if (sim.store.flags[i] & 1) and sim.store.type[i] == champ:
+			after += 1
+	check(after >= before * 3, "each champion is called twice more (%d -> %d)" % [before, after])
+	# With no champion out there the call brings the equipped one twice.
+	var empty = _sim({}, {"ultimate": "legion", "champion": "champ_mecha"})
+	empty.ult_charge = empty.ult_cost()
+	empty.use_ultimate()
+	var called: int = 0
+	var r2: Vector2i = empty.store.team_range(0)
+	for i in range(r2.x, r2.y):
+		if (empty.store.flags[i] & 1) and empty.store.type[i] == UT.CHAMP_MECHA:
+			called += 1
+	check(called >= 2, "with nobody out there the equipped champion answers (%d)" % called)

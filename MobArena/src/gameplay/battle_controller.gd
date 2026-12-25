@@ -480,6 +480,10 @@ func _handle_events() -> void:
 				if randf() < 0.12:
 					_magic.spark(Vector3(e[3], 0.6, -e[4]), Color(0.35, 1.0, 0.7), 8, 4.0, 0.3, 0.5)
 					Audio.play("gate", 1.6)
+			"loot":
+				announce.emit(Loc.tf("loot_open", int(e[2])), Color(1.0, 0.9, 0.35))
+				_magic.pillar(Vector3(sim.cannon_x, 0.1, -sim.CANNON_Z), Color(1.0, 0.9, 0.35))
+				Audio.play("coin", 1.3)
 			"incoming":
 				_shell_fx(float(e[1]), float(e[2]))
 				if not _warned:
@@ -731,6 +735,15 @@ func _on_ult(e: Array) -> void:
 		"sandstorm":
 			for k in 8:
 				_fx.burst(Vector3(randf_range(-4, 4), 0.6, -randf_range(3, sim.length)), Color(0.93, 0.76, 0.45), 14, 4.0, 1.2)
+		"legion":
+			for side: float in [-1.0, 1.0]:
+				var at := Vector3(e[2] + side * 0.9, 0.15, -e[3] - 12.0)
+				_magic.pillar(at, Color(1.0, 0.82, 0.3))
+				_fx.ring(at, 2.6, Color(1.0, 0.85, 0.35))
+				_fx.burst(at, Color(1.0, 0.9, 0.5), 28, 5.0, 1.4)
+			announce.emit(Loc.t("ult_legion") + "!", Color(1.0, 0.85, 0.35))
+			_shake_by(0.5)
+			Audio.play("champion", 1.2)
 		"portal":
 			_view.add_runtime_gate(sim.gates[e[4]])
 			_fx.ring(p, 2.0, Color(0.6, 0.4, 1.0))

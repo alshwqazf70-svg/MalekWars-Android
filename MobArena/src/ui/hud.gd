@@ -22,6 +22,8 @@ var _boss_phase: HBoxContainer
 var _boss_pips: Array = []
 var _boss_phase_shown := -1
 var _boss_shown := -1
+## Golden chip under the army counter while the loot window is open.
+var _loot: Label
 var _hold_shown := -1
 var _champion: TouchButton
 var _ultimate: TouchButton
@@ -108,6 +110,10 @@ func setup(p_battle) -> void:
 	mid.add_child(_enemy_bar)
 	_enemy_text = UIKit.label("", 24)
 	mid.add_child(_enemy_text)
+	_loot = UIKit.label("", 24, UIKit.GOLD)
+	_loot.add_theme_constant_override("outline_size", 12)
+	_loot.visible = false
+	mid.add_child(_loot)
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(84, 0)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -247,6 +253,11 @@ func _process(delta: float) -> void:
 		return
 	var sim = battle.sim
 	var ladder: bool = sim.mode == "ladder"
+	# The loot window is short and worth a lot: keep it on screen while it runs.
+	var loot: float = sim.loot_left()
+	_loot.visible = loot > 0.0
+	if _loot.visible:
+		_loot.text = "%s  %ds" % [Loc.tf("loot_chip", sim.loot_mult), int(ceil(loot))]
 	var army: int = sim.squad if ladder else sim.store.logical[0]
 	if army != _last_army:
 		_last_army = army

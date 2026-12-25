@@ -377,6 +377,8 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 			data["bricks"] += 10 + int(stats.get("kills", 0)) / 20
 	elif won:
 		reward = 60 + id * 8 + stars * 20
+		# Kills inside the loot window pay double on the spot.
+		reward += int(stats.get("loot", 0)) * 2
 		if stars_for(id) == 0:
 			reward += 80
 			if level.has("boss"):
