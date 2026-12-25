@@ -313,12 +313,9 @@ func _spawn_horde(h: Dictionary) -> void:
 	var z1 := float(h["z1"])
 	var fill := float(h.get("fill", 1.0))
 	var giants: Array = h.get("giants", [])
-	var giant_xs: Array[float] = []
 	for g in giants:
 		var gz := float(g["z"])
-		var ghw := LevelData.half_width(lane, gz) - 0.9
-		var gx := LevelData.center(lane, gz) + clampf(float(g["x"]), -ghw, ghw) if curved else float(g["x"])
-		giant_xs.append(gx)
+		var gx := float(g["x"])
 		var i := store.spawn(UT.id_of(str(g.get("type", "golem"))), gx, gz, 1, 0, Store.F_MARCH)
 		if i >= 0:
 			store.hp[i] *= float(g.get("hp_mult", 1.0))
@@ -336,7 +333,7 @@ func _spawn_horde(h: Dictionary) -> void:
 		while x <= hw * fill:
 			var free := true
 			for gi in giants.size():
-				if absf(x + mid - giant_xs[gi]) < 1.2 and absf(z - float(giants[gi]["z"])) < 1.0:
+				if absf(x + mid - float(giants[gi]["x"])) < 1.2 and absf(z - float(giants[gi]["z"])) < 1.0:
 					free = false
 			if free:
 				store.spawn(t, x + mid, z, 1, 0, Store.F_MARCH)

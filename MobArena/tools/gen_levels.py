@@ -911,62 +911,20 @@ def _is_plain(lane):
 
 
 def uniquify_roads(built):
-    """One road shape per stage: straight corridors gain a bend and width
-    profile found by seeded search, and any shaped lane whose normalised
-    shape repeats an earlier stage is jittered until it is its own."""
-    seen = set()
+    """Road shapes stay exactly as authored: the balance pass was tuned
+    against them, and reshaping a lane (bend, width profile or jitter)
+    flips marginal stages to timeouts. Per-stage difference comes from
+    the layouts, gates, obstacles, events and waves above, not from
+    bending roads under placed things. Ladder arenas keep their
+    per-siege width rotation, which their fixed machinery tolerates."""
     ladder_widths = [5.2, 4.4, 5.0, 4.6, 5.3]
     ladder_i = 0
     for d in sorted(built, key=lambda x: x["id"]):
         if d.get("mode") == "ladder":
-            # The conveyor arena keeps its fixed machinery; only its width
-            # changes from siege to siege (the camera frames it either way).
             w = ladder_widths[ladder_i % len(ladder_widths)]
             ladder_i += 1
             d["lane"] = [[0.0, w], [float(d["length"]), w]]
-            seen.add(_lane_sig(d))
-            continue
-        old_lane = [list(pt) for pt in d["lane"]]
-        if _is_plain(d["lane"]) and d["id"] > 1:
-            rng = random.Random(7919 * d["id"] + 13)
-            L = float(d["length"])
-            w0 = float(d["lane"][0][1])
-            best = d["lane"]
-            for _try in range(60):
-                f1 = rng.uniform(0.26, 0.44)
-                f2 = rng.uniform(0.56, 0.76)
-                # Centres stay on the old line: the march code's curved
-                # path (centre-delta translation every tick) measurably
-                # weakens armies that were tuned on straight roads, so
-                # plain stages differentiate by width profile instead.
-                pts = [[0.0, w0, 0.0],
-                       [round(L * f1, 2), round(max(2.8, w0 + rng.uniform(-0.8, 0.8)), 2), 0.0],
-                       [round(L * f2, 2), round(max(2.8, w0 + rng.uniform(-0.8, 0.8)), 2), 0.0],
-                       [L, round(min(5.4, max(3.2, w0 + rng.uniform(-0.4, 0.4))), 2), 0.0]]
-                best = pts
-                probe = dict(d)
-                probe["lane"] = pts
-                if _lane_sig(probe) not in seen:
-                    break
-            d["lane"] = best
-        elif _lane_sig(d) in seen:
-            rng = random.Random(31337 * d["id"] + 7)
-            for _try in range(80):
-                trial = [list(p) for p in d["lane"]]
-                for i in range(1, len(trial) - 1):
-                    while len(trial[i]) < 3:
-                        trial[i].append(0.0)
-                    trial[i][1] = round(max(1.6, float(trial[i][1]) + rng.uniform(-0.28, 0.28)), 2)
-                    # Centres untouched: see the plain-lane note above.
-                probe = dict(d)
-                probe["lane"] = trial
-                if _lane_sig(probe) not in seen:
-                    d["lane"] = trial
-                    break
-        seen.add(_lane_sig(d))
-        fit_to_lane(d, old_lane)
     return built
-
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
@@ -1000,7 +958,6 @@ def main() -> None:
     built = steady_ladder_climb(steady_climb(apply_layouts(variety(built))))
     built = uniquify_roads(trim_keeps(built))
     built = add_pipes(built)
-    built = [fit_to_lane(d) for d in built]
     built = new_foes(built)
     for d in built:
         if "adventure" not in d:
