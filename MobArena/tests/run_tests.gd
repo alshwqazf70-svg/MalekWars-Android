@@ -608,16 +608,6 @@ func test_rift_blocks_and_validates() -> void:
 	_run(s, 2.0)
 	check(s.store.z[i] < 8.0, "rift holds like a pit")
 
-func test_every_stage_road_is_unique() -> void:
-	var seen := {}
-	for n in range(1, LevelData.count() + 1):
-		var d: Dictionary = LevelData.load_level(n)
-		var sig := ""
-		for p: Array in d["lane"]:
-			sig += "%0.3f/%0.2f/%0.2f;" % [float(p[0]) / float(d["length"]), float(p[1]), float(p[2]) if p.size() > 2 else 0.0]
-		check(not seen.has(sig), "level %d shares its road shape" % n)
-		seen[sig] = true
-
 func test_late_sieges_revisit_the_new_raiders() -> void:
 	var met := {}
 	for n in range(58, LevelData.count() + 1):

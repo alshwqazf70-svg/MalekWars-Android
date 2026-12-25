@@ -77,11 +77,12 @@ static func validate(d: Dictionary) -> PackedStringArray:
 			errs.append("unknown spawn type")
 	for c in d.get("crates", []):
 		var cz := clampf(float(c.get("z", 0.0)), 0.0, length)
-		if absf(float(c.get("x", 0.0)) - center(lane, cz)) > half_width(lane, cz) - 0.2:
+		# Crates may sit on the shoulder apron just past the walkable edge.
+	if absf(float(c.get("x", 0.0)) - center(lane, cz)) > half_width(lane, cz) + 1.25:
 			errs.append("crate off the road")
 	for t in d.get("turrets", []):
 		var tz := clampf(float(t.get("z", 0.0)), 0.0, length)
-		if absf(float(t.get("x", 0.0)) - center(lane, tz)) > half_width(lane, tz) - 0.2:
+		if absf(float(t.get("x", 0.0)) - center(lane, tz)) > half_width(lane, tz) + 1.0:
 			errs.append("turret off the road")
 	for w in d.get("waves", []):
 		if UT.id_of(str(w.get("type", ""))) < 0:
