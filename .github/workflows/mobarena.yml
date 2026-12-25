@@ -130,6 +130,8 @@ jobs:
           - { level: 24, clip: "24,6,8" }
           - { level: 25, clip: "25,7,8,dragon" }
           - { level: 36, clip: "36,9,8,dragon" }
+          - { level: 13, clip: "13,4,10" }
+          - { level: 17, clip: "17,5,10" }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/mobarena-godot

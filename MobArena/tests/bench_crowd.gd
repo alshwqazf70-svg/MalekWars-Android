@@ -8,6 +8,7 @@ extends SceneTree
 const Sim := preload("res://src/gameplay/battle_sim.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
 const UT := preload("res://src/units/unit_types.gd")
+const CrowdView := preload("res://src/units/crowd_view.gd")
 
 const TICKS := 240
 
@@ -16,7 +17,7 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sizes="):
 			sizes = Array(a.trim_prefix("--sizes=").split(",")).map(func(s): return int(s))
-	print("soldiers | agents | avg ms | p99 ms | worst ms | ticks/s budget used | state hash")
+	print("soldiers | agents | sim avg | sim p99 | crowd avg | frame avg | budget | mem MB | state hash")
 	for n in sizes:
 		_run(n)
 	quit(0)
@@ -34,20 +35,35 @@ func _run(n: int) -> void:
 		var x := -4.2 + float(k % 24) * 0.36
 		sim.store.spawn(UT.id_of("sprite"), x, 2.0 + float(k / 24 % 30) * 0.3)
 		sim.store.spawn(UT.id_of("imp"), x, 23.0 - float(k / 24 % 30) * 0.3)
+	# The renderer is a no-op headless, so this is the CPU half of a frame:
+	# simulation plus writing the instance buffers the GPU would consume.
+	var crowd = CrowdView.new()
+	crowd.setup(Color(0.3, 0.6, 1.0), false, null)
 	var times := PackedFloat32Array()
+	var crowd_times := PackedFloat32Array()
 	var peak := 0
 	for t in TICKS:
 		var t0 := Time.get_ticks_usec()
+		crowd.update_from(sim.store, 1.0 / 30.0, 0.0)
+		crowd_times.append((Time.get_ticks_usec() - t0) / 1000.0)
+		var t1 := Time.get_ticks_usec()
 		sim.step(1.0 / 30.0)
-		times.append((Time.get_ticks_usec() - t0) / 1000.0)
+		times.append((Time.get_ticks_usec() - t1) / 1000.0)
 		sim.events.clear()
 		peak = maxi(peak, sim.store.alive_agents[0] + sim.store.alive_agents[1])
+	crowd.free()
 	var total := 0.0
 	for v in times:
 		total += v
+	var crowd_total := 0.0
+	for v in crowd_times:
+		crowd_total += v
+	var frame := (total + crowd_total) / times.size()
+	var crowd_avg := crowd_total / crowd_times.size()
 	times.sort()
 	var avg := total / times.size()
 	var state := [sim.store.x, sim.store.z, sim.store.hp, sim.store.flags, sim.store.count, sim.player_hp,
 		sim.stats["kills"], sim.stats["losses"]]
-	print("%8d | %6d | %6.2f | %6.2f | %8.2f | %18.0f%% | %d" % [n, peak, avg, times[int(times.size() * 0.99)],
-		times[times.size() - 1], avg / 33.3 * 100.0, hash(var_to_bytes(state))])
+	var mem := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	print("%8d | %6d | %6.2f | %6.2f | %9.2f | %9.2f | %6.0f%% | %6.1f | %d" % [n, peak, avg,
+		times[int(times.size() * 0.99)], crowd_avg, frame, frame / 33.3 * 100.0, mem, hash(var_to_bytes(state))])

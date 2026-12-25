@@ -7,12 +7,49 @@
  "length": 27.0,
  "lane": [
   [
-   0.0,
-   4.8
+   0,
+   4.2,
+   0
+  ],
+  [
+   7.56,
+   4.2,
+   0
+  ],
+  [
+   9.72,
+   1.5,
+   1.9
+  ],
+  [
+   11.88,
+   1.5,
+   1.9
+  ],
+  [
+   14.04,
+   4.4,
+   0
+  ],
+  [
+   16.2,
+   1.5,
+   -1.9
+  ],
+  [
+   18.36,
+   1.5,
+   -1.9
+  ],
+  [
+   21.06,
+   4.4,
+   0
   ],
   [
    27.0,
-   4.8
+   4.4,
+   0
   ]
  ],
  "player_hp": 70,
@@ -21,7 +58,7 @@
   {
    "x": 0,
    "z": 25,
-   "hp": 59190,
+   "hp": 59150,
    "spawn": {
     "interval": 2.2,
     "count": 229,
@@ -32,9 +69,9 @@
  ],
  "gates": [
   {
-   "x": 0,
-   "z": 6.48,
-   "w": 2.6,
+   "x": 2.0,
+   "z": 5.94,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -43,63 +80,45 @@
    ]
   },
   {
-   "x": 0,
-   "z": 14.04,
+   "x": -2.0,
+   "z": 5.94,
    "w": 2.0,
    "effects": [
     {
+     "type": "add",
+     "value": 11
+    }
+   ]
+  },
+  {
+   "x": 1.9,
+   "z": 10.8,
+   "w": 2.6,
+   "effects": [
+    {
      "type": "multiply",
-     "value": 5
+     "value": 4
     }
    ]
   },
   {
-   "x": 3.2,
-   "z": 14.04,
-   "w": 1.8,
+   "x": -1.9,
+   "z": 17.28,
+   "w": 2.6,
    "effects": [
     {
-     "type": "add",
-     "value": 11
-    }
-   ]
-  },
-  {
-   "x": -3.2,
-   "z": 14.04,
-   "w": 1.8,
-   "effects": [
-    {
-     "type": "add",
-     "value": 11
+     "type": "multiply",
+     "value": 2
     }
    ]
   }
  ],
  "obstacles": [
   {
-   "kind": "rotor",
-   "x": 2.2,
-   "z": 10.8,
-   "len": 1.7,
-   "speed": 1.37,
-   "arms": 2
-  },
-  {
-   "kind": "rotor",
-   "x": -2.2,
-   "z": 10.8,
-   "len": 1.7,
-   "speed": -1.37,
-   "arms": 2
-  },
-  {
-   "kind": "rotor",
-   "x": -0.0,
-   "z": 17.82,
-   "len": 1.8,
-   "speed": 1.096,
-   "arms": 3
+   "kind": "post",
+   "x": 0,
+   "z": 14.04,
+   "r": 0.7
   }
  ],
  "turrets": [
@@ -198,7 +217,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 468,
+   "count": 467,
    "x": -0.0,
    "z": 14.9,
    "charge": true
@@ -436,7 +455,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 670,
+   "count": 669,
    "x": -0.0,
    "z": 14.9,
    "charge": true
@@ -571,9 +590,9 @@
   ]
  },
  "signature": "dark summoners",
- "hint_ar": "مرّ بين الطاحونتين",
- "hint_en": "Slip between the mills",
- "layout": "mills",
- "stage_ar": "طاحونتا الموت",
- "stage_en": "Twin Mills"
+ "hint_ar": "وجّه جيشك إلى فم الجسر",
+ "hint_en": "Aim your army at the bridge",
+ "layout": "bridges",
+ "stage_ar": "الجسور الضيقة",
+ "stage_en": "Narrow Bridges"
 }

@@ -7,39 +7,28 @@
  "length": 25.0,
  "lane": [
   [
-   0,
-   3.6,
-   0
+   0.0,
+   4.8
   ],
   [
-   5.0,
-   3.0,
-   0
+   6.0,
+   4.8
   ],
   [
-   10.0,
-   2.9,
-   1.7
+   7.5,
+   8.6
   ],
   [
-   15.5,
-   2.9,
-   -1.7
+   18.5,
+   8.6
   ],
   [
    20.0,
-   3.2,
-   0.85
-  ],
-  [
-   23.0,
-   4.2,
-   0
+   4.8
   ],
   [
    25.0,
-   4.2,
-   0
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -59,20 +48,20 @@
  ],
  "gates": [
   {
-   "x": -1.1,
-   "z": 6.75,
-   "w": 2.0,
+   "x": -5.9,
+   "z": 10.5,
+   "w": 3.1,
    "effects": [
     {
      "type": "multiply",
-     "value": 2
+     "value": 4
     }
    ]
   },
   {
-   "x": 1.2,
-   "z": 6.75,
-   "w": 2.0,
+   "x": -5.9,
+   "z": 13.0,
+   "w": 3.4,
    "effects": [
     {
      "type": "add",
@@ -81,40 +70,75 @@
    ]
   },
   {
-   "x": 0.4,
+   "x": 0.0,
    "z": 10.0,
-   "w": 1.8,
+   "w": 4.3,
    "effects": [
     {
-     "type": "multiply",
-     "value": 3
+     "type": "add",
+     "value": 10
     }
    ]
   },
   {
-   "x": -0.5,
+   "x": 0.0,
    "z": 15.5,
-   "w": 2.0,
+   "w": 4.3,
    "effects": [
     {
      "type": "multiply",
      "value": 2
     }
    ]
+  },
+  {
+   "x": 5.9,
+   "z": 10.5,
+   "w": 3.1,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 5.9,
+   "z": 16.5,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": 0.0,
+   "z": 21.0,
+   "w": 5.3,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "post",
-   "x": 2.6,
-   "z": 11.5,
-   "r": 0.5
+   "kind": "pit",
+   "x": -2.8,
+   "z": 13.0,
+   "w": 0.8,
+   "d": 8.4
   },
   {
-   "kind": "post",
-   "x": -2.6,
-   "z": 16.5,
-   "r": 0.5
+   "kind": "pit",
+   "x": 2.8,
+   "z": 13.0,
+   "w": 0.8,
+   "d": 8.4
   }
  ],
  "turrets": [],
@@ -430,8 +454,8 @@
    "charge": false
   }
  ],
- "hint_ar": "الطريق يتلوّى: استبق المنعطف",
- "hint_en": "The road coils: steer ahead",
+ "hint_ar": "ثلاثة طرق: أشواك، عطاء، أو اللفة الطويلة",
+ "hint_en": "Three roads: thorns, tithe, or the long way",
  "crates": [
   {
    "x": 2.6,
@@ -456,7 +480,8 @@
   ]
  },
  "signature": "runner rush",
- "layout": "serpent",
- "stage_ar": "الطريق الأفعواني",
- "stage_en": "Serpent Road"
+ "nav": true,
+ "layout": "crossroads",
+ "stage_ar": "الملتقى",
+ "stage_en": "The Crossroads"
 }

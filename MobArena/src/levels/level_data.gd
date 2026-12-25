@@ -57,6 +57,11 @@ static func validate(d: Dictionary) -> PackedStringArray:
 				errs.append("invalid gate effect %s" % str(e))
 		if float(g.get("z", -1)) <= 0.5 or float(g.get("z", 99)) >= length:
 			errs.append("gate outside lane")
+		# A gate hanging off the road would never be passed.
+		var gz := float(g.get("z", 0.0))
+		var reach := half_width(lane, gz) - 0.2
+		if absf(float(g.get("x", 0.0)) - center(lane, gz)) > reach:
+			errs.append("gate off the road")
 	var towers: Array = d["towers"]
 	if towers.is_empty() and not d.get("mode", "siege") in ["bonus", "endless", "ladder"]:
 		errs.append("no enemy towers")
@@ -74,8 +79,13 @@ static func validate(d: Dictionary) -> PackedStringArray:
 		if UT.id_of(str(w.get("type", ""))) < 0:
 			errs.append("unknown wave type")
 	for o in d.get("obstacles", []):
-		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe", "door", "barricade"]:
+		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe", "door", "barricade", "pit"]:
 			errs.append("unknown obstacle %s" % str(o.get("kind")))
+		if o.get("kind", "") == "pit":
+			# A hole bigger than the road would swallow the whole stage.
+			var hw := half_width(lane, float(o.get("z", 0.0)))
+			if absf(float(o.get("x", 0.0))) + float(o.get("w", 1.0)) * 0.5 > hw + 6.0:
+				errs.append("pit outside the road")
 	return errs
 
 ## The endless arena is defined in code; waves are produced by the simulation.
@@ -144,6 +154,15 @@ static func center(lane: Array, uz: float) -> float:
 		prev_z = z1
 		prev_c = c1
 	return prev_c
+
+## The widest half width in the lane, for cameras and buffer reservations: an
+## open plaza must fit on screen even if the road starts narrow.
+static func max_half_width(lane: Array) -> float:
+	var w := 0.0
+	for p: Array in lane:
+		w = maxf(w, float(p[1]))
+	return w
+
 
 static func is_curved(lane: Array) -> bool:
 	for p: Array in lane:

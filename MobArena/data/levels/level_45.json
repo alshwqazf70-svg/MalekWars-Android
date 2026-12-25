@@ -11,6 +11,22 @@
    4.8
   ],
   [
+   5.1,
+   4.8
+  ],
+  [
+   6.6,
+   8.4
+  ],
+  [
+   25.8,
+   8.4
+  ],
+  [
+   27.3,
+   4.8
+  ],
+  [
    30.0,
    4.8
   ]
@@ -21,7 +37,7 @@
   {
    "x": 3.2,
    "z": 27,
-   "hp": 19190,
+   "hp": 19170,
    "spawn": {
     "interval": 2.6,
     "count": 108,
@@ -32,7 +48,7 @@
   {
    "x": 0,
    "z": 28,
-   "hp": 22740,
+   "hp": 22720,
    "spawn": {
     "interval": 2.2,
     "count": 53,
@@ -43,7 +59,7 @@
   {
    "x": -3.2,
    "z": 27,
-   "hp": 19190,
+   "hp": 19170,
    "spawn": {
     "interval": 2.6,
     "count": 108,
@@ -54,9 +70,31 @@
  ],
  "gates": [
   {
-   "x": -2.2,
-   "z": 6.6,
-   "w": 2.0,
+   "x": -3.0,
+   "z": 9.0,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": -3.0,
+   "z": 15.0,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 24
+    }
+   ]
+  },
+  {
+   "x": 3.0,
+   "z": 10.8,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
@@ -65,9 +103,9 @@
    ]
   },
   {
-   "x": 2.2,
-   "z": 6.6,
-   "w": 2.0,
+   "x": 3.0,
+   "z": 17.4,
+   "w": 3.4,
    "effects": [
     {
      "type": "add",
@@ -76,9 +114,9 @@
    ]
   },
   {
-   "x": 0,
-   "z": 14.4,
-   "w": 2.4,
+   "x": 3.0,
+   "z": 22.2,
+   "w": 3.7,
    "effects": [
     {
      "type": "multiply",
@@ -87,53 +125,90 @@
    ]
   },
   {
-   "x": 0,
-   "z": 22.2,
-   "w": 2.4,
+   "x": 6.0,
+   "z": 17.4,
+   "w": 3.1,
    "effects": [
     {
      "type": "multiply",
-     "value": 2
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": 0.0,
+   "z": 28.2,
+   "w": 5.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
     }
    ]
   }
  ],
  "obstacles": [
   {
-   "kind": "wall",
-   "x": 0,
-   "z": 10.8,
-   "w": 2.8,
-   "d": 0.7,
-   "move": {
-    "amp": 2.9,
-    "speed": 1.375,
-    "phase": 0.0
-   }
+   "kind": "pit",
+   "x": 0.0,
+   "z": 10.7,
+   "w": 3.4,
+   "d": 3.0
+  },
+  {
+   "kind": "pit",
+   "x": 0.0,
+   "z": 14.5,
+   "w": 3.4,
+   "d": 3.0
+  },
+  {
+   "kind": "pit",
+   "x": 0.0,
+   "z": 17.9,
+   "w": 3.4,
+   "d": 3.0
+  },
+  {
+   "kind": "pit",
+   "x": 0.0,
+   "z": 21.7,
+   "w": 3.4,
+   "d": 3.0
+  },
+  {
+   "kind": "pit",
+   "x": 0.0,
+   "z": 16.2,
+   "w": 3.4,
+   "d": 1.2
   },
   {
    "kind": "wall",
-   "x": 0,
-   "z": 18.3,
-   "w": 2.8,
+   "x": -3.0,
+   "z": 17.4,
+   "w": 2.6,
    "d": 0.7,
-   "move": {
-    "amp": 2.9,
-    "speed": 1.7875,
-    "phase": 3.14
-   }
-  }
- ],
- "turrets": [
+   "collapse_at": 14.0
+  },
   {
-   "x": 0,
-   "z": 22,
-   "hp": 96,
-   "range": 3.5,
-   "interval": 1.2,
-   "splash": 0.8
+   "kind": "wall",
+   "x": 6.0,
+   "z": 15.0,
+   "w": 2.0,
+   "d": 0.7,
+   "opens_at": 20.0
+  },
+  {
+   "kind": "rotor",
+   "x": 3.0,
+   "z": 19.8,
+   "len": 1.5,
+   "speed": 1.6,
+   "arms": 2
   }
  ],
+ "turrets": [],
  "waves": [
   {
    "t": 4.0,
@@ -598,26 +673,27 @@
     "type": "golem",
     "x": 0.0,
     "z": 18.5,
-    "hp_mult": 9.42
+    "hp_mult": 9.39
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 21.5,
-    "hp_mult": 4.87
+    "hp_mult": 4.85
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 21.5,
-    "hp_mult": 4.87
+    "hp_mult": 4.85
    }
   ]
  },
  "signature": "hexer line",
- "hint_ar": "أطلق حين ينفتح الطريق",
- "hint_en": "Fire when the way opens",
- "layout": "pistons",
- "stage_ar": "المكابس",
- "stage_en": "Sweeping Walls"
+ "hint_ar": "الجسر الغني يسقط بعد 14 ثانية",
+ "hint_en": "The rich bridge falls at 14 seconds",
+ "nav": true,
+ "layout": "causeway",
+ "stage_ar": "الطريق المنهار",
+ "stage_en": "The Falling Road"
 }

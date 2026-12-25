@@ -80,7 +80,8 @@ func setup(level_data: Dictionary) -> void:
 		_crowd.giant_slot = sim.boss_slot
 		_crowd.set_giant_color(LadderView.BOSSES.get(sim.boss_name, LadderView.BOSSES["colossus"]))
 	elif level.get("mode", "siege") != "bonus":
-		_crowd.set_reserve(LevelData.half_width(sim.lane, sim.length), sim.towers, sim.length + 14.0)
+		_crowd.set_reserve(LevelData.max_half_width(sim.lane), sim.towers, sim.length + 14.0)
+		_crowd.boss_slot = sim.boss_index
 	_cannon = CannonView.new()
 	add_child(_cannon)
 	_cannon.setup(str(sim.loadout["cannon"]), Profile.skin_color())
@@ -119,7 +120,7 @@ func setup(level_data: Dictionary) -> void:
 ## far end of the lane stays below the HUD, on any aspect ratio.
 func _fit_camera() -> void:
 	var size := get_viewport().get_visible_rect().size
-	var fit := camera_fit(LevelData.half_width(sim.lane, 1.0) + 1.45, sim.length + 1.5,
+	var fit := camera_fit(LevelData.max_half_width(sim.lane) + 1.45, sim.length + 1.5,
 		size.y / maxf(1.0, size.x))
 	_camera.fov = fit["fov"]
 	_cam_base = fit["transform"]
@@ -450,6 +451,21 @@ func _handle_events() -> void:
 					_magic.flame(mouth, (to - mouth) / 0.5, Color(1.0, 0.3 + randf() * 0.4, 0.03), 0.95, 0.5)
 				_shake_by(0.5)
 				Audio.play("boss", 1.4)
+			"boss_aim":
+				# The marked spot on the road where the next blow will land.
+				var at := Vector3(e[2], 0.12, -sim.CANNON_Z - 0.6)
+				_fx.ring(at, 2.4, Color(1.0, 0.25, 0.1))
+				_magic.spark(at, Color(1.0, 0.35, 0.1), 16, 3.0, 0.22, 0.5)
+				announce.emit(Loc.t("boss_aimed"), Color(1.0, 0.45, 0.3))
+			"boss_land":
+				var at := Vector3(e[2], 0.12, -sim.CANNON_Z - 0.6)
+				_fx.ring(at, 3.0, Color(1.0, 0.4, 0.1))
+				_fx.burst(at, Color(0.6, 0.35, 0.2), 26, 5.0, 1.6)
+				_magic.smoke(at, 10, 1.1, Color(0.3, 0.22, 0.18, 0.6))
+				_shake_by(0.9 if e[3] else 0.3)
+				Audio.play("tower_hit", 0.7 if e[3] else 1.2)
+				if not e[3]:
+					_fx.floating(at + Vector3(0, 1.4, 0), Loc.t("dodged"), Color(0.55, 1.0, 0.7))
 			"boss_stomp":
 				var at := Vector3(e[1], 0.15, -e[2])
 				_fx.ring(at, 3.6, Color(1.0, 0.3, 0.2))

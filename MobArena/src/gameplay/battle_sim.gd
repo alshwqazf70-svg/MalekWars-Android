@@ -8,6 +8,7 @@ const Store := preload("res://src/units/unit_store.gd")
 const Grid := preload("res://src/units/spatial_grid.gd")
 const GateEffects := preload("res://src/gates/gate_effects.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
+const NavField := preload("res://src/levels/nav_field.gd")
 const Loadout := preload("res://src/gameplay/loadout.gd")
 
 const CANNON_Z := 0.9
@@ -38,6 +39,9 @@ const FEVER_TIME := 6.0
 
 ## Weak point: seconds the boss stays open after a blow, and the extra damage.
 const BOSS_EXPOSED := 1.5
+## An aimed blow the player can walk out of: marked on the road, then landed.
+const BOSS_AIM_WARN := 1.4
+const BOSS_AIM_RADIUS := 1.2
 const BOSS_WEAK_BONUS := 1.5
 var level: Dictionary
 var loadout: Dictionary
@@ -86,12 +90,15 @@ var boss_aim := 0.0
 ## Flank the warlord is charging to.
 var _boss_goal := INF
 var _boss_next := 0.0
+var _boss_blows := 0
 var _boss_warned := -1.0
 var _boss_full := 1.0
 ## Next special attack of each champion on the field, by pool slot.
 var _special_next := {}
 ## Fireballs in the air: {x, t} with t the landing time.
 var shells: Array = []
+## Aimed boss blows, waiting for their moment to land.
+var boss_strikes: Array = []
 var _shell_next := 0.0
 var _shell_every := 0.0 # 0 = this battle has no bombardment
 var stun_until := 0.0
@@ -100,9 +107,16 @@ var boss_index := -1
 var boss_required := false
 ## Winding road: soldiers follow the bend instead of scraping along the edge.
 var curved := false
+## Non-null only on stages that opt into open routing (forks, mazes, bridges).
+var nav = null
 var _shield_was := false
 var enemy_power := 1.0
 
+## Cached flow direction per soldier: a heading is good for a few ticks, and
+## the field lookups are the hot path on open stages.
+var _nav_vx := PackedFloat32Array()
+var _nav_vz := PackedFloat32Array()
+var _nav_at := PackedInt32Array()
 var _pending_target := PackedInt32Array()
 var _pending_damage := PackedFloat32Array()
 var _pending_type := PackedInt32Array()
@@ -113,10 +127,15 @@ var tick := 0
 var result := "" # "", "win", "lose"
 var events: Array = []
 var _blue_front := 0.0
+var _blue_cx := 0.0
 var stats := {"fired": 0, "kills": 0, "gate_passes": 0, "champions": 0, "ultimates": 0, "towers": 0, "losses": 0, "bosses": 0}
 
 func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	level = level_data.duplicate(true)
+	_nav_vx.resize(Store.CAPACITY)
+	_nav_vz.resize(Store.CAPACITY)
+	_nav_at.resize(Store.CAPACITY)
+	_nav_at.fill(-4)
 	_pending_target.resize(Store.CAPACITY)
 	_pending_damage.resize(Store.CAPACITY)
 	_pending_type.resize(Store.CAPACITY)
@@ -160,6 +179,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 			"x": float(t["x"]), "z": float(t["z"]), "hp": float(t["hp"]), "max_hp": float(t["hp"]),
 			"spawn": sp, "timer": float(sp.get("delay", 1.0)), "destroyed": false,
 			"base_x": float(t["x"]), "move": t.get("move", {}), "totem": bool(t.get("totem", false)),
+			"flee": bool(t.get("flee", false)), "flee_speed": float(t.get("flee_speed", 1.5)),
 		})
 	turrets = []
 	for t in level.get("turrets", []):
@@ -183,6 +203,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	waves.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
 	cannon_x = 0.0
 	shells = []
+	boss_strikes = []
 	_shell_next = 9.0
 	_shell_every = 0.0
 	var shell_level := int(level.get("id", 0))
@@ -204,6 +225,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	boss_aim = 0.0
 	_boss_goal = INF
 	_boss_next = 5.0
+	_boss_blows = 0
 	_boss_warned = -1.0
 	_special_next = {}
 	stun_until = 0.0
@@ -227,6 +249,13 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 			_boss_full = store.hp[boss_index]
 			boss_kind = str(b.get("kind", "warlord"))
 	_blue_front = 0.0
+	nav = null
+	if bool(level.get("nav", false)):
+		var f = NavField.new()
+		f.configure(lane, length, curved)
+		if f.useful():
+			f.rebuild(obstacles, _nav_goals())
+			nav = f
 	_spawn_horde(level.get("horde", {}))
 	for u in level.get("initial", []):
 		_spawn_block(UT.id_of(str(u["type"])), float(u["x"]), float(u["z"]), int(u["count"]))
@@ -245,12 +274,15 @@ func _spawn_horde(h: Dictionary) -> void:
 		var i := store.spawn(UT.id_of(str(g.get("type", "golem"))), float(g["x"]), float(g["z"]), 1, 0, Store.F_MARCH)
 		if i >= 0:
 			store.hp[i] *= float(g.get("hp_mult", 1.0))
+	# A wider road must not mean a bigger legion: the horde keeps the crowd it
+	# had in a corridor, spread thinner, so open stages stay winnable.
+	var spread := clampf(LevelData.max_half_width(lane) / 4.8, 1.0, 2.4)
 	var row := 0
 	var z := z0
 	while z <= z1:
 		var hw := LevelData.half_width(lane, z) - 0.35
 		var t := brute if bool(h.get("brutes", false)) and row % 7 == 6 else imp
-		var step := 0.46 if t == imp else 0.66
+		var step := (0.46 if t == imp else 0.66) * spread
 		var mid := LevelData.center(lane, z)
 		var x := -hw * fill + (0.23 if row % 2 == 1 else 0.0)
 		while x <= hw * fill:
@@ -371,6 +403,7 @@ func step(dt: float) -> void:
 	_update_specials()
 	_update_shells()
 	_update_boss()
+	_update_boss_strikes()
 	_update_units(dt)
 	_update_turrets(dt)
 	_check_end()
@@ -465,6 +498,11 @@ func _update_boss() -> void:
 		_boss_warned = _boss_next
 		boss_aim = _breath_spot(i) if boss_kind == "dragon" else store.x[i]
 		_event(["boss_warn", {"dragon": "drake", "necro": "necro"}.get(boss_kind, "slam"), store.z[i], boss_aim])
+		# Every other blow is aimed at the cannon: telegraph it, then land it
+		# where the cannon stood. Move aside and it misses.
+		if _boss_blows % 2 == 0 or boss_phase >= 2:
+			boss_strikes.append({"x": cannon_x, "t": time + BOSS_AIM_WARN, "kind": boss_kind})
+			_event(["boss_aim", boss_kind, cannon_x, store.z[i]])
 	if time < _boss_next or time < stun_until:
 		return
 	var x: float = store.x[i]
@@ -479,6 +517,15 @@ func _update_boss() -> void:
 					var n: int = mini(store.count[j], 6)
 					for k in n:
 						_damage(j, 2.0)
+			if boss_phase >= 3:
+				# The last phase sweeps both flanks, so no side is safe.
+				var other := LevelData.center(lane, z) * 2.0 - boss_aim
+				for j in range(rng.x, rng.y):
+					if (store.flags[j] & 1) and absf(store.x[j] - other) < 1.8 and store.z[j] < z and store.z[j] > z - 9.0:
+						var m: int = mini(store.count[j], 4)
+						for q in m:
+							_damage(j, 2.0)
+				_event(["boss_breath", other, z])
 			# Close to home the flames reach the base too.
 			if z < 10.0:
 				player_hp = maxf(0.0, player_hp - 6.0)
@@ -495,9 +542,26 @@ func _update_boss() -> void:
 		_:
 			_splash(0, x, z - 0.8, 3.0, 3.0, 36)
 			_event(["boss_stomp", x, z])
+	_boss_blows += 1
 	_boss_next = time + every * (0.6 if boss_enraged else 1.0)
-	boss_exposed_until = time + BOSS_EXPOSED
+	boss_exposed_until = time + (BOSS_EXPOSED + 0.7 if boss_phase >= 3 else BOSS_EXPOSED)
 	_event(["boss_exposed", store.x[i], store.z[i]])
+
+## Landed aimed blows: a dodge the player failed, or a near miss.
+func _update_boss_strikes() -> void:
+	for k in range(boss_strikes.size() - 1, -1, -1):
+		var st: Dictionary = boss_strikes[k]
+		if time < float(st["t"]):
+			continue
+		boss_strikes.remove_at(k)
+		var x: float = float(st["x"])
+		var hit: bool = absf(cannon_x - x) < BOSS_AIM_RADIUS
+		_splash(0, x, CANNON_Z + 0.6, 1.5, 6.0, 16)
+		if hit:
+			player_hp = maxf(0.0, player_hp - player_max_hp * 0.07)
+			stun_until = maxf(stun_until, time + 1.0)
+			_event(["base_hit", player_max_hp * 0.07])
+		_event(["boss_land", str(st["kind"]), x, hit])
 
 ## The drake breathes on whichever side of the road holds more soldiers, so
 ## moving the cannon across after the warning saves the next wave.
@@ -558,7 +622,15 @@ func _event(e: Array) -> void:
 	if events.size() < MAX_EVENTS:
 		events.append(e)
 
-func _update_movers(_dt: float) -> void:
+## Live keeps are the army's destination; the field is rebuilt when one falls.
+func _nav_goals() -> Array:
+	var g: Array = []
+	for t in towers:
+		if not t["destroyed"] and not t.get("flee", false):
+			g.append(Vector2(float(t["x"]), float(t["z"])))
+	return g
+
+func _update_movers(dt: float) -> void:
 	for g in gates:
 		var m: Dictionary = g["move"]
 		if not m.is_empty():
@@ -568,6 +640,19 @@ func _update_movers(_dt: float) -> void:
 		elif g.has("from"):
 			g["broken"] = time < g["from"]
 	for t in towers:
+		if t.get("flee", false) and not t["destroyed"] and time >= stun_until:
+			# A hunted keep backs off deeper into its own ground and sidesteps
+			# to the empty flank. It never charges the cannon: that would drag
+			# the whole army the wrong way down the road.
+			var sp: float = float(t.get("flee_speed", 1.5))
+			var hw := LevelData.half_width(lane, t["z"]) - 1.3
+			var mid := LevelData.center(lane, t["z"]) if curved else 0.0
+			var side := -1.0 if _blue_cx > t["x"] else 1.0
+			t["x"] = clampf(t["x"] + side * sp * dt, mid - hw, mid + hw)
+			if _blue_front > float(t["z"]) - 7.0:
+				t["z"] = minf(float(t["z"]) + sp * dt, length - 0.8)
+			else:
+				t["z"] = maxf(float(t["z"]) - sp * 0.25 * dt, length * 0.35)
 		var tm: Dictionary = t["move"]
 		if not tm.is_empty() and not t["destroyed"] and time >= stun_until:
 			t["x"] = t["base_x"] + sin(time * float(tm.get("speed", 0.5)) + float(tm.get("phase", 0.0))) * float(tm.get("amp", 1.0))
@@ -581,6 +666,13 @@ func _update_movers(_dt: float) -> void:
 			o["x"] = o["base_x"] + sin(time * float(m.get("speed", 1.0)) + float(m.get("phase", 0.0))) * float(m.get("amp", 1.0))
 		if o["kind"] == "rotor":
 			o["angle"] = float(o.get("angle0", 0.0)) + time * float(o.get("speed", 1.2))
+		# A bridge that collapses, or a road that opens later in the fight.
+		if o.has("collapse_at"):
+			o["open"] = time < float(o["collapse_at"])
+		if o.has("opens_at"):
+			o["open"] = time >= float(o["opens_at"])
+	if nav != null:
+		nav.refresh(time, obstacles, _nav_goals())
 
 func _update_cannon(dt: float) -> void:
 	cannon_x = lerpf(cannon_x, cannon_target_x, minf(1.0, dt * 22.0))
@@ -754,7 +846,7 @@ func _prepare_tick() -> void:
 		# Largest soldier radius is well under 1.5.
 		var reach := 1.5
 		match o["kind"]:
-			"wall", "spikes", "speed", "door", "barricade":
+			"wall", "spikes", "speed", "door", "barricade", "pit", "rift":
 				reach += float(o.get("d", 1.4)) * 0.5
 			"post":
 				reach += float(o.get("r", 0.5))
@@ -791,10 +883,16 @@ func _update_units(dt: float) -> void:
 		store.pz[i] = store.z[i]
 	_pending_count = 0
 	var front := 0.0
+	var sum_x := 0.0
+	var live := 0
 	for i in Store.CAP_BLUE:
-		if store.flags[i] & 1 and store.z[i] > front:
-			front = store.z[i]
+		if store.flags[i] & 1:
+			sum_x += store.x[i]
+			live += 1
+			if store.z[i] > front:
+				front = store.z[i]
 	_blue_front = front
+	_blue_cx = sum_x / maxf(1.0, float(live))
 	_prepare_tick()
 	var radii := _radius
 	var big := _big
@@ -851,7 +949,29 @@ func _update_units(dt: float) -> void:
 				vx = dx / d
 				vz = dz / d
 		else:
-			if team == 0:
+			if nav != null:
+				# Open battlefield: follow the flow field, so a fork is a real
+				# choice and a dead end is really walked out of. The heading is
+				# refreshed every few ticks, not every tick.
+				if tick - _nav_at[i] >= 3:
+					_nav_at[i] = tick
+					var d: Vector2 = nav.dir(ux, uz, team)
+					if d == Vector2.ZERO and team == 0:
+						# Standing on the drop-off: close in on the nearest keep.
+						var k := _nearest_tower(ux, uz)
+						if k >= 0:
+							var to := Vector2(float(towers[k]["x"]) - ux, float(towers[k]["z"]) - uz)
+							d = to.normalized() if to.length() > 0.001 else Vector2.ZERO
+					if d == Vector2.ZERO:
+						var away: Vector2 = nav.nearest_open(ux, uz) - Vector2(ux, uz)
+						d = away.normalized() if away.length() > 0.001 else Vector2(0.0, 1.0 if team == 0 else -1.0)
+					_nav_vx[i] = d.x
+					_nav_vz[i] = d.y
+				vx = _nav_vx[i]
+				vz = _nav_vz[i]
+				if team == 0:
+					vx += (fposmod(store.phase[i] * 3.17, 1.0) - 0.5) * 0.16
+			elif team == 0:
 				# The army fans out across the road as it advances.
 				vx = (fposmod(store.phase[i] * 3.17, 1.0) - 0.5) * 0.26
 				var k := _nearest_tower(ux, uz) if uz > _tower_from else -1
@@ -877,7 +997,15 @@ func _update_units(dt: float) -> void:
 		if stunned:
 			speed *= 0.15
 		if fighting:
-			speed = 0.0
+			if nav != null:
+				# Open ground: the front rank keeps shoving forward, so an army
+				# can press through a line instead of locking horns with it.
+				speed *= 0.3
+				if _nav_at[i] >= 0:
+					vx = _nav_vx[i]
+					vz = _nav_vz[i]
+			else:
+				speed = 0.0
 		var nx := ux + vx * speed * dt
 		var nz := uz + vz * speed * dt
 		# --- separation (half of the agents each tick)
@@ -929,7 +1057,7 @@ func _update_units(dt: float) -> void:
 						nz = minf(nz, float(o["z"]) - float(o.get("d", 0.6)) * 0.5 - radius)
 						if (store.flags[i] & 1) == 0:
 							break
-				"wall", "door":
+				"wall", "door", "pit", "rift":
 					if o["open"]:
 						continue
 					var hw: float = float(o.get("w", 1.0)) * 0.5 + radius
@@ -1010,6 +1138,22 @@ func _update_units(dt: float) -> void:
 							store.flags[i] |= Store.F_HASTE
 		if (store.flags[i] & 1) == 0:
 			continue
+		if nav != null and not nav.walkable_at(nx, nz):
+			# Separation, a hazard or a wall between it and its target pushed
+			# the soldier into solid ground. Keep the half of the step that is
+			# still on the map; if it is already inside, step out.
+			if not nav.walkable_at(ux, uz):
+				var free: Vector2 = nav.nearest_open(ux, uz)
+				nx = free.x
+				nz = free.y
+			elif nav.walkable_at(ux, nz):
+				nx = ux
+			elif nav.walkable_at(nx, uz):
+				nz = uz
+			else:
+				nx = ux
+				nz = uz
+			_nav_at[i] = -4 # wedged: ask the field again next tick
 		var lhw2 := LevelData.half_width(lane, nz) - radius
 		if curved:
 			var mid := LevelData.center(lane, nz)

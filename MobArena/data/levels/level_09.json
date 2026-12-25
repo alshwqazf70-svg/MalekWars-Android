@@ -7,12 +7,39 @@
  "length": 26.0,
  "lane": [
   [
-   0.0,
-   4.8
+   0,
+   3.6,
+   0
+  ],
+  [
+   5.2,
+   3.0,
+   0
+  ],
+  [
+   10.4,
+   2.9,
+   1.7
+  ],
+  [
+   16.12,
+   2.9,
+   -1.7
+  ],
+  [
+   20.8,
+   3.2,
+   0.85
+  ],
+  [
+   23.92,
+   4.2,
+   0
   ],
   [
    26.0,
-   4.8
+   4.2,
+   0
   ]
  ],
  "player_hp": 60,
@@ -21,7 +48,7 @@
   {
    "x": 0,
    "z": 24,
-   "hp": 23940,
+   "hp": 8650,
    "spawn": {
     "interval": 2.2,
     "count": 94,
@@ -32,9 +59,9 @@
  ],
  "gates": [
   {
-   "x": -2.0,
-   "z": 5.2,
-   "w": 2.2,
+   "x": -1.1,
+   "z": 7.02,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -43,9 +70,9 @@
    ]
   },
   {
-   "x": 2.0,
-   "z": 5.2,
-   "w": 2.2,
+   "x": 1.2,
+   "z": 7.02,
+   "w": 2.0,
    "effects": [
     {
      "type": "add",
@@ -54,13 +81,24 @@
    ]
   },
   {
-   "x": 0,
-   "z": 8.58,
-   "w": 2.4,
+   "x": 0.4,
+   "z": 10.4,
+   "w": 1.8,
    "effects": [
     {
      "type": "multiply",
      "value": 3
+    }
+   ]
+  },
+  {
+   "x": -0.5,
+   "z": 16.12,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
     }
    ]
   }
@@ -68,21 +106,15 @@
  "obstacles": [
   {
    "kind": "post",
-   "x": -3.6,
-   "z": 7.02,
-   "r": 0.7
-  },
-  {
-   "kind": "post",
-   "x": 3.6,
-   "z": 7.02,
-   "r": 0.7
-  },
-  {
-   "kind": "post",
-   "x": 0,
+   "x": 2.6,
    "z": 11.96,
-   "r": 0.8
+   "r": 0.5
+  },
+  {
+   "kind": "post",
+   "x": -2.6,
+   "z": 17.16,
+   "r": 0.5
   }
  ],
  "turrets": [],
@@ -116,14 +148,6 @@
    "x": 3.3,
    "z": 9.4,
    "flank": true
-  },
-  {
-   "t": 9.0,
-   "type": "sprinter",
-   "count": 9,
-   "x": -3.8,
-   "z": 11.96,
-   "ambush": true
   },
   {
    "t": 10.0,
@@ -200,14 +224,6 @@
    "flank": true
   },
   {
-   "t": 20.0,
-   "type": "sprinter",
-   "count": 9,
-   "x": 3.8,
-   "z": 11.96,
-   "ambush": true
-  },
-  {
    "t": 23.0,
    "type": "sprinter",
    "count": 29,
@@ -280,14 +296,6 @@
    "x": 0.0,
    "z": 14.3,
    "charge": true
-  },
-  {
-   "t": 31.0,
-   "type": "sprinter",
-   "count": 9,
-   "x": -3.8,
-   "z": 11.96,
-   "ambush": true
   },
   {
    "t": 34.0,
@@ -561,8 +569,8 @@
    "flank": true
   }
  ],
- "hint_ar": "اصمد حتى ينتهي العدّاد",
- "hint_en": "Hold until the count ends",
+ "hint_ar": "الطريق يتلوّى: استبق المنعطف",
+ "hint_en": "The road coils: steer ahead",
  "crates": [
   {
    "x": 3.4,
@@ -587,8 +595,7 @@
   ]
  },
  "signature": "bomber squad",
- "survive": 48,
- "layout": "survival",
- "stage_ar": "الصمود",
- "stage_en": "Last Stand"
+ "layout": "serpent",
+ "stage_ar": "الطريق الأفعواني",
+ "stage_en": "Serpent Road"
 }

@@ -11,6 +11,22 @@
    4.8
   ],
   [
+   4.1,
+   4.8
+  ],
+  [
+   5.6,
+   8.2
+  ],
+  [
+   22.96,
+   8.2
+  ],
+  [
+   24.46,
+   4.8
+  ],
+  [
    28.0,
    4.8
   ]
@@ -21,7 +37,7 @@
   {
    "x": 0,
    "z": 26,
-   "hp": 60140,
+   "hp": 60110,
    "spawn": {
     "interval": 2.0,
     "count": 211,
@@ -32,9 +48,83 @@
  ],
  "gates": [
   {
+   "x": 2.4,
+   "z": 8,
+   "w": 3.85,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    },
+    {
+     "type": "fire",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 8,
+   "w": 3.15,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
    "x": 0,
-   "z": 6.72,
-   "w": 3.0,
+   "z": 17,
+   "w": 4.55,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    },
+    {
+     "type": "haste",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "x": 0.0,
+   "z": 11.2,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 0.0,
+   "z": 17.36,
+   "w": 2.2,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": -5.4,
+   "z": 9.52,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": -5.4,
+   "z": 15.68,
+   "w": 3.4,
    "effects": [
     {
      "type": "add",
@@ -43,31 +133,42 @@
    ]
   },
   {
-   "x": -2.3,
-   "z": 14.0,
-   "w": 2.6,
+   "x": 5.4,
+   "z": 9.52,
+   "w": 3.4,
    "effects": [
     {
-     "type": "multiply",
-     "value": 4
+     "type": "add",
+     "value": 22
     }
    ]
   },
   {
-   "x": 2.3,
-   "z": 14.0,
-   "w": 2.6,
+   "x": 5.4,
+   "z": 15.68,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
-     "value": 4
+     "value": 3
     }
    ]
   },
   {
-   "x": 0,
-   "z": 21.28,
-   "w": 3.0,
+   "x": -5.4,
+   "z": 20.72,
+   "w": 3.7,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 5.4,
+   "z": 20.72,
+   "w": 3.7,
    "effects": [
     {
      "type": "multiply",
@@ -78,51 +179,57 @@
  ],
  "obstacles": [
   {
-   "kind": "door",
-   "x": -2.4,
-   "z": 10.64,
-   "w": 4.6,
-   "d": 0.45,
-   "period": 4.4,
-   "open_for": 2.2,
-   "phase": 0.0
+   "kind": "pit",
+   "x": 0.0,
+   "z": 7.85,
+   "w": 3.2,
+   "d": 3.7
   },
   {
-   "kind": "door",
-   "x": 2.4,
-   "z": 10.64,
-   "w": 4.6,
-   "d": 0.45,
-   "period": 4.4,
-   "open_for": 2.2,
-   "phase": 2.2
+   "kind": "pit",
+   "x": 0.0,
+   "z": 14.28,
+   "w": 3.2,
+   "d": 3.16
   },
   {
-   "kind": "wall",
-   "x": 0,
-   "z": 12.88,
-   "w": 0.4,
-   "d": 3.92
+   "kind": "pit",
+   "x": 0.0,
+   "z": 20.71,
+   "w": 3.2,
+   "d": 3.7
   },
   {
-   "kind": "door",
-   "x": -2.4,
-   "z": 17.64,
-   "w": 4.6,
-   "d": 0.45,
-   "period": 4.4,
-   "open_for": 2.2,
-   "phase": 2.2
+   "kind": "post",
+   "x": -1.75,
+   "z": 11.2,
+   "r": 0.32
   },
   {
-   "kind": "door",
-   "x": 2.4,
-   "z": 17.64,
-   "w": 4.6,
-   "d": 0.45,
-   "period": 4.4,
-   "open_for": 2.2,
-   "phase": 0.0
+   "kind": "post",
+   "x": 1.75,
+   "z": 11.2,
+   "r": 0.32
+  },
+  {
+   "kind": "post",
+   "x": -1.75,
+   "z": 17.36,
+   "r": 0.32
+  },
+  {
+   "kind": "post",
+   "x": 1.75,
+   "z": 17.36,
+   "r": 0.32
+  },
+  {
+   "kind": "spikes",
+   "x": -5.4,
+   "z": 13.44,
+   "w": 3.0,
+   "d": 1.6,
+   "dps": 2.5
   }
  ],
  "turrets": [],
@@ -597,9 +704,10 @@
   ]
  },
  "signature": "brute wall",
- "hint_ar": "الأبواب تنغلق بالتناوب: بدّل جهتك",
- "hint_en": "Doors shut in turn: switch sides",
- "layout": "doors",
- "stage_ar": "بوابات الإغلاق",
- "stage_en": "Falling Doors"
+ "hint_ar": "طريقان يفصلهما هاوية: اعبر بجسر أو اثبت على جهة",
+ "hint_en": "Two roads over one chasm: cross, or hold a side",
+ "nav": true,
+ "layout": "viaduct",
+ "stage_ar": "الجسران",
+ "stage_en": "Twin Viaducts"
 }

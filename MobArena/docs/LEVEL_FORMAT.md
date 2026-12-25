@@ -37,3 +37,50 @@ calls his guard to the other; the necromancer raises a wall of dead across the
 road; the drake calls runners and breathes on the more crowded side (announced
 1.2 s ahead, so the player can move the cannon across). After every blow the
 boss is open for 1.5 s and takes 1.5x damage.
+
+## Open routing (`nav`)
+
+A stage with `"nav": true` is not a corridor: the simulation builds a walkable
+map from the lane envelope minus its solid pieces and solves a breadth-first
+flow field to the keep. Soldiers read the field, so a fork is a real choice, a
+dead end is walked out of, and a route that opens or closes is picked up within
+a fraction of a second. Without the flag nothing changes.
+
+The field is rebuilt only when the walkable set changes, and the work is spread
+over frames (a door opening never costs more than a slice of a frame).
+
+What can block the field:
+
+| kind | blocks | notes |
+|---|---|---|
+| `wall` | yes | `collapse_at` (open until then), `opens_at` (closed until then) |
+| `door` | while closed | `period`, `open_for`, `phase` |
+| `barricade` | until `hp` reaches 0 | soldiers break it |
+| `post` | yes | circle of radius `r` |
+| `pit` | yes | the chasm: solid ground on both sides |
+| `spikes`, `speed`, `pipe`, `rotor` | no | hazards and shortcuts, not walls |
+
+Gates on a wide stage should be wider (3.4–4.6) or repeated per route: the army
+spreads out, so a 2 m gate gets missed.
+
+## Dynamic ground
+
+- `collapse_at: 14.0` — the wall stands open until 14 s, then it is solid (a
+  bridge drops). The field re-routes the army the moment it happens.
+- `opens_at: 20.0` — the wall is solid until 20 s, then passable (a shortcut
+  open later in the fight).
+
+## Hunted keeps
+
+`"flee": true` on a tower makes it run from the army instead of waiting at the
+end of the road: it keeps its distance from the blue front, sidesteps, and stays
+inside the lane. `flee_speed` (m/s) sets how fast it escapes. A stage of fleeing
+keeps is a chase, not a siege.
+
+## Boss blows you can dodge
+
+After the usual warning the boss marks the cannon's position on the road for
+1.4 s, then lands a blow there. Move the cannon aside and it misses (`dodged`);
+stand still and the base loses 7% of its health and the cannon is stunned for a
+second. From phase 2 every blow is aimed. In the last phase the weak point after
+a blow lasts 2.2 s instead of 1.5 s.

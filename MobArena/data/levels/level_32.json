@@ -21,33 +21,23 @@
   {
    "x": 2.6,
    "z": 27,
-   "hp": 29010,
+   "hp": 26180,
    "spawn": {
     "interval": 2.6,
     "count": 114,
     "type": "hexer",
     "delay": 3.0
-   },
-   "move": {
-    "amp": 1.3,
-    "speed": 0.5566666666666666,
-    "phase": 0.0
    }
   },
   {
    "x": -2.6,
    "z": 27,
-   "hp": 29010,
+   "hp": 26180,
    "spawn": {
     "interval": 2.4,
     "count": 139,
     "type": "imp",
     "delay": 3.0
-   },
-   "move": {
-    "amp": 1.3,
-    "speed": 0.5566666666666666,
-    "phase": 3.14
    }
   }
  ],
@@ -55,80 +45,75 @@
   {
    "x": 0,
    "z": 6.96,
-   "w": 2.4,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
-    }
-   ],
-   "move": {
-    "amp": 2.6,
-    "speed": 1.0
-   }
-  },
-  {
-   "x": 0,
-   "z": 14.5,
-   "w": 2.0,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 4
-    }
-   ],
-   "move": {
-    "amp": 2.6,
-    "speed": 1.3,
-    "phase": 3.14
-   }
-  },
-  {
-   "x": 0,
-   "z": 19.14,
-   "w": 2.0,
+   "w": 3.0,
    "effects": [
     {
      "type": "add",
      "value": 10
     }
-   ],
-   "move": {
-    "amp": 2.6,
-    "speed": 0.8,
-    "phase": 1.6
-   }
+   ]
   },
   {
-   "x": 0,
-   "z": 22.62,
-   "w": 3.4,
+   "x": 2.3,
+   "z": 14.5,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": -2.3,
+   "z": 14.5,
+   "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 22.04,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
     }
    ]
   }
  ],
  "obstacles": [
   {
-   "kind": "post",
-   "x": 1.8,
-   "z": 10.73,
-   "r": 0.5
+   "kind": "door",
+   "x": 2.4,
+   "z": 11.02,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
   },
   {
-   "kind": "post",
-   "x": -1.8,
-   "z": 10.73,
-   "r": 0.5
+   "kind": "door",
+   "x": -2.4,
+   "z": 11.02,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
   },
   {
-   "kind": "post",
+   "kind": "wall",
    "x": 0,
-   "z": 17.4,
-   "r": 0.5
+   "z": 13.34,
+   "w": 0.4,
+   "d": 4.06
   }
  ],
  "turrets": [],
@@ -626,9 +611,9 @@
   ]
  },
  "signature": "runner rush",
- "hint_ar": "القلعة تتحرك: لاحقها",
- "hint_en": "The keep rides away: chase it",
- "layout": "chase",
- "stage_ar": "القلعة الهاربة",
- "stage_en": "Fleeing Keep"
+ "hint_ar": "الأبواب تنغلق بالتناوب: بدّل جهتك",
+ "hint_en": "Doors shut in turn: switch sides",
+ "layout": "doors",
+ "stage_ar": "بوابات الإغلاق",
+ "stage_en": "Falling Doors"
 }

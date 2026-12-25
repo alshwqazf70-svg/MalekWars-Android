@@ -38,8 +38,32 @@ def spikes(x, z, w, d, dps=3.0):
     return dict(kind="spikes", x=x, z=round(z, 2), w=w, d=round(d, 2), dps=dps)
 
 
+def thin_out(d, factor):
+    """A wide, winding stage fights more fronts than a corridor, so its keep
+    throws fewer bodies: same pressure, fewer stalemates at the gaps."""
+    for t in d["towers"]:
+        if "spawn" in t:
+            t["spawn"]["count"] = max(3, int(round(float(t["spawn"]["count"]) * factor)))
+
+
+def pit(x, z, w, d):
+    """A chasm: solid ground on both sides, nothing to walk on in between."""
+    return dict(kind="pit", x=round(x, 2), z=round(z, 2), w=round(w, 2), d=round(d, 2))
+
+
 def door(x, z, w, phase, period=4.4, open_for=2.2):
     return dict(kind="door", x=x, z=round(z, 2), w=w, d=0.45, period=period, open_for=open_for, phase=phase)
+
+
+def widen(d, z_from, z_to, half, length):
+    """Open the road out into a plaza between two depths, then close it again."""
+    z_from = min(max(z_from, 1.6), length - 3.0)
+    z_to = min(max(z_to, z_from + 6.0), length - 1.2)
+    pts = [[0.0, 4.8], [round(z_from - 1.5, 2), 4.8], [round(z_from, 2), half], [round(z_to, 2), half]]
+    if z_to + 1.5 < length - 0.4:
+        pts.append([round(z_to + 1.5, 2), 4.8])
+    pts.append([length, 4.8])
+    d["lane"] = pts
 
 
 class Stage:
@@ -244,8 +268,13 @@ def _boss_stage(d):
     if n == 8:  # the first lair lasts long enough to show all three phases
         d["boss"]["hp_mult"] = round(d["boss"]["hp_mult"] * 1.7, 2)
     s = Stage(d)
-    d["gates"] = [mul(-2.4, s.z(.26), s.hi, 2.2), mul(2.4, s.z(.26), s.hi, 2.2), mul(0, s.z(.46), 2, 2.4), mul(0, s.z(.70), 2, 3.0)]
-    d["obstacles"] = []
+    # A lair has to fit the creature: a plaza around the boss instead of a
+    # corridor, with cover to break the line and room to dodge its blows.
+    d["nav"] = True
+    widen(d, s.z(.34), s.z(.94), 7.8, d["length"])
+    d["gates"] = [mul(-2.4, s.z(.26), s.hi, 2.2), mul(2.4, s.z(.26), s.hi, 2.2), mul(0, s.z(.46), 2, 2.4),
+                  mul(-5.2, s.z(.60), 2, 2.4), mul(5.2, s.z(.60), 2, 2.4), mul(0, s.z(.70), 2, 3.0)]
+    d["obstacles"] = [post(-5.2, s.z(.52), .6), post(5.2, s.z(.52), .6)]
     d["crates"] = [dict(x=0.0, z=s.z(.36), hp=20 + n, reward="charge", value=0)]
     names = {"warlord": ("أمير الحرب", "Warlord"), "necro": ("سيّد الأرواح", "Necromancer"), "dragon": ("التنين", "Dragon")}
     ar, en = names[kind]
@@ -290,10 +319,192 @@ def maze(s):
     d["turrets"] = []
 
 
+# ---------------------------------------------------------------- true routes
+# The six layouts below opt into "nav": the simulation builds a walkable map
+# from the road envelope minus its walls and pits, so the army really chooses
+# between routes instead of following one corridor.
+
+
+def crossroads(s):
+    """The road opens into a plaza and splits three ways: thorns, tithe, or the
+    long way round. The chasms between the roads are new ground, not paint."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    a, b = s.z(.30), s.z(.74)
+    widen(d, a, b, 8.6, L)
+    mid = (a + b) * 0.5
+    span = b - a - 2.6
+    d["obstacles"] = [pit(-2.8, mid, 0.8, span), pit(2.8, mid, 0.8, span)]
+    d["gates"] = [mul(-5.9, s.z(.42), s.hi + 1, 3.1), add(-5.9, s.z(.52), s.bonus, 3.4),
+                  add(0.0, s.z(.40), s.bonus * 2, 4.3), mul(0.0, s.z(.62), 2, 4.3),
+                  mul(5.9, s.z(.42), 2, 3.1), add(5.9, s.z(.66), s.bonus, 3.4),
+                  mul(0.0, s.z(.84), 3, 5.3)]
+    d["turrets"] = []
+    if s.hard:
+        d["obstacles"].append(dict(kind="rotor", x=-5.9, z=s.z(.47), len=1.6, speed=1.4, arms=2))
+        d["obstacles"].append(dict(kind="rotor", x=5.9, z=s.z(.55), len=1.6, speed=-1.4, arms=2))
+
+
+def viaduct(s):
+    """Two roads with a chasm between them, joined by two narrow bridges. One
+    side pays in multipliers, the other in soldiers: commit, or split."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    top, bottom = s.z(.20), s.z(.82)
+    widen(d, top, bottom, 8.2, L)
+    deck = 1.5
+    bridges = (s.z(.40), s.z(.62))
+    spans = [[top + 0.4, bridges[0] - deck], [bridges[0] + deck, bridges[1] - deck], [bridges[1] + deck, bottom - 0.4]]
+    d["obstacles"] = [pit(0.0, (a + b) * 0.5, 3.2, max(0.6, b - a)) for a, b in spans]
+    for z in bridges:
+        d["obstacles"].append(post(-1.75, z, 0.32))
+        d["obstacles"].append(post(1.75, z, 0.32))
+        d["gates"].append(mul(0.0, z, 2, 2.2))
+    d["gates"] += [mul(-5.4, s.z(.34), s.hi + 1, 3.4), add(-5.4, s.z(.56), s.bonus, 3.4),
+                   add(5.4, s.z(.34), s.bonus * 2, 3.4), mul(5.4, s.z(.56), 3, 3.4),
+                   mul(-5.4, s.z(.74), 2, 3.7), mul(5.4, s.z(.74), 2, 3.7)]
+    d["turrets"] = []
+    if s.hard:
+        d["obstacles"].append(dict(kind="spikes", x=-5.4, z=s.z(.48), w=3.0, d=1.6, dps=2.5))
+
+
+def arena(s):
+    """An open fighting square: no corridor to hide in, pillars to break the
+    line, and gates in the corners."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    top, bottom = s.z(.18), s.z(.80)
+    widen(d, top, bottom, 9.2, L)
+    obs = [door(-5.4, top + 1.2, 3.4, 0.0), door(5.4, top + 1.2, 3.4, 2.2)]
+    for k, x in enumerate((-6.2, -3.1, 0.0, 3.1, 6.2)):
+        obs.append(post(x, s.z(.36) + (k % 2) * 1.6, 0.52))
+        obs.append(post(x, s.z(.66) - (k % 2) * 1.6, 0.52))
+    if s.hard:
+        obs.append(dict(kind="rotor", x=0.0, z=s.z(.51), len=2.0, speed=1.5, arms=2))
+    d["obstacles"] = obs
+    d["gates"] = [mul(-6.4, s.z(.30), s.hi, 3.4), add(6.4, s.z(.30), s.bonus * 2, 3.4),
+                  mul(0.0, s.z(.48), s.hi + 1, 4.7),
+                  add(-6.4, s.z(.70), s.bonus, 3.4), mul(6.4, s.z(.70), s.hi, 3.4),
+                  mul(0.0, s.z(.86), 3, 5.4)]
+    # The horde holds the square itself, so the fight is in the open.
+    d["horde"] = {"z0": s.z(.30), "z1": s.z(.66), "brutes": True}
+    for k in range(3):
+        d["waves"].append(dict(t=10.0 + k * 11.0, type="brute" if k % 2 else "sprinter",
+                               count=(3 if k % 2 else 8) + s.n // 12,
+                               x=(-6.0 if k % 2 else 6.0), z=s.z(.44) + k * 0.8, ambush=True))
+    d["turrets"] = []
+
+
+def labyrinth(s):
+    """Two walls that reach from alternate sides, one row with two ways
+    through, and pockets that reward the detour. Real gaps, wide enough for an
+    army to pour through, and the lower half left open to form up in."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    widen(d, s.z(.24), s.z(.94), 7.6, L)
+    obs = []
+    for f, side in ((.42, -1), (.62, 1)):
+        z = s.z(f)
+        if side < 0:
+            obs.append(wall(-2.7, z, 7.6, 0.8))
+        else:
+            obs.append(wall(2.7, z, 7.6, 0.8))
+    # One row offers two ways through: the short guarded one, the long plain one.
+    z = s.z(.80)
+    obs += [wall(-6.2, z, 2.6, 0.8), wall(0.0, z, 3.2, 0.8), wall(6.2, z, 2.6, 0.8)]
+    # Pockets off the main path, with a bonus gate tucked inside each.
+    obs += [wall(-6.4, s.z(.52), 2.4, 0.8), wall(6.4, s.z(.70), 2.4, 0.8)]
+    if s.hard:
+        obs.append(dict(kind="spikes", x=4.6, z=s.z(.74), w=3.2, d=1.4, dps=3.0))
+    d["obstacles"] = obs
+    d["gates"] = [mul(-4.6, s.z(.17), 2, 3.4), add(4.6, s.z(.17), s.bonus, 3.4),
+                  mul(4.8, s.z(.36), s.hi + 1, 3.4), mul(-4.8, s.z(.55), 2, 3.4),
+                  mul(-5.2, s.z(.72), s.hi, 3.4), add(5.2, s.z(.72), s.bonus, 3.4),
+                  mul(-4.0, s.z(.88), 2, 3.4), mul(4.0, s.z(.88), 2, 3.4),
+                  mul(0.0, s.z(.96), 3, 4.6)]
+    d["turrets"] = []
+    if "horde" in d:
+        d["horde"]["fill"] = min(float(d["horde"].get("fill", 1.0)), 0.62 if s.hard else 0.75)
+    thin_out(d, 0.5 if s.hard else 0.7)
+
+
+def causeway(s):
+    """Two bridges over one chasm. The rich one falls at 14 s; a shortcut opens
+    later. Rerouting happens in front of the player, not on paper."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    top, bottom = s.z(.22), s.z(.86)
+    widen(d, top, bottom, 8.4, L)
+    deck = 1.6
+    left_x, right_x = -3.0, 3.0
+    obs = []
+    # A chasm down the middle, cut by two bridge decks.
+    for z in (s.z(.42), s.z(.66)):
+        obs.append(pit(0.0, z - 1.9, 3.4, 3.0))
+        obs.append(pit(0.0, z + 1.9, 3.4, 3.0))
+    obs.append(pit(0.0, s.z(.54), 3.4, 1.2))
+    # The left bridge carries stone until it drops; the right one is plain.
+    obs.append(dict(kind="wall", x=left_x, z=s.z(.58), w=2.6, d=0.7, collapse_at=14.0))
+    # A walled shortcut with the best gate behind it, opened at 20 s.
+    obs.append(dict(kind="wall", x=6.0, z=s.z(.50), w=2.0, d=0.7, opens_at=20.0))
+    d["obstacles"] = obs
+    d["gates"] = [mul(left_x, s.z(.30), s.hi + 1, 3.4), add(left_x, s.z(.50), s.bonus * 2, 3.4),
+                  mul(right_x, s.z(.36), 2, 3.4), add(right_x, s.z(.58), s.bonus, 3.4),
+                  mul(right_x, s.z(.74), s.hi, 3.7),
+                  mul(6.0, s.z(.58), s.hi + 1, 3.1),
+                  mul(0.0, s.z(.94), 3, 5.4)]
+    d["turrets"] = []
+    if s.hard:
+        d["obstacles"].append(dict(kind="rotor", x=right_x, z=s.z(.66), len=1.5, speed=1.6, arms=2))
+
+
+def hunt(s):
+    """The keep runs. An open field, no castle to stand in front of: chase it
+    down while it dodges across the road."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    widen(d, s.z(.12), s.z(.96), 8.8, L)
+    for t in d["towers"]:
+        t["flee"] = True
+        t["flee_speed"] = round(1.1 + s.n / 90.0, 2)
+        t["move"] = {}
+    d["obstacles"] = [post(x, s.z(f), 0.46) for f in (.30, .52, .74) for x in (-5.6, -2.0, 2.0, 5.6)]
+    if s.hard:
+        d["obstacles"].append(dict(kind="rotor", x=0.0, z=s.z(.62), len=2.0, speed=1.5, arms=2))
+    d["gates"] = [mul(-6.0, s.z(.24), 2, 3.4), add(6.0, s.z(.24), s.bonus, 3.4),
+                  mul(0.0, s.z(.40), s.hi + 1, 4.7), mul(-6.0, s.z(.62), s.hi, 3.4),
+                  add(6.0, s.z(.62), s.bonus, 3.4), mul(0.0, s.z(.86), 3, 5.4)]
+    # No marching legion: the chase is the stage, and its keep brings its own
+    # guards. A horde would simply walk past the hunters to the cannon.
+    d["horde"] = {}
+    d["turrets"] = []
+    d["stage_ar"], d["stage_en"] = "المطاردة", "The Hunt"
+    d["hint_ar"], d["hint_en"] = "القلعة تهرب: اقتطع طريقها بالمدفع", "The keep runs: cut it off with the cannon"
+
+
 # Stages with a design of their own, outside the rotation.
 FIXED = {
+    5: ("crossroads", "الملتقى", "The Crossroads", "ثلاثة طرق: أشواك، عطاء، أو اللفة الطويلة",
+        "Three roads: thorns, tithe, or the long way", crossroads),
+    6: ("viaduct", "الجسران", "Twin Viaducts", "طريقان يفصلهما هاوية: اعبر بجسر أو اثبت على جهة",
+        "Two roads over one chasm: cross, or hold a side", viaduct),
     7: ("ramparts", "الأسوار الثلاثة", "Three Ramparts", "التف حول الحاجز أو اخترقه", "Go round, or break through", ramparts),
-    13: ("maze", "المتاهة", "The Maze", "الجدران تجبرك على المناورة", "Weave between the walls", maze),
+    13: ("labyrinth", "المتاهة", "The Labyrinth", "طرق مسدودة وممران ناجحان: اختر",
+         "Dead ends and two ways through: choose", labyrinth),
+    14: ("arena", "الساحة", "The Arena", "عراك في العراء: لا ممر تحتمي به", "A fight in the open: no corridor to hide in", arena),
+    15: ("causeway", "الطريق المنهار", "The Falling Road", "الجسر الغني يسقط بعد 14 ثانية",
+         "The rich bridge falls at 14 seconds", causeway),
+    17: ("hunt", "المطاردة", "The Hunt", "القلعة تهرب: اقتطع طريقها بالمدفع", "The keep runs: cut it off with the cannon", hunt),
+    33: ("crossroads", "الملتقى", "The Crossroads", "ثلاثة طرق: أشواك، عطاء، أو اللفة الطويلة",
+         "Three roads: thorns, tithe, or the long way", crossroads),
+    41: ("viaduct", "الجسران", "Twin Viaducts", "طريقان يفصلهما هاوية: اعبر بجسر أو اثبت على جهة",
+         "Two roads over one chasm: cross, or hold a side", viaduct),
+    44: ("arena", "الساحة", "The Arena", "عراك في العراء: لا ممر تحتمي به", "A fight in the open: no corridor to hide in", arena),
+    45: ("causeway", "الطريق المنهار", "The Falling Road", "الجسر الغني يسقط بعد 14 ثانية",
+         "The rich bridge falls at 14 seconds", causeway),
+    47: ("hunt", "المطاردة", "The Hunt", "القلعة تهرب: اقتطع طريقها بالمدفع", "The keep runs: cut it off with the cannon", hunt),
+    51: ("labyrinth", "المتاهة", "The Labyrinth", "طرق مسدودة وممران ناجحان: اختر",
+         "Dead ends and two ways through: choose", labyrinth),
 }
 
 

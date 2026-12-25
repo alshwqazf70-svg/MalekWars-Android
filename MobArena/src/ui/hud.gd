@@ -18,6 +18,9 @@ var _base_text: Label
 var _boss_box: Control
 var _boss_bar: ProgressBar
 var _boss_label: Label
+var _boss_phase: HBoxContainer
+var _boss_pips: Array = []
+var _boss_phase_shown := -1
 var _boss_shown := -1
 var _hold_shown := -1
 var _champion: TouchButton
@@ -31,6 +34,9 @@ var _banner_t := 0.0
 var _enemy_max := 1.0
 var _last_army := -1
 var _last_hp := -1.0
+var _perf: Label
+var _frame_ms: Array = []
+var _perf_t := 0.0
 var _danger: TextureRect
 var _danger_a := 0.0
 
@@ -64,6 +70,17 @@ func setup(p_battle) -> void:
 	top.offset_top = 36
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(top)
+	# The base's health is always in the same place: a full-width bar on the
+	# very top edge, so the eye never hunts for it.
+	var hp_row := UIKit.hbox(10)
+	hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_base_text = UIKit.label("", 26)
+	_base_text.custom_minimum_size = Vector2(190, 0)
+	hp_row.add_child(_base_text)
+	_base_bar = UIKit.progress(sim.player_hp, sim.player_max_hp, UIKit.BLUE, 22)
+	_base_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hp_row.add_child(_base_bar)
+	top.add_child(hp_row)
 	var row := UIKit.hbox()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(row)
@@ -95,14 +112,27 @@ func setup(p_battle) -> void:
 	spacer.custom_minimum_size = Vector2(84, 0)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(spacer)
+	# A reserved strip for the boss: its name, its three phases and its bar.
+	# Nothing else is ever drawn over the creature itself.
 	_boss_box = UIKit.vbox(2)
-	_boss_box.custom_minimum_size = Vector2(420, 0)
+	_boss_box.custom_minimum_size = Vector2(440, 0)
 	_boss_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_boss_label = UIKit.label(Loc.t("boss"), 32, UIKit.GOLD)
+	_boss_label = UIKit.label(Loc.t("boss"), 30, UIKit.GOLD)
 	_boss_label.add_theme_constant_override("outline_size", 12)
 	_boss_box.add_child(_boss_label)
-	_boss_bar = UIKit.progress(1, 1, UIKit.RED, 28)
+	_boss_bar = UIKit.progress(1, 1, UIKit.RED, 26)
 	_boss_box.add_child(_boss_bar)
+	_boss_phase = UIKit.hbox(6)
+	_boss_phase.alignment = BoxContainer.ALIGNMENT_CENTER
+	_boss_phase.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in 3:
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = Vector2(46, 8)
+		pip.color = UIKit.GREY
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_boss_phase.add_child(pip)
+		_boss_pips.append(pip)
+	_boss_box.add_child(_boss_phase)
 	_boss_box.visible = sim.boss_index >= 0 or sim.mode == "ladder"
 	top.add_child(_boss_box)
 	for t in sim.towers:
@@ -122,21 +152,27 @@ func setup(p_battle) -> void:
 	bottom.add_child(_army)
 	_fever_bar = UIKit.progress(0, BattleSim.FEVER_COST, Color(1.0, 0.6, 0.1), 14)
 	bottom.add_child(_fever_bar)
-	_base_text = UIKit.label("", 26)
-	bottom.add_child(_base_text)
-	_base_bar = UIKit.progress(sim.player_hp, sim.player_max_hp, UIKit.BLUE, 30)
-	bottom.add_child(_base_bar)
 
 	_champion = _skill(Control.PRESET_BOTTOM_RIGHT, UIKit.BLUE, Loc.t(str(sim.loadout["champion"])), Loc.t("champion"))
 	_champion.tapped.connect(func(): battle.release_champion())
 	_ultimate = _skill(Control.PRESET_BOTTOM_LEFT, UIKit.PURPLE, Loc.t("ult_" + str(sim.loadout["ultimate"])), Loc.t("ultimate"))
 	_ultimate.tapped.connect(func(): battle.use_ultimate())
 
+	# Frame-time straight to the screen: the phone is the only honest judge.
+	_perf = UIKit.label("", 24, Color(0.75, 1.0, 0.8), HORIZONTAL_ALIGNMENT_LEFT)
+	_perf.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_perf.offset_left = 24
+	_perf.offset_top = 208
+	_perf.offset_right = 560
+	_perf.offset_bottom = 300
+	_perf.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_perf.visible = false
+	add_child(_perf)
 	_banner = UIKit.label("", 60, UIKit.GOLD)
 	_banner.add_theme_constant_override("outline_size", 16)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_banner.offset_top = 344 # clear of the boss health bar
-	_banner.offset_bottom = 428
+	_banner.offset_top = 392 # clear of the health bar and the boss strip
+	_banner.offset_bottom = 470
 	_banner.modulate.a = 0.0
 	add_child(_banner)
 	battle.announce.connect(show_banner)
@@ -177,6 +213,21 @@ func _skill(preset: int, color: Color, glyph: String, caption: String) -> TouchB
 	b.offset_bottom = -30
 	add_child(b)
 	return b
+
+## Average and p99 frame time, memory and the live army size.
+func _update_perf(sim) -> void:
+	if _frame_ms.is_empty():
+		return
+	var sorted := _frame_ms.duplicate()
+	sorted.sort()
+	var total := 0.0
+	for v: float in sorted:
+		total += v
+	var avg := total / sorted.size()
+	var p99: float = sorted[mini(sorted.size() - 1, int(sorted.size() * 0.99))]
+	var mem := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	_perf.text = "%d fps  %.1f / %.1f ms\n%s %d  •  %d MB" % [int(round(1000.0 / maxf(0.01, avg))), avg, p99,
+		Loc.t("army"), sim.store.logical[0], int(round(mem))]
 
 func show_banner(text: String, color: Color) -> void:
 	_banner.text = text
@@ -229,6 +280,19 @@ func _process(delta: float) -> void:
 			_hold_shown = hold
 			_title.text = Loc.t("survive") % hold
 			_title.add_theme_color_override("font_color", UIKit.GOLD)
+	if Profile.perf_on():
+		_perf.visible = true
+		_perf_t -= delta
+		_frame_ms.append(delta * 1000.0)
+		if _frame_ms.size() > 180:
+			_frame_ms.remove_at(0)
+		if _perf_t <= 0.0:
+			_perf_t = 0.25
+			_update_perf(sim)
+	else:
+		_perf.visible = false
+		_perf_t = 0.0
+		_frame_ms.clear()
 	_banner_t = maxf(0.0, _banner_t - delta)
 	_banner.modulate.a = minf(1.0, _banner_t * 2.0)
 	if sim.mode == "endless":
@@ -253,6 +317,10 @@ func _process(delta: float) -> void:
 		_boss_bar.modulate = Color(1.6, 1.4, 0.5) if sim.time < sim.boss_exposed_until else Color.WHITE
 		if sim.boss_alive() and sim.boss_shielded():
 			left = -left
+		if sim.boss_phase != _boss_phase_shown:
+			_boss_phase_shown = sim.boss_phase
+			for k in _boss_pips.size():
+				(_boss_pips[k] as ColorRect).color = UIKit.GOLD if k < sim.boss_phase - 1 else UIKit.GREY
 		if left != _boss_shown: # text is only rebuilt when the number changes
 			_boss_shown = left
 			_boss_label.text = Loc.t("shielded") if left < 0 else "%s %d/3  •  %d" % [Loc.t("boss"), sim.boss_phase, left]

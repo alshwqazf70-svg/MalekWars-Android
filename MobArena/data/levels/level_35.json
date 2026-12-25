@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 30,
-   "hp": 58720,
+   "hp": 58680,
    "spawn": {
     "interval": 2.0,
     "count": 206,
@@ -32,9 +32,9 @@
  ],
  "gates": [
   {
-   "x": 2.5,
+   "x": 2.4,
    "z": 7.04,
-   "w": 2.0,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
@@ -43,20 +43,20 @@
    ]
   },
   {
-   "x": -2.5,
+   "x": -2.4,
    "z": 7.04,
-   "w": 2.0,
+   "w": 2.4,
    "effects": [
     {
-     "type": "multiply",
-     "value": 2
+     "type": "add",
+     "value": 10
     }
    ]
   },
   {
-   "x": 0,
-   "z": 15.04,
-   "w": 1.8,
+   "x": 2.4,
+   "z": 17.92,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -65,105 +65,33 @@
    ]
   },
   {
-   "x": 0,
-   "z": 23.04,
-   "w": 3.4,
+   "x": -2.4,
+   "z": 17.92,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
-    }
-   ]
-  },
-  {
-   "x": 3.0,
-   "z": 21.12,
-   "w": 2.0,
-   "effects": [
-    {
-     "type": "add",
-     "value": 10
-    }
-   ]
-  },
-  {
-   "x": -3.0,
-   "z": 21.12,
-   "w": 2.0,
-   "effects": [
-    {
-     "type": "add",
-     "value": 10
+     "value": 4
     }
    ]
   }
  ],
  "obstacles": [
   {
-   "kind": "post",
-   "x": 3.2,
-   "z": 10.24,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": 1.1,
-   "z": 10.24,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": -1.1,
-   "z": 10.24,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": -3.2,
-   "z": 10.24,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": 2.2,
-   "z": 12.48,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
+   "kind": "barricade",
    "x": -0.0,
-   "z": 12.48,
-   "r": 0.42
+   "z": 12.8,
+   "w": 9.6,
+   "d": 0.7,
+   "hp": 235
   },
   {
-   "kind": "post",
-   "x": -2.2,
-   "z": 12.48,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": 3.2,
-   "z": 18.24,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": 1.1,
-   "z": 18.24,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": -1.1,
-   "z": 18.24,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": -3.2,
-   "z": 18.24,
-   "r": 0.42
+   "kind": "barricade",
+   "x": -0.0,
+   "z": 21.12,
+   "w": 4.4,
+   "d": 0.7,
+   "hp": 165
   }
  ],
  "turrets": [
@@ -500,7 +428,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 639,
+   "count": 638,
    "x": -0.0,
    "z": 17.6,
    "charge": true
@@ -523,7 +451,7 @@
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 88,
+   "count": 87,
    "x": 4.1,
    "z": 14.4
   },
@@ -608,11 +536,11 @@
  ],
  "crates": [
   {
-   "x": 3.6,
-   "z": 9,
-   "hp": 288,
-   "reward": "charge",
-   "value": 0
+   "x": -0.0,
+   "z": 16.0,
+   "hp": 50,
+   "reward": "soldiers",
+   "value": 65
   }
  ],
  "horde": {
@@ -642,9 +570,9 @@
   ]
  },
  "signature": "bomber squad",
- "hint_ar": "الأعمدة تقسم جيشك",
- "hint_en": "Pillars split your army",
- "layout": "pillars",
- "stage_ar": "حقل الأعمدة",
- "stage_en": "Pillar Field"
+ "hint_ar": "حطّم التحصين لتعبر",
+ "hint_en": "Break the palisade to pass",
+ "layout": "barricade",
+ "stage_ar": "خط التحصينات",
+ "stage_en": "Palisade"
 }

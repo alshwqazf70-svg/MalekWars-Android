@@ -21,7 +21,7 @@
   {
    "x": -3.2,
    "z": 27,
-   "hp": 11390,
+   "hp": 15800,
    "spawn": {
     "interval": 2.6,
     "count": 93,
@@ -32,7 +32,7 @@
   {
    "x": 0,
    "z": 28,
-   "hp": 13480,
+   "hp": 18710,
    "spawn": {
     "interval": 2.2,
     "count": 45,
@@ -43,7 +43,7 @@
   {
    "x": 3.2,
    "z": 27,
-   "hp": 11390,
+   "hp": 15800,
    "spawn": {
     "interval": 2.6,
     "count": 93,
@@ -54,9 +54,9 @@
  ],
  "gates": [
   {
-   "x": 0,
-   "z": 7.2,
-   "w": 2.6,
+   "x": -2.2,
+   "z": 6.6,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -65,55 +65,63 @@
    ]
   },
   {
-   "x": 0,
-   "z": 15.6,
+   "x": 2.2,
+   "z": 6.6,
    "w": 2.0,
    "effects": [
     {
+     "type": "add",
+     "value": 8
+    }
+   ]
+  },
+  {
+   "x": 0,
+   "z": 14.4,
+   "w": 2.4,
+   "effects": [
+    {
      "type": "multiply",
-     "value": 4
+     "value": 3
     }
    ]
   },
   {
-   "x": -3.2,
-   "z": 15.6,
-   "w": 1.8,
+   "x": 0,
+   "z": 22.2,
+   "w": 2.4,
    "effects": [
     {
-     "type": "add",
-     "value": 8
-    }
-   ]
-  },
-  {
-   "x": 3.2,
-   "z": 15.6,
-   "w": 1.8,
-   "effects": [
-    {
-     "type": "add",
-     "value": 8
+     "type": "multiply",
+     "value": 2
     }
    ]
   }
  ],
  "obstacles": [
   {
-   "kind": "rotor",
-   "x": -2.2,
-   "z": 12.0,
-   "len": 1.7,
-   "speed": 1.21,
-   "arms": 2
+   "kind": "wall",
+   "x": 0,
+   "z": 10.8,
+   "w": 2.8,
+   "d": 0.7,
+   "move": {
+    "amp": 2.9,
+    "speed": 1.175,
+    "phase": 0.0
+   }
   },
   {
-   "kind": "rotor",
-   "x": 2.2,
-   "z": 12.0,
-   "len": 1.7,
-   "speed": -1.21,
-   "arms": 2
+   "kind": "wall",
+   "x": 0,
+   "z": 18.3,
+   "w": 2.8,
+   "d": 0.7,
+   "move": {
+    "amp": 2.9,
+    "speed": 1.5275,
+    "phase": 3.14
+   }
   }
  ],
  "turrets": [],
@@ -598,9 +606,9 @@
   ]
  },
  "signature": "brute wall",
- "hint_ar": "مرّ بين الطاحونتين",
- "hint_en": "Slip between the mills",
- "layout": "mills",
- "stage_ar": "طاحونتا الموت",
- "stage_en": "Twin Mills"
+ "hint_ar": "أطلق حين ينفتح الطريق",
+ "hint_en": "Fire when the way opens",
+ "layout": "pistons",
+ "stage_ar": "المكابس",
+ "stage_en": "Sweeping Walls"
 }

@@ -21,7 +21,7 @@
   {
    "x": -2.2,
    "z": 27,
-   "hp": 13840,
+   "hp": 24960,
    "spawn": {
     "interval": 2.4,
     "count": 88,
@@ -32,7 +32,7 @@
   {
    "x": 2.2,
    "z": 27,
-   "hp": 13840,
+   "hp": 24960,
    "spawn": {
     "interval": 2.4,
     "count": 130,
@@ -44,7 +44,7 @@
  "gates": [
   {
    "x": -2.4,
-   "z": 6.96,
+   "z": 6.38,
    "w": 2.4,
    "effects": [
     {
@@ -55,68 +55,46 @@
   },
   {
    "x": 2.4,
-   "z": 6.96,
+   "z": 6.38,
    "w": 2.4,
    "effects": [
     {
      "type": "add",
      "value": 8
     }
-   ],
-   "expires": 16.0
+   ]
   },
   {
-   "x": 2.4,
-   "z": 9.86,
-   "w": 2.4,
+   "x": -2.4,
+   "z": 16.24,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
      "value": 3
     }
-   ],
-   "from": 16.0
+   ]
   },
   {
-   "x": 0,
-   "z": 15.08,
+   "x": 2.4,
+   "z": 16.24,
    "w": 2.0,
    "effects": [
     {
      "type": "multiply",
-     "value": 4
+     "value": 3
     }
-   ],
-   "expires": 28.0,
-   "from": 9.0
-  },
-  {
-   "x": 0,
-   "z": 19.72,
-   "w": 3.0,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
-    }
-   ],
-   "from": 28.0
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "speed",
-   "x": -2.4,
+   "kind": "barricade",
+   "x": 0.0,
    "z": 11.6,
-   "w": 1.8,
-   "d": 1.6
-  },
-  {
-   "kind": "speed",
-   "x": 2.4,
-   "z": 13.34,
-   "w": 1.8,
-   "d": 1.6
+   "w": 9.6,
+   "d": 0.7,
+   "hp": 155
   }
  ],
  "turrets": [],
@@ -179,14 +157,6 @@
    "x": 0.0,
    "z": 16.0,
    "flank": true
-  },
-  {
-   "t": 12.0,
-   "type": "sprinter",
-   "count": 10,
-   "x": -3.8,
-   "z": 15.95,
-   "ambush": true
   },
   {
    "t": 13.0,
@@ -269,14 +239,6 @@
    "charge": true
   },
   {
-   "t": 24.0,
-   "type": "brute",
-   "count": 4,
-   "x": 3.8,
-   "z": 15.95,
-   "ambush": true
-  },
-  {
    "t": 25.0,
    "type": "brute",
    "count": 15,
@@ -335,14 +297,6 @@
    "x": 3.3,
    "z": 10.4,
    "flank": true
-  },
-  {
-   "t": 36.0,
-   "type": "sprinter",
-   "count": 10,
-   "x": -3.8,
-   "z": 15.95,
-   "ambush": true
   },
   {
    "t": 38.0,
@@ -417,14 +371,6 @@
    "x": 0.0,
    "z": 16.0,
    "charge": true
-  },
-  {
-   "t": 48.0,
-   "type": "brute",
-   "count": 4,
-   "x": 3.8,
-   "z": 15.95,
-   "ambush": true
   },
   {
    "t": 49.0,
@@ -618,11 +564,11 @@
  ],
  "crates": [
   {
-   "x": 0,
-   "z": 12,
-   "hp": 256,
-   "reward": "heal",
-   "value": 30
+   "x": 0.0,
+   "z": 14.5,
+   "hp": 34,
+   "reward": "soldiers",
+   "value": 49
   }
  ],
  "horde": {
@@ -652,9 +598,9 @@
   ]
  },
  "signature": "runner rush",
- "hint_ar": "البوابات تظهر وتختفي",
- "hint_en": "Gates come and go",
- "layout": "surprise",
- "stage_ar": "مفاجآت الميدان",
- "stage_en": "Ambush Field"
+ "hint_ar": "حطّم التحصين لتعبر",
+ "hint_en": "Break the palisade to pass",
+ "layout": "barricade",
+ "stage_ar": "خط التحصينات",
+ "stage_en": "Palisade"
 }

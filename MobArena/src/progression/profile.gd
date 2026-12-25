@@ -75,7 +75,7 @@ static func defaults() -> Dictionary:
 		"gift": {"date": "", "streak": 0},
 		"achievements": {},
 		"history": [],
-		"settings": {"lang": "ar", "music": true, "sfx": true, "haptics": true, "quality": 1},
+		"settings": {"lang": "ar", "music": true, "sfx": true, "haptics": true, "quality": 1, "perf": false},
 	}
 
 ## Merge saved values over defaults so old saves survive new fields. JSON turns
@@ -117,6 +117,16 @@ func load_profile() -> void:
 		m["reward"] = int(m["reward"])
 	refresh_daily(today())
 	Loc.set_lang(data["settings"]["lang"])
+
+## The on-screen performance readout, for judging a real phone.
+func perf_on() -> bool:
+	return bool(data["settings"].get("perf", false))
+
+func toggle_perf() -> bool:
+	data["settings"]["perf"] = not bool(data["settings"].get("perf", false))
+	save()
+	changed.emit()
+	return bool(data["settings"]["perf"])
 
 func save() -> void:
 	if autosave:

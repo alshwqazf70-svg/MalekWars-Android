@@ -109,6 +109,8 @@ var _landing := {}
 var _clock := 0.0
 ## Slot drawn by someone else (the dragon boss has its own model).
 var hidden_slot := -1
+## The stage boss: its health lives in the HUD strip, never over its body.
+var boss_slot := -1
 ## Golden halos under every hero, so they stand out of the army.
 var _halo: Array[MeshInstance3D] = []
 ## Red rings under enemy heavies and bosses: whatever their colour, foe.
@@ -472,7 +474,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 					var wide := sc * 0.5 * (1.0 + sin(_clock * 5.0) * 0.07)
 					mark.scale = Vector3(wide, 0.3, wide)
 					foe_n += 1
-				if t != UT.WARLORD and i != giant_slot and tag_n < _tags.size():
+				if t != UT.WARLORD and i != giant_slot and i != boss_slot and tag_n < _tags.size():
 					var tag := _tags[tag_n]
 					tag.visible = true
 					tag.text = ("★ %d" if t == UT.GOLEM else "%d") % int(ceil(store.hp[i]))

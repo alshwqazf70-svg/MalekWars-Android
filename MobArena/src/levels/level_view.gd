@@ -384,39 +384,39 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	for s: float in [-1.0, 1.0]:
 		var x := s * (w * 0.5 + 0.02)
 		b.style(col.darkened(0.3))
-		b.lathe([Vector2(0.32, 0), Vector2(0.32, 0.18), Vector2(0.22, 0.24), Vector2(0.2, 1.9), Vector2(0, 1.92)], 18,
+		b.lathe([Vector2(0.32, 0), Vector2(0.32, 0.18), Vector2(0.22, 0.24), Vector2(0.2, 1.24), Vector2(0, 1.26)], 18,
 			Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
 		b.style(Color(1.0, 0.78, 0.18))
-		b.lathe([Vector2(0.27, 1.86), Vector2(0.27, 2.0), Vector2(0.18, 2.04), Vector2(0, 2.05)], 18, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
-		b.sphere(Vector3(x, 2.14, 0), 0.15, 14, 9)
+		b.lathe([Vector2(0.27, 1.2), Vector2(0.27, 1.34), Vector2(0.18, 1.38), Vector2(0, 1.39)], 18, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+		b.sphere(Vector3(x, 1.48, 0), 0.13, 14, 9)
 		b.lathe([Vector2(0.25, 0.3), Vector2(0.25, 0.42)], 18, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
 	b.style(Color(1.0, 0.82, 0.25))
-	b.rbox(Vector3(0, 1.86, 0), Vector3(w - 0.3, 0.2, 0.42), 0.09)
+	b.rbox(Vector3(0, 1.2, 0), Vector3(w - 0.3, 0.16, 0.36), 0.09)
 	b.style(col.darkened(0.2))
 	b.rbox(Vector3(0, 0.2, 0), Vector3(w - 0.3, 0.22, 0.44), 0.08)
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
 	var slab := BoxMesh.new()
-	slab.size = Vector3(w - 0.36, 1.52, 0.24)
+	slab.size = Vector3(w - 0.36, 0.94, 0.24)
 	var pm := StandardMaterial3D.new()
 	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pm.cull_mode = BaseMaterial3D.CULL_BACK
 	pm.albedo_color = Color(col.r, col.g, col.b, 0.84)
-	_mesh_node(slab, pm, Vector3(0, 1.05, 0), node, false)
+	_mesh_node(slab, pm, Vector3(0, 0.64, 0), node, false)
 	# A light band across the top half gives the banner some depth.
 	var shine := BoxMesh.new()
-	shine.size = Vector3(w - 0.5, 0.46, 0.02)
+	shine.size = Vector3(w - 0.5, 0.3, 0.02)
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.albedo_color = Color(1.0, 1.0, 1.0, 0.24)
-	_mesh_node(shine, sm, Vector3(0, 1.52, 0.135), node, false)
+	_mesh_node(shine, sm, Vector3(0, 0.86, 0.135), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 176 if w >= 2.4 else 150
-	label.outline_size = 48
+	label.font_size = 120 if w >= 2.4 else 100
+	label.outline_size = 40
 	label.outline_modulate = col.darkened(0.9)
-	label.pixel_size = 0.0088
+	label.pixel_size = 0.0062
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
 	label.language = "en"
@@ -424,7 +424,7 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	label.no_depth_test = true
 	label.render_priority = 3
 	label.outline_render_priority = 2
-	label.position = Vector3(0, 1.9, 0.34)
+	label.position = Vector3(0, 1.0, 0.3)
 	_fit_label(label, w * 0.96)
 	node.add_child(label)
 	return {"node": node, "label": label, "panel": pm, "color": col, "pulse": 0.0}
@@ -457,10 +457,10 @@ func _make_tile(node: Node3D, g: Dictionary, w: float, col: Color) -> Dictionary
 	_mesh_node(slab, pm, Vector3(0, 0.08, 0), node, false)
 	var label := Label3D.new()
 	label.font = font
-	label.font_size = 88
-	label.outline_size = 30
+	label.font_size = 64
+	label.outline_size = 24
 	label.outline_modulate = col.darkened(0.9)
-	label.pixel_size = 0.0088
+	label.pixel_size = 0.0066
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.text = "\u200e" + GateEffects.label(g["effects"], gate_words)
 	label.language = "en"
@@ -592,6 +592,24 @@ func _make_obstacle(o: Dictionary) -> Node3D:
 				var at := Vector3(0, 0.3, 0).lerp(exit + Vector3(0, 0.3, 0), f) + Vector3(0, sin(f * PI) * 3.2, 0)
 				b.capsule(last, at, 0.16, 7)
 				last = at
+		"pit":
+			# A chasm: a dark floor that reads as a hole from the camera height,
+			# with broken stone along the lips.
+			var w: float = o.get("w", 1.0)
+			var d: float = o.get("d", 1.0)
+			b.style(Color(0.02, 0.03, 0.06))
+			b.rbox(Vector3(0, 0.02, 0), Vector3(w, 0.02, d), 0.02)
+			b.style(Color(0.05, 0.07, 0.13))
+			b.rbox(Vector3(0, 0.035, 0), Vector3(maxf(0.2, w - 0.5), 0.02, maxf(0.2, d - 0.5)), 0.02)
+			b.style(stone.darkened(0.1))
+			for side: float in [-1.0, 1.0]:
+				b.rbox(Vector3(side * (w * 0.5 + 0.12), 0.09, 0), Vector3(0.28, 0.2, d + 0.2), 0.05)
+			var studs := int(maxf(2.0, d / 1.4))
+			for k in studs:
+				var zz := -d * 0.5 + (k + 0.5) * d / studs
+				b.style(stone.lightened(0.12))
+				for side: float in [-1.0, 1.0]:
+					b.rbox(Vector3(side * (w * 0.5 - 0.1), 0.14, zz), Vector3(0.3, 0.22, 0.34), 0.05)
 		"speed":
 			var w: float = o.get("w", 1.5)
 			var d: float = o.get("d", 1.2)
@@ -755,6 +773,12 @@ func sync(sim, delta: float) -> void:
 				tag.text = left
 		if o["kind"] == "rotor":
 			node.rotation.y = o["angle"]
+		if o.has("collapse_at") or o.has("opens_at"):
+			# The bridge drops out of the road, or a walled shortcut opens.
+			var down := -1.5 if o["open"] else 0.0
+			var rate := 7.0 if o.has("collapse_at") else 2.4
+			node.position.y = move_toward(node.position.y, down, delta * rate)
+			node.visible = node.position.y > -1.45
 	for k in mini(_tower_nodes.size(), sim.towers.size()):
 		var t: Dictionary = sim.towers[k]
 		var v: Dictionary = _tower_nodes[k]

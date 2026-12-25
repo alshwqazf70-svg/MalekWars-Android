@@ -139,7 +139,8 @@ func floating(p: Vector3, text: String, color: Color, big: float = 1.0) -> void:
 	l.scale = Vector3.ONE * big
 	l.position = p
 	l.visible = true
-	_label_t[best] = 0.45
+	# Brief on purpose: damage numbers are a beat, not a caption.
+	_label_t[best] = 0.26
 
 func ring(p: Vector3, radius: float, color: Color) -> void:
 	for i in RINGS:
@@ -173,8 +174,8 @@ func _process(delta: float) -> void:
 	for i in LABELS:
 		if _label_t[i] > 0.0:
 			_label_t[i] -= delta
-			_labels[i].position.y += delta * 1.6
-			_labels[i].modulate.a = clampf(_label_t[i] * 2.5, 0.0, 1.0)
+			_labels[i].position.y += delta * 1.1
+			_labels[i].modulate.a = clampf(_label_t[i] * 3.6, 0.0, 1.0)
 			if _label_t[i] <= 0.0:
 				_labels[i].visible = false
 	for i in RINGS:

@@ -414,6 +414,13 @@ static func pause_menu(on_resume: Callable, on_restart: Callable, on_quit: Calla
 		var b := UIKit.button(Loc.t(spec[0]), spec[1], 36, Vector2(440, 100))
 		b.pressed.connect(spec[2])
 		v.add_child(b)
+	# A toggle for the frame-time / memory readout, so a phone can be measured
+	# without a build flag or a cable.
+	var perf := UIKit.button(Loc.t("perf_hide" if Profile.perf_on() else "perf_show"), UIKit.PURPLE, 30, Vector2(440, 84))
+	perf.pressed.connect(func():
+		var on: bool = Profile.toggle_perf()
+		perf.text = Loc.t("perf_hide" if on else "perf_show"))
+	v.add_child(perf)
 	return root
 
 static func result(level: Dictionary, won: bool, stars: int, reward: int, stats: Dictionary, score: int, hp_fraction: float, nav: Callable) -> Control:

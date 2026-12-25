@@ -655,3 +655,176 @@ func test_every_toughness_level_saves_more_soldiers() -> void:
 		lost.append(100 - s.store.logical[0])
 	eq(lost[0], 100)
 	check(lost[1] < lost[0] and lost[2] < lost[1] and lost[3] < lost[2], "each level helps: %s" % [lost])
+
+# ------------------------------------------------------------ open routing
+
+## A road that opens into a plaza cut by two chasms: three real routes.
+func _fork_level(extra: Dictionary = {}) -> Dictionary:
+	var d := _level({
+		"length": 24.0,
+		"lane": [[0.0, 4.0], [5.0, 4.0], [6.0, 7.0], [18.0, 7.0], [19.0, 4.0], [24.0, 4.0]],
+		"nav": true,
+		"towers": [{"x": 0.0, "z": 21.0, "hp": 400, "spawn": {"interval": 9.0, "count": 4, "type": "imp", "delay": 3.0}}],
+		"obstacles": [{"kind": "pit", "x": -2.4, "z": 12.0, "w": 0.8, "d": 8.0},
+			{"kind": "pit", "x": 2.4, "z": 12.0, "w": 0.8, "d": 8.0}],
+	})
+	d.merge(extra, true)
+	return d
+
+func test_nav_field_builds_and_connects() -> void:
+	var s = BattleSim.new()
+	s.setup(_fork_level(), Loadout.default_loadout())
+	check(s.nav != null, "nav field exists")
+	var cov: Dictionary = s.nav.coverage()
+	check(cov["open"] > 400, "plenty of walkable ground")
+	eq(cov["unreachable"], 0, "every walkable cell reaches the keep")
+	var sides: Array = s.nav.sides()
+	check(sides[0] > 100 and sides[1] > 100, "both sides of the plaza are walkable: %s" % str(sides))
+	# The road is wide there, so the chasms must really block movement.
+	check(not s.nav.walkable_at(-2.4, 12.0), "the chasm is solid")
+	check(s.nav.walkable_at(0.0, 12.0), "the middle road is open")
+
+func test_army_uses_both_branches_of_a_fork() -> void:
+	var s = BattleSim.new()
+	s.setup(_fork_level(), Loadout.default_loadout())
+	s.set_firing(true)
+	var left := 0
+	var right := 0
+	for i in int(12.0 / DT):
+		s.step(DT)
+		s.events.clear()
+		if i == 300:
+			for j in Store.CAPACITY:
+				if (s.store.flags[j] & 1) and UT.team_of(s.store.type[j]) == 0:
+					var z: float = s.store.z[j]
+					if z > 8.0 and z < 17.0:
+						if s.store.x[j] < -0.6:
+							left += s.store.count[j]
+						elif s.store.x[j] > 0.6:
+							right += s.store.count[j]
+	check(left > 0, "left branch carries soldiers (%d)" % left)
+	check(right > 0, "right branch carries soldiers (%d)" % right)
+	check(s._blue_front > 8.0, "the army gets past the chasms: front %.1f" % s._blue_front)
+
+func test_collapsed_bridge_forces_a_new_route() -> void:
+	var d := _fork_level({
+		"obstacles": [{"kind": "pit", "x": 2.4, "z": 12.0, "w": 0.8, "d": 8.0}],
+		# The left road is open, then a rockfall seals it for good.
+		"walls_note": "blocked by the pit",
+		"gates": [{"x": -2.4, "z": 9.0, "w": 2.0, "effects": [{"type": "multiply", "value": 3}]}],
+	})
+	# Seals everything west of the far chasm, leaving only the right road.
+	d["obstacles"].append({"kind": "wall", "x": -2.6, "z": 14.0, "w": 9.2, "d": 0.8, "collapse_at": 6.0})
+	var s = BattleSim.new()
+	s.setup(d, Loadout.default_loadout())
+	s.set_firing(true)
+	var before := 0
+	var after := 0
+	for i in int(6.0 / DT):
+		s.step(DT)
+		s.events.clear()
+	for j in Store.CAPACITY:
+		if (s.store.flags[j] & 1) and UT.team_of(s.store.type[j]) == 0 and s.store.x[j] < -1.2:
+			before += 1
+	for i in int(9.0 / DT):
+		s.step(DT)
+		s.events.clear()
+	# Soldiers waiting at the closed bridge would pile up south of the rockfall,
+	# on the left road. The field must have sent them round instead.
+	for j in Store.CAPACITY:
+		if (s.store.flags[j] & 1) and UT.team_of(s.store.type[j]) == 0 and s.store.x[j] < -1.2 \
+				and s.store.z[j] > 10.0 and s.store.z[j] < 13.6:
+			after += 1
+	check(before > 0, "the short road was in use before the fall (%d)" % before)
+	# A couple of stragglers may still be walking away; a queue would be dozens.
+	check(after <= 4, "nobody queues at the closed bridge (%d)" % after)
+	var flow: Vector2 = s.nav.dir(-2.4, 12.0, 0)
+	check(flow.y < -0.2, "the field turns back toward the open road: %s" % str(flow))
+	check(s._blue_front > 14.0, "the army keeps going the long way (front %.1f)" % s._blue_front)
+	check(not s.nav.walkable_at(-2.4, 14.5), "the rockfall is solid")
+
+func test_every_open_stage_is_connected() -> void:
+	var checked := 0
+	for n in range(1, LevelData.count() + 1):
+		var d := LevelData.load_level(n)
+		if not bool(d.get("nav", false)):
+			continue
+		checked += 1
+		var s = SimFactory.make(d)
+		s.setup(d, {})
+		check(s.nav != null, "level %d has a field" % n)
+		if s.nav == null:
+			continue
+		var cov: Dictionary = s.nav.coverage()
+		eq(cov["unreachable"], 0, "level %d: no walkable cell is cut off" % n)
+		check(cov["open"] > 300, "level %d: the field has room" % n)
+	check(checked >= 12, "the new stages opt into routing (%d)" % checked)
+
+func test_keep_runs_when_hunted() -> void:
+	var s = BattleSim.new()
+	s.setup(_level({
+		"length": 24.0, "lane": [[0.0, 7.0], [24.0, 7.0]], "nav": true,
+		"towers": [{"x": 0.0, "z": 16.0, "hp": 400, "flee": true, "flee_speed": 2.0}],
+	}), Loadout.default_loadout())
+	s.set_firing(true)
+	var z0: float = s.towers[0]["z"]
+	for i in int(6.0 / DT):
+		s.step(DT)
+		s.events.clear()
+	check(s.towers[0]["z"] > z0 + 0.5, "the hunted keep backs off (%.1f -> %.1f)" % [z0, s.towers[0]["z"]])
+	check(s.towers[0]["z"] <= 24.0, "and never leaves the field")
+	check(s.towers[0]["z"] >= 24.0 * 0.35, "and never runs at the cannon")
+
+func test_boss_blow_can_be_dodged() -> void:
+	var make := func(move: bool):
+		var s = BattleSim.new()
+		s.setup(_level({
+			"id": 8, "length": 22.0, "lane": [[0.0, 7.0], [22.0, 7.0]], "nav": true,
+			"player_hp": 100,
+			"boss": {"type": "warlord", "x": 0.0, "z": 18.0, "kind": "warlord", "hp_mult": 4.0},
+			"towers": [{"x": 0.0, "z": 20.0, "hp": 5000}],
+		}), Loadout.default_loadout())
+		s.set_firing(true)
+		var hp0: float = s.player_hp
+		for i in int(16.0 / DT):
+			s.step(DT)
+			if move:
+				# Step aside as soon as the strike is marked.
+				for e: Array in s.events:
+					if e[0] == "boss_aim":
+						s.set_cannon_target(2.6 if s.cannon_x < 0.0 else -2.6)
+			s.events.clear()
+		return [s.player_hp, hp0, s.boss_strikes.size()]
+	var still: Array = make.call(false)
+	var moved: Array = make.call(true)
+	check(still[0] < still[1], "standing still costs health (%.0f of %.0f)" % [still[0], still[1]])
+	check(moved[0] > still[0], "moving aside saves some of it (%.0f vs %.0f)" % [moved[0], still[0]])
+
+func test_road_that_opens_later() -> void:
+	var d := _fork_level({
+		"obstacles": [{"kind": "wall", "x": 0.0, "z": 4.0, "w": 14.0, "d": 0.8, "opens_at": 8.0},
+			{"kind": "wall", "x": 0.0, "z": 6.0, "w": 14.0, "d": 0.8}],
+	})
+	var s = BattleSim.new()
+	s.setup(d, Loadout.default_loadout())
+	s.set_firing(true)
+	check(not s.nav.walkable_at(0.0, 4.0), "the sealed road starts solid")
+	for i in int(3.0 / DT):
+		s.step(DT)
+		s.events.clear()
+	check(s._blue_front < 5.0, "and the army is held at the first wall (front %.1f)" % s._blue_front)
+	for i in int(7.0 / DT):
+		s.step(DT)
+		s.events.clear()
+	check(s.nav.walkable_at(0.0, 4.0), "it opens when the level says so")
+	# The second wall is a stopper, so passing the first one is the proof.
+	check(s._blue_front > 4.6, "and the army moves through (front %.1f)" % s._blue_front)
+
+func test_wide_stage_does_not_multiply_the_horde() -> void:
+	var narrow = _sim({"horde": {"z0": 10.0, "z1": 16.0, "brutes": false}})
+	var wide = _sim({"horde": {"z0": 10.0, "z1": 16.0, "brutes": false},
+		"lane": [[0.0, 4.0], [6.0, 4.0], [7.0, 9.0], [18.0, 9.0], [19.0, 4.0], [20.0, 4.0]]})
+	var a: int = narrow.store.logical[1]
+	var b: int = wide.store.logical[1]
+	check(a > 0, "the corridor has a horde (%d)" % a)
+	check(b < int(a * 1.35), "a twice-as-wide road is not twice the enemy: %d vs %d" % [b, a])

@@ -11,6 +11,18 @@
    4.8
   ],
   [
+   1.86,
+   4.8
+  ],
+  [
+   3.36,
+   8.8
+  ],
+  [
+   26.8,
+   8.8
+  ],
+  [
    28.0,
    4.8
   ]
@@ -21,72 +33,78 @@
   {
    "x": 0,
    "z": 26,
-   "hp": 24430,
+   "hp": 22910,
    "spawn": {
     "interval": 2.0,
     "count": 181,
     "type": "imp",
     "delay": 3.0
    },
-   "move": {
-    "amp": 3.0,
-    "speed": 0.5066666666666667,
-    "phase": 0.0
-   }
+   "flee": true,
+   "flee_speed": 1.29,
+   "move": {}
   }
  ],
  "gates": [
   {
-   "x": 0,
+   "x": -6.0,
    "z": 6.72,
-   "w": 2.4,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
      "value": 2
     }
-   ],
-   "move": {
-    "amp": 2.6,
-    "speed": 1.0
-   }
+   ]
   },
   {
-   "x": 0,
-   "z": 14.0,
-   "w": 2.0,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 3
-    }
-   ],
-   "move": {
-    "amp": 2.6,
-    "speed": 1.3,
-    "phase": 3.14
-   }
-  },
-  {
-   "x": 0,
-   "z": 18.48,
-   "w": 2.0,
+   "x": 6.0,
+   "z": 6.72,
+   "w": 3.4,
    "effects": [
     {
      "type": "add",
      "value": 7
     }
-   ],
-   "move": {
-    "amp": 2.6,
-    "speed": 0.8,
-    "phase": 1.6
-   }
+   ]
   },
   {
-   "x": 0,
-   "z": 21.84,
+   "x": 0.0,
+   "z": 11.2,
+   "w": 4.7,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": -6.0,
+   "z": 17.36,
    "w": 3.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": 6.0,
+   "z": 17.36,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 7
+    }
+   ]
+  },
+  {
+   "x": 0.0,
+   "z": 24.08,
+   "w": 5.4,
    "effects": [
     {
      "type": "multiply",
@@ -98,21 +116,75 @@
  "obstacles": [
   {
    "kind": "post",
-   "x": -1.8,
-   "z": 10.36,
-   "r": 0.5
+   "x": -5.6,
+   "z": 8.4,
+   "r": 0.46
   },
   {
    "kind": "post",
-   "x": 1.8,
-   "z": 10.36,
-   "r": 0.5
+   "x": -2.0,
+   "z": 8.4,
+   "r": 0.46
   },
   {
    "kind": "post",
-   "x": 0,
-   "z": 16.8,
-   "r": 0.5
+   "x": 2.0,
+   "z": 8.4,
+   "r": 0.46
+  },
+  {
+   "kind": "post",
+   "x": 5.6,
+   "z": 8.4,
+   "r": 0.46
+  },
+  {
+   "kind": "post",
+   "x": -5.6,
+   "z": 14.56,
+   "r": 0.46
+  },
+  {
+   "kind": "post",
+   "x": -2.0,
+   "z": 14.56,
+   "r": 0.46
+  },
+  {
+   "kind": "post",
+   "x": 2.0,
+   "z": 14.56,
+   "r": 0.46
+  },
+  {
+   "kind": "post",
+   "x": 5.6,
+   "z": 14.56,
+   "r": 0.46
+  },
+  {
+   "kind": "post",
+   "x": -5.6,
+   "z": 20.72,
+   "r": 0.46
+  },
+  {
+   "kind": "post",
+   "x": -2.0,
+   "z": 20.72,
+   "r": 0.46
+  },
+  {
+   "kind": "post",
+   "x": 2.0,
+   "z": 20.72,
+   "r": 0.46
+  },
+  {
+   "kind": "post",
+   "x": 5.6,
+   "z": 20.72,
+   "r": 0.46
   }
  ],
  "turrets": [],
@@ -567,36 +639,12 @@
    "value": 0
   }
  ],
- "horde": {
-  "z0": 14.0,
-  "z1": 24.0,
-  "fill": 1.0,
-  "brutes": true,
-  "giants": [
-   {
-    "type": "golem",
-    "x": 0.0,
-    "z": 17.5,
-    "hp_mult": 6.6
-   },
-   {
-    "type": "golem",
-    "x": -2.8,
-    "z": 20.5,
-    "hp_mult": 3.18
-   },
-   {
-    "type": "golem",
-    "x": 2.8,
-    "z": 20.5,
-    "hp_mult": 3.18
-   }
-  ]
- },
+ "horde": {},
  "signature": "bomber squad",
- "hint_ar": "القلعة تتحرك: لاحقها",
- "hint_en": "The keep rides away: chase it",
- "layout": "chase",
- "stage_ar": "القلعة الهاربة",
- "stage_en": "Fleeing Keep"
+ "hint_ar": "القلعة تهرب: اقتطع طريقها بالمدفع",
+ "hint_en": "The keep runs: cut it off with the cannon",
+ "nav": true,
+ "stage_ar": "المطاردة",
+ "stage_en": "The Hunt",
+ "layout": "hunt"
 }

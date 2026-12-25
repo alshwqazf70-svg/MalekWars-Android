@@ -11,6 +11,18 @@
    4.8
   ],
   [
+   5.94,
+   4.8
+  ],
+  [
+   7.44,
+   7.6
+  ],
+  [
+   29.14,
+   7.6
+  ],
+  [
    31.0,
    4.8
   ]
@@ -21,10 +33,10 @@
   {
    "x": 0,
    "z": 29,
-   "hp": 62340,
+   "hp": 62310,
    "spawn": {
     "interval": 2.2,
-    "count": 246,
+    "count": 241,
     "type": "imp",
     "delay": 3.0
    }
@@ -32,9 +44,9 @@
  ],
  "gates": [
   {
-   "x": -2.5,
-   "z": 6.82,
-   "w": 2.0,
+   "x": -4.6,
+   "z": 5.27,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
@@ -43,9 +55,31 @@
    ]
   },
   {
-   "x": 2.5,
-   "z": 6.82,
-   "w": 2.0,
+   "x": 4.6,
+   "z": 5.27,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 13
+    }
+   ]
+  },
+  {
+   "x": 4.8,
+   "z": 11.16,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": -4.8,
+   "z": 17.05,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
@@ -54,9 +88,9 @@
    ]
   },
   {
-   "x": 0,
-   "z": 14.57,
-   "w": 1.8,
+   "x": -5.2,
+   "z": 22.32,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
@@ -65,117 +99,110 @@
    ]
   },
   {
-   "x": 0,
+   "x": 5.2,
    "z": 22.32,
    "w": 3.4,
+   "effects": [
+    {
+     "type": "add",
+     "value": 13
+    }
+   ]
+  },
+  {
+   "x": -4.0,
+   "z": 27.28,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 4.0,
+   "z": 27.28,
+   "w": 3.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "x": 0.0,
+   "z": 29.76,
+   "w": 4.6,
    "effects": [
     {
      "type": "multiply",
      "value": 3
     }
    ]
-  },
-  {
-   "x": -3.0,
-   "z": 20.46,
-   "w": 2.0,
-   "effects": [
-    {
-     "type": "add",
-     "value": 13
-    }
-   ]
-  },
-  {
-   "x": 3.0,
-   "z": 20.46,
-   "w": 2.0,
-   "effects": [
-    {
-     "type": "add",
-     "value": 13
-    }
-   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "post",
-   "x": -3.2,
-   "z": 9.92,
-   "r": 0.42
+   "kind": "wall",
+   "x": -2.7,
+   "z": 13.02,
+   "w": 7.6,
+   "d": 0.8
   },
   {
-   "kind": "post",
-   "x": -1.1,
-   "z": 9.92,
-   "r": 0.42
+   "kind": "wall",
+   "x": 2.7,
+   "z": 19.22,
+   "w": 7.6,
+   "d": 0.8
   },
   {
-   "kind": "post",
-   "x": 1.1,
-   "z": 9.92,
-   "r": 0.42
+   "kind": "wall",
+   "x": -6.2,
+   "z": 24.8,
+   "w": 2.6,
+   "d": 0.8
   },
   {
-   "kind": "post",
-   "x": 3.2,
-   "z": 9.92,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": -2.2,
-   "z": 12.09,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
+   "kind": "wall",
    "x": 0.0,
-   "z": 12.09,
-   "r": 0.42
+   "z": 24.8,
+   "w": 3.2,
+   "d": 0.8
   },
   {
-   "kind": "post",
-   "x": 2.2,
-   "z": 12.09,
-   "r": 0.42
+   "kind": "wall",
+   "x": 6.2,
+   "z": 24.8,
+   "w": 2.6,
+   "d": 0.8
   },
   {
-   "kind": "post",
-   "x": -3.2,
-   "z": 17.67,
-   "r": 0.42
+   "kind": "wall",
+   "x": -6.4,
+   "z": 16.12,
+   "w": 2.4,
+   "d": 0.8
   },
   {
-   "kind": "post",
-   "x": -1.1,
-   "z": 17.67,
-   "r": 0.42
+   "kind": "wall",
+   "x": 6.4,
+   "z": 21.7,
+   "w": 2.4,
+   "d": 0.8
   },
   {
-   "kind": "post",
-   "x": 1.1,
-   "z": 17.67,
-   "r": 0.42
-  },
-  {
-   "kind": "post",
-   "x": 3.2,
-   "z": 17.67,
-   "r": 0.42
+   "kind": "spikes",
+   "x": 4.6,
+   "z": 22.94,
+   "w": 3.2,
+   "d": 1.4,
+   "dps": 3.0
   }
  ],
- "turrets": [
-  {
-   "x": 4.2,
-   "z": 21,
-   "hp": 81,
-   "range": 3.5,
-   "interval": 0.8,
-   "splash": 0.0
-  }
- ],
+ "turrets": [],
  "waves": [
   {
    "t": 4.0,
@@ -381,7 +408,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 570,
+   "count": 569,
    "x": 0.0,
    "z": 17.1,
    "charge": true
@@ -640,33 +667,34 @@
  "horde": {
   "z0": 15.5,
   "z1": 27.0,
-  "fill": 1.0,
+  "fill": 0.62,
   "brutes": true,
   "giants": [
    {
     "type": "golem",
     "x": 0.0,
     "z": 19.52,
-    "hp_mult": 9.61
+    "hp_mult": 9.54
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 22.52,
-    "hp_mult": 4.97
+    "hp_mult": 4.93
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 22.52,
-    "hp_mult": 4.97
+    "hp_mult": 4.93
    }
   ]
  },
  "signature": "runner rush",
- "hint_ar": "الأعمدة تقسم جيشك",
- "hint_en": "Pillars split your army",
- "layout": "pillars",
- "stage_ar": "حقل الأعمدة",
- "stage_en": "Pillar Field"
+ "hint_ar": "طرق مسدودة وممران ناجحان: اختر",
+ "hint_en": "Dead ends and two ways through: choose",
+ "nav": true,
+ "layout": "labyrinth",
+ "stage_ar": "المتاهة",
+ "stage_en": "The Labyrinth"
 }
