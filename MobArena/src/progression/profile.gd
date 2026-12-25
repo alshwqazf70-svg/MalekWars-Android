@@ -78,6 +78,8 @@ static func defaults() -> Dictionary:
 		"owned": {"cannon": ["basic"], "mob": ["sprite"], "champion": ["champ_titan"], "ultimate": ["meteor", "dragon"], "skin": ["azure"]},
 		"equipped": {"cannon": "basic", "mob": "sprite", "champion": "champ_titan", "ultimate": "dragon", "skin": "azure"},
 		"upgrades": {"fire_rate": 0, "mob_power": 0, "mob_hp": 0, "champ_power": 0, "ult_power": 0, "base_hp": 0},
+		"specs": {"champion": {}, "ultimate": {}},
+		"spec_owned": [],
 		"totals": {"kills": 0, "gates": 0, "wins": 0, "champions": 0, "towers": 0, "ultimates": 0, "bosses": 0, "battles": 0},
 		"daily": {"date": "", "missions": []},
 		"gift": {"date": "", "streak": 0},
@@ -254,7 +256,69 @@ func loadout() -> Dictionary:
 	d["champ_power"] *= 1.0 + 0.06 * (card_level(eq["champion"]) - 1)
 	d["ult_power"] *= 1.0 + 0.04 * (card_level(eq["ultimate"]) - 1)
 	d["base_hp"] *= 1.0 + BUILDINGS["defense"] * building("defense")
+	_apply_spec(d, "champion", eq["champion"])
+	_apply_spec(d, "ultimate", eq["ultimate"])
+	for key: String in Loadout.CHAMPION_PASSIVES.get(eq["champion"], {}):
+		d["passive_" + key] = float(Loadout.CHAMPION_PASSIVES[eq["champion"]][key])
 	return d
+
+
+## The active specialisation node of an item, folded into the loadout as
+## `spec_*` multipliers. No node chosen yet means the plain champion.
+func _apply_spec(d: Dictionary, kind: String, id: String) -> void:
+	var sid := spec_of(kind, id)
+	if sid.is_empty():
+		return
+	var table: Dictionary = Loadout.CHAMPION_SPECS if kind == "champion" else Loadout.ULTIMATE_SPECS
+	for spec: Dictionary in table.get(id, []):
+		if str(spec.get("id", "")) == sid:
+			for key: String in spec:
+				if key != "id":
+					d["spec_" + key] = float(spec[key])
+			return
+
+
+func spec_of(kind: String, id: String) -> String:
+	return str((data.get("specs", {}) as Dictionary).get(kind, {}).get(id, ""))
+
+
+func spec_owned(kind: String, id: String, spec_id: String) -> bool:
+	return ("%s:%s:%s" % [kind, id, spec_id]) in (data.get("spec_owned", []) as Array)
+
+
+func spec_cost(kind: String, id: String, spec_id: String) -> int:
+	var table: Dictionary = Loadout.CHAMPION_SPECS if kind == "champion" else Loadout.ULTIMATE_SPECS
+	var costs := [300, 600, 1000] if kind == "champion" else [400, 800]
+	var nodes: Array = table.get(id, [])
+	for i in nodes.size():
+		if str(nodes[i].get("id", "")) == spec_id:
+			return costs[mini(i, costs.size() - 1)]
+	return 0
+
+
+## Buys (once) and equips a specialisation node. Switching between owned
+## nodes is free; the coins only ever buy the node itself.
+func buy_spec(kind: String, id: String, spec_id: String) -> bool:
+	if spec_of(kind, id) == spec_id:
+		return true
+	if not owns(kind, id):
+		return false
+	var table: Dictionary = Loadout.CHAMPION_SPECS if kind == "champion" else Loadout.ULTIMATE_SPECS
+	var known := false
+	for spec: Dictionary in table.get(id, []):
+		known = known or str(spec.get("id", "")) == spec_id
+	if not known:
+		return false
+	if not spec_owned(kind, id, spec_id):
+		var cost := spec_cost(kind, id, spec_id)
+		if coins() < cost:
+			return false
+		add_coins(-cost)
+		data["spec_owned"].append("%s:%s:%s" % [kind, id, spec_id])
+	data["specs"][kind][id] = spec_id
+	save()
+	changed.emit()
+	return true
 
 # ------------------------------------------------------------------- cards
 

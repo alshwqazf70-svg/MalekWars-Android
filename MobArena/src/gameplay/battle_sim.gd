@@ -45,6 +45,8 @@ const BOSS_AIM_RADIUS := 1.2
 const BOSS_WEAK_BONUS := 1.5
 var level: Dictionary
 var loadout: Dictionary
+var _eq_champ_id := -1
+var dragon_time := DRAGON_TIME
 var store = Store.new()
 var _grid_blue = Grid.new(Store.CAPACITY)
 var _grid_red = Grid.new(Store.CAPACITY)
@@ -164,6 +166,8 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	_pending_z.resize(Store.CAPACITY)
 	loadout = Loadout.default_loadout()
 	loadout.merge(p_loadout, true)
+	_eq_champ_id = UT.id_of(str(loadout.get("champion", "")))
+	dragon_time = DRAGON_TIME
 	store.clear()
 	lane = level["lane"]
 	if LevelData.is_curved(lane):
@@ -242,6 +246,7 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	champion_charge = 0
 	ult_charge = 0
 	dragon_t = -1.0
+	dragon_time = DRAGON_TIME
 	boss_kind = "warlord"
 	_tough_debt = 0.0
 	boss_enraged = false
@@ -364,7 +369,7 @@ func release_champion() -> bool:
 	var i := store.spawn(t, cannon_x, CANNON_Z + 0.4)
 	if i < 0:
 		return false
-	store.hp[i] *= float(loadout["champ_power"])
+	store.hp[i] *= float(loadout["champ_power"]) * float(loadout.get("spec_hp", 1.0))
 	champion_charge = 0
 	_champ_acc = 0.0
 	_special_next[i] = time + 1.2
@@ -377,31 +382,35 @@ func use_ultimate() -> bool:
 		return false
 	ult_charge = 0
 	stats["ultimates"] += 1
-	var power := float(loadout["ult_power"])
+	var power := float(loadout["ult_power"]) * float(loadout.get("spec_ult_power", 1.0))
+	var amp := float(loadout.get("spec_ult_amp", 1.0))
+	var tt := float(loadout.get("spec_ult_tower", 1.0))
+	var utime := float(loadout.get("spec_ult_time", 1.0))
 	match str(loadout["ultimate"]):
 		"meteor":
 			var c := _densest_red()
-			_blast(c.x, c.y, 3.0, 12.0 * power)
+			_blast(c.x, c.y, 3.0 * amp, 12.0 * power)
 			for k in towers.size():
 				if not towers[k]["destroyed"]:
-					_hit_tower(k, 15.0 * power)
+					_hit_tower(k, 15.0 * power * tt)
 			_event(["ult", "meteor", c.x, c.y])
 		"rockets":
 			var c := _densest_red()
 			for k in 9:
 				var ox := (k % 3 - 1) * 2.0
 				var oz := (k / 3 - 1) * 2.6
-				_blast(c.x + ox, c.y + oz, 1.6, 8.0 * power)
+				_blast(c.x + ox, c.y + oz, 1.6 * amp, 8.0 * power)
 				_event(["blast", c.x + ox, c.y + oz])
 			for k in towers.size():
 				if not towers[k]["destroyed"]:
-					_hit_tower(k, 30.0 * power)
+					_hit_tower(k, 30.0 * power * tt)
 		"dragon":
 			dragon_t = 0.0
+			dragon_time = DRAGON_TIME * utime
 			_dragon_power = power
 			_event(["ult", "dragon", cannon_x, CANNON_Z])
 		"sandstorm":
-			stun_until = time + 4.0 * power
+			stun_until = time + 4.0 * power * amp
 			_event(["ult", "sandstorm", 0.0, length * 0.5])
 		"legion":
 			# Every champion already on the field answers the call again, twice,
@@ -416,7 +425,7 @@ func use_ultimate() -> bool:
 				var hw := LevelData.half_width(lane, float(c[2])) - 0.4
 				for side: float in [-1.0, 1.0]:
 					var ux := clampf(float(c[1]) + side * 0.85, -hw, hw)
-					_spawn_block(int(c[0]), ux, float(c[2]) - 0.3, int(c[3]))
+					_spawn_block(int(c[0]), ux, float(c[2]) - 0.3, maxi(1, int(round(float(c[3]) * amp))))
 			if calls.is_empty():
 				var t := UT.id_of(str(loadout["champion"]))
 				for side: float in [-1.0, 1.0]:
@@ -431,25 +440,25 @@ func use_ultimate() -> bool:
 					_damage(i, 9.0 * power)
 			for k in towers.size():
 				if towers[k]["hp"] > 0.0:
-					towers[k]["hp"] = maxf(0.0, float(towers[k]["hp"]) - 220.0 * power)
+					towers[k]["hp"] = maxf(0.0, float(towers[k]["hp"]) - 220.0 * power * tt)
 			_event(["ult", "quake", 0.0, length * 0.5])
 		"falcon":
 			# A falcon stoops down the middle: a line of damage from the cannon
 			# to the last keep, thinning the road for the army behind it.
 			var rng2 := store.team_range(1)
 			for i in range(rng2.x, rng2.y):
-				if (store.flags[i] & 1) and absf(store.x[i] - cannon_x) < 1.6:
+				if (store.flags[i] & 1) and absf(store.x[i] - cannon_x) < 1.6 * amp:
 					_damage(i, 26.0 * power)
 			for k in towers.size():
 				if towers[k]["hp"] > 0.0:
-					towers[k]["hp"] = maxf(0.0, float(towers[k]["hp"]) - 160.0 * power)
+					towers[k]["hp"] = maxf(0.0, float(towers[k]["hp"]) - 160.0 * power * tt)
 			_event(["ult", "falcon", cannon_x, 0.0])
 		"portal":
 			var z := minf(length * 0.35, 7.0)
 			var gate := {
-				"x": cannon_x, "base_x": cannon_x, "z": z, "half_w": 1.2 * power,
+				"x": cannon_x, "base_x": cannon_x, "z": z, "half_w": 1.2 * power * amp,
 				"effects": [{"type": "multiply", "value": 3}], "team": 0, "move": {}, "broken": false,
-				"expires": time + 6.0,
+				"expires": time + 6.0 * utime,
 			}
 			var id := _runtime_gate_slot()
 			gate["id"] = id
@@ -562,23 +571,27 @@ func _update_specials() -> void:
 			continue
 		if time < float(_special_next[i]):
 			continue
-		_special_next[i] = time + SPECIAL_EVERY
+		var is_eq: bool = store.type[i] == _eq_champ_id
+		_special_next[i] = time + SPECIAL_EVERY * (float(loadout.get("spec_cd", 1.0)) * float(loadout.get("passive_cd", 1.0)) if is_eq else 1.0)
 		var x: float = store.x[i]
 		var z: float = store.z[i]
 		var power := float(loadout["champ_power"])
+		var sr := float(loadout.get("spec_radius", 1.0)) if is_eq else 1.0
+		var sp := float(loadout.get("spec_power", 1.0)) * (float(loadout.get("passive_power", 1.0)) if is_eq else 1.0)
+		var st := float(loadout.get("spec_tower", 1.0)) if is_eq else 1.0
 		match store.type[i]:
 			UT.CHAMP_TITAN:
-				_area_attack(x, z + 1.0, 2.8, 2.8, 7.0 * power, 14.0 * power)
+				_area_attack(x, z + 1.0, 2.8 * sr, 2.8 * sr, 7.0 * power * sp, 14.0 * power * st)
 				_event(["special", "slam", x, z + 1.0])
 			UT.CHAMP_MECHA:
-				_area_attack(x, z + 5.0, 0.8, 5.0, 6.0 * power, 18.0 * power)
+				_area_attack(x, z + 5.0, 0.8 * sr, 5.0 * sr, 6.0 * power * sp, 18.0 * power * st)
 				_event(["special", "laser", x, z])
 			UT.CHAMP_ARCHER:
 				var c := _densest_red()
-				_area_attack(c.x, c.y, 2.2, 2.2, 5.0 * power, 10.0 * power)
+				_area_attack(c.x, c.y, 2.2 * sr, 2.2 * sr, 5.0 * power * sp, 10.0 * power * st)
 				_event(["special", "rain", c.x, c.y])
 			_:
-				_area_attack(x, z + 3.0, 2.6, 3.0, 6.0 * power, 16.0 * power)
+				_area_attack(x, z + 3.0, 2.6 * sr, 3.0 * sr, 6.0 * power * sp, 16.0 * power * st)
 				_event(["special", "inferno", x, z + 3.0])
 	_resolve_blasts()
 
@@ -747,7 +760,7 @@ func _enter_boss_phase(i: int) -> void:
 
 ## Depth of the dragon's fire front; it travels the whole lane once.
 func dragon_front() -> float:
-	return lerpf(0.0, length + 1.5, clampf(dragon_t / DRAGON_TIME, 0.0, 1.0))
+	return lerpf(0.0, length + 1.5, clampf(dragon_t / dragon_time, 0.0, 1.0))
 
 func _update_dragon(dt: float) -> void:
 	if dragon_t < 0.0:
@@ -767,7 +780,7 @@ func _update_dragon(dt: float) -> void:
 		if not towers[k]["destroyed"] and tz > before and tz <= front + 0.01:
 			_hit_tower(k, 22.0 * _dragon_power)
 	_resolve_blasts()
-	if dragon_t >= DRAGON_TIME:
+	if dragon_t >= dragon_time:
 		dragon_t = -1.0
 
 func _event(e: Array) -> void:
@@ -1388,7 +1401,7 @@ func _cross_gates(i: int, team: int, ux: float, uz: float, nx: float, nz: float)
 		GateEffects.apply(g, store, i, time)
 		stats["gate_passes"] += n
 		if team == 0 and not fever_active() and not GateEffects.is_negative(g["effects"]):
-			fever_meter += n
+			fever_meter += int(round(float(n) * float(loadout.get("passive_fever", 1.0))))
 			if fever_meter >= FEVER_COST:
 				fever_meter = 0
 				fever_until = time + FEVER_TIME
@@ -1506,13 +1519,15 @@ func _damage(i: int, amount: float) -> void:
 	var x_pos: float = store.x[i]
 	var z_pos: float = store.z[i]
 	var t: int = store.type[i]
+	if team == 0 and UT.is_champion(t) and t == _eq_champ_id:
+		amount *= float(loadout.get("passive_taken", 1.0))
 	var killed: int = store.damage(i, amount)
 	if killed > 0:
 		if team == 1:
 			stats["kills"] += killed
 			if time < loot_until:
 				stats["loot"] += killed * loot_mult
-			ult_charge = mini(ult_charge + killed, ult_cost())
+			ult_charge = mini(ult_charge + int(round(float(killed) * float(loadout.get("passive_ult", 1.0)))), ult_cost())
 			if t == UT.WARLORD and (store.flags[i] & 1) == 0:
 				stats["bosses"] += 1
 				_event(["boss_down", x_pos, z_pos])
@@ -1613,7 +1628,7 @@ func _hit_objectives(i: int, t: int) -> void:
 			if UT.is_champion(t):
 				if store.cd[i] <= 0.0:
 					store.cd[i] = row[4]
-					_hit_tower(k, dmg * 0.4 * float(loadout["champ_power"]))
+					_hit_tower(k, dmg * 0.4 * float(loadout["champ_power"]) * (float(loadout.get("spec_tower", 1.0)) * float(loadout.get("passive_tower", 1.0)) if t == _eq_champ_id else 1.0))
 					store.damage(i, float(row[2]) * 0.06)
 			else:
 				var n: int = store.count[i]

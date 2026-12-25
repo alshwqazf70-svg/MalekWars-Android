@@ -1399,6 +1399,116 @@ func test_every_tyrant_kind_fights_in_the_campaign() -> void:
 		check(kinds.has(kind), "a %s lair exists" % kind)
 
 
+## --------------------------------------------------------------- talent trees
+
+func test_specialisation_trees_and_passives_fold_into_the_loadout() -> void:
+	check(Profile.Loadout.CHAMPION_SPECS.keys().size() == 6, "every champion has a tree")
+	check(Profile.Loadout.ULTIMATE_SPECS.keys().size() == 8, "every ultimate has a tree")
+	for champ in ["champ_titan", "champ_archer", "champ_mecha", "champ_dino", "champ_djinn", "champ_colossus"]:
+		eq(Profile.Loadout.CHAMPION_SPECS[champ].size(), 3, "%s has three nodes" % champ)
+		check(Profile.Loadout.CHAMPION_PASSIVES.has(champ), "%s has an always-on trait" % champ)
+	var d: Dictionary = Profile.Loadout.default_loadout()
+	for key in ["spec_radius", "spec_power", "spec_tower", "spec_hp", "spec_cd", "spec_ult_amp",
+			"spec_ult_power", "spec_ult_tower", "spec_ult_time", "passive_taken", "passive_power",
+			"passive_tower", "passive_cd", "passive_fever", "passive_ult"]:
+		check(d.has(key), "default loadout carries %s" % key)
+		eq(float(d.get(key, -1.0)), 1.0, "%s defaults to neutral" % key)
+
+
+func test_spec_purchase_unlocks_and_switches_for_free() -> void:
+	var before: int = Profile.coins()
+	Profile.add_coins(5000)
+	check(Profile.spec_cost("champion", "champ_titan", "titan_siege") == 600, "the second champion node costs 600")
+	check(Profile.buy_spec("champion", "champ_titan", "titan_siege"), "the siege node can be bought")
+	eq(Profile.spec_of("champion", "champ_titan"), "titan_siege", "and becomes active")
+	eq(Profile.coins(), before + 5000 - 600, "the coins were spent once")
+	check(Profile.buy_spec("champion", "champ_titan", "titan_shock"), "a second node can be bought too")
+	eq(Profile.spec_of("champion", "champ_titan"), "titan_shock", "and switches the active node")
+	var spend: int = Profile.coins()
+	check(Profile.buy_spec("champion", "champ_titan", "titan_siege"), "owned nodes re-equip freely")
+	eq(Profile.coins(), spend, "switching an owned node costs nothing")
+	check(not Profile.buy_spec("champion", "champ_titan", "nope"), "unknown nodes are refused")
+	Profile.add_coins(-5000)
+
+
+func test_spec_nodes_change_how_the_champion_fights() -> void:
+	var base = _sim({"lane": [[0.0, 6.0], [20.0, 6.0]]}, {})
+	var widened = _sim({"lane": [[0.0, 6.0], [20.0, 6.0]]}, {"spec_radius": 2.0})
+	base.champion_charge = base.champion_cost()
+	widened.champion_charge = widened.champion_cost()
+	base.store.spawn(UT.CHAMP_TITAN, 0.0, 9.0)
+	widened.store.spawn(UT.CHAMP_TITAN, 0.0, 9.0)
+	check(base.release_champion(), "the plain champion answers")
+	check(widened.release_champion(), "the widened champion answers")
+	var i0 := -1
+	var i1 := -1
+	for j in range(Store.CAP_BLUE):
+		if (base.store.flags[j] & 1) and UT.is_champion(base.store.type[j]) and j > 0:
+			i0 = j
+		if (widened.store.flags[j] & 1) and UT.is_champion(widened.store.type[j]) and j > 0:
+			i1 = j
+	check(i0 >= 0 and i1 >= 0, "both giants are on the field")
+	for k in 40:
+		base.store.spawn(UT.GRUNT, 0.0, 15.0)
+		widened.store.spawn(UT.GRUNT, 0.0, 15.0)
+	base._special_next[i0] = 0.0
+	widened._special_next[i1] = 0.0
+	base._update_specials()
+	widened._update_specials()
+	var dead0 := 0
+	var dead1 := 0
+	for j in range(base.store.team_range(1).x, base.store.team_range(1).y):
+		if base.store.type[j] == UT.GRUNT and (base.store.flags[j] & 1) == 0:
+			dead0 += 1
+		if widened.store.type[j] == UT.GRUNT and (widened.store.flags[j] & 1) == 0:
+			dead1 += 1
+	check(dead1 > dead0, "a wider slam kills more of the same line (%d vs %d)" % [dead1, dead0])
+
+
+func test_passive_trait_only_guards_the_equipped_champion() -> void:
+	var s = _sim({"lane": [[0.0, 6.0], [20.0, 6.0]]}, {"passive_taken": 0.5})
+	s.champion_charge = s.champion_cost()
+	check(s.release_champion(), "the equipped champion is fielded")
+	var i := -1
+	for j in range(Store.CAP_BLUE):
+		if (s.store.flags[j] & 1) and UT.is_champion(s.store.type[j]):
+			i = j
+	var titan: int = s.store.spawn(UT.CHAMP_TITAN, 0.0, 10.0)
+	check(i >= 0 and titan >= 0, "both giants are fielded")
+	var a: float = s.store.hp[i]
+	s._damage(i, 10.0)
+	var guarded: float = a - s.store.hp[i]
+	var b: float = s.store.hp[titan]
+	s._damage(titan, 10.0)
+	var plain: float = b - s.store.hp[titan]
+	check(guarded < plain * 0.75, "the equipped champion takes the trait (%.2f vs %.2f)" % [guarded, plain])
+
+
+func test_ultimate_specs_widen_the_blast() -> void:
+	var base = _sim({"lane": [[0.0, 6.0], [20.0, 6.0]]}, {})
+	var widened = _sim({"lane": [[0.0, 6.0], [20.0, 6.0]]}, {"spec_ult_amp": 3.0})
+	for s in [base, widened]:
+		for k in 40:
+			s.store.spawn(UT.GRUNT, 0.0, 15.0)
+			s.ult_charge = s.ult_cost()
+	var hp0 := _type_hp(base, UT.GRUNT)
+	var hp1 := _type_hp(widened, UT.GRUNT)
+	check(base.use_ultimate(), "the plain meteor ultimate fires")
+	check(widened.use_ultimate(), "the widened meteor ultimate fires")
+	var removed0: float = hp0 - _type_hp(base, UT.GRUNT)
+	var removed1: float = hp1 - _type_hp(widened, UT.GRUNT)
+	check(removed1 > removed0, "the wider ultimate chews more of the same pack (%.1f vs %.1f)" % [removed1, removed0])
+
+
+func _type_hp(sim, t: int) -> float:
+	var rng: Vector2i = sim.store.team_range(1)
+	var h := 0.0
+	for i in range(rng.x, rng.y):
+		if (sim.store.flags[i] & 1) and int(sim.store.type[i]) == t:
+			h += float(sim.store.hp[i])
+	return h
+
+
 ## Arabic must not mirror a ratio or a plus sign: they travel inside an LTR
 ## isolate so "0 / 300" and "+40" read the same in both directions.
 func test_numbers_are_isolated_left_to_right() -> void:

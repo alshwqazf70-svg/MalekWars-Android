@@ -360,7 +360,36 @@ static func _item_card(kind: String, id: String, nav: Callable) -> Control:
 				nav.call("armory", kind))
 		actions.add_child(up)
 	c[1].add_child(actions)
+	if kind in ["champion", "ultimate"] and mine:
+		c[2].add_child(_spec_row(kind, id, nav))
 	return c[0]
+
+
+## The talent tree: one active node per item. Owned nodes switch for free;
+## unowned ones cost coins once. Built at card size, so kind is passed in.
+func _spec_row(kind: String, id: String, nav: Callable) -> Control:
+	var table: Dictionary = Profile.Loadout.CHAMPION_SPECS if kind == "champion" else Profile.Loadout.ULTIMATE_SPECS
+	var nodes: Array = table.get(id, [])
+	var row := UIKit.hbox(8)
+	var head := UIKit.label(Loc.t("specs"), 24, UIKit.GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	row.add_child(head)
+	for i in nodes.size():
+		var spec: Dictionary = nodes[i]
+		var sid := str(spec["id"])
+		var active: bool = Profile.spec_of(kind, id) == sid
+		var owned: bool = Profile.spec_owned(kind, id, sid)
+		var txt := Loc.t("spec_" + sid)
+		if owned and not active:
+			txt = "✓ " + txt
+		var b := UIKit.button(txt, UIKit.GREEN if active else (UIKit.BLUE if owned else UIKit.GREY), 22, Vector2(0, 64))
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.tooltip_text = txt if owned else "%s • %d" % [txt, Profile.spec_cost(kind, id, sid)]
+		b.pressed.connect(func():
+			if Profile.buy_spec(kind, id, sid):
+				Audio.play("coin")
+				nav.call("armory", kind))
+		row.add_child(b)
+	return row
 
 # ---------------------------------------------------------------- missions
 

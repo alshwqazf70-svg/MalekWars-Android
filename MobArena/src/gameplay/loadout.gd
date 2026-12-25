@@ -42,6 +42,65 @@ const ULTIMATES := {
 	"falcon": {"cost": 9000, "charge": 70},
 }
 
+## Specialisation trees. One node is active per champion/ultimate; the mods
+## are plain multipliers the sim reads (defaults of 1.0 in default_loadout),
+## so a node changes *how* the champion fights, not only its numbers.
+const CHAMPION_SPECS := {
+	"champ_titan": [
+		{"id": "titan_shock", "radius": 1.35},
+		{"id": "titan_siege", "tower": 1.6},
+		{"id": "titan_bulwark", "hp": 1.3},
+	],
+	"champ_archer": [
+		{"id": "archer_rain", "power": 1.4},
+		{"id": "archer_mark", "radius": 1.3, "tower": 1.3},
+		{"id": "archer_hunter", "cd": 0.75},
+	],
+	"champ_mecha": [
+		{"id": "mecha_fists", "cd": 0.7},
+		{"id": "mecha_laser", "power": 1.35},
+		{"id": "mecha_plate", "hp": 1.25},
+	],
+	"champ_dino": [
+		{"id": "dino_wide", "radius": 1.4},
+		{"id": "dino_white", "power": 1.45},
+		{"id": "dino_ember", "tower": 1.3, "hp": 1.2},
+	],
+	"champ_djinn": [
+		{"id": "djinn_gale", "cd": 0.8},
+		{"id": "djinn_veil", "radius": 1.3},
+		{"id": "djinn_storm", "power": 1.4},
+	],
+	"champ_colossus": [
+		{"id": "colossus_quake", "radius": 1.45},
+		{"id": "colossus_demo", "tower": 1.8},
+		{"id": "colossus_mount", "hp": 1.35},
+	],
+}
+const ULTIMATE_SPECS := {
+	"meteor": [{"id": "meteor_big", "ult_amp": 1.35}, {"id": "meteor_cluster", "ult_tower": 1.5}],
+	"sandstorm": [{"id": "sand_long", "ult_amp": 1.5}, {"id": "sand_deep", "ult_power": 1.3}],
+	"portal": [{"id": "portal_wide", "ult_amp": 1.5}, {"id": "portal_long", "ult_time": 1.6}],
+	"rockets": [{"id": "rockets_big", "ult_power": 1.35}, {"id": "rockets_seismic", "ult_tower": 1.6}],
+	"dragon": [{"id": "dragon_long", "ult_time": 1.5}, {"id": "dragon_twin", "ult_power": 1.3}],
+	"legion": [{"id": "legion_double", "ult_amp": 1.5}, {"id": "legion_might", "ult_power": 1.3}],
+	"quake": [{"id": "quake_deep", "ult_power": 1.35}, {"id": "quake_split", "ult_tower": 1.5}],
+	"falcon": [{"id": "falcon_wide", "ult_amp": 1.6}, {"id": "falcon_pierce", "ult_tower": 1.6}],
+}
+
+## Always-on champion traits (the passive layer). Profile folds the equipped
+## champion's row into the loadout; the sim multiplies by it only while that
+## champion is the equipped one.
+const CHAMPION_PASSIVES := {
+	"champ_titan": {"taken": 0.82},
+	"champ_archer": {"ult": 1.25},
+	"champ_mecha": {"cd": 0.85},
+	"champ_dino": {"power": 1.15},
+	"champ_djinn": {"fever": 1.3},
+	"champ_colossus": {"taken": 0.88, "tower": 1.25},
+}
+
+
 ## Card rarity per item: 0 common, 1 rare, 2 epic.
 const RARITY := {
 	"basic": 0, "twin": 0, "scatter": 1, "rapid": 1, "triple": 2, "bertha": 2,
@@ -64,4 +123,9 @@ static func default_loadout() -> Dictionary:
 		"champ_power": 1.0,
 		"ult_power": 1.0,
 		"base_hp": 1.0,
+		"spec_radius": 1.0, "spec_power": 1.0, "spec_tower": 1.0, "spec_hp": 1.0,
+		"spec_cd": 1.0, "spec_ult_amp": 1.0, "spec_ult_power": 1.0,
+		"spec_ult_tower": 1.0, "spec_ult_time": 1.0,
+		"passive_taken": 1.0, "passive_power": 1.0, "passive_tower": 1.0,
+		"passive_cd": 1.0, "passive_fever": 1.0, "passive_ult": 1.0,
 	}
