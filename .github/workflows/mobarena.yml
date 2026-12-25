@@ -111,9 +111,14 @@ jobs:
             grep -E "^ *[0-9]+ \||^raid |BALANCE_" balance.log || echo "no balance output"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          grep -E "^ *[0-9]+ \| (lose|timeout)" balance.log | head -9 | while IFS= read -r l; do
-            echo "::error title=Balance stage not won::$l"
-          done
+          # The default shell runs with -e -o pipefail here, so a grep that finds
+          # nothing (or a head that closes the pipe) must never fail the step.
+          fails=$(grep -E "^ *[0-9]+ \| (lose|timeout)" balance.log || true)
+          if [ -n "$fails" ]; then
+            while IFS= read -r l; do
+              echo "::error title=Balance stage not won::$l"
+            done <<< "$fails"
+          fi
           exit 0
 
   screens:
