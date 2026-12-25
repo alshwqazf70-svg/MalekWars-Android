@@ -8,18 +8,30 @@
  "lane": [
   [
    0.0,
-   4.8
+   4.8,
+   0.0
+  ],
+  [
+   12.84,
+   4.41,
+   -0.14
+  ],
+  [
+   23.25,
+   5.27,
+   -1.39
   ],
   [
    32.0,
-   4.8
+   5.11,
+   0.24
   ]
  ],
  "player_hp": 100,
  "enemy_power": 1.429,
  "towers": [
   {
-   "x": 0,
+   "x": 0.0,
    "z": 30,
    "hp": 45820,
    "spawn": {
@@ -90,7 +102,7 @@
  "obstacles": [
   {
    "kind": "barricade",
-   "x": 0.0,
+   "x": -0.14,
    "z": 12.8,
    "w": 9.6,
    "d": 0.7,
@@ -601,6 +613,14 @@
  "signature": "runner rush",
  "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
  "hint_en": "The gifts are behind it: break it with the hero",
+ "events": [
+  {
+   "t": 26.0,
+   "kind": "rockfall",
+   "x": 0.0,
+   "z": 16.0
+  }
+ ],
  "layout": "barricade",
  "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",

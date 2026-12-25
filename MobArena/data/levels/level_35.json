@@ -8,18 +8,30 @@
  "lane": [
   [
    0.0,
-   4.8
+   4.8,
+   0.0
+  ],
+  [
+   12.11,
+   4.48,
+   -1.45
+  ],
+  [
+   18.21,
+   4.43,
+   -1.18
   ],
   [
    32.0,
-   4.8
+   4.66,
+   -0.02
   ]
  ],
  "player_hp": 110,
  "enemy_power": 1.399,
  "towers": [
   {
-   "x": 0,
+   "x": 0.0,
    "z": 30,
    "hp": 42130,
    "spawn": {
@@ -65,7 +77,7 @@
    ]
   },
   {
-   "x": 2.4,
+   "x": 2.15,
    "z": 17.92,
    "w": 2.0,
    "effects": [
@@ -90,7 +102,7 @@
  "obstacles": [
   {
    "kind": "barricade",
-   "x": -0.0,
+   "x": -1.44,
    "z": 12.8,
    "w": 9.6,
    "d": 0.7,
@@ -107,7 +119,7 @@
  ],
  "turrets": [
   {
-   "x": 4.2,
+   "x": 2.93,
    "z": 22,
    "hp": 85,
    "range": 3.5,
@@ -611,6 +623,14 @@
  "signature": "bomber squad",
  "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
  "hint_en": "The gifts are behind it: break it with the hero",
+ "events": [
+  {
+   "t": 26.0,
+   "kind": "rockfall",
+   "x": -0.0,
+   "z": 16.0
+  }
+ ],
  "layout": "barricade",
  "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",

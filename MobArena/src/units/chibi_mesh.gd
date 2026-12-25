@@ -131,7 +131,12 @@ static func _parts(kind: String, tier := 0) -> Array:
 		p.append([Vector3(0, 0.375, -0.132), Vector3(0.055, 0.018, 0.02), INK, "head", 8, 3])
 	else:
 		# Plumed helms, bright breastplates, and clean faction-coloured armour.
-		p.append([Vector3(0, 0.585, 0.012), Vector3(0.028, 0.058, 0.105), WHITE, "head", 8, 5])
+		if kind == "shade":
+			# A deep hood instead of a plume: the shade fights unseen,
+			# its eyes glowing just under the rim.
+			p.append([Vector3(0, 0.515, 0.03), Vector3(0.165, 0.175, 0.16), TEAM, "head", 12, 8])
+		else:
+			p.append([Vector3(0, 0.585, 0.012), Vector3(0.028, 0.058, 0.105), WHITE, "head", 8, 5])
 		p.append([Vector3(0, 0.17, 0), Vector3(0.112, 0.022, 0.094), GOLD, "body", 12, 4])
 		p.append([Vector3(0, 0.525, -0.07), Vector3(0.125, 0.035, 0.082), STEEL, "head", 8, 4])
 		p.append([Vector3(0, 0.34, -0.128), Vector3(0.052, 0.062, 0.025), GOLD, "body", 7, 4])
@@ -148,6 +153,22 @@ static func _parts(kind: String, tier := 0) -> Array:
 			p.append([Vector3(0.2, 0.27, -0.04), Vector3(0.07, 0.11, 0.07), STEEL, "hand_r", 7, 5])
 		"dasher", "sprinter":
 			p.append([Vector3(0, 0.26, 0.13), Vector3(0.09, 0.028, 0.09), GOLD, "body", 6, 3])
+	match kind:
+		"lancer":
+			# A transverse crest across the helm, readable at a glance:
+			# the long reach is the one shooting over the first rank.
+			p.append([Vector3(0, 0.605, 0.0), Vector3(0.165, 0.034, 0.045), GOLD, "head", 10, 4])
+			p.append([Vector3(0, 0.572, 0.0), Vector3(0.10, 0.03, 0.05), TEAM, "head", 9, 4])
+		"dasher":
+			# A plume swept far back, so the runner leans into its sprint.
+			p.append([Vector3(0, 0.565, 0.13), Vector3(0.026, 0.042, 0.17), WHITE, "head", 8, 5])
+		"sprinter":
+			# A fin mohawk: the fastest raider wears a sail.
+			p.append([Vector3(0, 0.60, 0.03), Vector3(0.028, 0.07, 0.20), TEAM_DARK, "head", 8, 5])
+		"imp":
+			# Stubby wings: even the weakest raider means to loom.
+			for side: float in [-1.0, 1.0]:
+				p.append([Vector3(side * 0.15, 0.35, 0.13), Vector3(0.075, 0.105, 0.022), TEAM_DARK, "body", 8, 5])
 	match kind:
 		"shielder":
 			# A tower shield: a wall of boards and iron across the whole front.

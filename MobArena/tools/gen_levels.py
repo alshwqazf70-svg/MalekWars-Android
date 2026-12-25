@@ -8,6 +8,7 @@ suite and played by the balance bot.
 import json
 import math
 import pathlib
+import random
 
 from stage_layouts import LADDER_LEVELS, apply_layouts
 
@@ -604,7 +605,7 @@ def conveyor(d: dict) -> dict:
     return dict(
         id=n, name_ar=d["name_ar"], name_en=d["name_en"], theme=d["theme"], mode="ladder", length=24.0,
         lane=[[0.0, 4.8], [24.0, 4.8]], player_hp=d["player_hp"], enemy_power=1.0, towers=[],
-        gates=[dict(x=0.0, z=5.0, w=4.5, effects=[dict(type="multiply", value=5)])],
+        gates=[dict(x=0.0, z=round(4.2 + ({28: 2, 46: 4}.get(n, index) % len(SIEGES)) * 0.35, 2), w=4.5, effects=[dict(type="multiply", value=5)])],
         obstacles=[], turrets=[], waves=[], ladder=cfg,
         hint_ar=f"{plain}: كبّر فرقتك\n{rich}: حطّم الذهب\nوسط: أوقف الزحف",
         hint_en="Smash the gold\nGrow your squad\nStop the tide",
@@ -750,15 +751,21 @@ NEW_FOE_STAGES = {
 
 
 def new_foes(built: list) -> list:
-    """Drop the new raiders into five named stages, with their own hint."""
+    """Drop the new raiders into five named stages, then rotate them back
+    through every late siege, so the shield board, the splitter and the
+    healer idol keep appearing long after their introductions."""
     for d in built:
         plan = NEW_FOE_STAGES.get(int(d["id"]))
-        if not plan or "ladder" in d:
-            continue
-        for kind, n, t in plan:
-            z = round(float(d["length"]) * 0.62, 1)
-            d["waves"].append({"t": t, "type": kind, "count": n, "x": 0.0, "z": z})
-        d["waves"].sort(key=lambda w: w["t"])
+        if plan and "ladder" not in d:
+            for kind, n, t in plan:
+                z = round(float(d["length"]) * 0.62, 1)
+                d["waves"].append({"t": t, "type": kind, "count": n, "x": 0.0, "z": z})
+            d["waves"].sort(key=lambda w: w["t"])
+        if d.get("mode") == "siege" and int(d["id"]) >= 58 and "ladder" not in d:
+            kind, n = [("shielder", 5), ("splitter", 8), ("totem", 1)][int(d["id"]) % 3]
+            d["waves"].append({"t": 16.0 + (int(d["id"]) % 4) * 3.0, "type": kind,
+                               "count": n, "x": 0.0, "z": round(float(d["length"]) * 0.6, 1)})
+            d["waves"].sort(key=lambda w: w["t"])
     return built
 
 
@@ -796,6 +803,160 @@ def steady_ladder_climb(built: list, step: float = 1.01) -> list:
     return built
 
 
+
+# ------------------------------------------------------------------ road fit
+# Every stage gets a road shape of its own. The older layouts left most
+# corridors perfectly straight, so a plain two-point lane is reshaped here
+# into a gentle bend with its own widths; a shaped lane that repeats an
+# earlier stage's normalised shape is nudged until it differs. Whatever the
+# road becomes, everything placed on it (gates, crates, turrets, keeps,
+# obstacles, giants) is then eased back onto the road surface. Waves keep
+# their centre-relative x, which the simulation already clamps onto the lane.
+
+def _interp_lane(lane, z):
+    """(half width, centre) at depth z, mirroring LevelData in GDScript."""
+    def pt(p):
+        return float(p[1]), (float(p[2]) if len(p) > 2 else 0.0)
+    if z <= lane[0][0]:
+        return pt(lane[0])
+    prev = lane[0]
+    for p in lane[1:]:
+        if z <= p[0]:
+            span = max(0.001, float(p[0]) - float(prev[0]))
+            t = (z - float(prev[0])) / span
+            w0, c0 = pt(prev)
+            w1, c1 = pt(p)
+            ss = t * t * (3.0 - 2.0 * t)
+            return w0 + (w1 - w0) * t, c0 + (c1 - c0) * ss
+        prev = p
+    return pt(lane[-1])
+
+
+def _fit_x(d, item, half_needed, key="x", zkey="z"):
+    if key not in item:
+        return
+    z = min(max(float(item.get(zkey, 0.0)), 0.0), float(d["length"]))
+    hw, c = _interp_lane(d["lane"], z)
+    lim = max(0.0, hw - half_needed)
+    item[key] = round(min(max(float(item[key]), c - lim), c + lim), 2)
+
+
+def _fit_move(d, item, half_needed):
+    m = item.get("move") or {}
+    if not m.get("amp"):
+        return
+    z = min(max(float(item.get("z", 0.0)), 0.0), float(d["length"]))
+    hw, c = _interp_lane(d["lane"], z)
+    avail = hw - abs(float(item["x"]) - c) - half_needed - 0.05
+    if avail < float(m["amp"]):
+        m["amp"] = round(max(0.3, avail), 2)
+
+
+def fit_to_lane(d):
+    """Ease every placed thing back onto the road it stands on."""
+    if d.get("mode") == "ladder":
+        return d
+    for g in d.get("gates", []):
+        w = float(g.get("w", 2.2))
+        _fit_x(d, g, w / 2 + 0.1)
+        _fit_move(d, g, w / 2 + 0.05)
+    for c in d.get("crates", []):
+        _fit_x(d, c, 0.85)
+    for t in d.get("turrets", []):
+        _fit_x(d, t, 0.6)
+    for t in d.get("towers", []):
+        _fit_x(d, t, 0.9)
+        _fit_move(d, t, 1.1)
+    if "boss" in d:
+        _fit_x(d, d["boss"], 1.1)
+    for o in d.get("obstacles", []):
+        k = o.get("kind", "")
+        half = 0.3
+        if k in ("wall", "door", "barricade", "pit", "rift", "spikes", "speed"):
+            half = float(o.get("w", 1.0)) / 2 + 0.1
+        elif k == "post":
+            half = float(o.get("r", 0.5)) + 0.1
+        elif k == "rotor":
+            half = float(o.get("len", 1.5)) + 0.2
+        _fit_x(d, o, half)
+        if k == "pipe":
+            _fit_x(d, o, 0.8, "to_x", "to_z")
+        _fit_move(d, o, half)
+    for ev in d.get("events", []):
+        if "x" in ev:
+            _fit_x(d, ev, 0.6)
+    for g in d.get("horde", {}).get("giants", []):
+        # Centre-relative, like waves: clamp the offset, not the absolute x.
+        z = min(max(float(g["z"]), 0.0), float(d["length"]))
+        hw, _c = _interp_lane(d["lane"], z)
+        lim = max(0.0, hw - 0.9)
+        g["x"] = round(min(max(float(g["x"]), -lim), lim), 2)
+    return d
+
+
+def _lane_sig(d):
+    L = float(d["length"])
+    return tuple((round(float(p[0]) / L, 3), round(float(p[1]), 2),
+                  round(float(p[2]), 2) if len(p) > 2 else 0.0) for p in d["lane"])
+
+
+def _is_plain(lane):
+    return len(lane) == 2 and all(len(p) <= 2 or float(p[2]) == 0.0 for p in lane)
+
+
+def uniquify_roads(built):
+    """One road shape per stage: straight corridors gain a bend and width
+    profile found by seeded search, and any shaped lane whose normalised
+    shape repeats an earlier stage is jittered until it is its own."""
+    seen = set()
+    ladder_widths = [5.2, 4.4, 5.0, 4.6, 5.3]
+    ladder_i = 0
+    for d in sorted(built, key=lambda x: x["id"]):
+        if d.get("mode") == "ladder":
+            # The conveyor arena keeps its fixed machinery; only its width
+            # changes from siege to siege (the camera frames it either way).
+            w = ladder_widths[ladder_i % len(ladder_widths)]
+            ladder_i += 1
+            d["lane"] = [[0.0, w], [float(d["length"]), w]]
+            seen.add(_lane_sig(d))
+            continue
+        if _is_plain(d["lane"]) and d["id"] > 1:
+            rng = random.Random(7919 * d["id"] + 13)
+            L = float(d["length"])
+            w0 = float(d["lane"][0][1])
+            best = d["lane"]
+            for _try in range(60):
+                f1 = rng.uniform(0.26, 0.44)
+                f2 = rng.uniform(0.56, 0.76)
+                pts = [[0.0, w0, 0.0],
+                       [round(L * f1, 2), round(max(2.8, w0 + rng.uniform(-0.8, 0.8)), 2), round(rng.uniform(-1.5, 1.5), 2)],
+                       [round(L * f2, 2), round(max(2.8, w0 + rng.uniform(-0.8, 0.8)), 2), round(rng.uniform(-1.5, 1.5), 2)],
+                       [L, round(min(5.4, max(3.2, w0 + rng.uniform(-0.4, 0.4))), 2), round(rng.uniform(-0.4, 0.4), 2)]]
+                best = pts
+                probe = dict(d)
+                probe["lane"] = pts
+                if _lane_sig(probe) not in seen:
+                    break
+            d["lane"] = best
+        elif _lane_sig(d) in seen:
+            rng = random.Random(31337 * d["id"] + 7)
+            for _try in range(80):
+                trial = [list(p) for p in d["lane"]]
+                for i in range(1, len(trial) - 1):
+                    while len(trial[i]) < 3:
+                        trial[i].append(0.0)
+                    trial[i][1] = round(max(1.6, float(trial[i][1]) + rng.uniform(-0.5, 0.5)), 2)
+                    trial[i][2] = round(float(trial[i][2]) + rng.uniform(-0.8, 0.8), 2)
+                probe = dict(d)
+                probe["lane"] = trial
+                if _lane_sig(probe) not in seen:
+                    d["lane"] = trial
+                    break
+        seen.add(_lane_sig(d))
+        fit_to_lane(d)
+    return built
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
@@ -826,8 +987,9 @@ def main() -> None:
     built.sort(key=lambda d: d["id"])
     built = [conveyor(ladder(widen_gates(reinforce(horde(d))))) for d in built]
     built = steady_ladder_climb(steady_climb(apply_layouts(variety(built))))
-    built = trim_keeps(built)
+    built = uniquify_roads(trim_keeps(built))
     built = add_pipes(built)
+    built = [fit_to_lane(d) for d in built]
     built = new_foes(built)
     for d in built:
         if "adventure" not in d:

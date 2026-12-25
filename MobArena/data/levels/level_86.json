@@ -8,18 +8,30 @@
  "lane": [
   [
    0.0,
-   4.8
+   4.8,
+   0.0
+  ],
+  [
+   7.28,
+   5.32,
+   -0.95
+  ],
+  [
+   18.24,
+   4.27,
+   1.09
   ],
   [
    27.0,
-   4.8
+   5.11,
+   -0.21
   ]
  ],
  "player_hp": 60,
  "enemy_power": 1.471,
  "towers": [
   {
-   "x": 0,
+   "x": 0.0,
    "z": 25,
    "hp": 51440,
    "spawn": {
@@ -90,7 +102,7 @@
  "obstacles": [
   {
    "kind": "barricade",
-   "x": 0.0,
+   "x": -0.37,
    "z": 10.8,
    "w": 9.6,
    "d": 0.7,
@@ -216,6 +228,13 @@
    "x": 1.7,
    "z": 9.7,
    "flank": true
+  },
+  {
+   "t": 22.0,
+   "type": "totem",
+   "count": 1,
+   "x": 0.0,
+   "z": 16.2
   },
   {
    "t": 23.0,
@@ -594,6 +613,14 @@
   ]
  },
  "signature": "dark summoners",
+ "events": [
+  {
+   "t": 26.0,
+   "kind": "rockfall",
+   "x": 0.0,
+   "z": 13.5
+  }
+ ],
  "layout": "barricade",
  "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",

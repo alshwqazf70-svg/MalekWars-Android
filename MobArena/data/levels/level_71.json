@@ -8,18 +8,30 @@
  "lane": [
   [
    0.0,
-   4.8
+   4.8,
+   0.0
+  ],
+  [
+   8.3,
+   4.68,
+   0.58
+  ],
+  [
+   16.96,
+   5.2,
+   0.75
   ],
   [
    30.0,
-   4.8
+   4.99,
+   -0.19
   ]
  ],
  "player_hp": 80,
  "enemy_power": 1.449,
  "towers": [
   {
-   "x": 0,
+   "x": 0.0,
    "z": 28,
    "hp": 48450,
    "spawn": {
@@ -90,7 +102,7 @@
  "obstacles": [
   {
    "kind": "barricade",
-   "x": -0.0,
+   "x": 0.64,
    "z": 12.0,
    "w": 9.6,
    "d": 0.7,
@@ -253,6 +265,13 @@
    "x": -0.0,
    "z": 16.5,
    "flank": true
+  },
+  {
+   "t": 25.0,
+   "type": "totem",
+   "count": 1,
+   "x": 0.0,
+   "z": 18.0
   },
   {
    "t": 26,
@@ -614,6 +633,14 @@
  "signature": "brute wall",
  "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
  "hint_en": "The gifts are behind it: break it with the hero",
+ "events": [
+  {
+   "t": 26.0,
+   "kind": "rockfall",
+   "x": -0.0,
+   "z": 15.0
+  }
+ ],
  "layout": "barricade",
  "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",

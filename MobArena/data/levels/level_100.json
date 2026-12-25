@@ -8,11 +8,23 @@
  "lane": [
   [
    0.0,
-   4.8
+   4.8,
+   0.0
+  ],
+  [
+   11.54,
+   4.54,
+   0.21
+  ],
+  [
+   17.4,
+   5.38,
+   0.61
   ],
   [
    30.0,
-   4.8
+   4.47,
+   0.29
   ]
  ],
  "player_hp": 100,
@@ -101,7 +113,7 @@
  "obstacles": [
   {
    "kind": "barricade",
-   "x": -0.0,
+   "x": 0.22,
    "z": 12.0,
    "w": 9.6,
    "d": 0.7,
@@ -184,6 +196,13 @@
    "count": 82,
    "x": -4.1,
    "z": 13.5
+  },
+  {
+   "t": 16.0,
+   "type": "splitter",
+   "count": 8,
+   "x": 0.0,
+   "z": 18.0
   },
   {
    "t": 17.0,
@@ -590,6 +609,14 @@
  "signature": "hexer line",
  "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
  "hint_en": "The gifts are behind it: break it with the hero",
+ "events": [
+  {
+   "t": 26.0,
+   "kind": "rockfall",
+   "x": -0.0,
+   "z": 15.0
+  }
+ ],
  "layout": "barricade",
  "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",

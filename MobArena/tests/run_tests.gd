@@ -600,6 +600,43 @@ func test_door_blocks_only_while_shut() -> void:
 	_run(s, 1.0)
 	check(s.store.z[i] > 8.0, "open door lets through")
 
+func test_rift_blocks_and_validates() -> void:
+	var rift := {"kind": "rift", "x": 0.0, "z": 8.0, "w": 9.6, "d": 1.0}
+	check(LevelData.validate(_level({"obstacles": [rift]})).is_empty(), "rift is a known obstacle")
+	var s = _sim({"obstacles": [rift]})
+	var i: int = s.store.spawn(UT.id_of("sprite"), 0.0, 6.0)
+	_run(s, 2.0)
+	check(s.store.z[i] < 8.0, "rift holds like a pit")
+
+func test_every_stage_road_is_unique() -> void:
+	var seen := {}
+	for n in range(1, LevelData.count() + 1):
+		var d: Dictionary = LevelData.load_level(n)
+		var sig := ""
+		for p: Array in d["lane"]:
+			sig += "%0.3f/%0.2f/%0.2f;" % [float(p[0]) / float(d["length"]), float(p[1]), float(p[2]) if p.size() > 2 else 0.0]
+		check(not seen.has(sig), "level %d shares its road shape" % n)
+		seen[sig] = true
+
+func test_late_sieges_revisit_the_new_raiders() -> void:
+	var met := {}
+	for n in range(58, LevelData.count() + 1):
+		var d: Dictionary = LevelData.load_level(n)
+		if str(d.get("mode", "")) != "siege":
+			continue
+		for w: Dictionary in d.get("waves", []):
+			if str(w["type"]) in ["shielder", "splitter", "totem"]:
+				met[str(w["type"])] = true
+	check(met.has("shielder") and met.has("splitter") and met.has("totem"), "all three raiders return late")
+
+func test_profile_defaults_keep_heroic_and_daily_flags() -> void:
+	var p = _isolate_save()
+	p.set_heroic(true)
+	p.data["best_daily"] = 12345
+	p.data = p.merge_typed(p.defaults(), p.data)
+	check(p.is_heroic(), "heroic survives a save round trip")
+	eq(int(p.data["best_daily"]), 12345, "daily flag survives")
+
 func test_barricade_costs_soldiers_and_breaks() -> void:
 	var s = _sim({"obstacles": [{"kind": "barricade", "x": 0.0, "z": 8.0, "w": 9.6, "hp": 3}]})
 	for k in 6:

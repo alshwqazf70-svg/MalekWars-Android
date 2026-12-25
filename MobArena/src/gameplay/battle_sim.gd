@@ -313,8 +313,13 @@ func _spawn_horde(h: Dictionary) -> void:
 	var z1 := float(h["z1"])
 	var fill := float(h.get("fill", 1.0))
 	var giants: Array = h.get("giants", [])
+	var giant_xs: Array[float] = []
 	for g in giants:
-		var i := store.spawn(UT.id_of(str(g.get("type", "golem"))), float(g["x"]), float(g["z"]), 1, 0, Store.F_MARCH)
+		var gz := float(g["z"])
+		var ghw := LevelData.half_width(lane, gz) - 0.9
+		var gx := LevelData.center(lane, gz) + clampf(float(g["x"]), -ghw, ghw) if curved else float(g["x"])
+		giant_xs.append(gx)
+		var i := store.spawn(UT.id_of(str(g.get("type", "golem"))), gx, gz, 1, 0, Store.F_MARCH)
 		if i >= 0:
 			store.hp[i] *= float(g.get("hp_mult", 1.0))
 	# A wider road must not mean a bigger legion: the horde keeps the crowd it
@@ -330,8 +335,8 @@ func _spawn_horde(h: Dictionary) -> void:
 		var x := -hw * fill + (0.23 if row % 2 == 1 else 0.0)
 		while x <= hw * fill:
 			var free := true
-			for g in giants:
-				if absf(x - float(g["x"])) < 1.2 and absf(z - float(g["z"])) < 1.0:
+			for gi in giants.size():
+				if absf(x + mid - giant_xs[gi]) < 1.2 and absf(z - float(giants[gi]["z"])) < 1.0:
 					free = false
 			if free:
 				store.spawn(t, x + mid, z, 1, 0, Store.F_MARCH)
@@ -1168,22 +1173,22 @@ func _update_units(dt: float) -> void:
 				vz = _nav_vz[i]
 				if team == 0:
 					vx += (fposmod(store.phase[i] * 3.17, 1.0) - 0.5) * 0.16
-			elif team == 0:
-				# The army fans out across the road as it advances.
-				vx = (fposmod(store.phase[i] * 3.17, 1.0) - 0.5) * 0.26
-				var k := _nearest_tower(ux, uz) if uz > _tower_from else -1
-				if k >= 0 and uz > towers[k]["z"] - 5.0:
-					var dx: float = towers[k]["x"] - ux
-					var dz: float = towers[k]["z"] - uz
+					var k := _nearest_tower(ux, uz) if uz > _tower_from else -1
+					if k >= 0 and uz > float(towers[k]["z"]) - 5.0:
+						var dx: float = towers[k]["x"] - ux
+						var dz: float = towers[k]["z"] - uz
+						if dx * dx + dz * dz < 16.0:
+							# Close on the keep itself once the flow field has brought
+							# the soldier this near: pressing it lands the blows.
+							var d := maxf(0.001, sqrt(dx * dx + dz * dz))
+							vx = dx / d
+							vz = dz / d
+				elif uz < 6.0:
+					var dx := cannon_x * 0.6 - ux
+					var dz := 0.0 - uz
 					var d := maxf(0.001, sqrt(dx * dx + dz * dz))
 					vx = dx / d
 					vz = dz / d
-			elif uz < 6.0:
-				var dx := cannon_x * 0.6 - ux
-				var dz := 0.0 - uz
-				var d := maxf(0.001, sqrt(dx * dx + dz * dz))
-				vx = dx / d
-				vz = dz / d
 		if store.flags[i] & Store.F_FIGHTING and not fighting:
 			store.flags[i] &= ~Store.F_FIGHTING
 		elif fighting:

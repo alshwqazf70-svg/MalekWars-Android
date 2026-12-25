@@ -75,6 +75,14 @@ static func validate(d: Dictionary) -> PackedStringArray:
 			errs.append("tower without hp")
 		if t.has("spawn") and UT.id_of(str(t["spawn"].get("type", "imp"))) < 0:
 			errs.append("unknown spawn type")
+	for c in d.get("crates", []):
+		var cz := clampf(float(c.get("z", 0.0)), 0.0, length)
+		if absf(float(c.get("x", 0.0)) - center(lane, cz)) > half_width(lane, cz) - 0.2:
+			errs.append("crate off the road")
+	for t in d.get("turrets", []):
+		var tz := clampf(float(t.get("z", 0.0)), 0.0, length)
+		if absf(float(t.get("x", 0.0)) - center(lane, tz)) > half_width(lane, tz) - 0.2:
+			errs.append("turret off the road")
 	for w in d.get("waves", []):
 		if UT.id_of(str(w.get("type", ""))) < 0:
 			errs.append("unknown wave type")
@@ -94,7 +102,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 				if absf(float(ev.get("x", 0.0)) - center(lane, ez)) > reach2:
 					errs.append("world event off the road")
 	for o in d.get("obstacles", []):
-		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe", "door", "barricade", "pit"]:
+		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe", "door", "barricade", "pit", "rift"]:
 			errs.append("unknown obstacle %s" % str(o.get("kind")))
 		if o.get("kind", "") == "pipe":
 			# Both mouths have to sit on the road, and the pipe must go forward.
@@ -104,7 +112,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 					errs.append("pipe outside the road")
 			if float(o.get("to_z", 0.0)) <= float(o.get("z", 0.0)) + 1.0:
 				errs.append("pipe must lead forward")
-		if o.get("kind", "") == "pit":
+		if o.get("kind", "") in ["pit", "rift"]:
 			# A hole bigger than the road would swallow the whole stage.
 			var hw := half_width(lane, float(o.get("z", 0.0)))
 			if absf(float(o.get("x", 0.0))) + float(o.get("w", 1.0)) * 0.5 > hw + 6.0:
@@ -347,6 +355,15 @@ static func variant(base: Dictionary, attempt: int) -> Dictionary:
 			crates[b]["value"] = tv
 	for c: Dictionary in crates:
 		c["x"] = snappedf(_clamp_on_road(d, float(c["x"]) + rng.randf_range(-1.2, 1.2), float(c["z"]), 0.8), 0.05)
+	for t: Dictionary in d.get("turrets", []):
+		t["x"] = snappedf(_clamp_on_road(d, float(t["x"]), float(t["z"]), 0.6), 0.05)
+	if d.has("boss") and d["boss"].has("x"):
+		d["boss"]["x"] = snappedf(_clamp_on_road(d, float(d["boss"]["x"]), float(d["boss"]["z"]), 1.1), 0.05)
+	if d.has("horde"):
+		for g: Dictionary in d["horde"].get("giants", []):
+			# Giants are centre-relative in the sim, like waves.
+			var ghw := half_width(d["lane"], float(g["z"])) - 0.9
+			g["x"] = snappedf(clampf(float(g["x"]), -ghw, ghw), 0.05)
 	# Waves retime and restaff inside their tier; counts stay in a tight band.
 	for w: Dictionary in d.get("waves", []):
 		var cf := rng.randf_range(0.9, 1.12)

@@ -35,7 +35,7 @@
  "enemy_power": 1.407,
  "towers": [
   {
-   "x": 0,
+   "x": 0.0,
    "z": 26,
    "hp": 57540,
    "spawn": {
@@ -74,7 +74,7 @@
    ]
   },
   {
-   "x": 0,
+   "x": 0.0,
    "z": 17,
    "w": 4.55,
    "effects": [
@@ -186,7 +186,7 @@
    "d": 3.7
   },
   {
-   "kind": "pit",
+   "kind": "rift",
    "x": 0.0,
    "z": 14.28,
    "w": 3.2,
@@ -678,7 +678,7 @@
  ],
  "crates": [
   {
-   "x": 0,
+   "x": 0.0,
    "z": 12,
    "hp": 224,
    "reward": "charge",
@@ -715,6 +715,14 @@
  "hint_ar": "طريقان يفصلهما هاوية: اعبر بجسر أو اثبت على جهة",
  "hint_en": "Two roads over one chasm: cross, or hold a side",
  "nav": true,
+ "events": [
+  {
+   "t": 26.0,
+   "kind": "rockfall",
+   "x": 0.0,
+   "z": 14.0
+  }
+ ],
  "layout": "viaduct",
  "adventure": "bridges",
  "stage_ar": "الجسران",

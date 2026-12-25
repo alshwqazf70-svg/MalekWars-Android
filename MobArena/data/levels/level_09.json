@@ -46,7 +46,7 @@
  "enemy_power": 1.1,
  "towers": [
   {
-   "x": 0,
+   "x": 0.0,
    "z": 24,
    "hp": 8650,
    "spawn": {
@@ -573,7 +573,7 @@
  "hint_en": "The road coils: steer ahead",
  "crates": [
   {
-   "x": 3.4,
+   "x": 3.1,
    "z": 12,
    "hp": 128,
    "reward": "fever",
@@ -595,6 +595,13 @@
   ]
  },
  "signature": "bomber squad",
+ "events": [
+  {
+   "t": 22.0,
+   "kind": "storm",
+   "value": 6.0
+  }
+ ],
  "layout": "serpent",
  "adventure": "timing",
  "stage_ar": "الطريق الأفعواني",

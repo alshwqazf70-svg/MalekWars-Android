@@ -46,7 +46,7 @@
  "enemy_power": 1.393,
  "towers": [
   {
-   "x": 0,
+   "x": 0.0,
    "z": 28,
    "hp": 52160,
    "spawn": {
@@ -515,7 +515,7 @@
  ],
  "crates": [
   {
-   "x": 0,
+   "x": 0.0,
    "z": 12,
    "hp": 288,
    "reward": "charge",
@@ -536,13 +536,13 @@
    },
    {
     "type": "golem",
-    "x": -2.8,
+    "x": -2.18,
     "z": 21.85,
     "hp_mult": 4.61
    },
    {
     "type": "golem",
-    "x": 2.8,
+    "x": 2.18,
     "z": 21.85,
     "hp_mult": 4.61
    }
@@ -551,6 +551,13 @@
  "signature": "dark summoners",
  "hint_ar": "الطريق يتلوّى: استبق المنعطف",
  "hint_en": "The road coils: steer ahead",
+ "events": [
+  {
+   "t": 22.0,
+   "kind": "storm",
+   "value": 6.0
+  }
+ ],
  "layout": "serpent",
  "adventure": "timing",
  "stage_ar": "الطريق الأفعواني",

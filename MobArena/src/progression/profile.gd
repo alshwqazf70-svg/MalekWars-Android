@@ -70,6 +70,8 @@ static func defaults() -> Dictionary:
 		"best_endless": 0,
 		"bricks": 0,
 		"raids": 0,
+		"best_daily": 0,
+		"best_weekly": 0,
 		"league_stars": 0,
 		"buildings": {"logistics": 0, "defense": 0, "arsenal": 0},
 		"packs": {"bronze": 1, "silver": 0, "gold": 0},
@@ -85,7 +87,7 @@ static func defaults() -> Dictionary:
 		"gift": {"date": "", "streak": 0},
 		"achievements": {},
 		"history": [],
-		"settings": {"lang": "ar", "music": true, "sfx": true, "haptics": true, "quality": 1, "perf": false},
+		"settings": {"lang": "ar", "music": true, "sfx": true, "haptics": true, "quality": 1, "perf": false, "heroic": false},
 		"livery": {},
 	}
 

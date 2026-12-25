@@ -296,10 +296,13 @@ def _boss_stage(d):
     # corridor, with cover to break the line and room to dodge its blows.
     d["nav"] = True
     widen(d, s.z(.34), s.z(.94), 7.8, d["length"])
-    d["gates"] = [mul(-2.4, s.z(.26), s.hi, 2.2), mul(2.4, s.z(.26), s.hi, 2.2), mul(0, s.z(.46), 2, 2.4),
-                  mul(-5.2, s.z(.60), 2, 2.4), mul(5.2, s.z(.60), 2, 2.4), mul(0, s.z(.70), 2, 3.0)]
+    zj = ((n * 13) % 7 - 3) * 0.012
+    xj = ((n * 7) % 5 - 2) * 0.2
+    d["gates"] = [mul(-2.4, s.z(.26), s.hi, 2.2), mul(2.4, s.z(.26), s.hi, 2.2), mul(0, s.z(.46 + zj), 2, 2.4),
+                  mul(-5.2 + xj, s.z(.60), 2, 2.4), mul(5.2 + xj, s.z(.60), 2, 2.4), mul(0, s.z(.70 - zj), 2, 3.0)]
     d["obstacles"] = [post(-5.2, s.z(.52), .6), post(5.2, s.z(.52), .6)]
     d["crates"] = [dict(x=0.0, z=s.z(.36), hp=20 + n, reward="charge", value=0)]
+    d["events"] = [dict(t=28.0, kind="storm", value=5.0)]
     names = {"warlord": ("أمير الحرب", "Warlord"), "necro": ("سيّد الأرواح", "Necromancer"), "dragon": ("التنين", "Dragon"),
              "frost": ("تنين الجليد", "Frost Drake"), "guardian": ("حارس الصخور", "Rock Guardian"), "hunter": ("الصياد", "The Hunter")}
     ar, en = names[kind]
@@ -367,6 +370,8 @@ def crossroads(s):
                   mul(0.0, s.z(.84), 3, 5.3)]
     d["turrets"] = []
     d["events"] = [dict(t=22.0, kind="rockfall", x=0.0, z=s.z(.52))]
+    if s.n >= 33:
+        d["obstacles"][1]["kind"] = "rift"
     if s.hard:
         d["obstacles"].append(dict(kind="rotor", x=-5.9, z=s.z(.47), len=1.6, speed=1.4, arms=2))
         d["obstacles"].append(dict(kind="rotor", x=5.9, z=s.z(.55), len=1.6, speed=-1.4, arms=2))
@@ -392,6 +397,7 @@ def viaduct(s):
                    mul(-5.4, s.z(.74), 2, 3.7), mul(5.4, s.z(.74), 2, 3.7)]
     d["turrets"] = []
     if s.hard:
+        d["obstacles"][1]["kind"] = "rift"
         d["obstacles"].append(dict(kind="spikes", x=-5.4, z=s.z(.48), w=3.0, d=1.6, dps=2.5))
 
 
@@ -486,6 +492,7 @@ def causeway(s):
     d["turrets"] = []
     d["events"] = [dict(t=24.0, kind="meteor", x=right_x, z=s.z(.60))]
     if s.hard:
+        d["obstacles"][0]["kind"] = "rift"
         d["obstacles"].append(dict(kind="rotor", x=right_x, z=s.z(.66), len=1.5, speed=1.6, arms=2))
 
 
@@ -569,6 +576,12 @@ def apply_layouts(built):
         d["lane"] = [[0.0, 4.8], [d["length"], 4.8]]
         d["turrets"] = d.get("turrets", []) if visit else []
         design(Stage(d))
+        if not d.get("events"):
+            # Timing roads get a storm to ride; blunt roads get falling rock.
+            if key in ("serpent", "doors", "pistons", "mills", "chase"):
+                d["events"] = [dict(t=22.0, kind="storm", value=6.0)]
+            else:
+                d["events"] = [dict(t=26.0, kind="rockfall", x=0.0, z=round(d["length"] * 0.5, 2))]
         if visit % 2 == 1:
             _mirror(d)
             if key == "fork":

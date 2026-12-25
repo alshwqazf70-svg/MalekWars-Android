@@ -130,6 +130,7 @@ var _prop_material: StandardMaterial3D
 var _glow_material: StandardMaterial3D
 var _scenery: Node3D
 var _rng := RandomNumberGenerator.new()
+var _sun_yaw := 0.0
 
 func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	font = p_font
@@ -137,6 +138,8 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	if not THEMES.has(theme_name):
 		theme_name = "oasis"
 	theme = THEMES[theme_name]
+	# No two stages share the same sunlight: a few degrees of yaw per stage.
+	_sun_yaw = float((int(level.get("id", 1)) * 37) % 17 - 8)
 	_rng.seed = int(level.get("id", 1)) * 7919
 	_prop_material = StandardMaterial3D.new()
 	_prop_material.vertex_color_use_as_albedo = true
@@ -241,6 +244,7 @@ func _build_environment(shadows: bool) -> void:
 	sun.light_color = light[0]
 	sun.light_energy = light[1]
 	sun.rotation_degrees = light[2]
+	sun.rotation_degrees.y += _sun_yaw
 	sun.shadow_enabled = shadows
 	sun.shadow_opacity = 0.72
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -735,6 +739,27 @@ func _make_obstacle(o: Dictionary) -> Node3D:
 				b.style(stone.lightened(0.12))
 				for side: float in [-1.0, 1.0]:
 					b.rbox(Vector3(side * (w * 0.5 - 0.1), 0.14, zz), Vector3(0.3, 0.22, 0.34), 0.05)
+		"rift":
+			# A tear in the world: it blocks like a pit, but the wound glows
+			# violet and sheds crystal shards, so a magic hole never reads
+			# as an earthy one in the late stages.
+			var w: float = o.get("w", 1.0)
+			var d: float = o.get("d", 1.0)
+			b.style(Color(0.03, 0.01, 0.08))
+			b.rbox(Vector3(0, 0.02, 0), Vector3(w, 0.02, d), 0.02)
+			b.style(Color(0.62, 0.25, 1.0, 1.0))
+			var cracks := int(maxf(2.0, d / 0.9))
+			for k in cracks:
+				var zz := -d * 0.5 + (float(k) + 0.5) * d / float(cracks)
+				b.rbox(Vector3(sin(float(k) * 12.9) * w * 0.18, 0.045, zz), Vector3(w * 0.55, 0.02, 0.05), 0.008)
+			b.style(Color(0.85, 0.6, 1.0, 1.0))
+			var shards := int(maxf(2.0, w / 0.8))
+			for k in shards:
+				var xx := -w * 0.5 + (float(k) + 0.5) * w / float(shards)
+				b.lathe([Vector2(0.09, 0), Vector2(0, 0.30)], 4, Transform3D(Basis.IDENTITY, Vector3(xx, 0.05, sin(float(k) * 7.7) * d * 0.3)))
+			b.style(stone.darkened(0.15))
+			for side: float in [-1.0, 1.0]:
+				b.rbox(Vector3(side * (w * 0.5 + 0.12), 0.09, 0), Vector3(0.28, 0.2, d + 0.2), 0.05)
 		"speed":
 			var w: float = o.get("w", 1.5)
 			var d: float = o.get("d", 1.2)
