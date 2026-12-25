@@ -945,8 +945,11 @@ _STUB_TIMEOUT = {19, 26, 38, 67, 68, 81, 95, 98}
 _STUB_LOSE = {61}
 # Round three: a dozen stages still stall or fall even after the
 # round-two front trims, so they get a deeper cut across the board.
-_STUB3_TIMEOUT = {22, 31, 32, 35, 53, 57, 71, 100}
-_STUB3_LOSE = {29, 69, 86, 90}
+_STUB3_TIMEOUT = {22, 31, 32, 35, 53, 57, 71}
+_STUB3_LOSE = {69, 86, 90}
+# Round four: the last two timeouts. Their fronts lock against the
+# legion itself, so the cut goes deepest here.
+_STUB4_TIMEOUT = {29, 100}
 
 
 def _trim(d: dict, tower_mult: float, giant_mult: float, ep_mult: float,
@@ -970,7 +973,9 @@ def _trim(d: dict, tower_mult: float, giant_mult: float, ep_mult: float,
 def balance_trims(built: list) -> list:
     for d in built:
         n = int(d["id"])
-        if n in _STUB3_TIMEOUT:
+        if n in _STUB4_TIMEOUT:
+            _trim(d, 0.35, 0.3, 1.8, fill_mult=0.4, spawn_mult=0.25, wave_mult=0.5)
+        elif n in _STUB3_TIMEOUT:
             _trim(d, 0.45, 0.4, 1.45, fill_mult=0.5, spawn_mult=0.35, wave_mult=0.65)
         elif n in _STUB3_LOSE:
             _trim(d, 0.5, 0.45, 1.7, fill_mult=0.55, spawn_mult=0.4, wave_mult=0.6)
