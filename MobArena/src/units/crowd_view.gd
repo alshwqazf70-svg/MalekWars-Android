@@ -8,6 +8,7 @@ extends Node3D
 const UT := preload("res://src/units/unit_types.gd")
 const Meshes := preload("res://src/units/mesh_library.gd")
 const Models := preload("res://src/units/model_library.gd")
+const Chibi := preload("res://src/units/chibi_mesh.gd")
 const Store := preload("res://src/units/unit_store.gd")
 
 ## Plain 3x4 transforms only: no per-instance colour or custom data, which the
@@ -21,11 +22,19 @@ const CHAMP_SCALE := 0.84
 ## Depth of the cannon muzzle, and how far a fresh soldier flies from it.
 const MUZZLE_Z := 1.0
 const FLIGHT := 2.4
-const CORPSE_TIME := 0.38
+const CORPSE_TIME := FALL_TIME
 ## Level of detail for the small soldiers. In a big battle each one covers a
 ## few dozen pixels, where the coarser spheres look the same and cost a third.
 ## Two limits, so the models do not flicker when the army hovers around one.
 const LOD_DETAIL := 0.62
+## Animation clips per unit type: run, attack, victory. (Death is geometric:
+## a corpse falls over its own feet, which needs no extra clip.)
+const RUN := 0
+const ATTACK := 1
+const VICTORY := 2
+const STATES := 3
+## The corpse falls backwards about its heels and settles.
+const FALL_TIME := 0.62
 const LOD_ON := 260
 const LOD_OFF := 200
 
@@ -97,6 +106,10 @@ static func outline_code() -> String:
 	return head + "void fragment() {\n\tALBEDO = team * 0.22;\n}\n"
 
 var team_colors := [Color(0.18, 0.62, 1.0), Color(0.95, 0.26, 0.22)]
+## Visual form of the small troops: the player's tier comes from the troop
+## upgrades, the enemy's from how deep the campaign has gone.
+var troop_tier := 0
+var foe_tier := 0
 var _mm: Array[MultiMesh] = []
 var _mi: Array[MultiMeshInstance3D] = []
 ## Per slot: [full mesh, full material, crowd mesh, crowd material].
@@ -117,6 +130,11 @@ var _big := PackedByteArray()
 var _scales := PackedFloat32Array()
 var _teams := PackedByteArray()
 var _smi: MultiMeshInstance3D
+## The base fell: the surviving army raises its weapons.
+var _victory := false
+
+func set_victory(on: bool) -> void:
+	_victory = on
 var _buf: Array[PackedFloat32Array] = []
 var _cnt := PackedInt32Array()
 var _shadow: MultiMesh
@@ -162,7 +180,9 @@ func _ensure_shadow_capacity(needed: int) -> void:
 	_shadow.visible_instance_count = 0
 	_sbuf.resize(cap * STRIDE)
 
-func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
+func setup(blue: Color, shadows: bool = true, font: Font = null, tier := 0, enemy_tier := 0) -> void:
+	troop_tier = clampi(tier, 0, Chibi.TIERS - 1)
+	foe_tier = clampi(enemy_tier, 0, Chibi.TIERS - 1)
 	for n in 8:
 		var tag := Label3D.new()
 		tag.font = font
@@ -197,11 +217,12 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 	shader.code = SHADER
 	var ink := Shader.new()
 	ink.code = outline_code()
-	_cnt.resize(UT.COUNT * 2)
+	_cnt.resize(UT.COUNT * STATES)
 	for t in UT.COUNT:
-		var model := Models.unit(UT.type_name(t))
-		var small := Models.unit(UT.type_name(t), LOD_DETAIL)
-		for state in 2:
+		var kit: int = foe_tier if UT.team_of(t) == 1 else troop_tier
+		var model := Models.unit(UT.type_name(t), 1.0, kit)
+		var small := Models.unit(UT.type_name(t), LOD_DETAIL, kit)
+		for state in STATES:
 			var mats_from := _clock_mats.size()
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -294,8 +315,8 @@ func set_giant_color(col: Color) -> void:
 	for t in UT.COUNT:
 		if not UT.is_big(t) or UT.is_champion(t):
 			continue
-		for state in 2:
-			var mat: ShaderMaterial = _lods[t * 2 + state][1]
+		for state in STATES:
+			var mat: ShaderMaterial = _lods[t * STATES + state][1]
 			mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
 var _reserve_total := 0
 
@@ -349,10 +370,22 @@ func _material(t: int, state: int, model: Dictionary, shader: Shader, ink: Shade
 	mat.set_shader_parameter("pos_tex", model["pos"])
 	mat.set_shader_parameter("nrm_tex", model["nrm"])
 	mat.set_shader_parameter("rows", model["rows"])
-	mat.set_shader_parameter("first_frame", 0 if state == 0 else model["run_frames"])
-	mat.set_shader_parameter("frames", model["run_frames" if state == 0 else "attack_frames"])
-	var seconds: float = model["run_seconds" if state == 0 else "attack_seconds"]
-	mat.set_shader_parameter("seconds", seconds if state == 0 else minf(seconds, float(UT.TABLE[t][4]) * 1.6))
+	var first := 0
+	var frames: int = int(model["run_frames"])
+	var seconds: float = model["run_seconds"]
+	match state:
+		ATTACK:
+			first = int(model["run_frames"])
+			frames = int(model["attack_frames"])
+			seconds = minf(float(model["attack_seconds"]), float(UT.TABLE[t][4]) * 1.6)
+		VICTORY:
+			if model.has("first_victory"):
+				first = int(model["first_victory"])
+				frames = int(model["victory_frames"])
+				seconds = float(model["victory_seconds"])
+	mat.set_shader_parameter("first_frame", first)
+	mat.set_shader_parameter("frames", frames)
+	mat.set_shader_parameter("seconds", seconds)
 	var col := _team_color(t)
 	mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
 	mat.set_shader_parameter("min_tint", 0.82 if t == UT.GOLEM else (0.7 if t == UT.BRUTE or t == UT.HEXER else 0.0))
@@ -399,6 +432,13 @@ func set_lite(on: bool) -> void:
 	for slot in _mm.size():
 		_mm[slot].mesh = _lods[slot][2 if on else 0]
 		_mi[slot].material_override = _lods[slot][3 if on else 1]
+
+## Which clip a unit plays: cheering when the base has fallen, otherwise
+## attacking while it fights and running while it marches.
+func _state_of(t: int, flags: int) -> int:
+	if _victory and _teams[t] == 0:
+		return VICTORY
+	return ATTACK if flags & Store.F_FIGHTING else RUN
 
 func _team_color(t: int) -> Color:
 	var blue: Color = team_colors[0]
@@ -475,10 +515,10 @@ func update_from(store, alpha: float, delta: float) -> void:
 			continue
 		_alive[_alive_n] = i
 		_alive_n += 1
-		_cnt[types[i] * 2 + (1 if flags[i] & Store.F_FIGHTING else 0)] += 1
+		_cnt[types[i] * STATES + _state_of(types[i], flags[i])] += 1
 	for c in CORPSES:
 		if _corpse_t[c] > 0.0:
-			_cnt[_corpse_type[c] * 2] += 1
+			_cnt[_corpse_type[c] * STATES + RUN] += 1
 	for slot in _cnt.size():
 		_ensure_slot_capacity(slot, _cnt[slot])
 	_ensure_shadow_capacity(_alive_n)
@@ -568,7 +608,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 		var hurt := maxf(0.0, hurts[i]) * 2.2
 		var wide_s := sc * (1.0 + hurt)
 		var tall := sc * (1.0 - hurt * 0.6)
-		var slot := t * 2 + (1 if f & Store.F_FIGHTING else 0)
+		var slot := t * STATES + _state_of(t, f)
 		var k := _cnt[slot]
 		var buf := _buf[slot]
 		var o := k * STRIDE
@@ -614,16 +654,19 @@ func update_from(store, alpha: float, delta: float) -> void:
 		_corpse_t[c] -= delta
 		var t := _corpse_type[c]
 		var f := 1.0 - maxf(0.0, _corpse_t[c]) / CORPSE_TIME
-		var sc: float = UT.TABLE[t][11] * (1.0 - f * 0.6)
-		var basis := Basis(Vector3.RIGHT, f * 1.8).scaled(Vector3(sc * (1.0 + f * 0.5), sc * (1.0 - f * 0.5), sc))
-		var k: int = _cnt[t * 2]
-		var buf := _buf[t * 2]
+		# The body tips over its heels, bounces once and settles on the ground.
+		var sc: float = UT.TABLE[t][11] * (1.0 + f * 0.12)
+		var lean: float = lerpf(0.0, PI * 0.52, minf(1.0, f * 1.25))
+		var basis := Basis(Vector3.RIGHT, lean).scaled(Vector3(sc, sc, sc))
+		var resting: float = minf(1.0, maxf(0.0, (f - 0.82) * 3.0)) * 0.06
+		var k: int = _cnt[t * STATES + RUN]
+		var buf := _buf[t * STATES + RUN]
 		if k * STRIDE >= buf.size():
 			continue
 		var o := k * STRIDE
-		_put(buf, o, basis, _corpse_pos[c] + Vector3(0, sin(f * PI) * 0.45, 0))
-		_cnt[t * 2] = k + 1
-	for t in UT.COUNT * 2:
+		_put(buf, o, basis, _corpse_pos[c] + Vector3(0, sin(f * PI) * 0.12 - resting, 0))
+		_cnt[t * STATES + RUN] = k + 1
+	for t in UT.COUNT * STATES:
 		if _cnt[t] > 0:
 			_mm[t].buffer = _buf[t]
 			_push_clock(t)

@@ -75,7 +75,12 @@ func setup(level_data: Dictionary) -> void:
 		_ladder.build(sim, UIKit.font())
 	_crowd = CrowdView.new()
 	add_child(_crowd)
-	_crowd.setup(Profile.skin_color(), quality > 0, UIKit.font())
+	# Troop form: the player's tier follows the troop upgrades, the enemy's the
+	# depth of the campaign, so the army visibly grows up as the game goes on.
+	var tier: int = clampi(Profile.upgrade_level("mob_power") / 5, 0, 2)
+	var stage := int(level.get("id", 1))
+	var foe_tier: int = 0 if stage < 15 else (1 if stage < 35 else 2)
+	_crowd.setup(Profile.skin_color(), quality > 0, UIKit.font(), tier, foe_tier)
 	# The culling box comes from the stage itself: the open battlefields are
 	# wider than any fixed box, and a culled MultiMesh takes the army with it.
 	_crowd.set_bounds(sim.length, LevelData.max_half_width(sim.lane))
@@ -225,6 +230,9 @@ func _process(delta: float) -> void:
 		keep_hp += maxf(0.0, t["hp"])
 		keep_max += t["max_hp"]
 	_crowd.set_reserve_strength(keep_hp / maxf(1.0, keep_max))
+	# The keep is down: the surviving army raises its weapons.
+	if sim.result == "win" and not _crowd._victory:
+		_crowd.set_victory(true)
 	_view.sync(sim, delta)
 	_cannon.update(sim.cannon_x, delta)
 	if _ladder:

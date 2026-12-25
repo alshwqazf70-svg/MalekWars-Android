@@ -6,6 +6,8 @@ extends RefCounted
 
 const RUN_FRAMES := 12
 const ATTACK_FRAMES := 8
+## The crowd cheers when the base falls: arms up, small hops.
+const VICTORY_FRAMES := 10
 const TEX_W := 1024
 
 ## Vertex grey is brightened by the tint shader: mid grey stays saturated.
@@ -24,8 +26,63 @@ const BIG := ["champ_titan", "champ_archer", "champ_mecha", "champ_dino", "giant
 const CAPE := Color(0.12, 0.36, 0.95, 0)
 const RUBY := Color(1.0, 0.16, 0.2, 0)
 
+## Three visual forms per kind, unlocked by the player's troop upgrades (and by
+## the campaign for the enemy). Same silhouette, heavier kit.
+const TIERS := 3
+
+## Arms in the hands: a small soldier without a weapon reads as a toy.
+static func _weapon(p: Array, kind: String) -> void:
+	match kind:
+		"sprite":
+			p.append([Vector3(0.176, 0.30, -0.03), Vector3(0.015, 0.115, 0.026), STEEL, "hand_r", 6, 5])
+			p.append([Vector3(0.176, 0.182, -0.03), Vector3(0.048, 0.015, 0.028), GOLD, "hand_r", 6, 4])
+			p.append([Vector3(0.176, 0.42, -0.03), Vector3(0.009, 0.028, 0.011), STEEL, "hand_r", 5, 4])
+		"guardian":
+			# A spear over the shield.
+			p.append([Vector3(-0.205, 0.35, -0.06), Vector3(0.011, 0.30, 0.011), Color(0.45, 0.3, 0.15, 0), "hand_l", 6, 4])
+			p.append([Vector3(-0.205, 0.68, -0.06), Vector3(0.026, 0.072, 0.026), STEEL, "hand_l", 6, 5])
+		"dasher":
+			p.append([Vector3(0.16, 0.255, -0.03), Vector3(0.012, 0.072, 0.019), STEEL, "hand_r", 6, 5])
+		"imp":
+			p.append([Vector3(0.17, 0.30, -0.03), Vector3(0.021, 0.098, 0.021), Color(0.4, 0.28, 0.2, 0), "hand_r", 6, 5])
+		"brute":
+			p.append([Vector3(0.225, 0.30, -0.05), Vector3(0.016, 0.20, 0.016), Color(0.42, 0.3, 0.2, 0), "hand_r", 6, 4])
+			p.append([Vector3(0.225, 0.47, -0.05), Vector3(0.028, 0.10, 0.075), STEEL, "hand_r", 7, 5])
+		"sprinter":
+			p.append([Vector3(0.155, 0.25, -0.03), Vector3(0.011, 0.068, 0.017), STEEL, "hand_r", 6, 5])
+		"hexer":
+			p.append([Vector3(0.17, 0.32, -0.02), Vector3(0.011, 0.26, 0.011), Color(0.32, 0.18, 0.42, 0), "hand_r", 6, 4])
+			p.append([Vector3(0.17, 0.60, -0.02), Vector3(0.034, 0.034, 0.034), Color(0.72, 0.42, 1.0, 0), "hand_r", 7, 5])
+		"bomber":
+			p.append([Vector3(0.19, 0.20, -0.02), Vector3(0.044, 0.05, 0.044), Color(0.15, 0.15, 0.18, 0), "hand_r", 7, 5])
+		"summoner":
+			p.append([Vector3(0.26, 0.40, 0), Vector3(0.013, 0.34, 0.013), Color(0.35, 0.2, 0.1, 0), "hand_r", 6, 4])
+			p.append([Vector3(0.26, 0.76, 0), Vector3(0.048, 0.048, 0.048), Color(0.4, 1.0, 0.6, 0), "hand_r", 7, 5])
+		"warlord":
+			p.append([Vector3(0.42, 0.35, -0.06), Vector3(0.019, 0.32, 0.019), GOLD, "hand_r", 6, 4])
+			p.append([Vector3(0.42, 0.66, -0.06), Vector3(0.15, 0.095, 0.028), STEEL, "hand_r", 8, 5])
+
+## Tier trim: the same soldier, promoted. Tier 1 adds shoulder plates, tier 2 a
+## crest and a cape (blue) or heavier plate and horns (enemy).
+static func _trim(p: Array, kind: String, tier: int, foe: bool) -> void:
+	if tier <= 0:
+		return
+	if BIG.has(kind):
+		return
+	if foe:
+		for side: float in [-1.0, 1.0]:
+			p.append([Vector3(side * 0.13, 0.30, 0.005), Vector3(0.06, 0.042, 0.058), TEAM_DARK if tier < 2 else INK, "body", 7, 4])
+			if tier >= 2:
+				p.append([Vector3(side * 0.075, 0.585, -0.02), Vector3(0.02, 0.075, 0.02), BONE, "head", 6, 4])
+		return
+	for side: float in [-1.0, 1.0]:
+		p.append([Vector3(side * 0.128, 0.335, 0.0), Vector3(0.056, 0.036, 0.052), STEEL if tier < 2 else GOLD, "body", 7, 4])
+	if tier >= 2:
+		p.append([Vector3(0, 0.60, 0.012), Vector3(0.032, 0.072, 0.10), GOLD, "head", 8, 5])
+		p.append([Vector3(0, 0.215, 0.105), Vector3(0.095, 0.155, 0.028), CAPE, "body", 9, 5])
+
 ## Model faces -Z. Each part: centre, radii, colour, motion, segments, rings.
-static func _parts(kind: String) -> Array:
+static func _parts(kind: String, tier := 0) -> Array:
 	if BIG.has(kind):
 		return _big_parts(kind)
 	var foe := kind == "imp" or kind == "brute" or kind == "sprinter"
@@ -69,6 +126,8 @@ static func _parts(kind: String) -> Array:
 			p.append([Vector3(0.2, 0.27, -0.04), Vector3(0.07, 0.11, 0.07), STEEL, "hand_r", 7, 5])
 		"dasher", "sprinter":
 			p.append([Vector3(0, 0.26, 0.13), Vector3(0.09, 0.028, 0.09), GOLD, "body", 6, 3])
+	_weapon(p, kind)
+	_trim(p, kind, tier, foe)
 	return p
 
 static func _eyes(p: Array, y: float, z: float, gap: float, size: float, iris: Color) -> void:
@@ -144,6 +203,7 @@ static func _big_parts(kind: String) -> Array:
 			p.append([Vector3(0, 0.37, -0.155), Vector3(0.075, 0.075, 0.025), GOLD, "body", 10, 6])
 			p.append([Vector3(0, 0.37, -0.175), Vector3(0.035, 0.035, 0.015), RUBY, "body", 8, 5])
 			p.append([Vector3(0, 0.34, 0.17), Vector3(0.2, 0.26, 0.04), Color(0.3, 0.05, 0.4, 0), "body", 12, 8])
+	_weapon(p, kind)
 	if kind in ["champ_titan", "champ_archer", "champ_mecha", "giant"]:
 		# Crowned silhouettes and gold shoulder plates mark allied legends at range.
 		p.append([Vector3(0, 0.75, -0.01), Vector3(0.11, 0.025, 0.12), GOLD, "head", 9, 4])
@@ -152,8 +212,18 @@ static func _big_parts(kind: String) -> Array:
 	return p
 
 ## Swing of a limb about its joint: [pivot height, angle in radians].
-static func _swing(motion: String, attack: bool, k: float) -> Vector2:
+static func _swing(motion: String, attack: bool, k: float, victory := false) -> Vector2:
 	var s := sin(k * TAU)
+	if victory:
+		# Both arms up, hands shaking with the cheer.
+		match motion:
+			"arm_l", "arm_r":
+				return Vector2(0.29, -2.2 + s * 0.35)
+			"hand_l", "hand_r":
+				return Vector2(0.29, -2.2 + s * 0.35)
+			"leg_l", "leg_r":
+				return Vector2(0.17, 0.0)
+		return Vector2.ZERO
 	match motion:
 		"leg_l":
 			return Vector2(0.17, 0.0 if attack else s * 0.85)
@@ -165,8 +235,11 @@ static func _swing(motion: String, attack: bool, k: float) -> Vector2:
 			return Vector2(0.29, maxf(0.0, -s) * 2.2 if attack else s * 0.75)
 	return Vector2.ZERO
 
-static func _offset(motion: String, attack: bool, k: float) -> Vector3:
+static func _offset(motion: String, attack: bool, k: float, victory := false) -> Vector3:
 	var s := sin(k * TAU)
+	if victory:
+		var hop := absf(sin(k * TAU)) * (0.09 if BIG.has("") else 0.09)
+		return Vector3(0, hop, 0)
 	var bob := Vector3(0, absf(s) * (0.012 if attack else 0.035), 0)
 	var lunge := Vector3(0, 0, -maxf(0.0, s) * 0.05) if attack else Vector3.ZERO
 	if motion.begins_with("leg_"):
@@ -191,8 +264,8 @@ static func _offset(motion: String, attack: bool, k: float) -> Vector3:
 ## Same dictionary layout as ModelLibrary.unit().
 ## `detail` < 1 builds the crowd version: the same parts, colours and motion
 ## with coarser spheres, for when hundreds of small soldiers are on screen.
-static func build(kind: String, detail := 1.0) -> Dictionary:
-	var parts := _parts(kind)
+static func build(kind: String, detail := 1.0, tier := 0) -> Dictionary:
+	var parts := _parts(kind, tier)
 	var colours := PackedColorArray()
 	var index := PackedInt32Array()
 	var base := PackedVector3Array()
@@ -227,24 +300,25 @@ static func build(kind: String, detail := 1.0) -> Dictionary:
 					index.append_array(PackedInt32Array([b, c, d]))
 	var verts := base.size()
 	var rows := ceili(float(verts) / TEX_W)
-	var frames := RUN_FRAMES + ATTACK_FRAMES
+	var frames := RUN_FRAMES + ATTACK_FRAMES + VICTORY_FRAMES
 	var pos_img := Image.create(TEX_W, rows * frames, false, Image.FORMAT_RGBH)
 	var nrm_img := Image.create(TEX_W, rows * frames, false, Image.FORMAT_RGBH)
 	var rest := PackedVector3Array()
 	for f in frames:
-		var attack := f >= RUN_FRAMES
-		var k := float(f % RUN_FRAMES) / RUN_FRAMES
+		var victory := f >= RUN_FRAMES + ATTACK_FRAMES
+		var attack := f >= RUN_FRAMES and not victory
+		var k := float((f - (RUN_FRAMES + ATTACK_FRAMES) if victory else f % RUN_FRAMES)) / RUN_FRAMES
 		for i in verts:
 			var motion: String = parts[owner[i]][3]
 			var p := base[i]
 			var nr := normals[i]
-			var swing := _swing(motion, attack, k)
+			var swing := _swing(motion, attack, k, victory)
 			if swing.y != 0.0:
 				var turn := Basis(Vector3.RIGHT, swing.y)
 				var pivot := Vector3(p.x, swing.x, 0.0)
 				p = pivot + turn * (p - pivot)
 				nr = turn * nr
-			p += _offset(motion, attack, k)
+			p += _offset(motion, attack, k, victory)
 			if f == 0:
 				rest.append(p)
 			var x := i % TEX_W
@@ -267,5 +341,7 @@ static func build(kind: String, detail := 1.0) -> Dictionary:
 		"mesh": mesh,
 		"pos": ImageTexture.create_from_image(pos_img), "nrm": ImageTexture.create_from_image(nrm_img),
 		"rows": rows, "run_frames": RUN_FRAMES, "attack_frames": ATTACK_FRAMES,
+		"victory_frames": VICTORY_FRAMES, "first_victory": RUN_FRAMES + ATTACK_FRAMES,
 		"run_seconds": 0.75 if BIG.has(kind) else 0.5, "attack_seconds": 0.7 if BIG.has(kind) else 0.5,
+		"victory_seconds": 1.0,
 	}

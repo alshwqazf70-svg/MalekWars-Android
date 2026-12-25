@@ -437,8 +437,35 @@ func test_every_unit_has_an_animated_model() -> void:
 		var m: Dictionary = models.unit(UT.type_name(t))
 		check(not m.is_empty() and m["mesh"].get_surface_count() == 1, UT.type_name(t))
 		check(m["run_frames"] > 1 and m["attack_frames"] > 1)
-		eq(m["pos"].get_height(), m["rows"] * (m["run_frames"] + m["attack_frames"]))
+		var clips: int = m.get("victory_frames", 0)
+		eq(m["pos"].get_height(), m["rows"] * (m["run_frames"] + m["attack_frames"] + clips))
+		if m.has("victory_frames"):
+			check(m["victory_frames"] > 1 and m["first_victory"] == m["run_frames"] + m["attack_frames"],
+				"%s has a victory clip after run and attack" % UT.type_name(t))
 	check(models.prop("building_castle_red").get_surface_count() == 1)
+
+## The brief asks for a weapon in every soldier's hands and three visual forms
+## that follow the troop upgrades. Both are asserted on the model data itself.
+func test_troops_hold_weapons_and_grow_three_forms() -> void:
+	const Chibi := preload("res://src/units/chibi_mesh.gd")
+	for kind in ["sprite", "guardian", "imp", "brute"]:
+		var parts: Array = Chibi._parts(kind, 0)
+		var hand := "hand_l" if kind == "guardian" else "hand_r"
+		var armed := false
+		for part in parts:
+			var radii: Vector3 = part[1]
+			# A weapon is a thin, long shaft in a hand: a sword, a spear, a club.
+			if part[3] == hand and radii.y >= 0.06 and radii.x <= 0.05:
+				armed = true
+		check(armed, "%s holds a weapon" % kind)
+	var models = load("res://src/units/model_library.gd")
+	for name in ["sprite", "guardian"]:
+		var counts := []
+		for tier in 3:
+			var m: Dictionary = models.unit(name, 1.0, tier)
+			counts.append((m["mesh"].surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		check(counts[1] > counts[0], "%s gains armour at tier 2 (%d > %d)" % [name, counts[1], counts[0]])
+		check(counts[2] > counts[1], "%s gains a crest at tier 3 (%d > %d)" % [name, counts[2], counts[1]])
 
 # ------------------------------------------------------- save and profile
 
