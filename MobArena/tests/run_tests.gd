@@ -10,6 +10,7 @@ const GateEffects := preload("res://src/gates/gate_effects.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
 const Loadout := preload("res://src/gameplay/loadout.gd")
 const SimFactory := preload("res://src/gameplay/sim_factory.gd")
+const CrowdView := preload("res://src/units/crowd_view.gd")
 
 const DT := 1.0 / 30.0
 
@@ -828,3 +829,39 @@ func test_wide_stage_does_not_multiply_the_horde() -> void:
 	var b: int = wide.store.logical[1]
 	check(a > 0, "the corridor has a horde (%d)" % a)
 	check(b < int(a * 1.35), "a twice-as-wide road is not twice the enemy: %d vs %d" % [b, a])
+
+## A culled MultiMesh would take the whole army with it, so the culling box has
+## to come from the widest and longest stage, not from a fixed constant.
+func test_crowd_boxes_cover_every_stage() -> void:
+	var half := 0.0
+	var far := 0.0
+	for n in range(1, LevelData.count() + 1):
+		var d := LevelData.load_level(n)
+		half = maxf(half, LevelData.max_half_width(d["lane"]))
+		far = maxf(far, float(d["length"]))
+	var crowd = CrowdView.new()
+	crowd.setup(Color(0.2, 0.6, 1.0), false, null)
+	crowd.set_bounds(far, half)
+	var b: AABB = crowd.bounds()
+	check(b.position.x <= -half, "box reaches the left edge of the widest stage (%.1f)" % b.position.x)
+	check(b.end.x >= half, "box reaches the right edge of the widest stage (%.1f)" % b.end.x)
+	check(-b.position.z >= far, "box reaches the keep of the longest stage (%.1f)" % -b.position.z)
+	check(b.size.y > 4.0, "box is tall enough for a champion's landing")
+	# The box grows with the stage instead of staying at the old fixed 20 m.
+	var narrow = CrowdView.new()
+	narrow.setup(Color(0.2, 0.6, 1.0), false, null)
+	narrow.set_bounds(20.0, 3.0)
+	check(b.size.x > narrow.bounds().size.x, "a wide stage gets a wider box than a narrow one")
+	crowd.free()
+	narrow.free()
+
+## The crowd animation runs on a battle clock, so a paused battle holds still.
+func test_crowd_clock_only_moves_with_the_battle() -> void:
+	var crowd = CrowdView.new()
+	crowd.setup(Color(0.2, 0.6, 1.0), false, null)
+	crowd.advance_clock(1.5)
+	crowd.advance_clock(0.0)
+	check(is_equal_approx(crowd._clock, 1.5), "a zero-length frame does not advance the clock")
+	crowd.advance_clock(0.5)
+	check(is_equal_approx(crowd._clock, 2.0), "the clock advances with the battle")
+	crowd.free()

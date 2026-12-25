@@ -41,12 +41,16 @@ uniform float seconds = 1.0;
 uniform vec3 team = vec3(1.0);
 uniform float glow = 0.0;
 uniform float min_tint = 0.0;
+// Battle clock: only the simulation advances it, so a paused game holds every
+// soldier mid-stride (and a cinematic slow motion is a scale on this clock).
+uniform float clock = 0.0;
+// 1 for common troops, 0 for heroes and heavies: keeps the rank and file matte.
 uniform float matte = 0.0;
 varying vec4 v_color;
 varying float v_shade;
 void vertex() {
 	int vid = int(UV2.x + 0.5);
-	float t = fract(TIME / seconds + float(INSTANCE_ID) * 0.618) * float(frames);
+	float t = fract(clock / seconds + float(INSTANCE_ID) * 0.618) * float(frames);
 	int a = int(t) % frames;
 	int b = (a + 1) % frames;
 	float w = fract(t);
@@ -74,9 +78,11 @@ void fragment() {
 	EMISSION += aura_color * aura_rim * (0.12 + glow * 0.42);
 	// Soft gold-white glints sell enamel, steel, and enchanted armour.
 	float glint = pow(max(dot(normalize(NORMAL), normalize((VIEW_MATRIX * vec4(-0.25, 1.0, 0.35, 0.0)).xyz + VIEW)), 0.0), 16.0);
-	EMISSION += mix(vec3(1.0), base, 0.55) * glint * 0.26;
-	ROUGHNESS = 0.18;
-	SPECULAR = 0.75;
+	EMISSION += mix(vec3(1.0), base, 0.55) * glint * mix(0.26, 0.14, matte);
+	// Common troops are matte so the heroes and the enemy heavies, which are
+	// glossy, catch the light and separate from the crowd.
+	ROUGHNESS = mix(0.18, 0.38, matte);
+	SPECULAR = mix(0.75, 0.42, matte);
 	RIM = 0.2;
 	RIM_TINT = 0.82;
 }
@@ -95,7 +101,22 @@ var _mm: Array[MultiMesh] = []
 var _mi: Array[MultiMeshInstance3D] = []
 ## Per slot: [full mesh, full material, crowd mesh, crowd material].
 var _lods: Array = []
+## Every ShaderMaterial of the crowd, so the battle clock can be pushed to them
+## (only for the clips that are actually on screen this frame).
+var _clock_mats: Array[ShaderMaterial] = []
+var _slot_from := PackedInt32Array()
+var _slot_to := PackedInt32Array()
+## Culling box, replaced by set_bounds() with the real size of the stage.
+var _bounds := AABB(Vector3(-10, -1, -45), Vector3(20, 8, 55))
 var lite := false
+## Reused every frame: the alive indices, the per-type tables and the shadow
+## instance. Nothing here is allocated inside update_from().
+var _alive := PackedInt32Array()
+var _alive_n := 0
+var _big := PackedByteArray()
+var _scales := PackedFloat32Array()
+var _teams := PackedByteArray()
+var _smi: MultiMeshInstance3D
 var _buf: Array[PackedFloat32Array] = []
 var _cnt := PackedInt32Array()
 var _shadow: MultiMesh
@@ -157,6 +178,21 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 		add_child(tag)
 		_tags.append(tag)
 	team_colors[0] = blue
+	_alive.resize(Store.CAPACITY)
+	_big.resize(UT.COUNT)
+	_teams.resize(UT.COUNT)
+	_scales.resize(UT.COUNT)
+	for t in UT.COUNT:
+		_big[t] = 1 if UT.is_big(t) else 0
+		_teams[t] = UT.team_of(t)
+		var base: float = UT.TABLE[t][11]
+		if not UT.is_big(t):
+			base *= SMALL_SCALE
+		elif UT.is_champion(t):
+			base *= CHAMP_SCALE
+		if t == UT.GOLEM:
+			base *= 1.25
+		_scales[t] = base
 	var shader := Shader.new()
 	shader.code = SHADER
 	var ink := Shader.new()
@@ -166,20 +202,31 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 		var model := Models.unit(UT.type_name(t))
 		var small := Models.unit(UT.type_name(t), LOD_DETAIL)
 		for state in 2:
+			var mats_from := _clock_mats.size()
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = model["mesh"]
 			mm.instance_count = 8
 			mm.visible_instance_count = 0
-			var mat := _material(t, state, model, shader, ink if shadows else null)
-			_lods.append([model["mesh"], mat, small["mesh"],
-				mat if small == model else _material(t, state, small, shader, ink if shadows else null)])
+			# The outline pass doubles the draw calls of a clip. On the low quality
+			# setting it is dropped for the rank and file, but heroes and heavies
+			# keep it: that ink is what makes them read as different.
+			var pen: Shader = ink if (shadows or UT.is_big(t) or UT.is_champion(t)) else null
+			var mat := _material(t, state, model, shader, pen)
+			_clock_mats.append(mat)
+			var low: ShaderMaterial = mat
+			if small != model:
+				low = _material(t, state, small, shader, pen)
+				_clock_mats.append(low)
+			_lods.append([model["mesh"], mat, small["mesh"], low])
+			_slot_from.append(mats_from)
+			_slot_to.append(_clock_mats.size())
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows and UT.is_big(t) \
 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.custom_aabb = AABB(Vector3(-10, -1, -45), Vector3(20, 8, 55))
+			mi.custom_aabb = _bounds
 			add_child(mi)
 			_mi.append(mi)
 			_mm.append(mm)
@@ -199,7 +246,8 @@ func setup(blue: Color, shadows: bool = true, font: Font = null) -> void:
 	smi.multimesh = _shadow
 	smi.material_override = smat
 	smi.visible = shadows
-	smi.custom_aabb = AABB(Vector3(-10, -1, -45), Vector3(20, 8, 55))
+	smi.custom_aabb = _bounds
+	_smi = smi
 	add_child(smi)
 	_sbuf.resize(32 * STRIDE)
 	_corpse_t.resize(CORPSES)
@@ -239,11 +287,16 @@ var _reserve: MultiMesh
 ## Pool slot drawn as a colossus (ladder siege boss).
 var giant_slot := -1
 
-## Each tyrant of the ladder siege wears its own colour.
+## Each tyrant of the ladder siege wears its own colour. Every heavy that is not
+## one of the player's golden heroes follows it, so a tyrant that swaps its unit
+## type keeps its colour instead of turning back into a yellow brute.
 func set_giant_color(col: Color) -> void:
-	for state in 2:
-		var mat: ShaderMaterial = _lods[UT.GOLEM * 2 + state][1]
-		mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
+	for t in UT.COUNT:
+		if not UT.is_big(t) or UT.is_champion(t):
+			continue
+		for state in 2:
+			var mat: ShaderMaterial = _lods[t * 2 + state][1]
+			mat.set_shader_parameter("team", Vector3(col.r, col.g, col.b))
 var _reserve_total := 0
 
 func set_reserve(lane_half: float, towers: Array, far_z: float) -> void:
@@ -307,10 +360,37 @@ func _material(t: int, state: int, model: Dictionary, shader: Shader, ink: Shade
 	if ink != null: # no outline on the low quality setting
 		var line := ShaderMaterial.new()
 		line.shader = ink
+		_clock_mats.append(line)
 		for key in ["pos_tex", "nrm_tex", "rows", "first_frame", "frames", "seconds", "team"]:
 			line.set_shader_parameter(key, mat.get_shader_parameter(key))
 		mat.next_pass = line
 	return mat
+
+## The culling box has to hold the whole stage: the open battlefields are wider
+## than the old fixed box, and a culled MultiMesh would drop the army.
+func set_bounds(far_z: float, half: float) -> void:
+	var h := maxf(7.0, half + 5.0)
+	var z := maxf(24.0, far_z + 20.0)
+	_bounds = AABB(Vector3(-h, -2.0, -z), Vector3(h * 2.0, 12.0, z + 14.0))
+	for mi in _mi:
+		mi.custom_aabb = _bounds
+	if _smi != null:
+		_smi.custom_aabb = _bounds
+
+func bounds() -> AABB:
+	return _bounds
+
+## Battle clock, advanced by the simulation only (paused battles freeze).
+func advance_clock(seconds: float) -> void:
+	if seconds == 0.0:
+		return
+	_clock += seconds
+
+## Push the battle clock to one clip. Called only for the clips drawn this
+## frame, so a battle with six unit types touches a dozen materials, not forty.
+func _push_clock(slot: int) -> void:
+	for k in range(_slot_from[slot], _slot_to[slot]):
+		_clock_mats[k].set_shader_parameter("clock", _clock)
 
 func set_lite(on: bool) -> void:
 	if on == lite:
@@ -385,7 +465,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 	# Count first so each MultiMesh and its upload buffer are sized to the
 	# active population, not the maximum capacity of every team/type.
 	_cnt.fill(0)
-	var alive := PackedInt32Array()
+	_alive_n = 0
 	for i in Store.CAPACITY:
 		if (flags[i] & 1) == 0:
 			if not _landing.is_empty():
@@ -393,47 +473,32 @@ func update_from(store, alpha: float, delta: float) -> void:
 			continue
 		if i == hidden_slot:
 			continue
-		alive.append(i)
+		_alive[_alive_n] = i
+		_alive_n += 1
 		_cnt[types[i] * 2 + (1 if flags[i] & Store.F_FIGHTING else 0)] += 1
 	for c in CORPSES:
 		if _corpse_t[c] > 0.0:
 			_cnt[_corpse_type[c] * 2] += 1
 	for slot in _cnt.size():
 		_ensure_slot_capacity(slot, _cnt[slot])
-	_ensure_shadow_capacity(alive.size())
-	if alive.size() >= LOD_ON:
+	_ensure_shadow_capacity(_alive_n)
+	if _alive_n >= LOD_ON:
 		set_lite(true)
-	elif alive.size() <= LOD_OFF:
+	elif _alive_n <= LOD_OFF:
 		set_lite(false)
 	_cnt.fill(0)
-	_clock += delta
-	var big := PackedByteArray()
-	var scales := PackedFloat32Array()
-	var teams := PackedByteArray()
-	big.resize(UT.COUNT)
-	scales.resize(UT.COUNT)
-	teams.resize(UT.COUNT)
-	for t in UT.COUNT:
-		big[t] = 1 if UT.is_big(t) else 0
-		teams[t] = UT.team_of(t)
-		var base: float = UT.TABLE[t][11]
-		if not UT.is_big(t):
-			base *= SMALL_SCALE
-		elif UT.is_champion(t):
-			base *= CHAMP_SCALE
-		if t == UT.GOLEM:
-			base *= 1.25
-		scales[t] = base
+	advance_clock(delta)
 	var shadow_n := 0
 	var halo_n := 0
 	var tag_n := 0
 	var foe_n := 0
 	var hop_clock := _clock * 9.0
-	for i in alive:
+	for q in _alive_n:
+		var i := _alive[q]
 		var t := types[i]
 		var f := flags[i]
-		var team := teams[t]
-		var is_big := big[t] != 0
+		var team := _teams[t]
+		var is_big := _big[t] != 0
 		var cx := xs[i]
 		var cz := zs[i]
 		var x := lerpf(pxs[i], cx, alpha)
@@ -441,7 +506,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 		var dx := cx - pxs[i]
 		var dz := cz - pzs[i]
 		var seed := phases[i]
-		var sc := scales[t]
+		var sc := _scales[t]
 		var px := x
 		var py := 0.0
 		var pz := -z
@@ -561,6 +626,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 	for t in UT.COUNT * 2:
 		if _cnt[t] > 0:
 			_mm[t].buffer = _buf[t]
+			_push_clock(t)
 		_mm[t].visible_instance_count = _cnt[t]
 	if shadow_n > 0:
 		_shadow.buffer = _sbuf

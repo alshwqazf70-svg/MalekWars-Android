@@ -28,12 +28,17 @@ Sandbox CPU, simulation at 30 Hz, 240 ticks per size, no rendering.
 
 | soldiers | agents | sim avg | sim p99 | crowd avg | frame avg | of a 33 ms frame | memory |
 |---|---|---|---|---|---|---|---|
-| 100 | 101 | 1.45 ms | 3.45 ms | 0.21 ms | 1.66 ms | 5% | 35.3 MB |
-| 300 | 301 | 3.71 ms | 7.56 ms | 0.42 ms | 4.12 ms | 12% | 35.3 MB |
-| 500 | 501 | 6.91 ms | 13.06 ms | 0.63 ms | 7.54 ms | 23% | 35.3 MB |
-| 1000 | 1001 | 13.98 ms | 24.98 ms | 1.14 ms | 15.12 ms | 45% | 35.3 MB |
-| 1500 | 1310 | 16.17 ms | 34.59 ms | 1.22 ms | 17.39 ms | 52% | 35.3 MB |
-| 2000 | 1320 | 16.58 ms | 31.54 ms | 1.24 ms | 17.81 ms | 53% | 35.3 MB |
+| 100 | 101 | 1.44 ms | 3.36 ms | 0.19 ms | 1.62 ms | 5% | 35.4 MB |
+| 300 | 301 | 3.63 ms | 6.99 ms | 0.38 ms | 4.01 ms | 12% | 35.4 MB |
+| 500 | 501 | 6.89 ms | 12.57 ms | 0.63 ms | 7.52 ms | 23% | 35.4 MB |
+| 1000 | 1001 | 13.62 ms | 24.44 ms | 1.07 ms | 14.69 ms | 44% | 35.4 MB |
+| 1500 | 1310 | 16.72 ms | 33.41 ms | 1.24 ms | 17.96 ms | 54% | 35.4 MB |
+| 2000 | 1320 | 17.45 ms | 40.16 ms | 1.36 ms | 18.81 ms | 56% | 35.4 MB |
+
+Re-measured after the battle clock and the stage-sized culling box landed. The
+same code measures ±5 % between runs on this sandbox (and up to 30 % worse while
+another Godot process shares the CPU), so treat a single row as a band, not a
+digit. Always check `pgrep -af godot` before believing a benchmark.
 
 "agents" is capped at 1320 (560 blue + 760 red); beyond that a stack carries
 several logical soldiers, so 1500 and 2000 soldiers cost about the same.
@@ -50,6 +55,19 @@ A real device reports through the in-game readout instead:
 3. play the heaviest stage (level 55–60) for two minutes and read it.
 
 ## What was done to get here
+
+- **The culling box comes from the stage** (`CrowdView.set_bounds`): the old box
+  was a constant 20 m × 55 m, which the open battlefields can outgrow. A culled
+  MultiMesh would have taken the whole army with it.
+- **Crowd animation runs on a battle clock**, not on the global `TIME` uniform:
+  a paused battle holds every soldier mid-stride, and a cinematic slow motion is
+  now a scale on that clock. The clock is pushed only to the clips that are on
+  screen this frame.
+- **`update_from` allocates nothing per frame**: the alive list, the per-type
+  scale/team/kind tables and the shadow buffer are members built once in
+  `setup()`.
+- **The ink outline is quality-gated**: the low quality setting drops the second
+  pass for the rank and file but keeps it for heroes and heavies.
 
 - **Spatial grids + stored neighbours** for separation and targeting: tick cost
   fell by roughly a third, and the p99 by more than half.

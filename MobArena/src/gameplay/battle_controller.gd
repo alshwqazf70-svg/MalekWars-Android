@@ -76,6 +76,9 @@ func setup(level_data: Dictionary) -> void:
 	_crowd = CrowdView.new()
 	add_child(_crowd)
 	_crowd.setup(Profile.skin_color(), quality > 0, UIKit.font())
+	# The culling box comes from the stage itself: the open battlefields are
+	# wider than any fixed box, and a culled MultiMesh takes the army with it.
+	_crowd.set_bounds(sim.length, LevelData.max_half_width(sim.lane))
 	if _ladder:
 		_crowd.giant_slot = sim.boss_slot
 		_crowd.set_giant_color(LadderView.BOSSES.get(sim.boss_name, LadderView.BOSSES["colossus"]))
