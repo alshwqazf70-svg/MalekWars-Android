@@ -88,9 +88,10 @@ func setup(level_data: Dictionary) -> void:
 	_cannon = CannonView.new()
 	add_child(_cannon)
 	_cannon.setup(str(sim.loadout["cannon"]), Profile.skin_color())
-	_cannon.position.z = -sim.CANNON_Z + 0.3
-	# The ladder siege leaves room around the barrel for the squad.
-	_cannon.scale = Vector3.ONE * (1.15 if _ladder else 1.6)
+	_cannon.position.z = -sim.CANNON_Z + 0.55
+	# The ladder siege leaves room around the barrel for the squad. The cannon is
+	# the one thing the player always sees, so it is now about a fifth bigger.
+	_cannon.scale = Vector3.ONE * (1.28 if _ladder else 1.9)
 	_fx = Fx.new()
 	add_child(_fx)
 	_fx.setup(UIKit.font(), quality)
@@ -325,22 +326,51 @@ func _slow_motion(seconds: float) -> void:
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 
-## Red warning circle on the ground and a fireball falling onto it.
+## The shell telegraph: a ring that closes on the mark, a rune floor that
+## brightens, tick pulses that count the last second, and a light column. The
+## timing is the simulation's warning time; only the picture changed.
 func _shell_fx(x: float, warning: float) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1.0, 0.1, 0.05, 0.5)
+	var spot := Vector3(x, 0.09, -1.0)
+	var ring_mat := StandardMaterial3D.new()
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring_mat.albedo_color = Color(1.0, 0.22, 0.08, 0.9)
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.86
+	ring_mesh.outer_radius = 1.0
+	ring_mesh.rings = 40
+	ring_mesh.ring_segments = 6
+	# The closing ring: it starts wide and lands exactly on the blast radius, so
+	# the player can read where the shell will fall before it falls.
+	var closer := MeshInstance3D.new()
+	closer.mesh = ring_mesh
+	closer.material_override = ring_mat
+	closer.position = spot
+	closer.scale = Vector3(BattleSim.SHELL_RADIUS * 2.2, 0.5, BattleSim.SHELL_RADIUS * 2.2)
+	add_child(closer)
+	# The steady ring: the true radius, pulsing while the shell is in the air.
+	var edge := MeshInstance3D.new()
+	edge.mesh = ring_mesh
+	edge.material_override = ring_mat.duplicate()
+	edge.position = spot
+	edge.scale = Vector3(BattleSim.SHELL_RADIUS * 1.02, 0.4, BattleSim.SHELL_RADIUS * 1.02)
+	add_child(edge)
+	# A faint rune floor between the two rings.
+	var floor_mat := StandardMaterial3D.new()
+	floor_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	floor_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	floor_mat.albedo_color = Color(1.0, 0.16, 0.05, 0.18)
 	var disc := CylinderMesh.new()
 	disc.top_radius = BattleSim.SHELL_RADIUS
 	disc.bottom_radius = BattleSim.SHELL_RADIUS
-	disc.height = 0.02
-	var mark := MeshInstance3D.new()
-	mark.mesh = disc
-	mark.material_override = mat
-	mark.position = Vector3(x, 0.08, -1.0)
-	mark.scale = Vector3(0.3, 1.0, 0.3)
-	add_child(mark)
+	disc.height = 0.01
+	var floor_pad := MeshInstance3D.new()
+	floor_pad.mesh = disc
+	floor_pad.material_override = floor_mat
+	floor_pad.position = spot
+	add_child(floor_pad)
+	# The light column and the falling ball.
+	_magic.pillar(spot + Vector3(0, 0.05, 0), Color(1.0, 0.18, 0.06))
 	var ball_mat := StandardMaterial3D.new()
 	ball_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ball_mat.albedo_color = Color(1.0, 0.55, 0.1)
@@ -354,15 +384,26 @@ func _shell_fx(x: float, warning: float) -> void:
 	add_child(ball)
 	var from := ball.position
 	var to := Vector3(x, 0.3, -1.0)
+	# Three pulses spread over the final second, so the last moments count down.
+	for i in 3:
+		var pulse: float = warning * (0.55 + 0.15 * float(i))
+		var range_px: float = 1.0 + float(i) * 0.7
+		var tick := create_tween()
+		tick.tween_interval(pulse)
+		tick.tween_callback(func() -> void: _fx.ring(spot, range_px, Color(1.0, 0.45, 0.15)))
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(mark, "scale", Vector3.ONE, warning)
+	tw.tween_property(closer, "scale", Vector3(BattleSim.SHELL_RADIUS, 0.5, BattleSim.SHELL_RADIUS), warning)
+	tw.tween_property(floor_mat, "albedo_color", Color(1.0, 0.3, 0.06, 0.55), warning)
+	tw.tween_property(edge, "scale", Vector3(BattleSim.SHELL_RADIUS * 1.14, 0.4, BattleSim.SHELL_RADIUS * 1.14), warning * 0.5)
 	tw.tween_method(func(k: float) -> void:
 		ball.position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 3.0, 0)
 		_magic.flame(ball.position, Vector3(0, 0.6, 0), Color(1.0, 0.35, 0.05), 0.7, 0.35, -0.4)
 	, 0.0, 1.0, warning)
 	tw.set_parallel(false)
-	tw.tween_callback(mark.queue_free)
+	tw.tween_callback(closer.queue_free)
+	tw.tween_callback(edge.queue_free)
+	tw.tween_callback(floor_pad.queue_free)
 	tw.tween_callback(ball.queue_free)
 	Audio.play("boss", 2.0)
 

@@ -11,6 +11,14 @@ var _orb: MeshInstance3D
 var _time := 0.0
 var _flash_t := 0.0
 var _last_x := 0.0
+## Muzzle smoke: a small pool of puffs, each with its own transparent material so
+## it can fade on its own. No allocation while firing.
+const SMOKE := 9
+const SMOKE_TIME := 0.55
+var _smoke: Array[MeshInstance3D] = []
+var _smoke_t := PackedFloat32Array()
+var _smoke_v := PackedVector3Array()
+var _smoke_next := 0
 
 const WOOD := Color(0.12, 0.2, 0.45)
 const IRON := Color(0.2, 0.23, 0.32)
@@ -85,9 +93,23 @@ func setup(kind: String, team: Color) -> void:
 			bb.lathe([Vector2(rr * 0.9, length * ring - 0.04), Vector2(rr, length * ring), Vector2(rr * 0.9, length * ring + 0.04)],
 				32, forward)
 		bb.sphere(Vector3(0, 0.04, 0.5), r * 0.55, 18, 12)
-		_dragon_head(bb, r, length)
+		_dragon_head(bb, r * 1.22, length)
 		var m := _add(bb.commit(), metal, _barrels)
 		m.position.x = list[i]
+		# Burning eyes, lit with their own unshaded material so the gilded head
+		# still reads from behind the cannon at phone distance.
+		var eyes := Meshes.Builder.new()
+		eyes.style(Color(1.0, 0.62, 0.12))
+		for side: float in [-1.0, 1.0]:
+			eyes.sphere(Vector3(side * r * 1.22 * 0.45, 0.04 + r * 1.22 * 1.22, 0.42 - length - 0.02 + 0.1), r * 0.3, 10, 6)
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.albedo_color = Color(1.0, 0.72, 0.2)
+		glow.emission_enabled = true
+		glow.emission = Color(1.0, 0.55, 0.1)
+		glow.emission_energy_multiplier = 1.6
+		var eye_mi := _add(eyes.commit(), glow, _barrels)
+		eye_mi.position.x = list[i]
 		if angles.has(kind):
 			m.rotation.y = angles[kind][i]
 	# A soul crystal floats over the breech.
@@ -120,6 +142,25 @@ func setup(kind: String, team: Color) -> void:
 	var pad := _add(ring, rm, self)
 	pad.position = Vector3(0, 0.02, 0.2)
 	pad.scale = Vector3(1.0, 0.15, 1.0)
+	var puff := SphereMesh.new()
+	puff.radius = 0.24
+	puff.height = 0.48
+	puff.radial_segments = 10
+	puff.rings = 6
+	for k in SMOKE:
+		var pm := StandardMaterial3D.new()
+		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		pm.albedo_color = Color(0.86, 0.84, 0.8, 0.0)
+		var mi := MeshInstance3D.new()
+		mi.mesh = puff
+		mi.material_override = pm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		add_child(mi)
+		_smoke.append(mi)
+	_smoke_t.resize(SMOKE)
+	_smoke_v.resize(SMOKE)
 
 ## Gilded dragon head around the muzzle: brow, horns, fangs and burning eyes.
 func _dragon_head(b, r: float, length: float) -> void:
@@ -157,8 +198,18 @@ func _add(mesh: Mesh, mat: Material, parent: Node3D) -> MeshInstance3D:
 	return mi
 
 func fired() -> void:
-	_recoil = 0.1
+	_recoil = 0.16
 	_flash_t = 0.05
+	# Three puffs per volley, thrown back and up from the muzzle.
+	for k in 3:
+		var i := _smoke_next
+		_smoke_next = (_smoke_next + 1) % SMOKE
+		_smoke_t[i] = SMOKE_TIME
+		var mi := _smoke[i]
+		mi.position = Vector3(randf_range(-0.16, 0.16), 0.72 + randf_range(0.0, 0.1), -1.0 + randf_range(-0.1, 0.1))
+		mi.scale = Vector3.ONE * 0.6
+		mi.visible = true
+		_smoke_v[i] = Vector3(randf_range(-0.5, 0.5), 0.5, -1.1 + randf_range(-0.4, 0.4))
 
 func update(x: float, delta: float) -> void:
 	position.x = x
@@ -167,7 +218,7 @@ func update(x: float, delta: float) -> void:
 	for w in _wheels:
 		w.rotate_x(-spin)
 	_recoil = maxf(0.0, _recoil - delta)
-	_barrels.position.z = 0.1 + _recoil * 2.8
+	_barrels.position.z = 0.1 + _recoil * 3.4
 	# Squash and stretch with every volley.
 	var kick := _recoil * 1.6
 	_barrels.scale = Vector3(1.0 + kick, 1.0 + kick, 1.0 - kick * 0.8)
@@ -176,4 +227,16 @@ func update(x: float, delta: float) -> void:
 	_orb.rotation.y = _time * 2.5
 	_flash_t -= delta
 	_flash.visible = _flash_t > 0.0
+	for i in SMOKE:
+		if _smoke_t[i] <= 0.0:
+			continue
+		_smoke_t[i] -= delta
+		var mi := _smoke[i]
+		if _smoke_t[i] <= 0.0:
+			mi.visible = false
+			continue
+		var k := 1.0 - _smoke_t[i] / SMOKE_TIME
+		mi.position += _smoke_v[i] * delta
+		mi.scale = Vector3.ONE * (0.6 + k * 1.5)
+		(mi.material_override as StandardMaterial3D).albedo_color = Color(0.86, 0.84, 0.8, 0.34 * (1.0 - k))
 	_flash.scale = Vector3.ONE * (3.0 + randf() * 2.0)
