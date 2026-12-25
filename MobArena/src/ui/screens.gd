@@ -239,11 +239,16 @@ static func armory(nav: Callable, tab = null) -> Control:
 		for key in Profile.UPGRADES:
 			if key != "fire_rate":
 				order.append(key)
-		for key in order:
-			list.add_child(_upgrade_card(key, nav))
+		for i in order.size():
+			var card := _upgrade_card(order[i], nav)
+			UIKit.pop_in(card, 0.04 * i)
+			list.add_child(card)
 	else:
-		for id in Profile.catalog(current):
-			list.add_child(_item_card(current, id, nav))
+		var ids: Array = Profile.catalog(current)
+		for i in ids.size():
+			var card := _item_card(current, ids[i], nav)
+			UIKit.pop_in(card, 0.035 * i)
+			list.add_child(card)
 	return root
 
 static func _card(title: String, detail: String) -> Array:
@@ -262,7 +267,7 @@ static func _card(title: String, detail: String) -> Array:
 
 static func _upgrade_card(key: String, nav: Callable) -> Control:
 	var lv := Profile.upgrade_level(key)
-	var detail := "%s  •  \u200e+%d%%\u200e" % [Loc.tf("lv", lv), int(round(Profile.UPGRADES[key] * lv * 100))]
+	var detail := "%s  •  %s" % [Loc.tf("lv", lv), Loc.num("+%d%%" % int(round(Profile.UPGRADES[key] * lv * 100)))]
 	var c := _card(Loc.t("up_" + key), detail)
 	if key == "fire_rate":
 		# Gold frame and a plain-language line: this one is army-wide.
@@ -393,12 +398,13 @@ static func missions(nav: Callable) -> Control:
 			name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(name)
 			row.add_child(UIKit.stars(int(h["stars"]), 26))
-			row.add_child(UIKit.label("+%d" % int(h["coins"]), 26, UIKit.GOLD))
+			row.add_child(UIKit.label(Loc.num("+%d" % int(h["coins"])), 26, UIKit.GOLD))
 			list.add_child(row)
 	return root
 
 static func _goal_card(text: String, value: int, target: int, reward: int, claimed: bool, on_claim: Callable) -> Control:
-	var c := _card(text, "\u200e%d / %d\u200e" % [mini(value, target), target])
+	# Reached / target in an LTR isolate: Arabic must not read it as "300 / 0".
+	var c := _card(text, Loc.num2(mini(value, target), target))
 	c[2].add_child(UIKit.progress(mini(value, target), target, UIKit.GREEN, 16))
 	var ready := value >= target and not claimed
 	var b := UIKit.button(Loc.t("claimed") if claimed else Loc.tf("claim", reward), UIKit.GREEN if ready else UIKit.GREY, 26, Vector2(200, 84))
@@ -505,7 +511,7 @@ static func result(level: Dictionary, won: bool, stars: int, reward: int, stats:
 			v.add_child(tip)
 	var row := UIKit.hbox(10)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(UIKit.label("%s +%d" % [Loc.t("reward"), reward], 40, UIKit.GOLD))
+	row.add_child(UIKit.label("%s %s" % [Loc.t("reward"), Loc.num("+%d" % reward)], 40, UIKit.GOLD))
 	row.add_child(UIKit.icon("coin", 48))
 	v.add_child(row)
 	if raid:

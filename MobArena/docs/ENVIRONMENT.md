@@ -59,3 +59,20 @@ ten.
 - Reflections are faked (see above); there is no real-time reflection probe.
 - The god-rays do not react to the camera; they are static quads.
 - No per-world music hook here — that lives in the audio work.
+
+## Text, sound and touch (phase 6 notes)
+
+- **Right-to-left numbers** – every ratio and signed number goes through
+  `Loc.num()` / `Loc.num2()`, which wrap it in U+2066 … U+2069 (LTR isolate).
+  That is what stops Arabic from showing "300 / 0" and "40+" instead of
+  "0 / 300" and "+40"; `test_numbers_are_isolated_left_to_right` pins it.
+- **Banner** – long Arabic warnings now wrap inside the banner band instead of
+  overflowing onto the row below.
+- **Music layering** – one bed (`music`) plus an octave-up layer played on a
+  second `AudioStreamPlayer`; `Audio.set_intensity()` fades the layer in with
+  the size of the army (−26 dB to −9 dB). Boss fights swap both to
+  `music_boss`. No second asset was needed or faked as "composed" audio.
+- **Haptics** – `Platform.vibrate()` (30 ms on a keep hit, 50 ms on a keep
+  falling), disabled with the haptics setting, silent on desktop.
+- **Not done in this pass** – animated VAT-idle art on armory cards (the cards
+  animate in but do not render a live model), and per-world music variation.

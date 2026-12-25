@@ -38,7 +38,7 @@ const S := {
 	"retry": ["حاول مجدداً", "Retry"],
 	"menu": ["القائمة", "Menu"],
 	"kills": ["أعداء مهزومون: %d", "Enemies defeated: %d"],
-	"survivors_hp": ["صحة القاعدة: %d%%", "Base health: %d%%"],
+	"survivors_hp": ["صحة القاعدة: \u2066%d%%\u2069", "Base health: \u2066%d%%\u2069"],
 	"score": ["النقاط: %d", "Score: %d"],
 	"tip_defeat": ["طوّر أسلحتك من الترسانة أو جرّب مدفعاً آخر", "Upgrade in the Armory or try another cannon"],
 	"cannons": ["المدافع", "Cannons"],
@@ -266,6 +266,14 @@ func t(key: String) -> String:
 
 func tf(key: String, value) -> String:
 	return t(key) % value
+
+## Numbers and their signs sit inside a left-to-right isolate, so Arabic keeps
+## "0 / 300" and "+40" the right way round instead of mirroring them.
+func num(value) -> String:
+	return "\u2066" + str(value) + "\u2069"
+
+func num2(a, b, sep := " / ") -> String:
+	return "\u2066" + str(a) + sep + str(b) + "\u2069"
 
 func gate_words() -> Dictionary:
 	var out := {}

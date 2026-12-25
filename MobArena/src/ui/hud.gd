@@ -236,7 +236,11 @@ func _update_perf(sim) -> void:
 		Loc.t("army"), sim.store.logical[0], int(round(mem))]
 
 func show_banner(text: String, color: Color) -> void:
+	# A long Arabic warning must wrap inside its band instead of bleeding over
+	# the subtitle underneath it.
 	_banner.text = text
+	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_banner.clip_text = false
 	# Long warnings shrink to stay inside the screen.
 	_banner.add_theme_font_size_override("font_size", 52 if text.length() < 16 else 40)
 	_banner.pivot_offset = _banner.size * 0.5
@@ -261,7 +265,9 @@ func _process(delta: float) -> void:
 	var army: int = sim.squad if ladder else sim.store.logical[0]
 	if army != _last_army:
 		_last_army = army
-		_army.text = "%s %d" % [Loc.t("squad" if ladder else "army"), army]
+		_army.text = "%s %s" % [Loc.t("squad" if ladder else "army"), Loc.num(army)]
+	# Music swells with the crowd and falls back when the road empties.
+	Audio.set_intensity(minf(1.0, float(army) / 420.0))
 	var enemy := 0.0
 	for t in sim.towers:
 		enemy += t["hp"]

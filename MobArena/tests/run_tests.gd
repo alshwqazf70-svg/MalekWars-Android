@@ -1194,3 +1194,13 @@ func test_liveries_are_earned_and_worn() -> void:
 	var worn: Dictionary = p.livery_colors()
 	check(worn.has("sprite"), "the equipped mob wears its livery")
 	eq(worn["sprite"], Color(p.LIVERIES[1]["color"]))
+
+## Arabic must not mirror a ratio or a plus sign: they travel inside an LTR
+## isolate so "0 / 300" and "+40" read the same in both directions.
+func test_numbers_are_isolated_left_to_right() -> void:
+	var loc: Node = root.get_node("Loc")
+	eq(loc.num2(0, 300), "\u20660 / 300\u2069")
+	eq(loc.num("+40"), "\u2066+40\u2069")
+	var s: String = loc.num2(7, 9)
+	check(s.begins_with("\u2066") and s.ends_with("\u2069"), "the isolate closes")
+	check(s.find("7") < s.find("9"), "the reached count still comes first")
