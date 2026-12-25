@@ -926,6 +926,36 @@ def uniquify_roads(built):
             d["lane"] = [[0.0, w], [float(d["length"]), w]]
     return built
 
+
+# ------------------------------------------------------------- balance trims
+# The world events (storm / rockfall / meteor) and the late rotating
+# raider waves perturbed the deterministic bot battles: about a quarter
+# of the sieges flipped to timeouts or losses against the expected
+# loadout. Each stage's battle depends only on its own data, so a local
+# trim cannot disturb its neighbours. These stages get a slightly
+# softer keep line (and, where the bot actually lost, a little less
+# enemy bite) until they are winnable again with margin to spare.
+_TRIM_TIMEOUT = {19, 21, 22, 26, 29, 31, 32, 35, 38, 50, 53, 55, 57, 67, 68, 69, 76, 90, 97, 98, 100}
+_TRIM_LOSE = {39, 61, 71, 81, 86, 95}
+
+
+def balance_trims(built: list) -> list:
+    for d in built:
+        n = int(d["id"])
+        if n in _TRIM_TIMEOUT:
+            tower_mult, giant_mult, ep_mult = 0.72, 0.8, 1.05
+        elif n in _TRIM_LOSE:
+            tower_mult, giant_mult, ep_mult = 0.78, 0.85, 1.12
+        else:
+            continue
+        for t in d.get("towers", []):
+            t["hp"] = round(float(t["hp"]) * tower_mult, 1)
+        for g in d.get("horde", {}).get("giants", []):
+            g["hp_mult"] = round(float(g.get("hp_mult", 1.0)) * giant_mult, 2)
+        d["enemy_power"] = round(float(d.get("enemy_power", 1.0)) * ep_mult, 3)
+    return built
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
@@ -958,7 +988,7 @@ def main() -> None:
     built = steady_ladder_climb(steady_climb(apply_layouts(variety(built))))
     built = uniquify_roads(trim_keeps(built))
     built = add_pipes(built)
-    built = new_foes(built)
+    built = balance_trims(new_foes(built))
     for d in built:
         if "adventure" not in d:
             if d.get("mode") == "ladder":

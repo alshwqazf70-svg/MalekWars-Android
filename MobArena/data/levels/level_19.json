@@ -16,12 +16,12 @@
   ]
  ],
  "player_hp": 70,
- "enemy_power": 1.332,
+ "enemy_power": 1.399,
  "towers": [
   {
    "x": -2.2,
    "z": 27,
-   "hp": 18720,
+   "hp": 13478.4,
    "spawn": {
     "interval": 2.4,
     "count": 88,
@@ -32,7 +32,7 @@
   {
    "x": 2.2,
    "z": 27,
-   "hp": 18720,
+   "hp": 13478.4,
    "spawn": {
     "interval": 2.4,
     "count": 130,
@@ -606,19 +606,19 @@
     "type": "golem",
     "x": 0.0,
     "z": 18.18,
-    "hp_mult": 7.2
+    "hp_mult": 5.76
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 21.18,
-    "hp_mult": 3.57
+    "hp_mult": 2.86
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 21.18,
-    "hp_mult": 3.57
+    "hp_mult": 2.86
    }
   ]
  },
