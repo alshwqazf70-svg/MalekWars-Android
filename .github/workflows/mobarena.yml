@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write # only used to commit the preview page back to the same branch
+  contents: read # the preview page is an artifact now, not a commit
 
 concurrency:
   group: mobarena-${{ github.ref }}
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/mobarena-godot
       - name: Generated content is up to date
         run: |
@@ -70,7 +70,7 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/mobarena-godot
       - name: Import project
         run: |
@@ -87,15 +87,41 @@ jobs:
           timeout 900 godot --headless --path MobArena --script res://tests/balance.gd -- --passive --shard=${{ matrix.shard }}/4 2>&1 | tee balance.log
           code=${PIPESTATUS[0]}
           body=$(grep -E '\||passive|BALANCE|SCRIPT ERROR' balance.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::notice title=Balance::$body"
+          echo "::notice title=Balance (part ${{ matrix.shard }})::$body"
           exit $code
+      - name: Balance summary
+        if: always()
+        run: |
+          set -uo pipefail
+          # One scoreboard for the whole run: the failing stages first, so a red
+          # build never needs the raw log to be read.
+          {
+            echo "## Balance, part ${{ matrix.shard }} of 0-3"
+            bad=$(grep -E "^ *[0-9]+ \| (lose|timeout)" balance.log || true)
+            if [ -n "$bad" ]; then
+              echo "### Stages the bot could not win"
+              echo '```'
+              echo "$bad"
+              echo '```'
+            else
+              echo "Every stage in this shard is a win."
+            fi
+            echo
+            echo '```'
+            grep -E "^ *[0-9]+ \||^raid |BALANCE_" balance.log || echo "no balance output"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^ *[0-9]+ \| (lose|timeout)" balance.log | head -9 | while IFS= read -r l; do
+            echo "::error title=Balance stage not won::$l"
+          done
+          exit 0
 
   screens:
     name: Screens
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/mobarena-godot
         with:
           display: "true"
@@ -108,7 +134,7 @@ jobs:
             --fixed-fps 30 --path MobArena --resolution "$PHONE" --script res://tests/screenshot_tour.gd \
             -- --out="$PWD/shots" 2>&1 | tee tour.log
           grep -q TOUR_DONE tour.log && ! grep -qE "SCRIPT ERROR|Parse Error" tour.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: preview-screens
           path: shots/*.png
@@ -133,7 +159,7 @@ jobs:
           - { level: 13, clip: "13,4,10" }
           - { level: 17, clip: "17,5,10" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/mobarena-godot
         with:
           display: "true"
@@ -151,7 +177,7 @@ jobs:
           grep -q TOUR_DONE tour.log && ! grep -qE "SCRIPT ERROR|Parse Error" tour.log
           "$ffmpeg" -loglevel error -framerate 15 -i frames/f%04d.jpg -vf scale=480:-2 -c:v libx264 -crf 27 \
             -preset slow -pix_fmt yuv420p -movflags +faststart level${{ matrix.level }}.mp4
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: preview-video-${{ matrix.level }}
           path: level${{ matrix.level }}.mp4
@@ -163,8 +189,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: preview-*
           path: media
@@ -172,30 +198,23 @@ jobs:
       - name: Build the page
         run: |
           pip install -q pillow
-          python3 MobArena/tools/make_preview.py media MobArena/docs/preview.html "${GITHUB_SHA::7}"
-      - uses: actions/upload-artifact@v4
+          mkdir -p build
+          python3 MobArena/tools/make_preview.py media build/preview.html "${GITHUB_SHA::7}"
+          bytes=$(stat -c %s build/preview.html)
+          echo "::notice title=HTML preview::$bytes bytes, attached to this run as the SurgeLegion-preview artifact"
+          echo "Preview page: $bytes bytes, artifact SurgeLegion-preview." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
         with:
           name: SurgeLegion-preview
-          path: MobArena/docs/preview.html
-      - name: Commit the page to this branch
-        if: github.ref != 'refs/heads/main'
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add MobArena/docs/preview.html
-          git diff --cached --quiet && exit 0
-          git commit -qm "MobArena: refresh HTML preview [skip ci]"
-          git pull -q --rebase origin "$GITHUB_REF_NAME"
-          git push -q origin "HEAD:$GITHUB_REF_NAME"
+          path: build/preview.html
 
   apk:
     name: Android APK
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
@@ -219,31 +238,33 @@ jobs:
           mkdir -p "$dir"
           unzip -q -j templates.tpz 'templates/android*' templates/version.txt -d "$dir"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.1.0" "platforms;android-36" "platform-tools" > /dev/null || true
-      - name: Configure signing and editor
+      - name: Check the release keystore
+        id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
           KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
+          # A throwaway key hides a publishing mistake: a release APK signed with
+          # it can never be updated in place on a phone. So either the real
+          # keystore is here, or no release APK is built at all.
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Release signing::Release keystore found: the release APK is signed with it."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Release signing::No release keystore (ANDROID_RELEASE_KEYSTORE_BASE64 / _KEY_ALIAS / _KEYSTORE_PASSWORD). Building the debug APK only. See MobArena/README.md."
+          fi
+      - name: Configure the debug keystore and the editor
+        run: |
+          set -euo pipefail
           keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -keypass android \
             -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          else
-            KEY_ALIAS=ci-temporary
-            KEY_PASSWORD=$(openssl rand -hex 16)
-            keytool -genkeypair -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KEY_PASSWORD" -keypass "$KEY_PASSWORD" \
-              -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Surge Legion CI"
-            echo "::warning::Release APK is signed with a TEMPORARY key. Do not publish it."
-          fi
           {
             echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/debug.keystore"
             echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
             echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
-            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.keystore"
-            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEY_ALIAS"
-            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
           mkdir -p "$HOME/.config/godot"
           cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<EOF
@@ -253,15 +274,31 @@ jobs:
           export/android/android_sdk_path = "$ANDROID_HOME"
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
-      - name: Export APKs
+      - name: Export the debug APK
         run: |
           set +e -uo pipefail
           mkdir -p MobArena/build
           godot --headless --path MobArena --import > import.log 2>&1
           godot --headless --path MobArena --export-debug "Android Debug" build/SurgeLegion-debug.apk 2>&1 | tee export.log
-          godot --headless --path MobArena --export-release "Android Release" build/SurgeLegion-release.apk 2>&1 | tee -a export.log
-          if [ ! -s MobArena/build/SurgeLegion-debug.apk ] || [ ! -s MobArena/build/SurgeLegion-release.apk ]; then
+          if [ ! -s MobArena/build/SurgeLegion-debug.apk ]; then
             grep -E "ERROR|rror:" export.log | head -9 | while IFS= read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
+      - name: Export the signed release APK
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          set +e -uo pipefail
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$RUNNER_TEMP/release.keystore"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$KEY_ALIAS"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$KEY_PASSWORD"
+          godot --headless --path MobArena --export-release "Android Release" build/SurgeLegion-release.apk 2>&1 | tee release.log
+          if [ ! -s MobArena/build/SurgeLegion-release.apk ]; then
+            grep -E "ERROR|rror:" release.log | head -9 | while IFS= read -r l; do echo "::error::$l"; done
             exit 1
           fi
       - name: Inspect APKs
@@ -291,8 +328,18 @@ jobs:
               echo "::notice title=Release ABI::ARM64 only; no ARM32 libraries"
             fi
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SurgeLegion-APK
           path: MobArena/build/*.apk
           if-no-files-found: error
+      - name: A distributable release needs a keystore
+        if: steps.signing.outputs.signed != 'true'
+        run: |
+          msg="No release keystore is configured, so no release APK was built. Add ANDROID_RELEASE_KEYSTORE_BASE64, ANDROID_RELEASE_KEY_ALIAS and ANDROID_RELEASE_KEYSTORE_PASSWORD (MobArena/README.md, 'توقيع الإصدار')."
+          if [ "${{ vars.REQUIRE_SIGNED_RELEASE }}" = "true" ] || [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error title=Release signing::$msg"
+            exit 1
+          fi
+          echo "::notice title=Release signing::$msg"
+          echo "Release APK: not built (no keystore). Debug APK is in the SurgeLegion-APK artifact." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,4 @@
+# The preview page is a build output: it is uploaded as the SurgeLegion-preview
+# artifact of each run instead of being committed (it is ~54 MB).
+docs/preview.html
+docs/preview-*.html
