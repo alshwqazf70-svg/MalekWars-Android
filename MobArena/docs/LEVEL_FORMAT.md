@@ -84,3 +84,19 @@ After the usual warning the boss marks the cannon's position on the road for
 stand still and the base loses 7% of its health and the cannon is stunned for a
 second. From phase 2 every blow is aimed. In the last phase the weak point after
 a blow lasts 2.2 s instead of 1.5 s.
+
+## Crystal pipes
+
+An obstacle of kind `pipe` is a one-way shortcut. A small blue soldier that walks
+into the mouth (`x`, `z`, half width `w`) comes out at (`to_x`, `to_z`) doubled
+and sprinting, skipping every gate in between; big units and the enemy never use
+it.
+
+```json
+{"kind": "pipe", "x": -2.16, "z": 13.2, "w": 1.6, "to_x": 2.16, "to_z": 17.28}
+```
+
+`to_z` must be at least one metre past `z` (the generator refuses a pipe that
+leads backwards). Eight stages carry one today: the whole `fork`, `viaduct` and
+`bridges` families (4, 6, 20, 29, 37, 41, 52, 58), where a bridge or a fork is
+already the decision and the pipe is the greedy way through it.

@@ -701,6 +701,43 @@ def steady_climb(built: list) -> list:
     return built
 
 
+# Stages with a crystal pipe: a one-way shortcut that spits a soldier out deep
+# in the enemy's ground, doubled and sprinting, skipping whatever gates sit in
+# between. The families share a shape, so the pipe lands on the same relative
+# spot on every one of them.
+PIPE_LAYOUTS = {"bridges", "viaduct", "fork"}
+
+
+def add_pipes(built: list) -> list:
+    for d in built:
+        if d.get("layout") not in PIPE_LAYOUTS:
+            continue
+        lane = d["lane"]
+        length = float(d["length"])
+        z_in = round(length * 0.55, 2)
+        z_out = round(length * 0.72, 2)
+        hw_in = LevelData_width(lane, z_in)
+        hw_out = LevelData_width(lane, z_out)
+        if hw_in <= 0.0 or hw_out <= 0.0:
+            continue
+        d.setdefault("obstacles", []).append(dict(
+            kind="pipe", x=round(-hw_in * 0.45, 2), z=z_in, w=1.6,
+            to_x=round(hw_out * 0.45, 2), to_z=z_out))
+    return built
+
+
+def LevelData_width(lane, z):
+    """Half width of the road at z, straight from the lane points."""
+    prev = lane[0]
+    for p in lane:
+        if float(p[0]) >= z:
+            span = max(0.001, float(p[0]) - float(prev[0]))
+            t = (z - float(prev[0])) / span
+            return float(prev[1]) + (float(p[1]) - float(prev[1])) * t
+        prev = p
+    return float(lane[-1][1])
+
+
 def trim_keeps(built: list) -> list:
     """Layouts that cost the army on the way in ask for a slightly lighter keep.
 
@@ -747,6 +784,7 @@ def main() -> None:
     built = [conveyor(ladder(widen_gates(reinforce(horde(d))))) for d in built]
     built = steady_ladder_climb(steady_climb(apply_layouts(variety(built))))
     built = trim_keeps(built)
+    built = add_pipes(built)
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

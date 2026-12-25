@@ -81,6 +81,14 @@ static func validate(d: Dictionary) -> PackedStringArray:
 	for o in d.get("obstacles", []):
 		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe", "door", "barricade", "pit"]:
 			errs.append("unknown obstacle %s" % str(o.get("kind")))
+		if o.get("kind", "") == "pipe":
+			# Both mouths have to sit on the road, and the pipe must go forward.
+			for key in ["z", "to_z"]:
+				var zz := float(o.get(key, 0.0))
+				if absf(zz) > float(d.get("length", 30.0)):
+					errs.append("pipe outside the road")
+			if float(o.get("to_z", 0.0)) <= float(o.get("z", 0.0)) + 1.0:
+				errs.append("pipe must lead forward")
 		if o.get("kind", "") == "pit":
 			# A hole bigger than the road would swallow the whole stage.
 			var hw := half_width(lane, float(o.get("z", 0.0)))

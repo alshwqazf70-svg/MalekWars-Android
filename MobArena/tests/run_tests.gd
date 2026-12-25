@@ -942,3 +942,25 @@ func test_legion_call_doubles_the_champions() -> void:
 		if (empty.store.flags[i] & 1) and empty.store.type[i] == UT.CHAMP_MECHA:
 			called += 1
 	check(called >= 2, "with nobody out there the equipped champion answers (%d)" % called)
+
+## The crystal pipe: a soldier that walks into the mouth comes out deep in the
+## enemy's ground, doubled and sprinting, without paying the gates in between.
+func test_pipe_carries_a_soldier_forward() -> void:
+	var sim = _sim({"obstacles": [{"kind": "pipe", "x": 0.0, "z": 6.0, "w": 1.8, "to_x": 0.0, "to_z": 12.0}]})
+	var i: int = sim.store.spawn(UT.SPRITE, 0.0, 4.0, 4)
+	var before: int = sim.store.logical[0]
+	var jumped := false
+	for tick in 240:
+		sim.step(1.0 / 30.0)
+		if sim.store.z[i] > 11.0:
+			jumped = true
+			break
+	check(jumped, "the pipe carries the soldier past its exit (z=%.1f)" % sim.store.z[i])
+	check(sim.store.logical[0] > before, "the pipe doubles him on the way (%d -> %d)" % [before, sim.store.logical[0]])
+	check(sim.store.flags[i] & Store.F_HASTE, "and he comes out sprinting")
+	# Every generated stage that carries a pipe stays valid.
+	for n in range(1, LevelData.count() + 1):
+		var d := LevelData.load_level(n)
+		for o in d.get("obstacles", []):
+			if o.get("kind", "") == "pipe":
+				check(float(o["to_z"]) > float(o["z"]), "level %d pipe leads forward" % n)
