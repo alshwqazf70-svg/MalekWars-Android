@@ -616,8 +616,8 @@
   ]
  },
  "signature": "runner rush",
- "hint_ar": "حطّم التحصين لتعبر",
- "hint_en": "Break the palisade to pass",
+ "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
+ "hint_en": "The gifts are behind it: break it with the hero",
  "layout": "barricade",
  "stage_ar": "خط التحصينات",
  "stage_en": "Palisade"

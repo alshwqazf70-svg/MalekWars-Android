@@ -238,7 +238,7 @@ LAYOUTS = [
     ("serpent", "الطريق الأفعواني", "Serpent Road", "الطريق يتلوّى: استبق المنعطف", "The road coils: steer ahead", serpent),
     ("doors", "بوابات الإغلاق", "Falling Doors", "الأبواب تنغلق بالتناوب: بدّل جهتك", "Doors shut in turn: switch sides", doors),
     ("survival", "الصمود", "Last Stand", "اصمد حتى ينتهي العدّاد", "Hold until the count ends", survival),
-    ("barricade", "خط التحصينات", "Palisade", "حطّم التحصين لتعبر", "Break the palisade to pass", barricade),
+    ("barricade", "خط التحصينات", "Palisade", "صفّ الهدايا خلف التحصين: اكسره بالبطل", "The gifts are behind it: break it with the hero", barricade),
     ("bridges", "الجسور الضيقة", "Narrow Bridges", "وجّه جيشك إلى فم الجسر", "Aim your army at the bridge", bridges),
     ("pistons", "المكابس", "Sweeping Walls", "أطلق حين ينفتح الطريق", "Fire when the way opens", pistons),
     ("chase", "القلعة الهاربة", "Fleeing Keep", "القلعة تتحرك: لاحقها", "The keep rides away: chase it", fleeing_keep),
