@@ -20,7 +20,17 @@ static func choose_x(sim) -> float:
 	var want := _ladder(sim) if sim.mode == "ladder" else _aim(sim)
 	# Apply the same telegraphed-shell avoidance to every mode, including ladder
 	# sieges. Previously ladder returned early and walked directly into boss fire.
-	if sim.shells.is_empty():
+	# Dodge tower shells and telegraphed boss strikes alike: a strike
+	# lands where the cannon stood at the warning, so standing in
+	# the mark is never the competent play the bot is meant to model.
+	var danger: Array = []
+	for shell in sim.shells:
+		danger.append(float(shell["x"]))
+	var strikes: Array = sim.get("boss_strikes") or []
+	for st in strikes:
+		if float(st["t"]) - sim.time < 1.6:
+			danger.append(float(st["x"]))
+	if danger.is_empty():
 		return want
 	var best := want
 	var best_d := INF
@@ -28,8 +38,8 @@ static func choose_x(sim) -> float:
 	for k in range(-20, 21):
 		var x := k / 20.0 * hw
 		var safe := true
-		for shell in sim.shells:
-			if absf(x - float(shell["x"])) < 1.3:
+		for dx in danger:
+			if absf(x - float(dx)) < 1.35:
 				safe = false
 		if safe and absf(x - want) < best_d:
 			best_d = absf(x - want)
