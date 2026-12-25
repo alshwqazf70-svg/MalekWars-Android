@@ -1387,8 +1387,10 @@ func test_generated_stages_carry_events_and_rescues() -> void:
 func test_frost_drake_freezes_the_cannon_and_slows_the_stream() -> void:
 	var s = _sim({"boss": {"type": "warlord", "z": 18.0, "kind": "frost"}, "lane": [[0.0, 4.8], [20.0, 4.8]]})
 	s.set_firing(true)
-	for k in 6:
-		_run(s, 1.0)
+	# Step finely: the phase-1 freeze lasts 0.7s, so a once-a-second
+	# check can step right over the whole frozen window.
+	for k in 80:
+		_run(s, 0.1)
 		if s.cannon_frozen_until > s.time:
 			break
 	check(s.cannon_frozen_until > s.time, "the cannon is locked in ice (until %.1f at %.1f)" % [s.cannon_frozen_until, s.time])
