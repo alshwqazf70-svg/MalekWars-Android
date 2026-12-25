@@ -936,9 +936,9 @@ def uniquify_roads(built):
                 f1 = rng.uniform(0.26, 0.44)
                 f2 = rng.uniform(0.56, 0.76)
                 pts = [[0.0, w0, 0.0],
-                       [round(L * f1, 2), round(max(2.8, w0 + rng.uniform(-0.8, 0.8)), 2), round(rng.uniform(-1.5, 1.5), 2)],
-                       [round(L * f2, 2), round(max(2.8, w0 + rng.uniform(-0.8, 0.8)), 2), round(rng.uniform(-1.5, 1.5), 2)],
-                       [L, round(min(5.4, max(3.2, w0 + rng.uniform(-0.4, 0.4))), 2), round(rng.uniform(-0.4, 0.4), 2)]]
+                       [round(L * f1, 2), round(max(2.8, w0 + rng.uniform(-0.8, 0.8)), 2), round(rng.uniform(-0.8, 0.8), 2)],
+                       [round(L * f2, 2), round(max(2.8, w0 + rng.uniform(-0.8, 0.8)), 2), round(rng.uniform(-0.8, 0.8), 2)],
+                       [L, round(min(5.4, max(3.2, w0 + rng.uniform(-0.4, 0.4))), 2), round(rng.uniform(-0.25, 0.25), 2)]]
                 best = pts
                 probe = dict(d)
                 probe["lane"] = pts
@@ -952,8 +952,8 @@ def uniquify_roads(built):
                 for i in range(1, len(trial) - 1):
                     while len(trial[i]) < 3:
                         trial[i].append(0.0)
-                    trial[i][1] = round(max(1.6, float(trial[i][1]) + rng.uniform(-0.5, 0.5)), 2)
-                    trial[i][2] = round(float(trial[i][2]) + rng.uniform(-0.8, 0.8), 2)
+                    trial[i][1] = round(max(1.6, float(trial[i][1]) + rng.uniform(-0.28, 0.28)), 2)
+                    trial[i][2] = round(float(trial[i][2]) + rng.uniform(-0.35, 0.35), 2)
                 probe = dict(d)
                 probe["lane"] = trial
                 if _lane_sig(probe) not in seen:

@@ -1183,12 +1183,13 @@ func _update_units(dt: float) -> void:
 							var d := maxf(0.001, sqrt(dx * dx + dz * dz))
 							vx = dx / d
 							vz = dz / d
-				elif uz < 6.0:
-					var dx := cannon_x * 0.6 - ux
-					var dz := 0.0 - uz
-					var d := maxf(0.001, sqrt(dx * dx + dz * dz))
-					vx = dx / d
-					vz = dz / d
+					elif uz < 6.0:
+					# Near home and far from any keep, rally to the cannon head.
+						var dx := cannon_x * 0.6 - ux
+						var dz := 0.0 - uz
+						var d := maxf(0.001, sqrt(dx * dx + dz * dz))
+						vx = dx / d
+						vz = dz / d
 		if store.flags[i] & Store.F_FIGHTING and not fighting:
 			store.flags[i] &= ~Store.F_FIGHTING
 		elif fighting:
