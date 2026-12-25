@@ -1012,3 +1012,66 @@ func test_totem_heals_the_line() -> void:
 		if sim.store.hp[hurt] > before:
 			break
 	check(sim.store.hp[hurt] > before, "the totem mends a wounded neighbour (%.2f -> %.2f)" % [before, sim.store.hp[hurt]])
+
+## Heroic makes the same stage heavier without touching the file on disk.
+func test_heroic_makes_the_same_stage_heavier() -> void:
+	var base := LevelData.load_level(15)
+	var heavy := LevelData.heroic(base)
+	check(heavy.get("heroic", false), "the heroic copy is marked")
+	check(int(heavy["towers"][0]["hp"]) > int(base["towers"][0]["hp"]),
+		"keeps are tougher (%d -> %d)" % [int(base["towers"][0]["hp"]), int(heavy["towers"][0]["hp"])])
+	var w0 := float(base["waves"][0]["count"])
+	var w1 := float(heavy["waves"][0]["count"])
+	check(w1 > w0, "waves are bigger (%.0f -> %.0f)" % [w0, w1])
+	check(not base.has("heroic"), "the loaded file is not modified")
+
+## The daily stage is the same stage for everybody on the same day, and a
+## different one tomorrow: no server, no account, no network.
+func test_daily_stage_is_the_same_for_everyone() -> void:
+	var a := LevelData.daily(20000)
+	var b := LevelData.daily(20000)
+	var c := LevelData.daily(20001)
+	eq(JSON.stringify(a), JSON.stringify(b))
+	check(JSON.stringify(a) != JSON.stringify(c), "tomorrow is another stage")
+	check(int(a["daily_day"]) == 20000, "the day travels with the stage")
+
+## The weekly boss rotates all three creatures and stays deterministic.
+func test_weekly_boss_rotates_and_repeats() -> void:
+	var kinds := {}
+	for w in 3:
+		kinds[str(LevelData.weekly(500 + w)["boss"]["kind"])] = true
+	eq(kinds.size(), 3)
+	eq(JSON.stringify(LevelData.weekly(500)), JSON.stringify(LevelData.weekly(500)))
+	check(LevelData.weekly(500).has("boss"), "a weekly stage always has its boss")
+
+## The champion meter is tied to the fire rate, but with a square root: a
+## faster cannon earns champions faster without doubling them.
+func test_champion_charge_follows_the_fire_rate() -> void:
+	var slow = _sim({"waves": [{"t": 0.2, "type": "sprite", "count": 40, "x": 0.0, "z": 20.0}]},
+		{"fire_rate": 1.0, "champion": "champ_titan"})
+	var fast = _sim({"waves": [{"t": 0.2, "type": "sprite", "count": 40, "x": 0.0, "z": 20.0}]},
+		{"fire_rate": 2.0, "champion": "champ_titan"})
+	slow.set_firing(true)
+	fast.set_firing(true)
+	for i in 300:
+		slow.step(DT)
+		slow.events.clear()
+		fast.step(DT)
+		fast.events.clear()
+	check(fast.champion_charge > slow.champion_charge,
+		"the quicker cannon charges quicker (%d vs %d)" % [fast.champion_charge, slow.champion_charge])
+	check(fast.champion_charge < slow.champion_charge * 1.6,
+		"but not twice as quick (%d vs %d)" % [fast.champion_charge, slow.champion_charge])
+
+## The daily and the weekly stages pay real coins, and the first win of the day
+## and the week pays more.
+func test_timed_stages_pay() -> void:
+	var p := _isolate_save()
+	var d: int = p.record_battle(LevelData.daily(20000), "win", 3, {"kills": 40}, 0)
+	check(d >= 300, "the daily pays its first-win bonus (%d)" % d)
+	p.data["coins"] = 0
+	var again: int = p.record_battle(LevelData.daily(20000), "win", 3, {"kills": 40}, 0)
+	check(again > 0 and again < d, "replaying pays less (%d vs %d)" % [again, d])
+	p.data["coins"] = 0
+	var w: int = p.record_battle(LevelData.weekly(500), "win", 3, {"kills": 60}, 0)
+	check(w > d, "the weekly pays the most (%d)" % w)

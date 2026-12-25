@@ -122,6 +122,17 @@ func load_profile() -> void:
 func perf_on() -> bool:
 	return bool(data["settings"].get("perf", false))
 
+## Heroic is a voluntary difficulty: the same stage with a heavier enemy line,
+## paying half again as much. Nothing is locked behind it and nothing is lost
+## by leaving it off.
+func is_heroic() -> bool:
+	return bool(data["settings"].get("heroic", false))
+
+func set_heroic(on: bool) -> void:
+	data["settings"]["heroic"] = on
+	save()
+	changed.emit()
+
 func toggle_perf() -> bool:
 	data["settings"]["perf"] = not bool(data["settings"].get("perf", false))
 	save()
@@ -143,6 +154,14 @@ func reset() -> void:
 
 static func today() -> String:
 	return Time.get_date_string_from_system()
+
+## Day and week numbers straight from the device clock: the daily stage and the
+## weekly boss are the same for everybody without a single network request.
+static func day_number() -> int:
+	return int(floor(Time.get_unix_time_from_system() / 86400.0))
+
+static func week_number() -> int:
+	return int(floor(Time.get_unix_time_from_system() / 604800.0))
 
 # ----------------------------------------------------------------- economy
 
@@ -364,6 +383,27 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 		var kills := int(stats.get("kills", 0))
 		data["best_endless"] = maxi(int(data["best_endless"]), kills)
 		reward = mini(600, 20 + kills / 5)
+	elif level.has("daily_day"):
+		# The daily stage is worth more than a raid, and the first win of the day
+		# pays a bonus so a busy day is never a lost day.
+		var day := int(level["daily_day"])
+		var fresh: bool = int(data.get("best_daily", 0)) != day
+		if won:
+			reward = 180 + stars * 25 + (300 if fresh else 0)
+			data["best_daily"] = day
+			data["packs"]["silver"] += 1
+		else:
+			reward = 25
+	elif level.has("weekly_week"):
+		var week := int(level["weekly_week"])
+		if won:
+			var first: bool = int(data.get("best_weekly", 0)) != week
+			reward = 400 + stars * 40 + (500 if first else 0)
+			data["best_weekly"] = week
+			data["packs"]["gold"] += 1
+			data["bricks"] += 120
+		else:
+			reward = 40
 	elif level.has("raid"):
 		var stage := int(level["raid"])
 		if won:
@@ -397,6 +437,8 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 	else:
 		# Partial progress is never wasted.
 		reward = mini(40 + id * 2, 10 + int(stats.get("kills", 0)) / 4)
+	if level.get("heroic", false):
+		reward = int(round(reward * 1.5))
 	reward = int(round(reward * (1.0 + BUILDINGS["logistics"] * building("logistics"))))
 	add_coins(reward)
 	var gains := {

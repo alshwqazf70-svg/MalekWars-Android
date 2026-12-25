@@ -124,3 +124,22 @@ Where they appear: stage 15 (shielder), 25 (splitter), 35 (totem + shielder),
 `NEW_FOE_STAGES`; every generated level validation check in the test suite
 covers them, and `test_tower_shield_only_covers_the_front`,
 `test_splitter_breaks_in_two` and `test_totem_heals_the_line` pin the rules.
+
+## Stages that are not files: daily, weekly and heroic
+
+Three stage sources bypass `data/levels/`:
+
+| source | built by | shape |
+|---|---|---|
+| `LevelData.daily(day)` | `Profile.day_number()` = unix day | a raid remix of `raid(day % 40)` plus five seeded waves, the enemy power lifted 12 %; the same day gives the same stage on every device with no server |
+| `LevelData.weekly(week)` | `Profile.week_number()` = unix week | a lair: warlord of the week (`warlord` / `necro` / `dragon` rotating), two 3 000 HP side keeps that feed its shield, six seeded waves; `hp_mult` 12 |
+| `LevelData.heroic(level)` | any loaded stage when the player turns heroic on | a deep copy with `enemy_power` ×1.22, keep HP ×1.25, spawn counts ×1.15, wave counts ×1.18, boss `hp_mult` ×1.2 and the horde's brutes forced on |
+
+`daily` carries `"daily_day"`, `weekly` carries `"weekly_week"`, `heroic` carries
+`"heroic": true`; `Profile.record_battle` pays the daily 180 + stars*25 (+300 on
+the first win of the day), the weekly 400 + stars*40 (+500 first of the week) and
+multiplies any heroic reward by 1.5. Nothing here is required to finish the
+campaign and none of it needs the network.
+
+Main menu ids: `-2` = daily, `-3` = weekly (`-1` stays the raid).
+The `--casual` bot in `tests/balance.gd` must win at least 80 % of stages 1-30.

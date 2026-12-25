@@ -147,6 +147,81 @@ static func raid(stage: int) -> Dictionary:
 		"crates": [{"x": snappedf(rng.randf_range(-3.0, 3.0), 0.1), "z": 13.0, "hp": int(40 + k * 6), "reward": "soldiers", "value": 40}],
 	}
 
+## The stage of the day: the same day gives the same stage on every device and
+## every install, with no server and no network at all.
+static func daily(day: int) -> Dictionary:
+	var d := raid(day % 40)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 52011 + day * 7919
+	var picks := ["shielder", "splitter", "totem", "brute", "sprinter", "bomber"]
+	var t0 := 12.0
+	for i in 5:
+		var kind: String = picks[(day + i * 2) % picks.size()]
+		d["waves"].append({"t": t0 + i * 9.0, "type": kind, "count": 6 + i * 3,
+			"x": snappedf(rng.randf_range(-2.6, 2.6), 0.1), "z": 16.0})
+	d["enemy_power"] = float(d["enemy_power"]) * 1.12
+	d["waves"].sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
+	d["daily_day"] = day
+	d["id"] = -2
+	d["mode"] = "siege"
+	d["theme"] = ["crystal", "volcano", "sakura", "jungle", "sunset"][day % 5]
+	d["name_ar"] = "تحدي اليوم"
+	d["name_en"] = "Daily Siege"
+	d["stage_ar"] = "تحدي اليوم رقم " + str(day % 1000)
+	d["stage_en"] = "Daily Siege #" + str(day % 1000)
+	d["hint_ar"] = "نفس المرحلة للجميع اليوم: أعِدها لتحسين نجومك"
+	d["hint_en"] = "The same stage for everyone today: replay it to raise your stars"
+	return d
+
+## The boss of the week: one lair, one creature, the same for everyone in the
+## same week, again with no network involved.
+static func weekly(week: int) -> Dictionary:
+	var kinds := ["warlord", "necro", "dragon"]
+	var kind: String = kinds[week % kinds.size()]
+	var themes := ["volcano", "crystal", "sakura", "night", "canyon"]
+	var d := {
+		"id": -3, "weekly_week": week, "name_ar": "زعيم الأسبوع", "name_en": "Weekly Boss",
+		"stage_ar": "زعيم الأسبوع", "stage_en": "Weekly Boss", "mode": "boss",
+		"theme": themes[week % themes.size()], "length": 34.0,
+		"lane": [[0.0, 4.6], [34.0, 4.6]], "player_hp": 110, "enemy_power": 1.35,
+		"towers": [{"x": -2.6, "z": 29.0, "hp": 3000, "totem": true}, {"x": 2.6, "z": 29.0, "hp": 3000, "totem": true}],
+		"boss": {"x": 0.0, "z": 28.0, "type": "warlord", "kind": kind, "hp_mult": 12.0},
+		"gates": [
+			{"x": -2.2, "z": 7.0, "w": 2.0, "effects": [{"type": "multiply", "value": 3}]},
+			{"x": 2.2, "z": 10.0, "w": 2.0, "effects": [{"type": "add", "value": 20}]},
+			{"x": 0.0, "z": 16.0, "w": 2.4, "effects": [{"type": "multiply", "value": 2}]},
+		],
+		"obstacles": [], "turrets": [], "waves": [], "initial": [], "crates": [],
+		"hint_ar": "اقتل الزعيم قبل أن ينهار سورك: البرجان الجانبيان يغذّيانه",
+		"hint_en": "Kill the boss before the keep falls: the side keeps feed it",
+	}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 90210 + week * 457
+	for i in 6:
+		d["waves"].append({"t": 10.0 + i * 9.0, "type": "brute" if i % 2 == 0 else "sprinter",
+			"count": 10 + i * 4, "x": -3.0 if i % 2 == 0 else 3.0, "z": 18.0})
+	for i in 2:
+		d["waves"].append({"t": 22.0 + i * 14.0, "type": "totem", "count": 1, "x": 0.0, "z": 24.0})
+	return d
+
+## Heroic is the same stage with the enemy line made heavier; the reward is
+## larger and the stars are harder to keep, but nothing is locked behind it.
+static func heroic(level: Dictionary) -> Dictionary:
+	var d := level.duplicate(true)
+	d["heroic"] = true
+	d["enemy_power"] = float(d.get("enemy_power", 1.0)) * 1.22
+	for t: Dictionary in d.get("towers", []):
+		t["hp"] = int(round(float(t["hp"]) * 1.25 / 10.0) * 10)
+		if t.has("spawn"):
+			t["spawn"]["count"] = int(round(float(t["spawn"]["count"]) * 1.15))
+	for w: Dictionary in d.get("waves", []):
+		w["count"] = int(round(float(w["count"]) * 1.18))
+	if d.has("boss"):
+		d["boss"]["hp_mult"] = snappedf(float(d["boss"].get("hp_mult", 1.0)) * 1.2, 0.01)
+	if d.has("horde"):
+		d["horde"]["brutes"] = true
+	return d
+
 ## Sideways offset of the road's middle at depth z (0 for a straight road).
 ## Lane points are [z, half_width] or [z, half_width, centre].
 static func center(lane: Array, uz: float) -> float:

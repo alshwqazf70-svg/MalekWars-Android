@@ -88,6 +88,22 @@ static func menu(nav: Callable) -> Control:
 	UIKit.with_icon(endless, "infinity", 64)
 	UIKit.pop_in(endless, 0.08)
 	col.add_child(endless)
+	# The two timed stages sit right under the campaign: no server, no clock
+	# beyond the phone's own, the whole challenge is derived from the date.
+	var timed := UIKit.hbox()
+	col.add_child(timed)
+	var day := UIKit.button("%s\n%s" % [Loc.t("daily_stage"), Loc.tf("level", Profile.day_number() % 1000)], UIKit.PURPLE, 30, Vector2(0, 104))
+	day.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	day.pressed.connect(func(): nav.call("battle", -2))
+	UIKit.with_icon(day, "sun", 48)
+	UIKit.pop_in(day, 0.1)
+	timed.add_child(day)
+	var week_id := UIKit.button("%s\n%s" % [Loc.t("weekly_boss"), Loc.tf("level", Profile.week_number() % 1000)], UIKit.RED, 30, Vector2(0, 104))
+	week_id.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	week_id.pressed.connect(func(): nav.call("battle", -3))
+	UIKit.with_icon(week_id, "crown", 48)
+	UIKit.pop_in(week_id, 0.12)
+	timed.add_child(week_id)
 	var meta := UIKit.hbox()
 	col.add_child(meta)
 	var keep := UIKit.button(Loc.t("base_screen"), UIKit.BLUE.darkened(0.1), 34, Vector2(0, 96))
@@ -217,7 +233,13 @@ static func armory(nav: Callable, tab = null) -> Control:
 	if current == "packs":
 		MetaScreens.pack_list(list, nav)
 	elif current == "upgrades":
+		# The global fire rate is the one upgrade that lifts every soldier, the
+		# champion and the cannon speed at once, so it leads the list.
+		var order := ["fire_rate"]
 		for key in Profile.UPGRADES:
+			if key != "fire_rate":
+				order.append(key)
+		for key in order:
 			list.add_child(_upgrade_card(key, nav))
 	else:
 		for id in Profile.catalog(current):
@@ -240,7 +262,14 @@ static func _card(title: String, detail: String) -> Array:
 
 static func _upgrade_card(key: String, nav: Callable) -> Control:
 	var lv := Profile.upgrade_level(key)
-	var c := _card(Loc.t("up_" + key), "%s  •  \u200e+%d%%\u200e" % [Loc.tf("lv", lv), int(round(Profile.UPGRADES[key] * lv * 100))])
+	var detail := "%s  •  \u200e+%d%%\u200e" % [Loc.tf("lv", lv), int(round(Profile.UPGRADES[key] * lv * 100))]
+	var c := _card(Loc.t("up_" + key), detail)
+	if key == "fire_rate":
+		# Gold frame and a plain-language line: this one is army-wide.
+		c[0].add_theme_stylebox_override("panel", UIKit.box(UIKit.CARD.lerp(UIKit.GOLD, 0.18), 28, UIKit.GOLD))
+		var note := UIKit.label(Loc.t("up_global"), 22, UIKit.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c[2].add_child(note)
 	c[2].add_child(UIKit.progress(lv, Profile.MAX_UPGRADE, UIKit.GOLD, 14))
 	var b: Button
 	if lv >= Profile.MAX_UPGRADE:
@@ -377,6 +406,17 @@ static func settings(nav: Callable) -> Control:
 		list.add_child(_setting(Loc.t(key), Loc.t("on" if on else "off"), func(): toggle.call(key, not on)))
 	var q: int = Profile.setting("quality")
 	list.add_child(_setting(Loc.t("quality"), Loc.t("q_high" if q > 0 else "q_low"), func(): toggle.call("quality", 0 if q > 0 else 1)))
+	var hero: bool = Profile.is_heroic()
+	list.add_child(_setting(Loc.t("heroic"), Loc.t("heroic_on" if hero else "heroic_off"),
+		func():
+			Profile.set_heroic(not hero)
+			nav.call("settings", null)))
+	var hero_note := UIKit.label(Loc.t("heroic_d"), 24, Color(0.75, 0.8, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	hero_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(hero_note)
+	var day_note := UIKit.label(Loc.t("daily_d"), 24, Color(0.75, 0.8, 1.0), HORIZONTAL_ALIGNMENT_RIGHT)
+	day_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.add_child(day_note)
 	var spacer := Control.new()
 	spacer.custom_minimum_size = Vector2(0, 40)
 	list.add_child(spacer)

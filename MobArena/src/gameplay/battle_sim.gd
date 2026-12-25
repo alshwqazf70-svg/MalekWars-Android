@@ -72,6 +72,7 @@ var _fire_timer := 0.0
 var player_hp := 100.0
 var player_max_hp := 100.0
 var champion_charge := 0
+var _champ_acc := 0.0
 var ult_charge := 0
 ## Seconds since the dragon took off; negative when it is not in the air.
 var dragon_t := -1.0
@@ -342,6 +343,7 @@ func release_champion() -> bool:
 		return false
 	store.hp[i] *= float(loadout["champ_power"])
 	champion_charge = 0
+	_champ_acc = 0.0
 	_special_next[i] = time + 1.2
 	stats["champions"] += 1
 	_event(["champion", cannon_x, CANNON_Z])
@@ -738,7 +740,13 @@ func _update_cannon(dt: float) -> void:
 				if spec.has("giant_every") and stats["fired"] % int(spec["giant_every"]) == 0:
 					store.spawn(UT.GIANT, cannon_x, CANNON_Z + 0.7)
 					_event(["giant", cannon_x])
-			champion_charge = mini(champion_charge + 1, champion_cost())
+			# A quicker cannon charges the champion quicker, but only by the
+			# square root: doubling the fire rate must not double the champions.
+			_champ_acc += maxf(0.35, 1.0 / sqrt(maxf(0.25, float(loadout["fire_rate"]))))
+			var gain := int(_champ_acc)
+			if gain > 0:
+				_champ_acc -= float(gain)
+				champion_charge = mini(champion_charge + gain, champion_cost())
 		_event(["fire", cannon_x])
 
 func _spawn_block(t: int, ux: float, uz: float, n: int, flags: int = 0) -> void:

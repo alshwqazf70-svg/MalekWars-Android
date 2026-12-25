@@ -24,6 +24,9 @@ func _init() -> void:
 	var only: Array = []
 	var passive := false
 	var naive := false
+	# The daily, weekly and heroic probes run on the full sweep; "--timed"
+	# forces them inside a targeted run too.
+	var force_timed := false
 	# "--casual" plays with slow reactions and sloppy aim (report only).
 	var casual := false
 	# "--shard=i/n" plays every n-th level so CI can run the shards side by side.
@@ -39,11 +42,17 @@ func _init() -> void:
 			shards = maxi(1, int(parts[1]))
 		if a == "--passive":
 			passive = true
+		if a == "--timed":
+			force_timed = true
 		if a == "--casual":
 			casual = true
 		if a == "--naive":
 			naive = true
 	var failed := 0
+	# A casual player (slow reactions, sloppy aim) must still win four stages in
+	# five across the first thirty, or the opening of the game is too hard.
+	var casual_played := 0
+	var casual_wins := 0
 	print("level | result | time | baseHP | stars | peakAgents | peakSoldiers | avg ms/tick | worst ms")
 	for n in range(1, LevelData.count() + 1):
 		if not only.is_empty() and not only.has(n):
@@ -55,8 +64,18 @@ func _init() -> void:
 		sim.setup(data, expected_loadout(n))
 		var r := Bot.play(sim, 180.0, 1.0 / 30.0, naive, casual)
 		print("%5d | %-6s | %5.1f | %4.0f%% | %d | %4d | %5d | %5.2f | %6.2f%s" % [n, r["result"], r["time"], r["hp"] * 100.0, r["stars"], r["peak_agents"], r["peak_logical"], r["avg_ms"], r["worst_ms"], "  bonus=%d" % r["bonus"] if r["bonus"] > 0 else ""])
+		if casual and n <= 30:
+			casual_played += 1
+			if r["result"] == "win":
+				casual_wins += 1
 		# The naive run is a report only; it is allowed to lose.
 		if r["result"] != "win" and not naive and not casual:
+			failed += 1
+	if casual and casual_played > 0:
+		var rate := float(casual_wins) / float(casual_played)
+		print("CASUAL_WIN_RATE=%.0f%% of %d stages (1-30)" % [rate * 100.0, casual_played])
+		if rate < 0.8:
+			print("CASUAL_GATE_FAILED")
 			failed += 1
 	if only.is_empty() and shard == 0:
 		for stage in [0, 2, 5, 10]:
@@ -66,6 +85,30 @@ func _init() -> void:
 			print("raid %d | %s | %.1f | %.0f%%" % [stage, r["result"], r["time"], r["hp"] * 100.0])
 			if r["result"] != "win" and not naive:
 				failed += 1
+	if (only.is_empty() or force_timed) and shard == 0:
+		# The timed stages must be winnable with a mid-campaign loadout, the day
+		# being a stage that every player meets regardless of progress.
+		var day := int(floor(Time.get_unix_time_from_system() / 86400.0))
+		var week := int(floor(Time.get_unix_time_from_system() / 604800.0))
+		var timed := {
+			"daily": LevelData.daily(day),
+			"weekly": LevelData.weekly(week),
+		}
+		for name: String in timed:
+			var sim = SimFactory.make(timed[name])
+			sim.setup(timed[name], expected_loadout(30))
+			var r := Bot.play(sim, 200.0, 1.0 / 30.0)
+			print("%s | %s | %.1f | %.0f%%" % [name, r["result"], r["time"], r["hp"] * 100.0])
+			if r["result"] != "win":
+				failed += 1
+		# Heroic must stay winnable on the stage the player is on, not a wall.
+		var hero := LevelData.heroic(LevelData.load_level(30))
+		var hsim = SimFactory.make(hero)
+		hsim.setup(hero, expected_loadout(30))
+		var hr := Bot.play(hsim, 200.0, 1.0 / 30.0)
+		print("heroic 30 | %s | %.1f | %.0f%%" % [hr["result"], hr["time"], hr["hp"] * 100.0])
+		if hr["result"] != "win":
+			failed += 1
 	if passive and shard == 0:
 		# Doing nothing must lose on every siege level with spawners.
 		var sim = SimFactory.make(LevelData.load_level(1))

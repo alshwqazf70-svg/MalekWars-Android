@@ -104,12 +104,18 @@ func _end_battle() -> void:
 func _make_battle(id: int) -> void:
 	_end_battle()
 	var level: Dictionary
-	if id < 0:
+	if id == -2:
+		level = LevelData.daily(Profile.day_number())
+	elif id == -3:
+		level = LevelData.weekly(Profile.week_number())
+	elif id < 0:
 		level = LevelData.raid(int(Profile.data["raids"]))
 	elif id == 0:
 		level = LevelData.endless()
 	else:
 		level = LevelData.load_level(id)
+	if Profile.is_heroic() and id != 0:
+		level = LevelData.heroic(level)
 	_battle = Battle.new()
 	add_child(_battle)
 	_battle.setup(level)
@@ -117,7 +123,7 @@ func _make_battle(id: int) -> void:
 	_battle.set_physics_process(false)
 
 func _start_battle(id: int) -> void:
-	_level_id = clampi(id, -1, LevelData.count())
+	_level_id = clampi(id, -3, LevelData.count())
 	_clear_screen()
 	_screen = "battle"
 	_make_battle(_level_id)

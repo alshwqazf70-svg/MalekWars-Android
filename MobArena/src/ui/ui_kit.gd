@@ -242,3 +242,22 @@ class Icon:
 				"lock":
 					draw_arc(c + Vector2(0, -s * 0.1), s * 0.2, PI, TAU, 16, col, s * 0.1, true)
 					draw_rect(Rect2(c + Vector2(-s * 0.3, -s * 0.1), Vector2(s * 0.6, s * 0.45)), col)
+				"sun":
+					draw_circle(c, s * 0.2, col)
+					for k in 8:
+						var a := k * TAU / 8.0
+						draw_line(c + Vector2(cos(a), sin(a)) * s * 0.28, c + Vector2(cos(a), sin(a)) * s * 0.44, col, w, true)
+				"crown":
+					draw_colored_polygon(PackedVector2Array([
+						c + Vector2(-s * 0.4, s * 0.28), c + Vector2(-s * 0.4, -s * 0.18), c + Vector2(-s * 0.18, s * 0.02),
+						c + Vector2(0, -s * 0.34), c + Vector2(s * 0.18, s * 0.02), c + Vector2(s * 0.4, -s * 0.18),
+						c + Vector2(s * 0.4, s * 0.28)]), col)
+					for k in 3:
+						draw_circle(c + Vector2((k - 1) * s * 0.24, s * 0.34), s * 0.05, INK)
+				"flame":
+					draw_colored_polygon(PackedVector2Array([
+						c + Vector2(0, -s * 0.44), c + Vector2(s * 0.26, 0), c + Vector2(0, s * 0.42),
+						c + Vector2(-s * 0.26, 0)]), col)
+					draw_colored_polygon(PackedVector2Array([
+						c + Vector2(0, -s * 0.1), c + Vector2(s * 0.11, s * 0.12), c + Vector2(0, s * 0.3),
+						c + Vector2(-s * 0.11, s * 0.12)]), INK)
