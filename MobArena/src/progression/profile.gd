@@ -66,6 +66,7 @@ static func defaults() -> Dictionary:
 	return {
 		"coins": 0,
 		"stars": {},
+		"attempts": {},
 		"best_endless": 0,
 		"bricks": 0,
 		"raids": 0,
@@ -389,6 +390,12 @@ func skin_color() -> Color:
 	return SKINS[data["equipped"]["skin"]]["color"]
 
 # ------------------------------------------------------------------ levels
+
+## How many times this stage has been played to the end; the next battle is
+## the seeded remix with this index (0 = the authored stage).
+func variant_attempt(level_id: int) -> int:
+	return int((data.get("attempts", {}) as Dictionary).get(str(level_id), 0))
+
 
 func stars_for(level_id: int) -> int:
 	return int(data["stars"].get(str(level_id), 0))

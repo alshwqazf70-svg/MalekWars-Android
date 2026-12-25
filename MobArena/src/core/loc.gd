@@ -18,6 +18,8 @@ const S := {
 	"level": ["المرحلة %d", "Level %d"],
 	"stars": ["%d نجمة", "%d stars"],
 	"boss": ["زعيم", "BOSS"],
+	"variant": ["نسخة %d", "Variant %d"],
+	"variant_diff": ["صعوبة النسخة %d٪", "Variant difficulty %d%%"],
 	"bonus": ["مكافأة", "BONUS"],
 	"locked": ["مقفلة", "Locked"],
 	"hint_hold": ["اضغط مطوّلاً للإطلاق واسحب للتوجيه", "Hold to fire, drag to steer"],

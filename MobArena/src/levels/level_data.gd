@@ -222,6 +222,173 @@ static func heroic(level: Dictionary) -> Dictionary:
 		d["horde"]["brutes"] = true
 	return d
 
+## ---------------------------------------------------------------- replay variants
+##
+## Attempt 0 is the authored stage. Every later attempt is a seeded remix of
+## the same stage: the road may mirror, gates drift (never off the road),
+## gate prizes swap sides, obstacles re-time, crates trade places, waves
+## retime and re-staff within their tier, and pressure scales inside a narrow
+## documented band. The seed is a pure function of (stage, attempt), so any
+## variant can be reproduced exactly from a bug report. `variant_difficulty`
+## is the relative pressure of the remix (1.0 = authored); Profile pays a
+## small bonus above 1.0 and never less for an easier remix.
+
+const VARIANT_WAVE_TIERS := [
+	["imp", "sprinter", "splitter"],
+	["brute", "shielder", "hexer"],
+	["golem", "bomber", "summoner", "totem"],
+]
+
+
+static func variant_seed(level_id: int, attempt: int) -> int:
+	return (level_id * 2654435761 + attempt * 40503 + 97) & 0x7fffffff
+
+
+static func _clamp_on_road(d: Dictionary, x: float, z: float, half_w: float) -> float:
+	var lane: Array = d["lane"]
+	var reach := half_width(lane, z) - half_w - 0.25
+	return center(lane, z) + clampf(x - center(lane, z), -reach, reach)
+
+
+static func _mirror_variant(d: Dictionary) -> void:
+	for group in ["gates", "obstacles", "crates", "turrets", "waves", "towers", "events"]:
+		for item: Dictionary in d.get(group, []):
+			if item.has("x"):
+				item["x"] = -float(item["x"])
+			if item.has("to_x"):
+				item["to_x"] = -float(item["to_x"])
+	for p: Array in d["lane"]:
+		if p.size() > 2:
+			p[2] = -float(p[2])
+	if d.has("boss") and d["boss"].has("x"):
+		d["boss"]["x"] = -float(d["boss"]["x"])
+	if d.has("horde"):
+		for g: Dictionary in d["horde"].get("giants", []):
+			if g.has("x"):
+				g["x"] = -float(g["x"])
+	if d.has("ladder"):
+		d["ladder"]["rich_side"] = -int(d["ladder"].get("rich_side", 1))
+
+
+static func _wave_tier(kind: String) -> Array:
+	for tier: Array in VARIANT_WAVE_TIERS:
+		if kind in tier:
+			return tier
+	return []
+
+
+static func variant(base: Dictionary, attempt: int) -> Dictionary:
+	var d := base.duplicate(true)
+	var level_id := int(d.get("id", 1))
+	d["variant_index"] = attempt
+	d["variant_seed"] = variant_seed(level_id, attempt)
+	if attempt <= 0:
+		d["variant_difficulty"] = 1.0
+		return d
+	var rng := RandomNumberGenerator.new()
+	rng.seed = variant_seed(level_id, attempt)
+	var factors: Array[float] = []
+	if rng.randf() < 0.5:
+		_mirror_variant(d)
+	# Gates drift along the road, and prizes may trade sides within a team.
+	var gates: Array = d.get("gates", [])
+	for g: Dictionary in gates:
+		var half_w := float(g.get("w", 2.0)) * 0.5
+		g["x"] = snappedf(_clamp_on_road(d, float(g["x"]) + rng.randf_range(-0.9, 0.9), float(g["z"]), half_w), 0.05)
+	if gates.size() >= 2 and rng.randf() < 0.6:
+		var pools := {0: [], 1: []}
+		for i in gates.size():
+			pools[int(gates[i].get("team", 0))].append(i)
+		for team in pools:
+			var pool: Array = pools[team]
+			if pool.size() >= 2:
+				var a: int = pool[rng.randi_range(0, pool.size() - 1)]
+				var b: int = pool[rng.randi_range(0, pool.size() - 1)]
+				if a != b:
+					var tmp: Array = gates[a]["effects"]
+					gates[a]["effects"] = gates[b]["effects"]
+					gates[b]["effects"] = tmp
+	# Obstacles keep their shape but change their timing.
+	for o: Dictionary in d.get("obstacles", []):
+		if o.has("collapse_at"):
+			o["collapse_at"] = maxf(4.0, float(o["collapse_at"]) + rng.randf_range(-4.0, 4.0))
+		if o.has("opens_at"):
+			o["opens_at"] = maxf(4.0, float(o["opens_at"]) + rng.randf_range(-4.0, 4.0))
+		if o.has("phase"):
+			o["phase"] = float(o["phase"]) + rng.randf_range(0.0, 3.0)
+		if o.get("kind", "") == "door":
+			o["phase"] = float(o.get("phase", 0.0)) + rng.randf_range(0.0, float(o.get("period", 4.4)))
+	# Crates trade rewards and drift sideways, still on the road.
+	var crates: Array = d.get("crates", [])
+	if crates.size() >= 2 and rng.randf() < 0.5:
+		var a: int = rng.randi_range(0, crates.size() - 1)
+		var b: int = rng.randi_range(0, crates.size() - 1)
+		if a != b:
+			var tr: String = str(crates[a].get("reward", ""))
+			var tv: int = int(crates[a].get("value", 0))
+			crates[a]["reward"] = crates[b].get("reward", "")
+			crates[a]["value"] = crates[b].get("value", 0)
+			crates[b]["reward"] = tr
+			crates[b]["value"] = tv
+	for c: Dictionary in crates:
+		c["x"] = snappedf(_clamp_on_road(d, float(c["x"]) + rng.randf_range(-1.2, 1.2), float(c["z"]), 0.8), 0.05)
+	# Waves retime and restaff inside their tier; counts stay in a tight band.
+	for w: Dictionary in d.get("waves", []):
+		var cf := rng.randf_range(0.9, 1.12)
+		factors.append(cf)
+		w["count"] = maxi(1, int(round(float(w.get("count", 1)) * cf)))
+		w["t"] = maxf(0.5, float(w.get("t", 1.0)) + rng.randf_range(-1.5, 1.5))
+		var tier := _wave_tier(str(w.get("type", "")))
+		if not tier.is_empty() and rng.randf() < 0.3:
+			w["type"] = tier[rng.randi_range(0, tier.size() - 1)]
+	var waves: Array = d.get("waves", [])
+	waves.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
+	for ev: Dictionary in d.get("events", []):
+		ev["t"] = maxf(2.0, float(ev.get("t", 10.0)) + rng.randf_range(-3.0, 3.0))
+		if ev.has("x"):
+			ev["x"] = snappedf(_clamp_on_road(d, float(ev["x"]) + rng.randf_range(-1.0, 1.0), float(ev.get("z", 4.0)), 0.6), 0.05)
+	# Keeps and their garrisons scale inside a band the bot can still beat.
+	var spawn_factors: Array[float] = []
+	for t: Dictionary in d.get("towers", []):
+		t["hp"] = int(round(float(t["hp"]) * rng.randf_range(0.94, 1.08)))
+		if t.has("spawn"):
+			var sf := rng.randf_range(0.92, 1.08)
+			spawn_factors.append(sf)
+			t["spawn"]["count"] = maxi(1, int(round(float(t["spawn"]["count"]) * sf)))
+			t["spawn"]["interval"] = maxf(0.4, float(t["spawn"].get("interval", 2.0)) * rng.randf_range(0.94, 1.06))
+	var enemy_factor := rng.randf_range(0.98, 1.06)
+	d["enemy_power"] = float(d.get("enemy_power", 1.0)) * enemy_factor
+	if d.has("boss"):
+		d["boss"]["hp_mult"] = snappedf(float(d["boss"].get("hp_mult", 1.0)) * rng.randf_range(0.95, 1.08), 0.01)
+	if str(d.get("mode", "")) == "ladder" and d.has("ladder"):
+		var cfg: Dictionary = d["ladder"]
+		if rng.randf() < 0.5:
+			cfg["rich_side"] = -int(cfg.get("rich_side", 1))
+		cfg["boss_hp"] = int(round(float(cfg.get("boss_hp", 500)) * rng.randf_range(0.95, 1.05)))
+		cfg["block"] = int(round(float(cfg.get("block", 250)) * rng.randf_range(0.95, 1.05)))
+		var cards: Array = (cfg.get("cards", []) as Array).duplicate()
+		for i in range(cards.size() - 1, 0, -1):
+			var j: int = rng.randi_range(0, i)
+			var tmp: Variant = cards[i]
+			cards[i] = cards[j]
+			cards[j] = tmp
+		cfg["cards"] = cards
+		factors.append(float(cfg["boss_hp"]) / maxf(1.0, float(base.get("ladder", {}).get("boss_hp", 1))))
+	var pressure := enemy_factor
+	if not spawn_factors.is_empty():
+		var avg := 0.0
+		for f in spawn_factors:
+			avg += f
+		pressure *= avg / spawn_factors.size()
+	if not factors.is_empty():
+		var wsum := 0.0
+		for f in factors:
+			wsum += f
+		pressure *= 0.7 + 0.3 * (wsum / factors.size())
+	d["variant_difficulty"] = snappedf(clampf(pressure, 0.88, 1.16), 0.01)
+	return d
+
+
 ## Sideways offset of the road's middle at depth z (0 for a straight road).
 ## Lane points are [z, half_width] or [z, half_width, centre].
 static func center(lane: Array, uz: float) -> float:

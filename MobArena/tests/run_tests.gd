@@ -10,6 +10,7 @@ const GateEffects := preload("res://src/gates/gate_effects.gd")
 const LevelData := preload("res://src/levels/level_data.gd")
 const Loadout := preload("res://src/gameplay/loadout.gd")
 const SimFactory := preload("res://src/gameplay/sim_factory.gd")
+const Bot := preload("res://tests/bot.gd")
 const CrowdView := preload("res://src/units/crowd_view.gd")
 const LevelView := preload("res://src/levels/level_view.gd")
 
@@ -1194,6 +1195,79 @@ func test_liveries_are_earned_and_worn() -> void:
 	var worn: Dictionary = p.livery_colors()
 	check(worn.has("sprite"), "the equipped mob wears its livery")
 	eq(worn["sprite"], Color(p.LIVERIES[1]["color"]))
+
+## ------------------------------------------------------------ replay variants
+
+func _expected_loadout_at(n: int) -> Dictionary:
+	var k := float(n - 1) / 23.0
+	var l := Loadout.default_loadout()
+	l["fire_rate"] = 1.0 + 0.30 * k
+	l["mob_power"] = 1.0 + 0.30 * k
+	l["mob_hp"] = 1.0 + 0.30 * k
+	l["champ_power"] = 1.0 + 0.5 * k
+	l["base_hp"] = 1.0 + 0.3 * k
+	return l
+
+
+func test_variant_zero_is_the_authored_stage() -> void:
+	for id in [1, 5, 13, 24, 60, 85]:
+		var base: Dictionary = LevelData.load_level(id)
+		var v: Dictionary = LevelData.variant(base, 0)
+		eq(int(v["variant_index"]), 0)
+		check(absf(float(v["variant_difficulty"]) - 1.0) < 0.001, "authored difficulty")
+		v.erase("variant_index")
+		v.erase("variant_seed")
+		v.erase("variant_difficulty")
+		eq(JSON.stringify(v), JSON.stringify(base), "level %d authored bytes" % id)
+
+
+func test_variant_is_seeded_valid_and_bounded() -> void:
+	for id in [1, 5, 13, 14, 24, 36, 41, 60, 85, 100]:
+		var base: Dictionary = LevelData.load_level(id)
+		for attempt in [1, 2, 3]:
+			var a: Dictionary = LevelData.variant(base, attempt)
+			var b: Dictionary = LevelData.variant(base, attempt)
+			eq(JSON.stringify(a), JSON.stringify(b), "level %d attempt %d reproduces" % [id, attempt])
+			eq(int(a["variant_seed"]), LevelData.variant_seed(id, attempt))
+			var diff := float(a["variant_difficulty"])
+			check(diff >= 0.88 and diff <= 1.16, "level %d attempt %d difficulty %.2f in band" % [id, attempt, diff])
+			var errs: Array = LevelData.validate(a)
+			check(errs.is_empty(), "level %d attempt %d valid: %s" % [id, attempt, str(errs)])
+	var differed := false
+	for id in [5, 13, 24, 41, 60]:
+		var base: Dictionary = LevelData.load_level(id)
+		if JSON.stringify(LevelData.variant(base, 1)) != JSON.stringify(LevelData.variant(base, 2)):
+			differed = true
+	check(differed, "different attempts remix differently")
+
+
+func test_variant_attempts_are_counted_and_paid() -> void:
+	var p := _isolate_save()
+	eq(p.variant_attempt(7), 0)
+	p.record_battle(LevelData.load_level(7), "win", 2, {"kills": 10}, 0)
+	eq(p.variant_attempt(7), 1)
+	p.record_battle(LevelData.load_level(7), "lose", 0, {}, 0)
+	eq(p.variant_attempt(7), 2)
+	eq(p.variant_attempt(8), 0)
+	var hard: Dictionary = LevelData.variant(LevelData.load_level(7), 1)
+	hard["variant_difficulty"] = 1.1
+	var p2 := _isolate_save()
+	var soft_reward: int = p2.record_battle(LevelData.load_level(7), "win", 2, {"kills": 0}, 0)
+	var p3 := _isolate_save()
+	var hard_reward: int = p3.record_battle(hard, "win", 2, {"kills": 0}, 0)
+	check(hard_reward > soft_reward, "harder remix pays more (%d > %d)" % [hard_reward, soft_reward])
+
+
+func test_variant_stays_winnable() -> void:
+	for pair: Array in [[13, 1], [24, 2], [41, 1]]:
+		var id: int = pair[0]
+		var attempt: int = pair[1]
+		var data: Dictionary = LevelData.variant(LevelData.load_level(id), attempt)
+		var sim = SimFactory.make(data)
+		sim.setup(data, _expected_loadout_at(id))
+		var r: Dictionary = Bot.play(sim, 180.0, DT)
+		eq(str(r["result"]), "win", "variant of %d attempt %d (%s)" % [id, attempt, str(r["result"])])
+
 
 ## Arabic must not mirror a ratio or a plus sign: they travel inside an LTR
 ## isolate so "0 / 300" and "+40" read the same in both directions.

@@ -193,6 +193,8 @@ static func levels(nav: Callable) -> Control:
 		v.add_child(UIKit.label(str(id), 44))
 		if tag != "":
 			v.add_child(UIKit.label(tag, 22, UIKit.GOLD))
+		if unlocked and Profile.variant_attempt(id) > 0:
+			v.add_child(UIKit.label(Loc.tf("variant", Profile.variant_attempt(id)), 20, UIKit.PURPLE.lightened(0.3)))
 		if unlocked:
 			v.add_child(UIKit.stars(Profile.stars_for(id), 30))
 		else:

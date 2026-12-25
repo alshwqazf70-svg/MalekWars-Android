@@ -113,7 +113,9 @@ func _make_battle(id: int) -> void:
 	elif id == 0:
 		level = LevelData.endless()
 	else:
-		level = LevelData.load_level(id)
+		# First play is the authored stage; every replay after that is the
+		# seeded remix numbered by how often the stage has been finished.
+		level = LevelData.variant(LevelData.load_level(id), Profile.variant_attempt(id))
 	if Profile.is_heroic() and id != 0:
 		level = LevelData.heroic(level)
 	_battle = Battle.new()
