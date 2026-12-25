@@ -1482,13 +1482,13 @@ func test_spec_nodes_change_how_the_champion_fights() -> void:
 	# near z = 2.3: a core both ellipses reach, and a ring only the wider
 	# ellipse (rx 5.6 instead of 2.8) can touch.
 	for k in 20:
-		base.store.spawn(UT.GRUNT, 0.0, 2.3)
-		widened.store.spawn(UT.GRUNT, 0.0, 2.3)
+		base.store.spawn(UT.IMP, 0.0, 2.3)
+		widened.store.spawn(UT.IMP, 0.0, 2.3)
 	for k in 10:
-		base.store.spawn(UT.GRUNT, -4.0, 2.3)
-		widened.store.spawn(UT.GRUNT, -4.0, 2.3)
-		base.store.spawn(UT.GRUNT, 4.0, 2.3)
-		widened.store.spawn(UT.GRUNT, 4.0, 2.3)
+		base.store.spawn(UT.IMP, -4.0, 2.3)
+		widened.store.spawn(UT.IMP, -4.0, 2.3)
+		base.store.spawn(UT.IMP, 4.0, 2.3)
+		widened.store.spawn(UT.IMP, 4.0, 2.3)
 	base._special_next[i0] = 0.0
 	widened._special_next[i1] = 0.0
 	base._update_specials()
@@ -1496,9 +1496,9 @@ func test_spec_nodes_change_how_the_champion_fights() -> void:
 	var dead0 := 0
 	var dead1 := 0
 	for j in range(base.store.team_range(1).x, base.store.team_range(1).y):
-		if base.store.type[j] == UT.GRUNT and (base.store.flags[j] & 1) == 0:
+		if base.store.type[j] == UT.IMP and (base.store.flags[j] & 1) == 0:
 			dead0 += 1
-		if widened.store.type[j] == UT.GRUNT and (widened.store.flags[j] & 1) == 0:
+		if widened.store.type[j] == UT.IMP and (widened.store.flags[j] & 1) == 0:
 			dead1 += 1
 	check(dead1 > dead0, "a wider slam kills more of the same line (%d vs %d)" % [dead1, dead0])
 
@@ -1527,19 +1527,19 @@ func test_ultimate_specs_widen_the_blast() -> void:
 	var widened = _sim({"lane": [[0.0, 6.0], [20.0, 6.0]]}, {"spec_ult_amp": 3.0})
 	for s in [base, widened]:
 		for k in 40:
-			s.store.spawn(UT.GRUNT, 0.0, 15.0)
+			s.store.spawn(UT.IMP, 0.0, 15.0)
 		for k in 10:
-			s.store.spawn(UT.GRUNT, -4.0, 15.0)
-			s.store.spawn(UT.GRUNT, 4.0, 15.0)
+			s.store.spawn(UT.IMP, -4.0, 15.0)
+			s.store.spawn(UT.IMP, 4.0, 15.0)
 		s.ult_charge = s.ult_cost()
 		# _blast reads the red grid built per step; build it the way step would.
 		s._build_grids()
-	var hp0 := _type_hp(base, UT.GRUNT)
-	var hp1 := _type_hp(widened, UT.GRUNT)
+	var hp0 := _type_hp(base, UT.IMP)
+	var hp1 := _type_hp(widened, UT.IMP)
 	check(base.use_ultimate(), "the plain meteor ultimate fires")
 	check(widened.use_ultimate(), "the widened meteor ultimate fires")
-	var removed0: float = hp0 - _type_hp(base, UT.GRUNT)
-	var removed1: float = hp1 - _type_hp(widened, UT.GRUNT)
+	var removed0: float = hp0 - _type_hp(base, UT.IMP)
+	var removed1: float = hp1 - _type_hp(widened, UT.IMP)
 	check(removed1 > removed0, "the wider ultimate chews more of the same pack (%.1f vs %.1f)" % [removed1, removed0])
 
 
