@@ -220,9 +220,37 @@ func _physics_process(delta: float) -> void:
 		sim.step(delta)
 		_handle_events()
 
+## Anti-aliasing steps down on its own if the phone cannot hold the frame:
+## 4x -> 2x -> off, and 3D scaling drops once at the last step. It never steps
+## back up inside a battle, so the picture cannot flicker.
+var _frame_sum := 0.0
+var _frame_n := 0
+var _msaa_step := 0
+var _auto_quality := true
+
+func _watch_frame_rate(delta: float) -> void:
+	if not _auto_quality or sim == null or sim.result != "":
+		return
+	_frame_sum += delta
+	_frame_n += 1
+	if _frame_sum < 2.5:
+		return
+	var avg := _frame_sum / float(_frame_n)
+	_frame_sum = 0.0
+	_frame_n = 0
+	if avg < 0.030 or _msaa_step >= 2:
+		return
+	_msaa_step += 1
+	var vp := get_viewport()
+	vp.msaa_3d = Viewport.MSAA_2X if _msaa_step == 1 else Viewport.MSAA_DISABLED
+	if _msaa_step == 2:
+		vp.scaling_3d_scale = minf(vp.scaling_3d_scale, 0.85)
+	print("SURGE_AA_STEP: ", _msaa_step, " avg_ms=", snappedf(avg * 1000.0, 0.1))
+
 func _process(delta: float) -> void:
 	if paused:
 		return
+	_watch_frame_rate(delta)
 	var alpha := Engine.get_physics_interpolation_fraction() if sim.result == "" else 1.0
 	_crowd.update_from(sim.store, alpha, delta)
 	var keep_hp := 0.0

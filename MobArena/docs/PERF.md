@@ -81,10 +81,46 @@ A real device reports through the in-game readout instead:
 - **Instance buffers grow on demand** instead of reserving full team capacity
   for every unit type.
 
+## Measured in this phase (headless, software rendering, no GPU)
+
+`tests/bench_paths.gd` compares each rewritten path with the exact code it
+replaced, in the same process:
+
+| path | before | after | speed-up |
+|---|---|---|---|
+| `LevelData.center()` per soldier per tick on a curved stage (300 000 calls) | 590 795 us | 98 131 us (`center_at`, quarter-metre table + lerp) | **6.0×** |
+| area blast over 900 live enemies (3 000 casts, radius 3 m) | 1 348 250 us | 202 836 us (walks the red grid) | **6.6×** |
+
+Both blast variants returned exactly 220 653 hits in that run, so the fast path
+is not a different query, only a cheaper one. The crowd benchmark's state hash
+is unchanged by these edits (`1868430163` at 100 soldiers, `192327031` at 2000),
+so the simulation is bit-identical to before the optimisation.
+
+`tests/bench_crowd.gd` on this machine (software rendering, one core):
+
+| soldiers | agents | sim avg ms | sim p99 ms | crowd ms | frame ms | mem MB |
+|---|---|---|---|---|---|---|
+| 100 | 101 | 1.33 | 2.26 | 0.21 | 1.53 | 47.6 |
+| 500 | 501 | 7.14 | 14.16 | 0.78 | 7.92 | 47.6 |
+| 1000 | 1001 | 13.87 | 26.33 | 1.29 | 15.16 | 47.6 |
+| 2000 | 1320 | 16.25 | 30.17 | 1.50 | 17.75 | 47.6 |
+
+Frame budget target for 60 fps is 16.6 ms; the 1000-soldier case sits just under
+it here and the 2000 case (agent cap) is ~1.5 ms over, which is what the
+automatic anti-aliasing step-down and the crowd LOD are for.
+
+## Anti-aliasing steps down by itself
+
+`BattleController._watch_frame_rate()` averages the frame time over 2.5 s
+windows. If the average is worse than 30 ms it drops MSAA 4× → 2× → off, and at
+the last step also caps 3D scaling at 0.85. It never steps back up inside a
+battle, so the picture cannot shimmer between settings.
+
 ## Known costs
 
-- `_build_grids`, the position snapshot (`store.px/pz`) and the linear blast and
-  splash queries are the remaining hot spots.
+- `_build_grids` and the position snapshot (`store.px/pz`) still walk the full
+  pool every tick. A compact live list would cut that, but it changes the slot
+  layout the crowd view relies on, so it needs its own measurement pass.
 - Software rendering (CI screenshots) is 10–20× slower than a phone GPU and is
   only used to prove the picture is right, never to judge speed.
 - `PERF level=… draw_calls=… mem_mb=…` lines in the screenshot job are the only

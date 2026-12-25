@@ -157,6 +157,8 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	loadout.merge(p_loadout, true)
 	store.clear()
 	lane = level["lane"]
+	if LevelData.is_curved(lane):
+		_build_center_table(float(level["length"]) + 20.0)
 	curved = LevelData.is_curved(lane)
 	length = float(level["length"])
 	mode = level.get("mode", "siege")
@@ -934,6 +936,27 @@ func _prepare_tick() -> void:
 			if c["hp"] > 0.0:
 				_objective_from = minf(_objective_from, float(c["z"]) - 2.3)
 
+## The road centre sampled every quarter metre. Curved stages ask for it per
+## soldier per tick, which used to walk the lane's segments over and over; the
+## table is built once per battle and interpolated in O(1).
+const CENTER_STEP := 0.25
+var _center_tab := PackedFloat32Array()
+var _center_n := 0
+
+func _build_center_table(span: float) -> void:
+	_center_n = int(ceil(span / CENTER_STEP)) + 2
+	_center_tab.resize(_center_n)
+	for k in _center_n:
+		_center_tab[k] = LevelData.center(lane, float(k) * CENTER_STEP)
+
+func center_at(z: float) -> float:
+	if _center_n == 0:
+		return LevelData.center(lane, z)
+	var f: float = clampf(z / CENTER_STEP, 0.0, float(_center_n - 2))
+	var k := int(f)
+	var a := _center_tab[k]
+	return a + (_center_tab[k + 1] - a) * (f - float(k))
+
 func _gate_between(team: int, a: float, b: float) -> bool:
 	var lo := minf(a, b)
 	var hi := maxf(a, b)
@@ -982,7 +1005,7 @@ func _update_units(dt: float) -> void:
 				var creep: float = row[5] * MARCH_SPEED * (0.1 if stunned else 1.0)
 				store.z[i] = uz - creep * dt
 				if curved:
-					store.x[i] = ux + LevelData.center(lane, store.z[i]) - LevelData.center(lane, uz)
+					store.x[i] = ux + center_at(store.z[i]) - center_at(uz)
 				store.target[i] = -1
 				continue
 			store.flags[i] &= ~Store.F_MARCH
@@ -991,7 +1014,7 @@ func _update_units(dt: float) -> void:
 		var radius: float = row[6]
 		var heavy := big[t] == 1
 		if t == UT.SUMMONER and not stunned and uz < length - 0.5 and (tick + i) % int(SUMMON_INTERVAL * 30.0) == 0:
-			_spawn_block(UT.IMP, ux - (LevelData.center(lane, uz) if curved else 0.0), uz - 0.8, 5 * store.count[i])
+			_spawn_block(UT.IMP, ux - (center_at(uz) if curved else 0.0), uz - 0.8, 5 * store.count[i])
 			_event(["summon", ux, uz])
 		# --- target acquisition (staggered for performance)
 		var tgt: int = store.target[i]
@@ -1140,7 +1163,7 @@ func _update_units(dt: float) -> void:
 							nz = o["z"] + (hd if oz >= 0.0 else -hd)
 							var side := 1.0 if ox >= 0.0 else -1.0
 							var lhw := LevelData.half_width(lane, nz)
-							var lmid := LevelData.center(lane, nz) if curved else 0.0
+							var lmid := center_at(nz) if curved else 0.0
 							# Don't slide into the lane edge: go the other way.
 							if absf(o["x"] + side * hw - lmid) > lhw - radius:
 								side = -side
@@ -1340,15 +1363,23 @@ func _splash(team: int, cx: float, cz: float, radius: float, dmg: float, max_tar
 				j = nxt
 
 func _blast(cx: float, cz: float, radius: float, dmg: float) -> void:
-	var rng := store.team_range(1)
-	for j in range(rng.x, rng.y):
-		if store.flags[j] & 1:
-			var dx: float = store.x[j] - cx
-			var dz: float = store.z[j] - cz
-			if dx * dx + dz * dz <= radius * radius:
-				var n: int = store.count[j]
-				for k in mini(n, 8):
-					_damage(j, dmg)
+	# The red grid holds every live enemy, so a blast visits only the cells it
+	# can reach instead of the whole enemy half of the pool.
+	var grid = _grid_red
+	var r2 := radius * radius
+	for r in range(grid.row_of(cz - radius), grid.row_of(cz + radius) + 1):
+		var base: int = r * grid.cols
+		for c in range(grid.col_of(cx - radius), grid.col_of(cx + radius) + 1):
+			var j: int = grid.head[base + c]
+			while j >= 0:
+				var nxt: int = grid.next[j]
+				var dx: float = store.x[j] - cx
+				var dz: float = store.z[j] - cz
+				if dx * dx + dz * dz <= r2:
+					var n: int = store.count[j]
+					for k in mini(n, 8):
+						_damage(j, dmg)
+				j = nxt
 
 func _damage(i: int, amount: float) -> void:
 	if (store.flags[i] & 1) == 0:
