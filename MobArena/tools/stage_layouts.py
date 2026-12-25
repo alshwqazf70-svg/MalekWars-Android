@@ -149,12 +149,21 @@ def pistons(s):
 def barricade(s):
     """Break the enemy's palisade to reach the prize behind it."""
     d, n = s.d, s.n
-    d["gates"] = [mul(-2.4, s.z(.22), 2, 2.4), add(2.4, s.z(.22), s.bonus, 2.4),
-                  mul(-2.4, s.z(.56), s.hi), mul(2.4, s.z(.56), s.hi)]
-    d["obstacles"] = [dict(kind="barricade", x=0.0, z=s.z(.40), w=9.6, d=0.7, hp=60 + n * 5)]
+    d["gates"] = [mul(-2.4, s.z(.22), 2, 2.4), add(2.4, s.z(.22), s.bonus * 2, 2.4),
+                  add(0.0, s.z(.48), s.bonus, 3.2),
+                  # Behind the palisade: the prize the design promises.
+                  mul(-2.4, s.z(.56), s.hi + 1), mul(2.4, s.z(.56), s.hi + 1)]
+    # Every soldier that breaks the palisade is lost, so it is cheaper to break
+    # than it looks: the army must still arrive in numbers.
+    d["obstacles"] = [dict(kind="barricade", x=0.0, z=s.z(.40), w=9.6, d=0.7, hp=55 + n * 4)]
     if s.hard:
         d["obstacles"].append(dict(kind="barricade", x=0.0, z=s.z(.66), w=4.4, d=0.7, hp=60 + n * 3))
-    d["crates"] = [dict(x=0.0, z=s.z(.50), hp=15 + n, reward="soldiers", value=30 + n)]
+    # A charge crate sits in front of the palisade: a champion breaks it far
+    # more cheaply than a column of soldiers.
+    d["crates"] = [dict(x=-2.2, z=s.z(.34), hp=12 + n // 2, reward="charge", value=0),
+                   dict(x=2.2, z=s.z(.50), hp=15 + n, reward="soldiers", value=30 + n)]
+    # A stage that eats soldiers on the way in needs a keep it can still crack.
+    d["keep_trim"] = 0.75
 
 
 def survival(s):

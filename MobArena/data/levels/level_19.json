@@ -21,7 +21,7 @@
   {
    "x": -2.2,
    "z": 27,
-   "hp": 24960,
+   "hp": 18720,
    "spawn": {
     "interval": 2.4,
     "count": 88,
@@ -32,7 +32,7 @@
   {
    "x": 2.2,
    "z": 27,
-   "hp": 24960,
+   "hp": 18720,
    "spawn": {
     "interval": 2.4,
     "count": 130,
@@ -60,6 +60,17 @@
    "effects": [
     {
      "type": "add",
+     "value": 16
+    }
+   ]
+  },
+  {
+   "x": 0.0,
+   "z": 13.92,
+   "w": 3.2,
+   "effects": [
+    {
+     "type": "add",
      "value": 8
     }
    ]
@@ -71,7 +82,7 @@
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 4
     }
    ]
   },
@@ -82,7 +93,7 @@
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 4
     }
    ]
   }
@@ -94,7 +105,7 @@
    "z": 11.6,
    "w": 9.6,
    "d": 0.7,
-   "hp": 155
+   "hp": 131
   }
  ],
  "turrets": [],
@@ -564,7 +575,14 @@
  ],
  "crates": [
   {
-   "x": 0.0,
+   "x": -2.2,
+   "z": 9.86,
+   "hp": 21,
+   "reward": "charge",
+   "value": 0
+  },
+  {
+   "x": 2.2,
    "z": 14.5,
    "hp": 34,
    "reward": "soldiers",

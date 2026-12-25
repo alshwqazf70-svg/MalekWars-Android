@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 30,
-   "hp": 58680,
+   "hp": 44010,
    "spawn": {
     "interval": 2.0,
     "count": 206,
@@ -49,6 +49,17 @@
    "effects": [
     {
      "type": "add",
+     "value": 20
+    }
+   ]
+  },
+  {
+   "x": -0.0,
+   "z": 15.36,
+   "w": 3.2,
+   "effects": [
+    {
+     "type": "add",
      "value": 10
     }
    ]
@@ -60,7 +71,7 @@
    "effects": [
     {
      "type": "multiply",
-     "value": 4
+     "value": 5
     }
    ]
   },
@@ -71,7 +82,7 @@
    "effects": [
     {
      "type": "multiply",
-     "value": 4
+     "value": 5
     }
    ]
   }
@@ -83,7 +94,7 @@
    "z": 12.8,
    "w": 9.6,
    "d": 0.7,
-   "hp": 235
+   "hp": 195
   },
   {
    "kind": "barricade",
@@ -536,7 +547,14 @@
  ],
  "crates": [
   {
-   "x": -0.0,
+   "x": 2.2,
+   "z": 10.88,
+   "hp": 29,
+   "reward": "charge",
+   "value": 0
+  },
+  {
+   "x": -2.2,
    "z": 16.0,
    "hp": 50,
    "reward": "soldiers",

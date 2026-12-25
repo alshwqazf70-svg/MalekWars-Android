@@ -701,6 +701,22 @@ def steady_climb(built: list) -> list:
     return built
 
 
+def trim_keeps(built: list) -> list:
+    """Layouts that cost the army on the way in ask for a slightly lighter keep.
+
+    The trim is applied after the rising curve so a design that spends soldiers
+    does not drag every later stage down with it.
+    """
+    for d in built:
+        factor = d.get("keep_trim")
+        if not factor:
+            continue
+        for t in d["towers"]:
+            t["hp"] = max(20, int(round(t["hp"] * factor / 10.0) * 10))
+        d.pop("keep_trim")
+    return built
+
+
 def steady_ladder_climb(built: list, step: float = 1.01) -> list:
     """Keep every ladder siege's core pressure above the previous one.
 
@@ -730,6 +746,7 @@ def main() -> None:
     built += [mirrored(src, 37 + k) for k, src in enumerate(sources[:24])]
     built = [conveyor(ladder(widen_gates(reinforce(horde(d))))) for d in built]
     built = steady_ladder_climb(steady_climb(apply_layouts(variety(built))))
+    built = trim_keeps(built)
     for d in built:
         path = OUT / f"level_{d['id']:02d}.json"
         path.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
