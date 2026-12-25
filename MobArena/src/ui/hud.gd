@@ -340,7 +340,8 @@ func _process(delta: float) -> void:
 				(_boss_pips[k] as ColorRect).color = UIKit.GOLD if k < sim.boss_phase - 1 else UIKit.GREY
 		if left != _boss_shown: # text is only rebuilt when the number changes
 			_boss_shown = left
-			_boss_label.text = Loc.t("shielded") if left < 0 else "%s %d/3  •  %d" % [Loc.t("boss"), sim.boss_phase, left]
+			var guarded := sim.boss_kind == "guardian" and sim.time >= sim.boss_exposed_until
+			_boss_label.text = Loc.t("shielded") if left < 0 else (Loc.t("guarded") if guarded else "%s %d/3  •  %d" % [Loc.t("bossname_" + sim.boss_kind), sim.boss_phase, left])
 	_champion.set_charge(float(sim.champion_charge) / sim.champion_cost())
 	_ultimate.set_charge(float(sim.ult_charge) / sim.ult_cost())
 	_flash.color.a = maxf(0.0, _flash.color.a - delta)

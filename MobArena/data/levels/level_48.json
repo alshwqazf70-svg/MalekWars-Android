@@ -608,8 +608,8 @@
  "boss": {
   "type": "warlord",
   "z": 26.0,
-  "hp_mult": 9.09,
-  "kind": "necro"
+  "hp_mult": 8.91,
+  "kind": "guardian"
  },
  "crates": [
   {
@@ -648,8 +648,8 @@
  },
  "nav": true,
  "adventure": "boss",
- "stage_ar": "عرين سيّد الأرواح",
- "stage_en": "Necromancer's Lair",
+ "stage_ar": "عرين حارس الصخور",
+ "stage_en": "Rock Guardian's Lair",
  "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",
  "hint_en": "Break both side keeps to drop the shield"
 }

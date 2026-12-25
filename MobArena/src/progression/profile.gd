@@ -481,6 +481,10 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 		reward = mini(40 + id * 2, 10 + int(stats.get("kills", 0)) / 4)
 	if level.get("heroic", false):
 		reward = int(round(reward * 1.5))
+	# A harder remix pays a little more; an easier one never pays less.
+	var vd := float(level.get("variant_difficulty", 1.0))
+	if vd > 1.0:
+		reward = int(round(reward * (1.0 + 0.6 * (vd - 1.0))))
 	reward = int(round(reward * (1.0 + BUILDINGS["logistics"] * building("logistics"))))
 	add_coins(reward)
 	var gains := {
@@ -499,6 +503,8 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 	for m in data["daily"]["missions"]:
 		m["progress"] = mini(m["target"], m["progress"] + gains.get(m["id"], 0))
 	if id > 0:
+		# Each finished attempt feeds the next replay variant of this stage.
+		data["attempts"][str(id)] = variant_attempt(id) + 1
 		data["history"].push_front({"level": id, "result": result, "stars": stars, "coins": reward, "date": today()})
 	if data["history"].size() > HISTORY_SIZE:
 		data["history"].resize(HISTORY_SIZE)

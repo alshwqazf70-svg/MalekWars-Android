@@ -586,6 +586,24 @@ func _handle_events() -> void:
 				_magic.smoke(at, 12, 1.3, Color(0.4, 0.3, 0.28, 0.55))
 				_shake_by(0.7)
 				Audio.play("tower_down", 1.4)
+			"boss_frost":
+				var at := Vector3(e[1], 0.4, -e[2])
+				_fx.ring(at, 2.0, Color(0.55, 0.9, 1.0))
+				_magic.spark(at, Color(0.65, 0.95, 1.0), 30, 4.0, 0.4, 0.8)
+				_fx.floating(at + Vector3(0, 1.8, 0), Loc.t("frozen"), Color(0.65, 0.95, 1.0))
+				Audio.play("gate", 0.5)
+			"boss_guard":
+				var at := Vector3(e[1], 0.5, -e[2])
+				_fx.ring(at, 2.6, Color(0.95, 0.75, 0.35))
+				_magic.smoke(at, 8, 1.0, Color(0.55, 0.45, 0.3, 0.55))
+				_shake_by(0.3)
+				Audio.play("tower_hit", 0.9)
+			"boss_dash":
+				var at := Vector3(e[1], 0.4, -e[2])
+				_fx.burst(at, Color(1.0, 0.35, 0.2), 22, 4.5, 1.4)
+				_fx.ring(at, 2.2, Color(1.0, 0.4, 0.2))
+				_shake_by(0.45)
+				Audio.play("boss", 1.6)
 			"boss_raise":
 				_magic.pillar(Vector3(e[1], 0.1, -e[2]), Color(0.6, 0.2, 1.0))
 				_magic.spark(Vector3(e[1], 1.0, -e[2]), Color(0.45, 1.0, 0.5), 40, 6.0, 0.4, 0.9, 1.0)
@@ -615,7 +633,7 @@ func _handle_events() -> void:
 				# Telegraph: a ring closes on the tyrant before its blow lands.
 				var x: float = 0.0 if _ladder else float(e[3])
 				var at := Vector3(x, 0.15, -float(e[2]))
-				if not _ladder and e[1] == "drake":
+				if not _ladder and e[1] in ["drake", "frost"]:
 					# Mark the whole strip that is about to burn.
 					for k in range(1, 4):
 						_fx.ring(at + Vector3(0, 0, k * 2.6), 1.8, Color(1.0, 0.4, 0.05))

@@ -191,7 +191,7 @@ static func daily(day: int) -> Dictionary:
 ## The boss of the week: one lair, one creature, the same for everyone in the
 ## same week, again with no network involved.
 static func weekly(week: int) -> Dictionary:
-	var kinds := ["warlord", "necro", "dragon"]
+	var kinds := ["warlord", "necro", "dragon", "frost", "guardian", "hunter"]
 	var kind: String = kinds[week % kinds.size()]
 	var themes := ["volcano", "crystal", "sakura", "night", "canyon"]
 	var d := {

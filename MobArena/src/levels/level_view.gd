@@ -813,7 +813,7 @@ func _make_turret(t: Dictionary) -> Node3D:
 
 # ------------------------------------------------------------------- crates
 
-const CRATE_COLORS := {"soldiers": Color(0.2, 0.6, 1.0), "charge": Color(0.7, 0.4, 1.0), "heal": Color(0.25, 0.8, 0.4), "fever": Color(1.0, 0.5, 0.1)}
+const CRATE_COLORS := {"soldiers": Color(0.2, 0.6, 1.0), "charge": Color(0.7, 0.4, 1.0), "heal": Color(0.25, 0.8, 0.4), "fever": Color(1.0, 0.5, 0.1), "rescue": Color(1.0, 0.45, 0.72)}
 
 func _make_crate(c: Dictionary) -> Dictionary:
 	var node := Node3D.new()

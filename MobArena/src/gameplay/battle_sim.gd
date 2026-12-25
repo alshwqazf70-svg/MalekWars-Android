@@ -103,6 +103,15 @@ var boss_strikes: Array = []
 var _shell_next := 0.0
 var _shell_every := 0.0 # 0 = this battle has no bombardment
 var stun_until := 0.0
+## Timed world events authored per stage: telegraphed meteors and rockfalls
+## that punish a clumped stream, and storms that slow the enemy line.
+var world_events: Array = []
+var _pending_strikes: Array = []
+var storm_until := 0.0
+## The frost drake's breath: the cannon locks solid and the blue stream
+## slows where the cold column lands.
+var cannon_frozen_until := 0.0
+var blue_slow_until := 0.0
 var bonus_score := 0
 ## The loot window: when a keep cracks, every kill for the next seconds pays
 ## double (triple if a second keep cracks inside the window). Timing a burst --
@@ -245,6 +254,16 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	_boss_warned = -1.0
 	_special_next = {}
 	stun_until = 0.0
+	world_events = []
+	for ev: Dictionary in level.get("events", []):
+		var e := ev.duplicate()
+		e["fired"] = false
+		world_events.append(e)
+	world_events.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
+	_pending_strikes = []
+	storm_until = 0.0
+	cannon_frozen_until = 0.0
+	blue_slow_until = 0.0
 	bonus_score = 0
 	loot_until = 0.0
 	loot_mult = 1
@@ -318,6 +337,8 @@ func _spawn_horde(h: Dictionary) -> void:
 # ---------------------------------------------------------------- input API
 
 func set_cannon_target(x_pos: float) -> void:
+	if time < cannon_frozen_until:
+		return
 	var hw := LevelData.half_width(lane, CANNON_Z) - 0.6
 	cannon_target_x = clampf(x_pos, -hw, hw)
 
@@ -471,6 +492,40 @@ func step(dt: float) -> void:
 	_update_turrets(dt)
 	_check_end()
 
+## World events fire once at their authored second. Meteors and rockfalls
+## are telegraphed for 1.3 s (the same readable warning as a boss blow), so
+## the counterplay is positioning: spread the stream, or move the cannon.
+func _update_world_events() -> void:
+	for ev: Dictionary in world_events:
+		if bool(ev.get("fired", false)) or time < float(ev.get("t", 9999.0)):
+			continue
+		ev["fired"] = true
+		match str(ev.get("kind", "")):
+			"storm":
+				storm_until = time + float(ev.get("value", 6.0))
+				_event(["storm", float(ev.get("value", 6.0))])
+			"meteor", "rockfall":
+				var x := float(ev.get("x", 0.0))
+				var z := float(ev.get("z", length * 0.4))
+				_pending_strikes.append({"x": x, "z": z, "t": time + 1.3, "kind": str(ev["kind"])})
+				_event([str(ev["kind"]) + "_warn", x, z, 1.3])
+	for k in range(_pending_strikes.size() - 1, -1, -1):
+		var st: Dictionary = _pending_strikes[k]
+		if time < float(st["t"]):
+			continue
+		_pending_strikes.remove_at(k)
+		var x: float = float(st["x"])
+		var z: float = float(st["z"])
+		if str(st["kind"]) == "meteor":
+			_splash(0, x, z, 2.2, 2.0, 48)
+			_event(["meteor_hit", x, z])
+		else:
+			_splash(0, x, z, 1.6, 3.0, 32)
+			_splash(1, x, z, 1.6, 3.0, 32)
+			_event(["rockfall_hit", x, z])
+	_resolve_blasts()
+
+
 func _update_shells() -> void:
 	var standing := false
 	for t in towers:
@@ -556,14 +611,14 @@ func _update_boss() -> void:
 		boss_phase = phase
 		_enter_boss_phase(i)
 	if _boss_goal != INF:
-		store.x[i] = move_toward(store.x[i], _boss_goal, 1.6 / 30.0)
+		store.x[i] = move_toward(store.x[i], _boss_goal, (2.6 if boss_kind == "hunter" else 1.6) / 30.0)
 	if time >= _boss_next - 1.2 and _boss_warned != _boss_next and time >= stun_until:
 		_boss_warned = _boss_next
-		boss_aim = _breath_spot(i) if boss_kind == "dragon" else store.x[i]
-		_event(["boss_warn", {"dragon": "drake", "necro": "necro"}.get(boss_kind, "slam"), store.z[i], boss_aim])
+		boss_aim = _breath_spot(i) if boss_kind in ["dragon", "frost"] else store.x[i]
+		_event(["boss_warn", {"dragon": "drake", "necro": "necro", "frost": "frost", "guardian": "guardian", "hunter": "hunter"}.get(boss_kind, "slam"), store.z[i], boss_aim])
 		# Every other blow is aimed at the cannon: telegraph it, then land it
 		# where the cannon stood. Move aside and it misses.
-		if _boss_blows % 2 == 0 or boss_phase >= 2:
+		if _boss_blows % 2 == 0 or boss_phase >= 2 or boss_kind == "hunter":
 			boss_strikes.append({"x": cannon_x, "t": time + BOSS_AIM_WARN, "kind": boss_kind})
 			_event(["boss_aim", boss_kind, cannon_x, store.z[i]])
 	if time < _boss_next or time < stun_until:
@@ -602,6 +657,29 @@ func _update_boss() -> void:
 				_spawn_block(UT.IMP, clampf(x - mid + side * 2.2, -hw, hw), z - 1.5, 9)
 				_event(["summon", clampf(x + side * 2.2, -hw, hw), z - 1.5])
 			_event(["boss_raise", x, z])
+		"frost":
+			every = 5.5
+			var frng := store.team_range(0)
+			for j in range(frng.x, frng.y):
+				if (store.flags[j] & 1) and absf(store.x[j] - boss_aim) < 1.8 and store.z[j] < z and store.z[j] > z - 9.0:
+					var n: int = mini(store.count[j], 5)
+					for k in n:
+						_damage(j, 1.2)
+			cannon_frozen_until = maxf(cannon_frozen_until, time + 0.7 + 0.2 * float(boss_phase - 1))
+			blue_slow_until = maxf(blue_slow_until, time + 2.0)
+			_event(["boss_frost", boss_aim, z])
+		"guardian":
+			every = 7.0
+			_splash(0, x, z - 0.8, 3.4, 3.5, 40)
+			_event(["boss_stomp", x, z])
+			_event(["boss_guard", x, z])
+		"hunter":
+			every = 5.0
+			var hmid := LevelData.center(lane, z)
+			var hside := -1.0 if cannon_x < hmid else 1.0
+			_boss_goal = hmid + hside * maxf(0.0, LevelData.half_width(lane, z) - 1.7)
+			_splash(0, x, z - 0.8, 2.6, 3.0, 36)
+			_event(["boss_dash", x, z])
 		_:
 			_splash(0, x, z - 0.8, 3.0, 3.0, 36)
 			_event(["boss_stomp", x, z])
@@ -650,6 +728,17 @@ func _enter_boss_phase(i: int) -> void:
 			for k in 3:
 				_spawn_block(UT.IMP, (k - 1) * (hw - 1.3), z - 2.5, 6 * boss_phase)
 				_event(["summon", mid + (k - 1) * (hw - 1.3), z - 2.5])
+		"frost":
+			_spawn_block(UT.SPRINTER, 0.0, z - 1.0, 4 * boss_phase)
+		"guardian":
+			for gside: float in [-1.0, 1.0]:
+				_spawn_block(UT.BRUTE, gside * (hw - 1.4), z - 1.0, boss_phase)
+			_event(["boss_guard", store.x[i], z])
+		"hunter":
+			_spawn_block(UT.SPRINTER, 0.0, z - 1.0, 3 * boss_phase)
+			var hmid2 := LevelData.center(lane, z)
+			var away := -1.0 if store.x[i] > hmid2 else 1.0
+			_boss_goal = hmid2 + away * maxf(0.0, hw - 1.7)
 		_:
 			# The warlord charges over to one flank and calls his guard to the other.
 			var side := -1.0 if boss_phase == 2 else 1.0
@@ -738,6 +827,10 @@ func _update_movers(dt: float) -> void:
 		nav.refresh(time, obstacles, _nav_goals())
 
 func _update_cannon(dt: float) -> void:
+	if time < cannon_frozen_until:
+		# Locked in ice: no traverse, no volley, and the charge does not bank.
+		_fire_timer = maxf(_fire_timer, 0.0)
+		return
 	cannon_x = lerpf(cannon_x, cannon_target_x, minf(1.0, dt * 22.0))
 	_fire_timer = maxf(_fire_timer - dt, -0.2)
 	if not firing:
@@ -1087,6 +1180,10 @@ func _update_units(dt: float) -> void:
 			speed *= 1.45
 		if stunned:
 			speed *= 0.15
+		if team == 1 and time < storm_until:
+			speed *= 0.55
+		if team == 0 and time < blue_slow_until:
+			speed *= 0.6
 		if fighting:
 			if nav != null:
 				# Open ground: the front rank keeps shoving forward, so an army
@@ -1400,6 +1497,10 @@ func _damage(i: int, amount: float) -> void:
 		amount /= enemy_power
 		if _shield_was and store.type[i] == UT.WARLORD and boss_shielded():
 			amount *= 0.12
+		elif store.type[i] == UT.WARLORD and boss_kind == "guardian" and time >= boss_exposed_until:
+			# The rock guardian sheds blows off its shell; only the open moment
+			# after its own blow (handled below) hurts it properly.
+			amount *= 0.55
 		elif store.type[i] == UT.WARLORD and time < boss_exposed_until:
 			amount *= BOSS_WEAK_BONUS
 	var x_pos: float = store.x[i]

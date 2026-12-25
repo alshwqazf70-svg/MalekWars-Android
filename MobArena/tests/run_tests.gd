@@ -1345,6 +1345,60 @@ func test_generated_stages_carry_events_and_rescues() -> void:
 	check(adventures.size() >= 10, "ten adventure kinds (%d)" % adventures.size())
 
 
+## ------------------------------------------------------------ new tyrants
+
+func test_frost_drake_freezes_the_cannon_and_slows_the_stream() -> void:
+	var s = _sim({"boss": {"type": "warlord", "z": 18.0, "kind": "frost"}, "lane": [[0.0, 4.8], [20.0, 4.8]]})
+	s.set_firing(true)
+	for k in 6:
+		_run(s, 1.0)
+		if s.cannon_frozen_until > s.time:
+			break
+	check(s.cannon_frozen_until > s.time, "the cannon is locked in ice (until %.1f at %.1f)" % [s.cannon_frozen_until, s.time])
+	check(s.blue_slow_until > s.time, "and the cold column slows the stream")
+	var fired_before: int = s.stats["fired"]
+	_run(s, 0.4)
+	eq(s.stats["fired"], fired_before, "no volleys while frozen")
+
+
+func test_rock_guardian_sheds_blows_until_exposed() -> void:
+	var s = _sim({"boss": {"type": "warlord", "z": 18.0, "kind": "guardian"}})
+	var i: int = s.boss_index
+	var a: float = s.store.hp[i]
+	s._damage(i, 10.0)
+	var shelled: float = a - s.store.hp[i]
+	s.boss_exposed_until = s.time + 1.0
+	a = s.store.hp[i]
+	s._damage(i, 10.0)
+	var exposed: float = a - s.store.hp[i]
+	check(exposed > shelled * 2.0, "the shell sheds (%.1f) until it opens (%.1f)" % [shelled, exposed])
+
+
+func test_hunter_aims_every_blow_and_never_stays_put() -> void:
+	var s = _sim({"boss": {"type": "warlord", "z": 18.0, "kind": "hunter", "hp_mult": 30.0}, "lane": [[0.0, 6.0], [20.0, 6.0]]})
+	s.set_firing(true)
+	var aims := 0
+	var start_x: float = s.store.x[s.boss_index]
+	for i in int(14.0 / DT):
+		s.step(DT)
+		for e: Array in s.events:
+			if e[0] == "boss_aim":
+				aims += 1
+		s.events.clear()
+	check(aims >= 1, "the hunter marks the cannon from the first blow (%d)" % aims)
+	check(absf(s.store.x[s.boss_index] - start_x) > 0.8 or s._boss_goal != INF, "the hunter keeps crossing the lair")
+
+
+func test_every_tyrant_kind_fights_in_the_campaign() -> void:
+	var kinds := {}
+	for n in range(1, LevelData.count() + 1):
+		var d: Dictionary = LevelData.load_level(n)
+		if d.has("boss"):
+			kinds[str(d["boss"].get("kind", ""))] = true
+	for kind in ["warlord", "dragon", "necro", "frost", "guardian", "hunter"]:
+		check(kinds.has(kind), "a %s lair exists" % kind)
+
+
 ## Arabic must not mirror a ratio or a plus sign: they travel inside an LTR
 ## isolate so "0 / 300" and "+40" read the same in both directions.
 func test_numbers_are_isolated_left_to_right() -> void:

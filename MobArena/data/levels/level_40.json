@@ -561,7 +561,7 @@
  "boss": {
   "type": "warlord",
   "z": 21.0,
-  "hp_mult": 8.82,
+  "hp_mult": 8.65,
   "kind": "necro"
  },
  "crates": [

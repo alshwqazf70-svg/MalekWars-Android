@@ -599,8 +599,8 @@
  "boss": {
   "type": "warlord",
   "z": 27.0,
-  "hp_mult": 8.56,
-  "kind": "warlord"
+  "hp_mult": 8.4,
+  "kind": "hunter"
  },
  "crates": [
   {
@@ -639,8 +639,8 @@
  },
  "nav": true,
  "adventure": "boss",
- "stage_ar": "عرين أمير الحرب",
- "stage_en": "Warlord's Lair",
+ "stage_ar": "عرين الصياد",
+ "stage_en": "The Hunter's Lair",
  "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",
  "hint_en": "Break both side keeps to drop the shield"
 }

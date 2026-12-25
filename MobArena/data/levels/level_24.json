@@ -598,7 +598,7 @@
  "boss": {
   "type": "warlord",
   "z": 26.0,
-  "hp_mult": 8.07,
+  "hp_mult": 7.92,
   "kind": "dragon"
  },
  "crates": [

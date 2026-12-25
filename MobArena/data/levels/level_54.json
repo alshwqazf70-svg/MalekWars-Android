@@ -538,8 +538,8 @@
  "boss": {
   "type": "warlord",
   "z": 26.0,
-  "hp_mult": 9.36,
-  "kind": "dragon"
+  "hp_mult": 9.18,
+  "kind": "frost"
  },
  "crates": [
   {
@@ -578,8 +578,8 @@
  },
  "nav": true,
  "adventure": "boss",
- "stage_ar": "عرين التنين",
- "stage_en": "Dragon's Lair",
+ "stage_ar": "عرين تنين الجليد",
+ "stage_en": "Frost Drake's Lair",
  "hint_ar": "أطلق حين ينزاح الجدار",
  "hint_en": "Fire when the wall slides away"
 }

@@ -263,7 +263,7 @@ def _mirror(d):
 
 # Bosses: how this tyrant has to be fought.
 BOSS_PLANS = {8: ("warlord", "totems"), 24: ("dragon", "cover"), 30: ("necro", "pillars"),
-              36: ("warlord", "totems_doors"), 48: ("necro", "totems"), 54: ("dragon", "pistons"),
+              36: ("hunter", "totems_doors"), 48: ("guardian", "totems"), 54: ("frost", "pistons"),
               40: ("necro", "pillars"), 60: ("dragon", "totems_mills")}
 
 
@@ -287,6 +287,10 @@ def _boss_stage(d):
     d["boss"]["kind"] = kind
     if n == 8:  # the first lair lasts long enough to show all three phases
         d["boss"]["hp_mult"] = round(d["boss"]["hp_mult"] * 1.7, 2)
+    if kind == "frost":  # a frozen cannon cannot pay for a full-health drake
+        d["boss"]["hp_mult"] = round(d["boss"]["hp_mult"] * 0.9, 2)
+    if kind == "guardian":  # the shell eats blows between exposed moments
+        d["boss"]["hp_mult"] = round(d["boss"]["hp_mult"] * 0.95, 2)
     s = Stage(d)
     # A lair has to fit the creature: a plaza around the boss instead of a
     # corridor, with cover to break the line and room to dodge its blows.
@@ -296,7 +300,8 @@ def _boss_stage(d):
                   mul(-5.2, s.z(.60), 2, 2.4), mul(5.2, s.z(.60), 2, 2.4), mul(0, s.z(.70), 2, 3.0)]
     d["obstacles"] = [post(-5.2, s.z(.52), .6), post(5.2, s.z(.52), .6)]
     d["crates"] = [dict(x=0.0, z=s.z(.36), hp=20 + n, reward="charge", value=0)]
-    names = {"warlord": ("أمير الحرب", "Warlord"), "necro": ("سيّد الأرواح", "Necromancer"), "dragon": ("التنين", "Dragon")}
+    names = {"warlord": ("أمير الحرب", "Warlord"), "necro": ("سيّد الأرواح", "Necromancer"), "dragon": ("التنين", "Dragon"),
+             "frost": ("تنين الجليد", "Frost Drake"), "guardian": ("حارس الصخور", "Rock Guardian"), "hunter": ("الصياد", "The Hunter")}
     ar, en = names[kind]
     d["adventure"] = "boss"
     d["stage_ar"], d["stage_en"] = "عرين " + ar, en + "'s Lair"
