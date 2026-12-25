@@ -1439,12 +1439,12 @@ func test_every_tyrant_kind_fights_in_the_campaign() -> void:
 ## --------------------------------------------------------------- talent trees
 
 func test_specialisation_trees_and_passives_fold_into_the_loadout() -> void:
-	check(Profile.Loadout.CHAMPION_SPECS.keys().size() == 6, "every champion has a tree")
-	check(Profile.Loadout.ULTIMATE_SPECS.keys().size() == 8, "every ultimate has a tree")
+	check(Loadout.CHAMPION_SPECS.keys().size() == 6, "every champion has a tree")
+	check(Loadout.ULTIMATE_SPECS.keys().size() == 8, "every ultimate has a tree")
 	for champ in ["champ_titan", "champ_archer", "champ_mecha", "champ_dino", "champ_djinn", "champ_colossus"]:
-		eq(Profile.Loadout.CHAMPION_SPECS[champ].size(), 3, "%s has three nodes" % champ)
-		check(Profile.Loadout.CHAMPION_PASSIVES.has(champ), "%s has an always-on trait" % champ)
-	var d: Dictionary = Profile.Loadout.default_loadout()
+		eq(Loadout.CHAMPION_SPECS[champ].size(), 3, "%s has three nodes" % champ)
+		check(Loadout.CHAMPION_PASSIVES.has(champ), "%s has an always-on trait" % champ)
+	var d: Dictionary = Loadout.default_loadout()
 	for key in ["spec_radius", "spec_power", "spec_tower", "spec_hp", "spec_cd", "spec_ult_amp",
 			"spec_ult_power", "spec_ult_tower", "spec_ult_time", "passive_taken", "passive_power",
 			"passive_tower", "passive_cd", "passive_fever", "passive_ult"]:
@@ -1453,19 +1453,20 @@ func test_specialisation_trees_and_passives_fold_into_the_loadout() -> void:
 
 
 func test_spec_purchase_unlocks_and_switches_for_free() -> void:
-	var before: int = Profile.coins()
-	Profile.add_coins(5000)
-	check(Profile.spec_cost("champion", "champ_titan", "titan_siege") == 600, "the second champion node costs 600")
-	check(Profile.buy_spec("champion", "champ_titan", "titan_siege"), "the siege node can be bought")
-	eq(Profile.spec_of("champion", "champ_titan"), "titan_siege", "and becomes active")
-	eq(Profile.coins(), before + 5000 - 600, "the coins were spent once")
-	check(Profile.buy_spec("champion", "champ_titan", "titan_shock"), "a second node can be bought too")
-	eq(Profile.spec_of("champion", "champ_titan"), "titan_shock", "and switches the active node")
-	var spend: int = Profile.coins()
-	check(Profile.buy_spec("champion", "champ_titan", "titan_siege"), "owned nodes re-equip freely")
-	eq(Profile.coins(), spend, "switching an owned node costs nothing")
-	check(not Profile.buy_spec("champion", "champ_titan", "nope"), "unknown nodes are refused")
-	Profile.add_coins(-5000)
+	var prof := _isolate_save()
+	var before: int = prof.coins()
+	prof.add_coins(5000)
+	check(prof.spec_cost("champion", "champ_titan", "titan_siege") == 600, "the second champion node costs 600")
+	check(prof.buy_spec("champion", "champ_titan", "titan_siege"), "the siege node can be bought")
+	eq(prof.spec_of("champion", "champ_titan"), "titan_siege", "and becomes active")
+	eq(prof.coins(), before + 5000 - 600, "the coins were spent once")
+	check(prof.buy_spec("champion", "champ_titan", "titan_shock"), "a second node can be bought too")
+	eq(prof.spec_of("champion", "champ_titan"), "titan_shock", "and switches the active node")
+	var spend: int = prof.coins()
+	check(prof.buy_spec("champion", "champ_titan", "titan_siege"), "owned nodes re-equip freely")
+	eq(prof.coins(), spend, "switching an owned node costs nothing")
+	check(not prof.buy_spec("champion", "champ_titan", "nope"), "unknown nodes are refused")
+	prof.add_coins(-5000)
 
 
 func test_spec_nodes_change_how_the_champion_fights() -> void:
