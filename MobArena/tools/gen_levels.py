@@ -941,8 +941,12 @@ _TRIM_LOSE = {39}
 # the front stalls against the horde legion and the keep-spawned
 # defenders long before it ever reaches the towers, so the deeper trim
 # thins the legion, the defender stream and the wave pressure too.
-_STUB_TIMEOUT = {19, 22, 26, 29, 31, 32, 35, 38, 53, 57, 67, 68, 81, 95, 98, 100}
-_STUB_LOSE = {61, 69, 71, 86, 90}
+_STUB_TIMEOUT = {19, 26, 38, 67, 68, 81, 95, 98}
+_STUB_LOSE = {61}
+# Round three: a dozen stages still stall or fall even after the
+# round-two front trims, so they get a deeper cut across the board.
+_STUB3_TIMEOUT = {22, 31, 32, 35, 53, 57, 71, 100}
+_STUB3_LOSE = {29, 69, 86, 90}
 
 
 def _trim(d: dict, tower_mult: float, giant_mult: float, ep_mult: float,
@@ -966,7 +970,11 @@ def _trim(d: dict, tower_mult: float, giant_mult: float, ep_mult: float,
 def balance_trims(built: list) -> list:
     for d in built:
         n = int(d["id"])
-        if n in _STUB_TIMEOUT:
+        if n in _STUB3_TIMEOUT:
+            _trim(d, 0.45, 0.4, 1.45, fill_mult=0.5, spawn_mult=0.35, wave_mult=0.65)
+        elif n in _STUB3_LOSE:
+            _trim(d, 0.5, 0.45, 1.7, fill_mult=0.55, spawn_mult=0.4, wave_mult=0.6)
+        elif n in _STUB_TIMEOUT:
             _trim(d, 0.6, 0.55, 1.18, fill_mult=0.65, spawn_mult=0.55, wave_mult=0.85)
         elif n in _STUB_LOSE:
             _trim(d, 0.65, 0.6, 1.3, fill_mult=0.7, spawn_mult=0.6, wave_mult=0.8)
