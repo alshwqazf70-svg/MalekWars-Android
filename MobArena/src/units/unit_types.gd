@@ -21,7 +21,11 @@ const GIANT := 15        # player heavy ally fired by the Bertha cannon
 const SHIELDER := 16     # enemy: tower shield, only a flank or a back hurts it
 const SPLITTER := 17     # enemy: breaks into two halves when it dies
 const TOTEM := 18        # enemy: a stationary idol that heals the line
-const COUNT := 19
+const LANCER := 19       # player: long reach, hits two ranks deep
+const SHADE := 20        # player: fast and fragile, arrives before the line
+const CHAMP_DJINN := 21  # player champion: ranged fire over the whole lane
+const CHAMP_COLOSSUS := 22 # player champion: hammer, the widest cleave
+const COUNT := 23
 
 const TEAM_BLUE := 0
 const TEAM_RED := 1
@@ -47,6 +51,10 @@ const TABLE := [
 	["shielder", 1, 9.0, 2.0, 0.70, 1.5, 0.34, 0.60, 4.0, 0.0, 1, 1.5],
 	["splitter", 1, 4.0, 1.5, 0.50, 2.6, 0.28, 0.50, 2.0, 0.0, 1, 1.1],
 	["totem", 1, 14.0, 0.0, 1.00, 0.0, 0.40, 0.00, 0.0, 0.0, 1, 1.6],
+	["lancer", 0, 1.6, 1.6, 0.55, 3.2, 0.24, 1.30, 1.4, 0.35, 3, 1.15],
+	["shade", 0, 0.7, 1.2, 0.26, 6.8, 0.17, 0.50, 1.0, 0.0, 1, 0.88],
+	["champ_djinn", 0, 60.0, 4.0, 0.45, 2.5, 0.62, 6.50, 16.0, 1.3, 6, 2.9],
+	["champ_colossus", 0, 140.0, 8.0, 0.85, 1.8, 0.90, 1.45, 34.0, 2.4, 14, 3.8],
 ]
 
 static func type_name(t: int) -> String:
@@ -62,13 +70,14 @@ static func team_of(t: int) -> int:
 	return TABLE[t][1]
 
 static func is_champion(t: int) -> bool:
-	return t == CHAMP_TITAN or t == CHAMP_ARCHER or t == CHAMP_DINO or t == CHAMP_MECHA
+	return t == CHAMP_TITAN or t == CHAMP_ARCHER or t == CHAMP_DINO or t == CHAMP_MECHA \
+		or t == CHAMP_DJINN or t == CHAMP_COLOSSUS
 
 static func is_big(t: int) -> bool:
 	return is_champion(t) or t == GOLEM or t == WARLORD or t == GIANT
 
 static func is_ranged(t: int) -> bool:
-	return t == CHAMP_ARCHER or t == HEXER or t == CHAMP_DINO
+	return t == CHAMP_ARCHER or t == HEXER or t == CHAMP_DINO or t == CHAMP_DJINN
 
 ## The tower shield only covers the way the shielder is facing: a hit from the
 ## side or from behind is a hit.
@@ -77,3 +86,7 @@ static func is_shielded(t: int) -> bool:
 
 static func is_totem(t: int) -> bool:
 	return t == TOTEM
+
+## A lancer reaches over the first rank, so it is drawn with a longer shaft.
+static func is_lancer(t: int) -> bool:
+	return t == LANCER

@@ -23,6 +23,13 @@ const SKINS := {
 	"gold": {"cost": 2400, "color": Color(1.0, 0.72, 0.12)},
 	"violet": {"cost": 1600, "color": Color(0.62, 0.38, 1.0)},
 }
+## Three liveries every unit type can wear. They are earned with campaign stars,
+## cost nothing, and only change the colour of that one type in the crowd.
+const LIVERIES := [
+	{"id": "ember", "stars": 0, "color": Color(1.0, 0.45, 0.18), "ar": "جمري", "en": "Ember"},
+	{"id": "jade", "stars": 18, "color": Color(0.25, 0.92, 0.55), "ar": "يشمي", "en": "Jade"},
+	{"id": "frost", "stars": 45, "color": Color(0.55, 0.86, 1.0), "ar": "صقيعي", "en": "Frost"},
+]
 const ITEM_KINDS := ["cannon", "mob", "champion", "ultimate", "skin"]
 const MISSIONS := [
 	{"id": "kills", "target": 150, "reward": 150},
@@ -76,6 +83,7 @@ static func defaults() -> Dictionary:
 		"achievements": {},
 		"history": [],
 		"settings": {"lang": "ar", "music": true, "sfx": true, "haptics": true, "quality": 1, "perf": false},
+		"livery": {},
 	}
 
 ## Merge saved values over defaults so old saves survive new fields. JSON turns
@@ -349,6 +357,33 @@ func add_bonus(n: int) -> void:
 	add_coins(n)
 	save()
 	changed.emit()
+
+func livery_unlocked(i: int) -> bool:
+	if i < 0 or i >= LIVERIES.size():
+		return false
+	return total_stars() >= int(LIVERIES[i]["stars"])
+
+## The chosen livery of one type: type name -> index in LIVERIES.
+func livery_of(type_name: String) -> int:
+	return int(data["livery"].get(type_name, 0))
+
+func set_livery(type_name: String, i: int) -> bool:
+	if not livery_unlocked(i):
+		return false
+	data["livery"][type_name] = i
+	save()
+	changed.emit()
+	return true
+
+## Every owned, equipped army type with its colour, as the crowd view wants it.
+func livery_colors() -> Dictionary:
+	var out := {}
+	for kind in ["mob", "champion"]:
+		var id := str(data["equipped"][kind])
+		var i := livery_of(id)
+		if livery_unlocked(i):
+			out[id] = LIVERIES[i]["color"]
+	return out
 
 func skin_color() -> Color:
 	return SKINS[data["equipped"]["skin"]]["color"]

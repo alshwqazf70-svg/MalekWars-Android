@@ -81,6 +81,7 @@ func setup(level_data: Dictionary) -> void:
 	var stage := int(level.get("id", 1))
 	var foe_tier: int = 0 if stage < 15 else (1 if stage < 35 else 2)
 	_crowd.setup(Profile.skin_color(), quality > 0, UIKit.font(), tier, foe_tier)
+	_crowd.set_livery(Profile.livery_colors())
 	# The culling box comes from the stage itself: the open battlefields are
 	# wider than any fixed box, and a culled MultiMesh takes the army with it.
 	_crowd.set_bounds(sim.length, LevelData.max_half_width(sim.lane))

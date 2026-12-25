@@ -399,6 +399,28 @@ func use_ultimate() -> bool:
 				for side: float in [-1.0, 1.0]:
 					_spawn_block(t, clampf(cannon_x + side * 0.9, -3.5, 3.5), CANNON_Z + 0.6, 1)
 			_event(["ult", "legion", cannon_x, CANNON_Z])
+		"quake":
+			# The ground opens along the whole road: everything on it is hit, and
+			# the keeps take a real bite as well.
+			var rng := store.team_range(1)
+			for i in range(rng.x, rng.y):
+				if store.flags[i] & 1:
+					_damage(i, 9.0 * power)
+			for k in towers.size():
+				if towers[k]["hp"] > 0.0:
+					towers[k]["hp"] = maxf(0.0, float(towers[k]["hp"]) - 220.0 * power)
+			_event(["ult", "quake", 0.0, length * 0.5])
+		"falcon":
+			# A falcon stoops down the middle: a line of damage from the cannon
+			# to the last keep, thinning the road for the army behind it.
+			var rng2 := store.team_range(1)
+			for i in range(rng2.x, rng2.y):
+				if (store.flags[i] & 1) and absf(store.x[i] - cannon_x) < 1.6:
+					_damage(i, 26.0 * power)
+			for k in towers.size():
+				if towers[k]["hp"] > 0.0:
+					towers[k]["hp"] = maxf(0.0, float(towers[k]["hp"]) - 160.0 * power)
+			_event(["ult", "falcon", cannon_x, 0.0])
 		"portal":
 			var z := minf(length * 0.35, 7.0)
 			var gate := {
@@ -719,7 +741,8 @@ func _update_cannon(dt: float) -> void:
 		_fire_timer = maxf(_fire_timer, 0.0)
 		return
 	var spec: Dictionary = Loadout.CANNONS[loadout["cannon"]]
-	var mob: String = loadout["mob"]
+	# A cannon may carry its own soldier; otherwise the equipped mob is fired.
+	var mob: String = str(spec.get("mob", "")) if str(spec.get("mob", "")) != "" else str(loadout["mob"])
 	var interval: float = float(spec["interval"]) * float(Loadout.MOBS[mob]["interval_mult"]) / float(loadout["fire_rate"])
 	var t := UT.id_of(mob)
 	var fever := fever_active()

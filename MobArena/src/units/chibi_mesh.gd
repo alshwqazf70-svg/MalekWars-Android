@@ -19,9 +19,10 @@ const INK := Color(0.05, 0.05, 0.1, 0)
 const GOLD := Color(1.0, 0.8, 0.2, 0)
 const STEEL := Color(0.85, 0.9, 1.0, 0)
 const BONE := Color(1.0, 0.93, 0.75, 0)
+const WOOD := Color(0.55, 0.36, 0.18, 0)
 
 const KINDS := ["sprite", "guardian", "dasher", "imp", "brute", "sprinter",
-	"shielder", "splitter", "totem",
+	"shielder", "splitter", "totem", "lancer", "shade", "champ_djinn", "champ_colossus",
 	"champ_titan", "champ_archer", "champ_mecha", "champ_dino", "giant", "golem", "warlord"]
 const BIG := ["champ_titan", "champ_archer", "champ_mecha", "champ_dino", "giant", "golem", "warlord"]
 const CAPE := Color(0.12, 0.36, 0.95, 0)
@@ -55,6 +56,22 @@ static func _weapon(p: Array, kind: String) -> void:
 			p.append([Vector3(0.18, 0.27, -0.03), Vector3(0.012, 0.09, 0.018), STEEL, "hand_r", 6, 5])
 		"splitter":
 			p.append([Vector3(0.15, 0.24, -0.03), Vector3(0.012, 0.06, 0.016), BONE, "hand_r", 6, 5])
+		"lancer":
+			# A long spear reaching well past the shoulder.
+			p.append([Vector3(0.17, 0.26, -0.03), Vector3(0.012, 0.27, 0.012), STEEL, "hand_r", 6, 5])
+			p.append([Vector3(0.17, 0.53, -0.03), Vector3(0.03, 0.05, 0.03), GOLD, "hand_r", 5, 4])
+		"shade":
+			for side: float in [-1.0, 1.0]:
+				p.append([Vector3(side * 0.12, 0.24, -0.02), Vector3(0.014, 0.075, 0.014), BONE, "hand_r" if side > 0.0 else "hand_l", 5, 4])
+		"champ_djinn":
+			# A floating lamp-bearer: bronze rings and a burning core.
+			p.append([Vector3(0, 0.4, -0.22), Vector3(0.07, 0.1, 0.07), GOLD, "body", 8, 5])
+			for side: float in [-1.0, 1.0]:
+				p.append([Vector3(side * 0.26, 0.52, 0), Vector3(0.035, 0.035, 0.035), Color(0.5, 1.0, 0.9, 0), "head", 6, 4])
+		"champ_colossus":
+			# A hammer the size of a door.
+			p.append([Vector3(0.3, 0.2, -0.04), Vector3(0.035, 0.19, 0.035), WOOD, "hand_r", 6, 5])
+			p.append([Vector3(0.3, 0.02, -0.04), Vector3(0.16, 0.09, 0.11), STEEL, "hand_r", 9, 6])
 		"hexer":
 			p.append([Vector3(0.17, 0.32, -0.02), Vector3(0.011, 0.26, 0.011), Color(0.32, 0.18, 0.42, 0), "hand_r", 6, 4])
 			p.append([Vector3(0.17, 0.60, -0.02), Vector3(0.034, 0.034, 0.034), Color(0.72, 0.42, 1.0, 0), "hand_r", 7, 5])

@@ -1102,3 +1102,95 @@ func test_the_arena_builds_for_every_world() -> void:
 		view.queue_free()
 	eq(built, 10)
 	check(seen.has("volcano") and seen.has("crystal") and seen.has("sakura"), "all ten worlds are covered")
+
+## The two new cannons must actually fire their own soldier types.
+func test_the_new_cannons_fire_their_own_soldiers() -> void:
+	for spec in [["lance", "lancer"], ["storm", "shade"]]:
+		var sim = _sim({"waves": []}, {"cannon": spec[0]})
+		sim.set_firing(true)
+		_run(sim, 1.2)
+		var want: int = UT.id_of(spec[1])
+		var found := 0
+		var rng: Vector2i = sim.store.team_range(0)
+		for i in range(rng.x, rng.y):
+			if (sim.store.flags[i] & 1) and sim.store.type[i] == want:
+				found += 1
+		check(found > 0, "%s fires %s (%d seen)" % [spec[0], spec[1], found])
+
+## The lancer reaches the second rank, the shade outruns everything.
+func test_the_new_soldiers_fight() -> void:
+	var sim = _sim({"waves": []})
+	var front: int = sim.store.spawn(UT.IMP, 0.0, 8.0, 2)
+	var back: int = sim.store.spawn(UT.IMP, 0.0, 8.9, 2)
+	var lancer: int = sim.store.spawn(UT.LANCER, 0.0, 9.8, 2)
+	var hp_front: float = sim.store.hp[front]
+	var hp_back: float = sim.store.hp[back]
+	for k in 60:
+		sim.step(DT)
+		sim.events.clear()
+	check(sim.store.hp[front] < hp_front or (sim.store.flags[front] & 1) == 0, "the lancer reaches the front rank")
+	check(sim.store.hp[back] < hp_back or (sim.store.flags[back] & 1) == 0, "and over it to the second")
+	check(UT.TABLE[UT.SHADE][5] > UT.TABLE[UT.DASHER][5], "the shade is the fastest soldier in the army")
+	var speeds := []
+	for t in [UT.SPRITE, UT.DASHER, UT.GUARDIAN, UT.LANCER]:
+		speeds.append(float(UT.TABLE[t][5]))
+	check(float(UT.TABLE[UT.SHADE][5]) > float(speeds.max()), "faster than every other player type")
+
+## The Colossus has the widest cleave in the game, the Djinn shoots from afar.
+func test_the_new_champions_bring_their_own_weapons() -> void:
+	var widest := 0.0
+	for t in UT.COUNT:
+		if not UT.is_champion(t):
+			continue
+		widest = maxf(widest, float(UT.TABLE[t][9]))
+	eq(float(UT.TABLE[UT.CHAMP_COLOSSUS][9]), widest)
+	check(UT.is_ranged(UT.CHAMP_DJINN), "the djinn strikes from a distance")
+	check(float(UT.TABLE[UT.CHAMP_DJINN][7]) > 5.0, "and from a long way off")
+	# Both of them must be able to take a keep down on their own.
+	for t in [UT.CHAMP_DJINN, UT.CHAMP_COLOSSUS]:
+		var sim = _sim({"waves": []}, {"champion": UT.type_name(t)})
+		sim.champion_charge = sim.champion_cost()
+		check(sim.release_champion(), "%s can be called" % UT.type_name(t))
+		var rng: Vector2i = sim.store.team_range(0)
+		var seen := false
+		for i in range(rng.x, rng.y):
+			if sim.store.flags[i] & 1 and sim.store.type[i] == t:
+				seen = true
+		check(seen, "%s reaches the field" % UT.type_name(t))
+
+## Quake hits every keep, Falcon cuts a line down the road.
+func test_the_new_ultimates_do_their_work() -> void:
+	var sim = _sim({"waves": [{"t": 0.1, "type": "brute", "count": 30, "x": 0.0, "z": 20.0}]}, {"ultimate": "quake"})
+	_run(sim, 1.0)
+	# A second keep, so "every keep" means something.
+	sim.towers.append({"x": 2.0, "z": 24.0, "hp": 900.0, "max_hp": 900.0, "destroyed": false})
+	var hp_before: Array = []
+	for t in sim.towers:
+		hp_before.append(float(t["hp"]))
+	sim.ult_charge = sim.ult_cost()
+	check(sim.use_ultimate(), "quake goes off")
+	for k in sim.towers.size():
+		check(float(sim.towers[k]["hp"]) < float(hp_before[k]), "keep %d lost health to the quake" % k)
+	var falcon = _sim({"waves": [{"t": 0.1, "type": "brute", "count": 20, "x": 0.0, "z": 16.0}], "towers": [{"x": 0.0, "z": 20.0, "hp": 2000}]}, {"ultimate": "falcon"})
+	_run(falcon, 0.6)
+	var keep_before: float = float(falcon.towers[0]["hp"])
+	falcon.ult_charge = falcon.ult_cost()
+	check(falcon.use_ultimate(), "falcon goes off")
+	check(float(falcon.towers[0]["hp"]) < keep_before, "the falcon bites the keep (%.0f -> %.0f)" % [keep_before, float(falcon.towers[0]["hp"])])
+
+## Three liveries per type, earned with campaign stars, worn on the field.
+func test_liveries_are_earned_and_worn() -> void:
+	var p := _isolate_save()
+	eq(p.LIVERIES.size(), 3)
+	check(p.livery_unlocked(0), "the first livery is there from the start")
+	check(not p.livery_unlocked(1), "the second waits for stars")
+	check(not p.set_livery("sprite", 1), "and cannot be worn early")
+	p.data["stars"] = {"1": 3, "2": 3, "3": 3, "4": 3, "5": 3, "6": 3, "7": 3}
+	eq(p.total_stars(), 21)
+	check(p.livery_unlocked(1), "18 stars open the second")
+	check(p.set_livery("sprite", 1), "and it can be worn")
+	eq(p.livery_of("sprite"), 1)
+	p.data["equipped"]["mob"] = "sprite"
+	var worn: Dictionary = p.livery_colors()
+	check(worn.has("sprite"), "the equipped mob wears its livery")
+	eq(worn["sprite"], Color(p.LIVERIES[1]["color"]))

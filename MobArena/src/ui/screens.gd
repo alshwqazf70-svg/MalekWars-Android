@@ -294,6 +294,23 @@ static func _item_card(kind: String, id: String, nav: Callable) -> Control:
 	var equipped: bool = Profile.data["equipped"][kind] == id
 	var mine: bool = equipped or Profile.owns(kind, id)
 	if kind != "skin":
+		# Three earnable liveries per type: ember from the start, jade and frost
+		# for campaign stars. Only the owned types show the dots.
+		var livery_row := UIKit.hbox(10)
+		livery_row.alignment = BoxContainer.ALIGNMENT_END
+		for i in Profile.LIVERIES.size():
+			var spec: Dictionary = Profile.LIVERIES[i]
+			var open: bool = Profile.livery_unlocked(i)
+			var worn: bool = Profile.livery_of(id) == i
+			var dot := UIKit.button("", spec["color"] if open else UIKit.GREY, 22, Vector2(52, 52))
+			dot.add_theme_stylebox_override("normal", UIKit.box(spec["color"] if open else UIKit.GREY.darkened(0.4), 26, UIKit.GOLD if worn else Color(0, 0, 0, 0)))
+			dot.tooltip_text = "%s%s" % [Loc.t("livery_" + str(spec["id"])), "" if open else "  (%s)" % Loc.tf("stars", int(spec["stars"]))]
+			dot.pressed.connect(func():
+				if Profile.set_livery(id, i):
+					Audio.play("coin")
+					nav.call("armory", kind))
+			livery_row.add_child(dot)
+		c[2].add_child(livery_row)
 		# Rarity frames the card and names it; locked cards are dimmed.
 		var tint: Color = MetaScreens.RARITY_COLORS[Profile.Loadout.RARITY[id]]
 		var face := UIKit.CARD.lerp(tint, 0.22) if mine else UIKit.CARD.darkened(0.35)

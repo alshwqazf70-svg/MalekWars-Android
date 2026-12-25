@@ -440,8 +440,17 @@ func _state_of(t: int, flags: int) -> int:
 		return VICTORY
 	return ATTACK if flags & Store.F_FIGHTING else RUN
 
+## Per-type liveries chosen in the armory: the player's own types wear them.
+var livery: Dictionary = {}
+
+func set_livery(map: Dictionary) -> void:
+	livery = map
+
 func _team_color(t: int) -> Color:
 	var blue: Color = team_colors[0]
+	var named: String = UT.type_name(t)
+	if team_colors.size() > 0 and UT.team_of(t) == 0 and livery.has(named):
+		return livery[named]
 	match t:
 		UT.GIANT:
 			return Color(1.0, 0.76, 0.1)
@@ -467,6 +476,12 @@ func _team_color(t: int) -> Color:
 			return Color(0.9, 0.4, 0.55)
 		UT.TOTEM:
 			return Color(0.35, 0.95, 0.6)
+		UT.LANCER:
+			return Color(0.25, 0.72, 0.95)
+		UT.SHADE:
+			return Color(0.45, 0.35, 0.72)
+		UT.CHAMP_DJINN, UT.CHAMP_COLOSSUS:
+			return Color(0.25, 0.55, 1.0)
 		UT.GOLEM:
 			return Color(1.0, 0.72, 0.05) # the big yellow brute
 		UT.WARLORD:
