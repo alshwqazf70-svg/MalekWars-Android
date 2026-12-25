@@ -120,6 +120,7 @@ var theme: Dictionary
 var theme_name := "oasis"
 var font: Font
 var gate_words: Dictionary = {}
+var _dust: CPUParticles3D
 var _gate_nodes: Array = []
 var _obstacle_nodes: Array = []
 var _tower_nodes: Array = []
@@ -146,9 +147,11 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	_glow_material.vertex_color_use_as_albedo = true
 	_glow_material.vertex_color_is_srgb = true
 	_build_environment(shadows)
+	_build_overlay(shadows)
 	_build_ground(sim.lane, sim.length)
 	_build_scenery(sim.lane, sim.length, int(level.get("id", 1)) * 7919)
 	_build_player_line(sim.lane)
+	_build_dust()
 	for g in sim.gates:
 		_gate_nodes.append(_make_gate(g))
 	for o in sim.obstacles:
@@ -163,6 +166,50 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 func ambient() -> Dictionary:
 	var a: Array = AIR[theme_name]
 	return {"color": a[0], "drift": Vector3(0, a[1], 0), "rate": a[2], "size": a[3]}
+
+## Colour grade per world: a tint and a vignette. Low quality keeps the same
+## brightness (no extra darkening) and simply drops the vignette and the tint,
+## so a weak phone sees the same picture, only flatter.
+const GRADE := {
+	"oasis": [Color(0.06, 0.10, 0.02), 0.30], "beach": [Color(0.10, 0.06, 0.0), 0.26],
+	"night": [Color(0.0, 0.04, 0.12), 0.34], "dunes": [Color(0.12, 0.06, 0.0), 0.30],
+	"canyon": [Color(0.08, 0.04, 0.02), 0.28], "volcano": [Color(0.14, 0.02, 0.0), 0.38],
+	"crystal": [Color(0.04, 0.0, 0.14), 0.34], "sakura": [Color(0.10, 0.02, 0.06), 0.24],
+	"jungle": [Color(0.0, 0.10, 0.04), 0.30], "sunset": [Color(0.14, 0.04, 0.02), 0.32],
+}
+
+const GRADE_SHADER := """shader_type canvas_item;
+uniform vec4 tint : source_color = vec4(0.05, 0.04, 0.08, 1.0);
+uniform float vignette = 0.3;
+uniform float tint_mix = 0.18;
+void fragment() {
+	vec2 p = UV - vec2(0.5);
+	float d = length(p * vec2(1.0, 1.12));
+	float v = smoothstep(0.34, 0.92, d) * vignette;
+	vec3 c = tint.rgb;
+	float a = v + tint_mix * 0.22;
+	COLOR = vec4(c, clamp(a, 0.0, 0.6));
+}
+"""
+
+func _build_overlay(shadows: bool) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 8
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = GRADE_SHADER
+	m.shader = sh
+	var g: Array = GRADE.get(theme_name, GRADE["oasis"])
+	m.set_shader_parameter("tint", g[0])
+	# Quality 0 is the same picture without the darkening at the edges.
+	m.set_shader_parameter("vignette", float(g[1]) if shadows else 0.0)
+	m.set_shader_parameter("tint_mix", 1.0 if shadows else 0.45)
+	rect.material = m
+	layer.add_child(rect)
 
 func _build_environment(shadows: bool) -> void:
 	var env := Environment.new()
@@ -335,6 +382,12 @@ func _prop(name: String, pos: Vector3, scale := 1.0, yaw := 0.0, parent: Node = 
 	mi.rotation.y = yaw
 	return mi
 
+## Where a keep stands, so the fight can throw debris off it.
+func tower_pos(k: int) -> Vector3:
+	if k < 0 or k >= _tower_nodes.size():
+		return Vector3.ZERO
+	return (_tower_nodes[k]["node"] as Node3D).position
+
 func _build_scenery(lane: Array, length: float, seed_value: int) -> void:
 	var land: String = theme["land"]
 	var open := {-1.0: land != "bridge", 1.0: land == "ground"}
@@ -344,6 +397,39 @@ func _build_scenery(lane: Array, length: float, seed_value: int) -> void:
 	var quiet: StandardMaterial3D = _prop_material.duplicate()
 	quiet.albedo_color = Color(0.76, 0.75, 0.80)
 	_scenery.build(theme_name, theme, quiet, lane, length, FAR, seed_value, open)
+	_scenery.weather(length, FAR)
+
+## Footfall dust: one emitter for the whole army, never more than 128
+## particles, so a thousand soldiers cost the same air as ten.
+func _build_dust() -> void:
+	var p := CPUParticles3D.new()
+	p.amount = 128
+	p.lifetime = 1.1
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(3.2, 0.15, 2.2)
+	p.position = Vector3(0, 0.08, -0.9 - 2.0)
+	p.direction = Vector3(0, 1, 0.35)
+	p.spread = 35.0
+	p.gravity = Vector3(0, 0.25, 0)
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 1.2
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.4
+	p.color = Color(0.82, 0.78, 0.7, 0.35)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.34, 0.34)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_color = Color(0.82, 0.78, 0.7, 0.32)
+	quad.material = m
+	p.mesh = quad
+	p.emitting = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	_dust = p
 
 func _build_player_line(lane: Array) -> void:
 	var w := LevelData.half_width(lane, 0.7)
@@ -397,11 +483,14 @@ func _make_gate(g: Dictionary) -> Dictionary:
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
 	var slab := BoxMesh.new()
 	slab.size = Vector3(w - 0.36, 0.94, 0.24)
-	var pm := StandardMaterial3D.new()
-	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pm.cull_mode = BaseMaterial3D.CULL_BACK
-	pm.albedo_color = Color(col.r, col.g, col.b, 0.84)
+	var pm := _holo(col, 0.5)
+	# A dark backing keeps the caption readable whatever the sky does.
+	var back := BoxMesh.new()
+	back.size = Vector3(w - 0.4, 0.9, 0.02)
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.albedo_color = col.darkened(0.68)
+	_mesh_node(back, bm, Vector3(0, 0.64, -0.14), node, false)
 	_mesh_node(slab, pm, Vector3(0, 0.64, 0), node, false)
 	# A light band across the top half gives the banner some depth.
 	var shine := BoxMesh.new()
@@ -440,6 +529,37 @@ func _fit_label(label: Label3D, width: float) -> void:
 		label.font_size = int(label.font_size * width / wide)
 
 ## A rung of a side ladder: a flat, low tile so a stack of them reads as steps.
+## A gate is a hologram: a translucent panel with rolling scan lines and a lit
+## edge, so a buff reads as something the army steps through, not a painted slab.
+const HOLO_SHADER := """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+uniform vec3 tint : source_color;
+uniform float alpha = 0.55;
+uniform float pulse = 0.0;
+varying vec2 uv;
+void vertex() {
+	uv = UV;
+}
+void fragment() {
+	float lines = 0.55 + 0.45 * sin((uv.y + TIME * 0.55) * 46.0);
+	float edge = smoothstep(0.0, 0.06, uv.x) * smoothstep(1.0, 0.94, uv.x);
+	float band = smoothstep(0.02, 0.0, uv.y) + smoothstep(0.98, 1.0, uv.y);
+	vec3 c = tint * (0.75 + lines * 0.5 + pulse * 1.6);
+	c += tint * band * 1.4;
+	c += tint * (1.0 - edge) * 0.8;
+	ALBEDO = c * alpha;
+}
+"""
+
+func _holo(col: Color, alpha: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = HOLO_SHADER
+	m.shader = sh
+	m.set_shader_parameter("tint", col)
+	m.set_shader_parameter("alpha", alpha)
+	return m
+
 func _make_tile(node: Node3D, g: Dictionary, w: float, col: Color) -> Dictionary:
 	var b := Meshes.Builder.new()
 	for s: float in [-1.0, 1.0]:
@@ -450,10 +570,15 @@ func _make_tile(node: Node3D, g: Dictionary, w: float, col: Color) -> Dictionary
 	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
 	var slab := BoxMesh.new()
 	slab.size = Vector3(w - 0.14, 0.1, 0.86)
-	var pm := StandardMaterial3D.new()
-	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pm.albedo_color = Color(col.r, col.g, col.b, 0.9)
+	var pm := _holo(col, 0.42)
+	# The unlit frame stays solid underneath so the tile is never invisible in
+	# a bright sky or on a low-quality device.
+	var frame := BoxMesh.new()
+	frame.size = Vector3(w - 0.02, 0.02, 0.94)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.albedo_color = Color(col.r * 0.5, col.g * 0.5, col.b * 0.5, 1.0)
+	_mesh_node(frame, fm, Vector3(0, -0.02, 0), node, false)
 	_mesh_node(slab, pm, Vector3(0, 0.08, 0), node, false)
 	var label := Label3D.new()
 	label.font = font
@@ -742,6 +867,10 @@ func _make_crate(c: Dictionary) -> Dictionary:
 # ------------------------------------------------------------------- update
 
 func sync(sim, delta: float) -> void:
+	if _dust:
+		var marching: bool = sim.store.logical[0] > 24 and sim.result == ""
+		_dust.emitting = marching
+		_dust.position.x = sim.cannon_x
 	for i in mini(_gate_nodes.size(), sim.gates.size()):
 		var g: Dictionary = sim.gates[i]
 		var v: Dictionary = _gate_nodes[i]
@@ -753,9 +882,11 @@ func sync(sim, delta: float) -> void:
 		var s := 1.0 + maxf(0.0, v["pulse"]) * 0.7
 		node.scale = Vector3(1.0, s, 1.0)
 		var col: Color = v["color"]
-		var pm: StandardMaterial3D = v["panel"]
+		var pm: ShaderMaterial = v["panel"]
 		var cooling: bool = g.has("ready_at") and sim.time < g["ready_at"]
-		pm.albedo_color = Color(0.5, 0.5, 0.55, 0.3) if cooling else Color(col.r, col.g, col.b, 0.84).lightened(maxf(0.0, v["pulse"]) * 2.5)
+		pm.set_shader_parameter("tint", Color(0.5, 0.5, 0.55) if cooling else col)
+		pm.set_shader_parameter("alpha", 0.22 if cooling else 0.5)
+		pm.set_shader_parameter("pulse", maxf(0.0, v["pulse"]) * 2.5)
 		if g.has("pool"):
 			v["label"].text = "\u200e-%d" % g["pool"]
 	for i in mini(_obstacle_nodes.size(), sim.obstacles.size()):

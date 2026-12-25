@@ -11,6 +11,7 @@ const LevelData := preload("res://src/levels/level_data.gd")
 const Loadout := preload("res://src/gameplay/loadout.gd")
 const SimFactory := preload("res://src/gameplay/sim_factory.gd")
 const CrowdView := preload("res://src/units/crowd_view.gd")
+const LevelView := preload("res://src/levels/level_view.gd")
 
 const DT := 1.0 / 30.0
 
@@ -1075,3 +1076,29 @@ func test_timed_stages_pay() -> void:
 	p.data["coins"] = 0
 	var w: int = p.record_battle(LevelData.weekly(500), "win", 3, {"kills": 60}, 0)
 	check(w > d, "the weekly pays the most (%d)" % w)
+
+## Every world must be able to build its arena without a rendering device: the
+## scenery, the sky dome, the weather and the overlay are all plain nodes, and
+## this catches a typo in any of them before a phone ever sees it.
+func test_the_arena_builds_for_every_world() -> void:
+	var seen := {}
+	var built := 0
+	for n in range(1, LevelData.count() + 1):
+		var data := LevelData.load_level(n)
+		var theme := str(data.get("theme", "oasis"))
+		if seen.has(theme):
+			continue
+		seen[theme] = true
+		var sim = SimFactory.make(data)
+		sim.setup(data)
+		var view := LevelView.new()
+		root.add_child(view)
+		view.build(data, sim, ThemeDB.fallback_font, true)
+		for i in 6:
+			sim.step(DT)
+			sim.events.clear()
+		view.sync(sim, DT)
+		built += 1
+		view.queue_free()
+	eq(built, 10)
+	check(seen.has("volcano") and seen.has("crystal") and seen.has("sakura"), "all ten worlds are covered")

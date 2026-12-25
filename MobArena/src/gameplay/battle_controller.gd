@@ -649,6 +649,11 @@ func _handle_events() -> void:
 				Platform.vibrate(200)
 			"tower_hit":
 				_view.shake_tower(e[1])
+				# Stone comes off a keep as it takes hits, so damage reads in the
+				# air as well as on the health bar.
+				if randf() < 0.3:
+					var at: Vector3 = _view.tower_pos(e[1]) + Vector3(randf_range(-0.5, 0.5), randf_range(0.6, 1.6), randf_range(-0.3, 0.3))
+					_fx.burst(at, Color(0.62, 0.58, 0.54), 7, 2.0, 0.7)
 				_dmg[e[1]] = float(_dmg.get(e[1], 0.0)) + float(e[2])
 				Audio.play("tower_hit", randf_range(0.9, 1.1))
 				var t: Dictionary = sim.towers[e[1]]

@@ -90,6 +90,48 @@ void fragment() {
 }
 """
 
+## The sky is a painted dome rather than a flat clear colour: two colours and a
+## soft sun disc, all of it unlit and cheap enough for GL Compatibility.
+const SKY_SHADER := """shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_never, fog_disabled, shadows_disabled;
+uniform vec3 top : source_color;
+uniform vec3 bottom : source_color;
+uniform vec3 sun_dir = vec3(0.25, 0.35, -1.0);
+uniform vec3 sun_color : source_color;
+uniform float sun_power = 0.55;
+varying float height;
+varying vec3 dir;
+void vertex() {
+	height = normalize(VERTEX).y;
+	dir = normalize(VERTEX);
+}
+void fragment() {
+	float t = smoothstep(-0.18, 0.75, height);
+	vec3 col = mix(bottom, top, t);
+	vec3 sd = normalize(sun_dir);
+	float d = max(dot(normalize(dir), sd), 0.0);
+	col += sun_color * pow(d, 22.0) * sun_power;
+	col += sun_color * pow(d, 3.0) * sun_power * 0.12;
+	ALBEDO = col;
+}
+"""
+
+## Broad shafts of light leaning out of the sun: two quads, additive.
+const RAY_SHADER := """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, fog_disabled, shadows_disabled, cull_disabled;
+uniform vec3 tint : source_color;
+uniform float power = 0.13;
+varying vec2 uv;
+void vertex() {
+	uv = UV;
+}
+void fragment() {
+	float across = smoothstep(0.0, 0.45, uv.x) * smoothstep(1.0, 0.55, uv.x);
+	float along = smoothstep(0.0, 0.25, uv.y) * smoothstep(1.0, 0.35, uv.y);
+	ALBEDO = tint * across * along * power;
+}
+"""
+
 const RUNE_COLORS := {
 	"oasis": Color(1.0, 0.72, 0.24), "beach": Color(0.25, 0.88, 1.0),
 	"night": Color(0.65, 0.82, 1.0), "dunes": Color(1.0, 0.58, 0.2),
@@ -652,6 +694,10 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 					_place(big, kind, at, _rng.randf_range(1.2, 1.8))
 			z += 2.1
 	_build_horizon(length, far)
+	if theme.get("land", "") == "bridge":
+		# A viaduct: piers under the deck, dropping into the fog. The simulation
+		# still walks a flat road; only the eye sees the height.
+		_build_piers(lane, length)
 	for kind in small:
 		_scatter(kind, small[kind], true)
 	for kind in big:
@@ -707,13 +753,111 @@ func _process(delta: float) -> void:
 
 ## The enemy's side of the world: a fortress gate across the road, a mountain
 ## range behind it and clouds drifting over the peaks.
+## Sun colours per world, for the sky dome and the shafts (the lighting itself
+## lives in the level view; this is only paint).
+const SUN_PAINT := {
+	"oasis": Color(1.0, 0.93, 0.80), "beach": Color(1.0, 0.95, 0.84),
+	"night": Color(0.90, 0.94, 1.0), "dunes": Color(1.0, 0.90, 0.70),
+	"canyon": Color(1.0, 0.92, 0.84), "volcano": Color(1.0, 0.74, 0.60),
+	"crystal": Color(0.80, 0.82, 1.0), "sakura": Color(1.0, 0.90, 0.90),
+	"jungle": Color(1.0, 0.95, 0.72), "sunset": Color(1.0, 0.66, 0.40),
+}
+
+## Weather for this world: one emitter, never more than 200 particles.
+const WEATHER := {
+	"oasis": {"amount": 110, "size": 0.05, "speed": 0.5, "gravity": 0.05, "spread": 22.0, "lift": 5.0, "streak": 1.0, "color": Color(1.0, 0.95, 0.78)},
+	"beach": {"amount": 150, "size": 0.07, "speed": 2.2, "gravity": -0.6, "spread": 20.0, "lift": 6.0, "streak": 2.2, "color": Color(0.92, 0.98, 1.0)},
+	"night": {"amount": 190, "size": 0.06, "speed": 2.8, "gravity": -3.2, "spread": 18.0, "lift": 9.0, "streak": 1.6, "color": Color(0.9, 0.95, 1.0)},
+	"dunes": {"amount": 170, "size": 0.05, "speed": 3.4, "gravity": 0.1, "spread": 24.0, "lift": 3.0, "streak": 1.4, "color": Color(1.0, 0.86, 0.6)},
+	"canyon": {"amount": 120, "size": 0.05, "speed": 1.6, "gravity": 0.02, "spread": 22.0, "lift": 4.0, "streak": 1.0, "color": Color(1.0, 0.78, 0.55)},
+	"volcano": {"amount": 180, "size": 0.06, "speed": 1.1, "gravity": 1.1, "spread": 20.0, "lift": 10.0, "streak": 1.0, "color": Color(1.0, 0.45, 0.18)},
+	"crystal": {"amount": 160, "size": 0.06, "speed": 0.9, "gravity": 0.08, "spread": 20.0, "lift": 7.0, "streak": 1.0, "color": Color(0.6, 1.0, 1.0)},
+	"sakura": {"amount": 200, "size": 0.09, "speed": 1.3, "gravity": -0.7, "spread": 22.0, "lift": 9.0, "streak": 1.0, "color": Color(1.0, 0.62, 0.82)},
+	"jungle": {"amount": 150, "size": 0.08, "speed": 1.2, "gravity": -0.5, "spread": 22.0, "lift": 8.0, "streak": 1.0, "color": Color(0.72, 1.0, 0.6)},
+	"sunset": {"amount": 120, "size": 0.05, "speed": 0.8, "gravity": 0.06, "spread": 22.0, "lift": 6.0, "streak": 1.0, "color": Color(1.0, 0.7, 0.42)},
+}
+
+## One weather emitter per world. The particle count is capped at 200 so the
+## air never costs more than a couple of draw calls on a weak phone.
+func weather(length: float, far: float) -> void:
+	var w: Dictionary = WEATHER.get(theme_name, WEATHER["oasis"])
+	var p := CPUParticles3D.new()
+	p.amount = mini(200, int(w["amount"]))
+	p.lifetime = 7.0
+	p.preprocess = 6.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	var span := length + far
+	p.emission_box_extents = Vector3(13.0, float(w["lift"]), span * 0.5)
+	p.position = Vector3(0, float(w["lift"]) * 0.6, -span * 0.45)
+	p.direction = Vector3(0.15, -1.0, 0.1)
+	p.spread = float(w["spread"])
+	p.gravity = Vector3(0.35, float(w["gravity"]), 0)
+	p.initial_velocity_min = float(w["speed"]) * 0.5
+	p.initial_velocity_max = float(w["speed"]) * 1.5
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.3
+	var quad := QuadMesh.new()
+	quad.size = Vector2(float(w["size"]) * 0.6, float(w["size"]) * float(w["streak"]))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.vertex_color_use_as_albedo = false
+	m.albedo_color = Color(w["color"].r, w["color"].g, w["color"].b, 0.75)
+	quad.material = m
+	p.mesh = quad
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+
+## A dome of sky, a sun disc and the shafts that fall out of it.
+func _build_sky(length: float, far: float) -> void:
+	var sphere := SphereMesh.new()
+	sphere.radius = 120.0
+	sphere.height = 240.0
+	sphere.radial_segments = 24
+	sphere.rings = 12
+	var mat := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = SKY_SHADER
+	mat.shader = sh
+	var sun_col: Color = SUN_PAINT.get(theme_name, SUN_PAINT["oasis"])
+	mat.set_shader_parameter("top", (theme["sky"] as Color).darkened(0.35))
+	mat.set_shader_parameter("bottom", (theme["sky"] as Color).lightened(0.22))
+	mat.set_shader_parameter("sun_dir", Vector3(0.22, 0.42, -1.0))
+	mat.set_shader_parameter("sun_color", sun_col)
+	var dome := MeshInstance3D.new()
+	dome.mesh = sphere
+	dome.material_override = mat
+	dome.position = Vector3(0, -10.0, -length * 0.5)
+	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dome.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	add_child(dome)
+	# Shafts: three additive quads leaning from the sun towards the road.
+	var ray := ShaderMaterial.new()
+	var rs := Shader.new()
+	rs.code = RAY_SHADER
+	ray.shader = rs
+	ray.set_shader_parameter("tint", sun_col)
+	ray.set_shader_parameter("power", 0.16)
+	for k in 3:
+		var q := QuadMesh.new()
+		q.size = Vector2(9.0 + k * 5.0, 26.0 + k * 9.0)
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = ray
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(-9.0 + k * 8.0, 11.0 + k * 2.0, -length * 0.55 - k * 6.0)
+		mi.rotation_degrees = Vector3(-24.0, 0.0, -18.0 + k * 12.0)
+		add_child(mi)
+
 func _build_horizon(length: float, far: float) -> void:
 	var rock: Color = theme["rock"]
 	var sky: Color = theme["sky"]
 	var snow: bool = theme.has("snow")
 	var b := Meshes.Builder.new()
-	for row in 2:
-		var z := length + 9.0 + row * 7.0
+	for row in 3:
+		var z := length + 9.0 + row * 9.0
 		var x := -19.0 + row * 1.7
 		while x < 19.0:
 			var h := _rng.randf_range(2.4, 4.6) + row * 1.4
@@ -721,7 +865,7 @@ func _build_horizon(length: float, far: float) -> void:
 			if absf(x) < 6.0:
 				h *= 0.45
 			var r := h * _rng.randf_range(0.65, 0.9)
-			var col := rock.lerp(sky, 0.18 + row * 0.22)
+			var col := rock.lerp(sky, 0.18 + row * 0.24)
 			var at := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), Vector3(x, -0.3, -z - _rng.randf() * 2.0))
 			b.style(col.darkened(0.1))
 			b.lathe([Vector2(r, 0), Vector2(r * 0.62, h * 0.45), Vector2(r * 0.55, h * 0.5)], 7, at)
@@ -742,8 +886,34 @@ func _build_horizon(length: float, far: float) -> void:
 	mountains.material_override = _material
 	mountains.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mountains)
+	_build_sky(length, far)
 	_build_gatehouse(length + 3.5)
 	_build_clouds(length + far - 6.0)
+
+## Piers under a raised road. Purely visual: no collision, no navigation.
+func _build_piers(lane: Array, length: float) -> void:
+	var b := Meshes.Builder.new()
+	var stone: Color = (theme["rock"] as Color).darkened(0.18)
+	var z := 3.0
+	var k := 0
+	while z < length:
+		var w := LevelData.half_width(lane, z)
+		var cx := LevelData.center(lane, z)
+		var depth := 26.0 + float(k % 3) * 5.0
+		b.style(stone)
+		for s: float in [-1.0, 1.0]:
+			var at := Transform3D(Basis.IDENTITY, Vector3(cx + s * (w - 0.4), -depth * 0.5, -z))
+			b.lathe([Vector2(0.55, 0), Vector2(0.42, depth * 0.35), Vector2(0.38, depth * 0.72), Vector2(0.7, depth)], 8, at)
+		# The arch between the piers.
+		b.style(stone.lightened(0.05))
+		b.rbox(Vector3(cx, -0.55, -z), Vector3(w * 2.0 - 0.2, 0.9, 1.1), 0.12)
+		z += 7.5
+		k += 1
+	var piers := MeshInstance3D.new()
+	piers.mesh = b.commit()
+	piers.material_override = _material
+	piers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(piers)
 
 func _build_gatehouse(z: float) -> void:
 	var stone: Color = (theme["rock"] as Color).lerp(Color(0.5, 0.5, 0.6), 0.35)
