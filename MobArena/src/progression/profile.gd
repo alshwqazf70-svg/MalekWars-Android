@@ -545,6 +545,9 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 	else:
 		# Partial progress is never wasted.
 		reward = mini(40 + id * 2, 10 + int(stats.get("kills", 0)) / 4)
+	# Coins won at the forks are banked whatever the outcome — capped,
+	# so no road can be farmed for more than its bounty is worth.
+	reward += mini(int(stats.get("gold", 0)), 900)
 	if level.get("heroic", false):
 		reward = int(round(reward * 1.5))
 	# A harder remix pays a little more; an easier one never pays less.

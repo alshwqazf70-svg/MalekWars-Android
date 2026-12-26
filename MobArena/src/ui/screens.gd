@@ -157,13 +157,22 @@ static func levels(nav: Callable) -> Control:
 	var root := _root()
 	var col := _page(root, Loc.t("levels"), nav)
 	var list := _scroll(col)
+	list.add_child(UIKit.label(Loc.t("campaign_name"), 34, UIKit.GOLD))
+	list.add_child(_level_grid(1, mini(LevelData.CAMPAIGN_COUNT, LevelData.count()), nav))
+	if LevelData.count() > LevelData.CAMPAIGN_COUNT:
+		list.add_child(UIKit.label(Loc.t("veteran_name"), 34, UIKit.PURPLE))
+		list.add_child(_level_grid(LevelData.CAMPAIGN_COUNT + 1, LevelData.count(), nav))
+	return root
+
+## One run of stage tiles: the campaign's sixty, then the veteran stages.
+## Both runs keep every save, star and variant exactly as it was.
+static func _level_grid(first: int, last: int, nav: Callable) -> Control:
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_child(grid)
-	for id in range(1, LevelData.count() + 1):
+	for id in range(first, last + 1):
 		var level: Dictionary = LevelData.load_level(id)
 		var unlocked := Profile.is_unlocked(id)
 		var color := UIKit.BLUE
@@ -202,7 +211,7 @@ static func levels(nav: Callable) -> Control:
 		b.add_child(v)
 		b.pressed.connect(func(): nav.call("battle", id))
 		grid.add_child(b)
-	return root
+	return grid
 
 # -------------------------------------------------------------------- base
 
@@ -367,6 +376,19 @@ static func _item_card(kind: String, id: String, nav: Callable) -> Control:
 
 ## The talent tree: one active node per item. Owned nodes switch for free;
 ## unowned ones cost coins once. Built at card size, so kind is passed in.
+## The bargain in numbers: every strength and its price, so no node
+## reads as a mystery upgrade. Percentages carry their sign.
+static func _spec_effects(spec: Dictionary) -> String:
+	var parts: Array[String] = []
+	for key: String in spec:
+		if key == "id":
+			continue
+		var v := float(spec[key])
+		var pct := "%+d%%" % int(round((v - 1.0) * 100.0))
+		parts.append(Loc.num("%s %s" % [Loc.t("specstat_" + key), pct]))
+	return "  •  ".join(PackedStringArray(parts))
+
+
 static func _spec_row(kind: String, id: String, nav: Callable) -> Control:
 	var table: Dictionary = Profile.Loadout.CHAMPION_SPECS if kind == "champion" else Profile.Loadout.ULTIMATE_SPECS
 	var nodes: Array = table.get(id, [])
@@ -378,10 +400,10 @@ static func _spec_row(kind: String, id: String, nav: Callable) -> Control:
 		var sid := str(spec["id"])
 		var active: bool = Profile.spec_of(kind, id) == sid
 		var owned: bool = Profile.spec_owned(kind, id, sid)
-		var txt := Loc.t("spec_" + sid)
+		var txt := Loc.t("spec_" + sid) + "\n" + _spec_effects(spec)
 		if owned and not active:
 			txt = "✓ " + txt
-		var b := UIKit.button(txt, UIKit.GREEN if active else (UIKit.BLUE if owned else UIKit.GREY), 22, Vector2(0, 64))
+		var b := UIKit.button(txt, UIKit.GREEN if active else (UIKit.BLUE if owned else UIKit.GREY), 22, Vector2(0, 92))
 		b.add_theme_color_override("font_color", Color.WHITE)
 		b.tooltip_text = txt if owned else "%s • %d" % [txt, Profile.spec_cost(kind, id, sid)]
 		b.pressed.connect(func():

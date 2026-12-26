@@ -7,6 +7,14 @@ const GateEffects := preload("res://src/gates/gate_effects.gd")
 
 const DIR := "res://data/levels"
 const MAX_GATES := 62
+## The first sixty stages are the authored campaign; stages beyond it
+## are the veteran remixes and deep reworks. Nothing past the line is
+## deleted: veteran stages keep their stars, saves and variants.
+const CAMPAIGN_COUNT := 60
+
+
+static func is_campaign(id: int) -> bool:
+	return id >= 1 and id <= CAMPAIGN_COUNT
 
 static func count() -> int:
 	var n := 0
@@ -62,6 +70,10 @@ static func validate(d: Dictionary) -> PackedStringArray:
 		var reach := half_width(lane, gz) - 0.2
 		if absf(float(g.get("x", 0.0)) - center(lane, gz)) > reach:
 			errs.append("gate off the road")
+		# The whole span should rest on the road, bar a small shoulder apron.
+		var span := absf(float(g.get("x", 0.0)) - center(lane, gz)) + float(g.get("w", 2.0)) * 0.5
+		if span > half_width(lane, gz) + 0.75:
+			errs.append("gate hangs off the road")
 	var towers: Array = d["towers"]
 	if towers.is_empty() and not d.get("mode", "siege") in ["bonus", "endless", "ladder"]:
 		errs.append("no enemy towers")
@@ -102,6 +114,12 @@ static func validate(d: Dictionary) -> PackedStringArray:
 				var reach2 := half_width(lane, ez) - 0.2
 				if absf(float(ev.get("x", 0.0)) - center(lane, ez)) > reach2:
 					errs.append("world event off the road")
+	for f in d.get("forks", []):
+		var fz := float(f.get("z", -1.0))
+		if fz <= 2.0 or fz >= length - 2.0:
+			errs.append("fork outside the lane")
+		elif "left" not in f or "right" not in f or (f["left"] as Dictionary).is_empty() or (f["right"] as Dictionary).is_empty():
+			errs.append("fork without both roads")
 	for o in d.get("obstacles", []):
 		if not o.get("kind", "") in ["wall", "post", "rotor", "spikes", "speed", "pipe", "door", "barricade", "pit", "rift"]:
 			errs.append("unknown obstacle %s" % str(o.get("kind")))
@@ -207,11 +225,14 @@ static func weekly(week: int) -> Dictionary:
 		"id": -3, "weekly_week": week, "name_ar": "زعيم الأسبوع", "name_en": "Weekly Boss",
 		"stage_ar": "زعيم الأسبوع", "stage_en": "Weekly Boss", "mode": "boss",
 		"theme": themes[week % themes.size()], "length": 34.0,
-		"lane": [[0.0, 4.6], [34.0, 4.6]], "player_hp": 110, "enemy_power": 1.35,
+		"lane": [[0.0, 4.6], [34.0, 4.6]], "player_hp": 140, "enemy_power": 1.2,
 		"towers": [{"x": -2.6, "z": 29.0, "hp": 1800, "totem": true}, {"x": 2.6, "z": 29.0, "hp": 1800, "totem": true}],
 		# The frost drake's freeze steals cannon volleys and the guardian
-		# sheds blows off its shell, so those weeks carry less bulk.
-		"boss": {"x": 0.0, "z": 28.0, "type": "warlord", "kind": kind, "hp_mult": {"frost": 4.8, "guardian": 5.5, "hunter": 5.5}.get(kind, 6.0)},
+		# sheds blows off its shell, so those weeks carry less bulk. Bulk is
+		# tuned so the reference bot kills each kind with margin to spare:
+		# cutting HP alone rushed the lethal final phase onto the bot, so
+		# the add waves and the keep's own endurance carry part of the ease.
+		"boss": {"x": 0.0, "z": 28.0, "type": "warlord", "kind": kind, "hp_mult": {"frost": 3.8, "guardian": 4.0, "hunter": 4.2}.get(kind, 4.7)},
 		"gates": [
 			{"x": -2.2, "z": 7.0, "w": 2.0, "effects": [{"type": "multiply", "value": 3}]},
 			{"x": 2.2, "z": 10.0, "w": 2.0, "effects": [{"type": "add", "value": 20}]},
@@ -225,7 +246,7 @@ static func weekly(week: int) -> Dictionary:
 	rng.seed = 90210 + week * 457
 	for i in 6:
 		d["waves"].append({"t": 10.0 + i * 9.0, "type": "brute" if i % 2 == 0 else "sprinter",
-			"count": 10 + i * 4, "x": -3.0 if i % 2 == 0 else 3.0, "z": 18.0})
+			"count": 8 + i * 3, "x": -3.0 if i % 2 == 0 else 3.0, "z": 18.0})
 	for i in 2:
 		d["waves"].append({"t": 22.0 + i * 14.0, "type": "totem", "count": 1, "x": 0.0, "z": 24.0})
 	return d
@@ -294,6 +315,11 @@ static func _mirror_variant(d: Dictionary) -> void:
 				g["x"] = -float(g["x"])
 	if d.has("ladder"):
 		d["ladder"]["rich_side"] = -int(d["ladder"].get("rich_side", 1))
+	if d.has("forks"):
+		for f: Dictionary in d["forks"]:
+			var tmp: Dictionary = f.get("left", {})
+			f["left"] = f.get("right", {})
+			f["right"] = tmp
 
 
 static func _wave_tier(kind: String) -> Array:
@@ -321,6 +347,11 @@ static func variant(base: Dictionary, attempt: int) -> Dictionary:
 	for g: Dictionary in gates:
 		var half_w := float(g.get("w", 2.0)) * 0.5
 		g["x"] = snappedf(_clamp_on_road(d, float(g["x"]) + rng.randf_range(-0.9, 0.9), float(g["z"]), half_w), 0.05)
+	# Prize strengths breathe a little either way (+/-6%).
+	for g: Dictionary in gates:
+		for e: Dictionary in g.get("effects", []):
+			if str(e.get("type", "")) in ["multiply", "add", "divide"]:
+				e["value"] = snappedf(float(e["value"]) * rng.randf_range(0.94, 1.06), 0.01)
 	if gates.size() >= 2 and rng.randf() < 0.6:
 		var pools := {0: [], 1: []}
 		for i in gates.size():
@@ -382,9 +413,19 @@ static func variant(base: Dictionary, attempt: int) -> Dictionary:
 		ev["t"] = maxf(2.0, float(ev.get("t", 10.0)) + rng.randf_range(-3.0, 3.0))
 		if ev.has("x"):
 			ev["x"] = snappedf(_clamp_on_road(d, float(ev["x"]) + rng.randf_range(-1.0, 1.0), float(ev.get("z", 4.0)), 0.6), 0.05)
+	# Forks slide a little along the road and may trade their roads.
+	for f: Dictionary in d.get("forks", []):
+		f["z"] = snappedf(clampf(float(f.get("z", 8.0)) + rng.randf_range(-1.5, 1.5), 2.5, float(d.get("length", 30.0)) - 2.5), 0.05)
+		if rng.randf() < 0.35:
+			var ftmp: Dictionary = f.get("left", {})
+			f["left"] = f.get("right", {})
+			f["right"] = ftmp
 	# Keeps and their garrisons scale inside a band the bot can still beat.
 	var spawn_factors: Array[float] = []
 	for t: Dictionary in d.get("towers", []):
+		var tz := clampf(float(t.get("z", 4.0)) + rng.randf_range(-0.8, 0.8), 3.0, float(d.get("length", 30.0)) - 2.5)
+		t["z"] = snappedf(tz, 0.05)
+		t["x"] = snappedf(_clamp_on_road(d, float(t["x"]), tz, 1.0), 0.05)
 		t["hp"] = int(round(float(t["hp"]) * rng.randf_range(0.94, 1.08)))
 		if t.has("spawn"):
 			var sf := rng.randf_range(0.92, 1.08)

@@ -45,47 +45,50 @@ const ULTIMATES := {
 ## Specialisation trees. One node is active per champion/ultimate; the mods
 ## are plain multipliers the sim reads (defaults of 1.0 in default_loadout),
 ## so a node changes *how* the champion fights, not only its numbers.
+## Every node carries a trade-off — a strength bought with a weakness —
+## so the choice is which fight the player wants, never a free upgrade
+## and never one node above the rest (see test_spec_nodes_carry_a_tradeoff).
 const CHAMPION_SPECS := {
 	"champ_titan": [
-		{"id": "titan_shock", "radius": 1.35},
-		{"id": "titan_siege", "tower": 1.6},
-		{"id": "titan_bulwark", "hp": 1.3},
+		{"id": "titan_shock", "radius": 1.35, "power": 0.85},
+		{"id": "titan_siege", "tower": 1.6, "power": 0.8},
+		{"id": "titan_bulwark", "hp": 1.3, "cd": 1.15},
 	],
 	"champ_archer": [
-		{"id": "archer_rain", "power": 1.4},
-		{"id": "archer_mark", "radius": 1.3, "tower": 1.3},
-		{"id": "archer_hunter", "cd": 0.75},
+		{"id": "archer_rain", "power": 1.4, "cd": 1.25},
+		{"id": "archer_mark", "radius": 1.3, "tower": 1.3, "power": 0.9},
+		{"id": "archer_hunter", "cd": 0.75, "power": 0.85},
 	],
 	"champ_mecha": [
-		{"id": "mecha_fists", "cd": 0.7},
-		{"id": "mecha_laser", "power": 1.35},
-		{"id": "mecha_plate", "hp": 1.25},
+		{"id": "mecha_fists", "cd": 0.7, "tower": 0.85},
+		{"id": "mecha_laser", "power": 1.35, "tower": 0.75},
+		{"id": "mecha_plate", "hp": 1.25, "radius": 0.9},
 	],
 	"champ_dino": [
-		{"id": "dino_wide", "radius": 1.4},
-		{"id": "dino_white", "power": 1.45},
-		{"id": "dino_ember", "tower": 1.3, "hp": 1.2},
+		{"id": "dino_wide", "radius": 1.4, "power": 0.85},
+		{"id": "dino_white", "power": 1.45, "radius": 0.85},
+		{"id": "dino_ember", "tower": 1.3, "hp": 1.2, "cd": 1.15},
 	],
 	"champ_djinn": [
-		{"id": "djinn_gale", "cd": 0.8},
-		{"id": "djinn_veil", "radius": 1.3},
-		{"id": "djinn_storm", "power": 1.4},
+		{"id": "djinn_gale", "cd": 0.8, "power": 0.9},
+		{"id": "djinn_veil", "radius": 1.3, "hp": 1.15, "tower": 0.85},
+		{"id": "djinn_storm", "power": 1.4, "cd": 1.2},
 	],
 	"champ_colossus": [
-		{"id": "colossus_quake", "radius": 1.45},
-		{"id": "colossus_demo", "tower": 1.8},
-		{"id": "colossus_mount", "hp": 1.35},
+		{"id": "colossus_quake", "radius": 1.45, "cd": 1.2},
+		{"id": "colossus_demo", "tower": 1.8, "radius": 0.85},
+		{"id": "colossus_mount", "hp": 1.35, "power": 0.9},
 	],
 }
 const ULTIMATE_SPECS := {
-	"meteor": [{"id": "meteor_big", "ult_amp": 1.35}, {"id": "meteor_cluster", "ult_tower": 1.5}],
-	"sandstorm": [{"id": "sand_long", "ult_amp": 1.5}, {"id": "sand_deep", "ult_power": 1.3}],
-	"portal": [{"id": "portal_wide", "ult_amp": 1.5}, {"id": "portal_long", "ult_time": 1.6}],
-	"rockets": [{"id": "rockets_big", "ult_power": 1.35}, {"id": "rockets_seismic", "ult_tower": 1.6}],
-	"dragon": [{"id": "dragon_long", "ult_time": 1.5}, {"id": "dragon_twin", "ult_power": 1.3}],
-	"legion": [{"id": "legion_double", "ult_amp": 1.5}, {"id": "legion_might", "ult_power": 1.3}],
-	"quake": [{"id": "quake_deep", "ult_power": 1.35}, {"id": "quake_split", "ult_tower": 1.5}],
-	"falcon": [{"id": "falcon_wide", "ult_amp": 1.6}, {"id": "falcon_pierce", "ult_tower": 1.6}],
+	"meteor": [{"id": "meteor_big", "ult_amp": 1.35, "ult_tower": 0.8}, {"id": "meteor_cluster", "ult_tower": 1.5, "ult_amp": 0.85}],
+	"sandstorm": [{"id": "sand_long", "ult_amp": 1.5, "ult_power": 0.85}, {"id": "sand_deep", "ult_power": 1.3, "ult_amp": 0.85}],
+	"portal": [{"id": "portal_wide", "ult_amp": 1.5, "ult_time": 0.8}, {"id": "portal_long", "ult_time": 1.6, "ult_amp": 0.85}],
+	"rockets": [{"id": "rockets_big", "ult_power": 1.35, "ult_tower": 0.8}, {"id": "rockets_seismic", "ult_tower": 1.6, "ult_power": 0.85}],
+	"dragon": [{"id": "dragon_long", "ult_time": 1.5, "ult_power": 0.85}, {"id": "dragon_twin", "ult_power": 1.3, "ult_time": 0.85}],
+	"legion": [{"id": "legion_double", "ult_amp": 1.5, "ult_power": 0.85}, {"id": "legion_might", "ult_power": 1.3, "ult_amp": 0.85}],
+	"quake": [{"id": "quake_deep", "ult_power": 1.35, "ult_amp": 0.85}, {"id": "quake_split", "ult_tower": 1.5, "ult_amp": 0.85}],
+	"falcon": [{"id": "falcon_wide", "ult_amp": 1.6, "ult_power": 0.85}, {"id": "falcon_pierce", "ult_tower": 1.6, "ult_amp": 0.85}],
 }
 
 ## Always-on champion traits (the passive layer). Profile folds the equipped
