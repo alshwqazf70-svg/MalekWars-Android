@@ -43,6 +43,10 @@ const BOSS_EXPOSED := 1.5
 const BOSS_AIM_WARN := 1.4
 const BOSS_AIM_RADIUS := 1.2
 const BOSS_WEAK_BONUS := 1.5
+## Each tyrant's weak point is its own: the frost drake shatters, the
+## hunter overextends after a dash, the dragon's hide barely gives and
+## the guardian's shell cracks wide open for one short moment.
+const BOSS_WEAK := {"warlord": 1.5, "necro": 1.5, "dragon": 1.35, "frost": 1.9, "guardian": 1.6, "hunter": 1.7}
 var level: Dictionary
 var loadout: Dictionary
 var _eq_champ_id := -1
@@ -122,6 +126,11 @@ const LOOT_TIME := 3.0
 var loot_until := 0.0
 var loot_mult := 1
 var _looted := {}
+## Fork choices: as the spearhead crosses a fork line, the road the
+## cannon stands on is the road the army takes. Each bargain is real:
+## fresh soldiers, firepower, coins, a healed keep — or the price.
+var forks: Array = []
+var fork_power_mult := 1.0
 var boss_index := -1
 var boss_required := false
 ## Winding road: soldiers follow the bend instead of scraping along the edge.
@@ -151,7 +160,7 @@ var result := "" # "", "win", "lose"
 var events: Array = []
 var _blue_front := 0.0
 var _blue_cx := 0.0
-var stats := {"fired": 0, "kills": 0, "gate_passes": 0, "champions": 0, "ultimates": 0, "towers": 0, "losses": 0, "bosses": 0, "loot": 0}
+var stats := {"fired": 0, "kills": 0, "gate_passes": 0, "champions": 0, "ultimates": 0, "towers": 0, "losses": 0, "bosses": 0, "loot": 0, "gold": 0, "forks": 0}
 
 func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	level = level_data.duplicate(true)
@@ -265,6 +274,13 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 		e["fired"] = false
 		world_events.append(e)
 	world_events.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
+	forks = []
+	for f in level.get("forks", []):
+		var fork: Dictionary = f.duplicate()
+		fork["done"] = false
+		fork["side"] = ""
+		forks.append(fork)
+	fork_power_mult = 1.0
 	_pending_strikes = []
 	storm_until = 0.0
 	cannon_frozen_until = 0.0
@@ -500,6 +516,7 @@ func step(dt: float) -> void:
 	_update_boss_strikes()
 	_update_world_events()
 	_update_units(dt)
+	_update_forks()
 	_update_turrets(dt)
 	_check_end()
 
@@ -536,6 +553,61 @@ func _update_world_events() -> void:
 			_event(["rockfall_hit", x, z])
 	_resolve_blasts()
 
+
+## The next fork the spearhead has not reached yet (for the HUD chip).
+func fork_ahead() -> Dictionary:
+	for f in forks:
+		if not f["done"]:
+			return f
+	return {}
+
+## A fork is decided by where the cannon stands as the spearhead crosses
+## its line: left of the road's centre takes the left road.
+func _update_forks() -> void:
+	for f in forks:
+		if f["done"] or _blue_front < float(f["z"]):
+			continue
+		f["done"] = true
+		var side := "right" if cannon_x > center_at(float(f["z"])) else "left"
+		f["side"] = side
+		stats["forks"] += 1
+		_apply_fork(f, f[side])
+		_event(["fork", str(f.get("kind", "road")), side, cannon_x, float(f["z"])])
+
+## One road's bargain, priced in the open: every field is named in the
+## HUD chip before the player commits by steering.
+func _apply_fork(f: Dictionary, road: Dictionary) -> void:
+	var z := float(f["z"])
+	var mid := center_at(z)
+	var spawn_n := int(road.get("spawn", 0))
+	if road.has("spawn_frac"):
+		spawn_n = maxi(spawn_n, mini(400, int(float(store.logical[0]) * float(road["spawn_frac"]))))
+	if spawn_n > 0:
+		_spawn_block(UT.id_of(str(loadout["mob"])), cannon_x, CANNON_Z + 0.6, spawn_n)
+	if road.has("power"):
+		fork_power_mult *= float(road["power"])
+	if road.has("gold"):
+		stats["gold"] += int(road["gold"])
+	if road.has("heal"):
+		player_hp = minf(player_max_hp, player_hp + float(road["heal"]) * player_max_hp)
+	if road.has("tower_dmg"):
+		var k := _nearest_tower(mid, z)
+		if k >= 0:
+			_hit_tower(k, float(road["tower_dmg"]))
+	if road.has("boss_hp") and boss_alive():
+		store.hp[boss_index] = clampf(store.hp[boss_index] + float(road["boss_hp"]) * _boss_full, 1.0, _boss_full * 1.3)
+	if road.has("ambush"):
+		var a: Dictionary = road["ambush"]
+		_spawn_block(UT.id_of(str(a.get("type", "brute"))), mid, z + float(a.get("ahead", 4.0)), int(a.get("count", 10)))
+	if road.has("sacrifice"):
+		# The front rank pays the toll: authored loss, straight past the
+		# toughness debt that combat damage obeys.
+		var frac := float(road["sacrifice"])
+		var rng := store.team_range(0)
+		for j in range(rng.x, rng.y):
+			if (store.flags[j] & 1) and store.z[j] > z - 9.0 and store.z[j] <= z + 1.0:
+				var killed: int = store.damage(j, 99.0)
+				stats["losses"] += killed
 
 func _update_shells() -> void:
 	var standing := false
@@ -1421,6 +1493,8 @@ func _attack(i: int, tgt: int) -> void:
 	var dmg: float = row[3] * mini(store.count[i], 3)
 	if row[1] == 0:
 		dmg *= float(loadout["mob_power"]) if not UT.is_champion(t) else float(loadout["champ_power"])
+		# A road bargain for firepower applies to the whole army from now on.
+		dmg *= fork_power_mult
 	if store.flags[i] & Store.F_FIRE:
 		dmg *= 2.0
 	if UT.is_ranged(t):
@@ -1517,7 +1591,7 @@ func _damage(i: int, amount: float) -> void:
 			# after its own blow (handled below) hurts it properly.
 			amount *= 0.55
 		elif store.type[i] == UT.WARLORD and time < boss_exposed_until:
-			amount *= BOSS_WEAK_BONUS
+			amount *= float(BOSS_WEAK.get(boss_kind, BOSS_WEAK_BONUS))
 	var x_pos: float = store.x[i]
 	var z_pos: float = store.z[i]
 	var t: int = store.type[i]

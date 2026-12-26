@@ -588,5 +588,24 @@
  "stage_ar": "عرين تنين الجليد",
  "stage_en": "Frost Drake's Lair",
  "hint_ar": "أطلق حين ينزاح الجدار",
- "hint_en": "Fire when the wall slides away"
+ "hint_en": "Fire when the wall slides away",
+ "forks": [
+  {
+   "z": 26.0,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  }
+ ]
 }

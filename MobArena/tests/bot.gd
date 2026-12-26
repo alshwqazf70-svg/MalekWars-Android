@@ -18,6 +18,13 @@ static func _gate_value(g: Dictionary) -> float:
 
 static func choose_x(sim) -> float:
 	var want := _ladder(sim) if sim.mode == "ladder" else _aim(sim)
+	# Fork in the road: commit to the safe road early — the choice is
+	# settled by where the cannon stands when the spearhead crosses.
+	for f in sim.forks:
+		if not f["done"] and float(f["z"]) > sim._blue_front and float(f["z"]) - sim._blue_front < 12.0:
+			var fz := float(f["z"])
+			want = LevelData.center(sim.lane, fz) - maxf(1.5, LevelData.half_width(sim.lane, fz) * 0.4)
+			break
 	# Apply the same telegraphed-shell avoidance to every mode, including ladder
 	# sieges. Previously ladder returned early and walked directly into boss fire.
 	# Dodge tower shells and telegraphed boss strikes alike: a strike

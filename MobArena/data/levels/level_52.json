@@ -605,5 +605,20 @@
  "layout": "fork",
  "adventure": "branching",
  "stage_ar": "مفترق الطريقين",
- "stage_en": "Forked Road"
+ "stage_en": "Forked Road",
+ "forks": [
+  {
+   "z": 7.0,
+   "kind": "sacrifice",
+   "left": {
+    "heal": 0.15,
+    "gold": 60
+   },
+   "right": {
+    "power": 1.4,
+    "sacrifice": 0.2,
+    "tower_dmg": 150
+   }
+  }
+ ]
 }

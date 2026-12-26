@@ -612,5 +612,23 @@
  "layout": "surprise",
  "adventure": "ambush",
  "stage_ar": "مفاجآت الميدان",
- "stage_en": "Ambush Field"
+ "stage_en": "Ambush Field",
+ "forks": [
+  {
+   "z": 24.0,
+   "kind": "road",
+   "left": {
+    "spawn_frac": 0.5,
+    "spawn": 40
+   },
+   "right": {
+    "power": 1.25,
+    "ambush": {
+     "type": "brute",
+     "count": 14,
+     "ahead": 4.0
+    }
+   }
+  }
+ ]
 }

@@ -989,6 +989,84 @@ def balance_trims(built: list) -> list:
             _trim(d, 0.78, 0.85, 1.12)
     return built
 
+def clamp_gate_spans(built):
+    """Every gate's whole span rests on the road (0.5 shoulder apron),
+    so a gate the army can actually walk through in full. Gates already
+    resting on the road are left byte-for-byte alone."""
+    for d in built:
+        for g in d.get("gates", []):
+            hw, c = _interp_lane(d["lane"], float(g["z"]))
+            half = float(g.get("w", 2.2)) * 0.5
+            reach = max(0.4, hw + 0.5 - half)
+            moved = c + max(-reach, min(reach, float(g["x"]) - c))
+            if abs(moved - float(g["x"])) > 1e-9:
+                g["x"] = round(moved, 2)
+    return built
+
+
+# Fork bargains, priced in the open. The left road is always the safe one
+# the steering bot takes; the right road trades blood or risk for power.
+# `spawn_frac` is a share of the live army, so the muster scales with the
+# battle instead of a flat number tuned for one stage.
+FORK_TEMPLATES = {
+    "road": (
+        {"spawn_frac": 0.5, "spawn": 40},
+        {"power": 1.25, "ambush": {"type": "brute", "count": 14, "ahead": 4.0}},
+    ),
+    "treasure": (
+        {"gold": 150, "spawn": 30},
+        {"gold": 420, "ambush": {"type": "sprinter", "count": 16, "ahead": 4.0}, "boss_hp": 0.08},
+    ),
+    "sacrifice": (
+        {"heal": 0.15, "gold": 60},
+        {"power": 1.4, "sacrifice": 0.2, "tower_dmg": 150},
+    ),
+}
+
+
+def add_forks(built):
+    """Decision points where steering chooses the road. A fork stands in
+    a clear stretch of road (away from gates, obstacles and keeps, wide
+    enough to commit left or right). Seeded per stage, so the authored
+    stage always carries the same fork; variants may slide it and trade
+    its roads."""
+    for d in built:
+        if d["id"] < 12 or d.get("mode") in ("ladder", "bonus", "endless"):
+            continue
+        rng = random.Random(777000 + d["id"] * 131)
+        roll = rng.random()
+        count = 2 if roll < 0.15 else (1 if roll < 0.55 else 0)
+        if not count:
+            continue
+        length = float(d["length"])
+        blockers = [(float(g["z"]), 3.0) for g in d.get("gates", [])]
+        blockers += [(float(o["z"]), 2.5) for o in d.get("obstacles", []) if "z" in o]
+        blockers += [(float(t["z"]), 3.5) for t in d.get("towers", [])]
+        spots = []
+        z = 6.0
+        while z <= length - 6.0:
+            hw, _c = _interp_lane(d["lane"], z)
+            if hw >= 3.4 and all(abs(z - bz) >= br for bz, br in blockers):
+                spots.append(round(z, 2))
+            z += 1.0
+        rng.shuffle(spots)
+        forks = []
+        for z in spots:
+            if len(forks) >= count:
+                break
+            if any(abs(z - float(f["z"])) < 6.0 for f in forks):
+                continue
+            kind = rng.choice(["road", "treasure", "sacrifice"])
+            left, right = FORK_TEMPLATES[kind]
+            forks.append({"z": z, "kind": kind,
+                          "left": json.loads(json.dumps(left)),
+                          "right": json.loads(json.dumps(right))})
+        forks.sort(key=lambda f: f["z"])
+        if forks:
+            d["forks"] = forks
+    return built
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
@@ -1022,6 +1100,7 @@ def main() -> None:
     built = uniquify_roads(trim_keeps(built))
     built = add_pipes(built)
     built = balance_trims(new_foes(built))
+    built = add_forks(clamp_gate_spans(built))
     for d in built:
         if "adventure" not in d:
             if d.get("mode") == "ladder":

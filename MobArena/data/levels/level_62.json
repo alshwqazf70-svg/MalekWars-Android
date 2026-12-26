@@ -593,5 +593,41 @@
  "layout": "three",
  "adventure": "branching",
  "stage_ar": "ثلاث مسارات",
- "stage_en": "Three Roads"
+ "stage_en": "Three Roads",
+ "forks": [
+  {
+   "z": 7.0,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  },
+  {
+   "z": 16.0,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  }
+ ]
 }

@@ -628,5 +628,24 @@
  "layout": "bridges",
  "adventure": "bridges",
  "stage_ar": "الجسور الضيقة",
- "stage_en": "Narrow Bridges"
+ "stage_en": "Narrow Bridges",
+ "forks": [
+  {
+   "z": 21.0,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  }
+ ]
 }

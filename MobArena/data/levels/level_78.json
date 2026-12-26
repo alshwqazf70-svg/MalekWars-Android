@@ -594,5 +594,37 @@
  "stage_ar": "عرين سيّد الأرواح",
  "stage_en": "Necromancer's Lair",
  "hint_ar": "يستدعي الموتى: أبقِ السيل متواصلاً",
- "hint_en": "He raises the dead: keep the stream going"
+ "hint_en": "He raises the dead: keep the stream going",
+ "forks": [
+  {
+   "z": 12.0,
+   "kind": "sacrifice",
+   "left": {
+    "heal": 0.15,
+    "gold": 60
+   },
+   "right": {
+    "power": 1.4,
+    "sacrifice": 0.2,
+    "tower_dmg": 150
+   }
+  },
+  {
+   "z": 26.0,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  }
+ ]
 }

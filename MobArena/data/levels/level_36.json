@@ -649,5 +649,23 @@
  "stage_ar": "عرين الصياد",
  "stage_en": "The Hunter's Lair",
  "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",
- "hint_en": "Break both side keeps to drop the shield"
+ "hint_en": "Break both side keeps to drop the shield",
+ "forks": [
+  {
+   "z": 13.0,
+   "kind": "road",
+   "left": {
+    "spawn_frac": 0.5,
+    "spawn": 40
+   },
+   "right": {
+    "power": 1.25,
+    "ambush": {
+     "type": "brute",
+     "count": 14,
+     "ahead": 4.0
+    }
+   }
+  }
+ ]
 }

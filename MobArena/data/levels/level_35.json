@@ -622,5 +622,20 @@
  "layout": "barricade",
  "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",
- "stage_en": "Palisade"
+ "stage_en": "Palisade",
+ "forks": [
+  {
+   "z": 26.0,
+   "kind": "sacrifice",
+   "left": {
+    "heal": 0.15,
+    "gold": 60
+   },
+   "right": {
+    "power": 1.4,
+    "sacrifice": 0.2,
+    "tower_dmg": 150
+   }
+  }
+ ]
 }

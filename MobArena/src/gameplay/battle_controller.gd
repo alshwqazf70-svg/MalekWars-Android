@@ -555,6 +555,12 @@ func _handle_events() -> void:
 				_fx.ring(at, 2.0, Color(1.0, 0.5, 0.78))
 				_magic.spark(at, Color(1.0, 0.6, 0.85), 26, 5.0, 0.35, 0.7)
 				Audio.play("champion", 1.25)
+			"fork":
+				var side_col := Color(0.45, 0.9, 0.5) if e[2] == "left" else Color(0.95, 0.5, 0.25)
+				_fx.ring(Vector3(e[3], 0.12, -e[4]), 2.2, side_col)
+				_fx.burst(Vector3(e[3], 0.6, -e[4]), side_col, 16, 4.0, 1.2)
+				announce.emit(Loc.t("fork_took_" + str(e[2])), side_col.lightened(0.25))
+				Audio.play("coin" if e[2] == "left" else "gate", 1.2)
 			"special":
 				_special(e)
 			"boss_breath":

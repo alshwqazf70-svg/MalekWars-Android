@@ -77,6 +77,13 @@ void fragment() {
 ## How far the road continues behind the enemy keep.
 const FAR := 18.0
 
+## Fork road colours: [left, right] per fork kind, matched by the HUD chip.
+const FORK_COLORS := {
+	"road": [Color(0.4, 0.85, 0.45), Color(0.95, 0.5, 0.22)],
+	"treasure": [Color(0.95, 0.8, 0.3), Color(0.75, 0.4, 0.95)],
+	"sacrifice": [Color(0.45, 0.7, 1.0), Color(0.9, 0.3, 0.35)],
+}
+
 const LAVA_SHADER := """
 shader_type spatial;
 render_mode unshaded;
@@ -123,6 +130,8 @@ var font: Font
 var gate_words: Dictionary = {}
 var _dust: CPUParticles3D
 var _gate_nodes: Array = []
+var _fork_nodes: Array = []
+var _lane: Array = []
 var _obstacle_nodes: Array = []
 var _tower_nodes: Array = []
 var _turret_nodes: Array = []
@@ -144,6 +153,7 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	if not THEMES.has(theme_name):
 		theme_name = "oasis"
 	theme = THEMES[theme_name]
+	_lane = sim.lane
 	# No two stages share the same sunlight: a few degrees of yaw per stage.
 	_sun_yaw = float((int(level.get("id", 1)) * 37) % 17 - 8)
 	_fog_jitter = 0.82 + 0.09 * float((int(level.get("id", 1)) * 29) % 5)
@@ -170,6 +180,8 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	_build_dust()
 	for g in sim.gates:
 		_gate_nodes.append(_make_gate(g))
+	for f in sim.forks:
+		_fork_nodes.append(_make_fork(f))
 	for o in sim.obstacles:
 		_obstacle_nodes.append(_make_obstacle(o))
 	for t in sim.towers:
@@ -475,6 +487,32 @@ func _gate_color(effects: Array) -> Color:
 		if e["type"] == "multiply":
 			return Color(0.66, 0.18, 0.96)
 	return Color(0.08, 0.52, 1.0)
+
+## A fork: twin pylons in the two roads' colours over a pale disc the
+## spearhead crosses to decide. The HUD chip names both bargains.
+func _make_fork(f: Dictionary) -> Dictionary:
+	var z := float(f["z"])
+	var mid := LevelData.center(_lane, z)
+	var hw := LevelData.half_width(_lane, z)
+	var node := Node3D.new()
+	node.position = Vector3(mid, 0, -z)
+	add_child(node)
+	var cols: Array = FORK_COLORS.get(str(f.get("kind", "road")), FORK_COLORS["road"])
+	var b := Meshes.Builder.new()
+	for s: float in [-1.0, 1.0]:
+		var col: Color = cols[0] if s < 0.0 else cols[1]
+		var x := s * (hw + 0.55)
+		b.style((theme["rock"] as Color).darkened(0.15))
+		b.lathe([Vector2(0.34, 0), Vector2(0.34, 0.22), Vector2(0.24, 0.3), Vector2(0.22, 2.2), Vector2(0, 2.26)], 12,
+			Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+		b.style(col)
+		b.sphere(Vector3(x, 2.42, 0), 0.17, 12, 9)
+		b.rbox(Vector3(x - s * 0.3, 1.75, 0), Vector3(0.62, 0.85, 0.1), 0.04)
+	b.style(Color(0.95, 0.9, 0.75))
+	b.lathe([Vector2(0.01, 0.0), Vector2(0.95, 0.0), Vector2(0.95, 0.06), Vector2(0.01, 0.06)], 20,
+		Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)))
+	_mesh_node(b.commit(), _prop_material, Vector3.ZERO, node)
+	return {"node": node, "z": z}
 
 func _make_gate(g: Dictionary) -> Dictionary:
 	var node := Node3D.new()

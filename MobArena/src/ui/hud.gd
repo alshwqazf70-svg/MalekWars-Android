@@ -32,6 +32,7 @@ var _flash: ColorRect
 var _sand: ColorRect
 var _fever_bar: ProgressBar
 var _banner: Label
+var _fork: Label
 var _banner_t := 0.0
 var _enemy_max := 1.0
 var _last_army := -1
@@ -181,6 +182,15 @@ func setup(p_battle) -> void:
 	_banner.offset_bottom = 470
 	_banner.modulate.a = 0.0
 	add_child(_banner)
+	# The fork chip: both roads and their prices, while there is still
+	# time to steer. It never pauses the fight.
+	_fork = UIKit.label("", 28, UIKit.GOLD)
+	_fork.add_theme_constant_override("outline_size", 10)
+	_fork.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_fork.offset_top = 292 # under the boss strip, above the banner band
+	_fork.offset_bottom = 340
+	_fork.visible = false
+	add_child(_fork)
 	battle.announce.connect(show_banner)
 	var hint_key := "hint_ar" if Loc.lang == "ar" else "hint_en"
 	_hint = UIKit.label(str(battle.level.get(hint_key, "")), 34, UIKit.GOLD)
@@ -274,6 +284,12 @@ func _process(delta: float) -> void:
 	if not battle.level.has("survive"):
 		var title_a := counter_a if sim.stats["fired"] <= 4 else minf(counter_a, 0.45)
 		_title.modulate.a = move_toward(_title.modulate.a, title_a, delta * 1.5)
+	var fk: Dictionary = sim.fork_ahead()
+	var show_fork: bool = not fk.is_empty() and float(fk["z"]) > sim._blue_front and float(fk["z"]) - sim._blue_front < 12.0
+	_fork.visible = show_fork
+	if show_fork:
+		var fk_kind := str(fk.get("kind", "road"))
+		_fork.text = Loc.tf("fork_choice", [Loc.t("fork_" + fk_kind + "_left"), Loc.t("fork_" + fk_kind + "_right")])
 	if army != _last_army:
 		_last_army = army
 		_army.text = "%s %s" % [Loc.t("squad" if ladder else "army"), Loc.num(army)]

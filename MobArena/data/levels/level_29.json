@@ -618,5 +618,40 @@
  "layout": "fork",
  "adventure": "branching",
  "stage_ar": "مفترق الطريقين",
- "stage_en": "Forked Road"
+ "stage_en": "Forked Road",
+ "forks": [
+  {
+   "z": 7.0,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  },
+  {
+   "z": 25.0,
+   "kind": "road",
+   "left": {
+    "spawn_frac": 0.5,
+    "spawn": 40
+   },
+   "right": {
+    "power": 1.25,
+    "ambush": {
+     "type": "brute",
+     "count": 14,
+     "ahead": 4.0
+    }
+   }
+  }
+ ]
 }
