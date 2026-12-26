@@ -72,6 +72,7 @@ static func defaults() -> Dictionary:
 		"raids": 0,
 		"best_daily": 0,
 		"best_weekly": 0,
+		"win_streak": 0,
 		"league_stars": 0,
 		"buildings": {"logistics": 0, "defense": 0, "arsenal": 0},
 		"packs": {"bronze": 1, "silver": 0, "gold": 0},
@@ -486,6 +487,12 @@ func next_level() -> int:
 func record_battle(level: Dictionary, result: String, stars: int, stats: Dictionary, bonus_score: int) -> int:
 	var id := int(level["id"])
 	var won := result == "win"
+	var streak_bonus := 0
+	if won:
+		data["win_streak"] = int(data.get("win_streak", 0)) + 1
+		streak_bonus = mini(int(data["win_streak"]), 25) * 2
+	else:
+		data["win_streak"] = 0
 	var reward := 0
 	if level.get("mode", "") == "endless":
 		var kills := int(stats.get("kills", 0))
@@ -548,6 +555,8 @@ func record_battle(level: Dictionary, result: String, stars: int, stats: Diction
 	# Coins won at the forks are banked whatever the outcome — capped,
 	# so no road can be farmed for more than its bounty is worth.
 	reward += mini(int(stats.get("gold", 0)), 900)
+	# Momentum pays: back-to-back wins beat a lonely one.
+	reward += streak_bonus
 	if level.get("heroic", false):
 		reward = int(round(reward * 1.5))
 	# A harder remix pays a little more; an easier one never pays less.

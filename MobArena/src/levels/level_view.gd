@@ -58,6 +58,7 @@ render_mode diffuse_lambert, specular_disabled;
 uniform vec3 base : source_color;
 uniform float half_width = 4.8;
 uniform float phase = 0.0;
+uniform float mode = 0.0;
 varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -67,12 +68,29 @@ float hash(vec2 p) {
 }
 void fragment() {
 	float grain = hash(floor(world.xz * 14.0)) * 0.06 - 0.03;
-	float patchy = sin(world.x * 0.7 + 1.3 + phase) * sin(world.z * 0.45 + phase * 1.7) * 0.025;
+	float wear = grain;
+	if (mode < 0.5) {
+		wear += sin(world.x * 0.7 + 1.3 + phase) * sin(world.z * 0.45 + phase * 1.7) * 0.025;
+	} else if (mode < 1.5) {
+		wear += (hash(floor(world.xz * 1.7)) - 0.5) * 0.1 + sin(world.x * 2.1 + phase) * sin(world.z * 1.9) * 0.03;
+	} else {
+		wear += sin(world.z * 2.4 + phase * 2.0) * 0.04;
+	}
 	// The lane sinks into shade towards its edges, so the middle reads first.
 	float edge = smoothstep(half_width - 1.3, half_width, abs(world.x));
-	ALBEDO = base * (1.0 + grain + patchy) * (1.0 - 0.2 * edge);
+	ALBEDO = base * (1.0 + wear) * (1.0 - 0.2 * edge);
 }
 """
+
+## Time of day turning over the stages: [tint, light gain] per phase.
+## Dawn gold, noon glare, ember dusk, violet night — the same world
+## under four skies, so back-to-back stages never share the light.
+const TOD := [
+	[Color(1.0, 0.78, 0.58), 0.92],
+	[Color(0.98, 0.97, 0.92), 1.06],
+	[Color(1.0, 0.58, 0.36), 0.9],
+	[Color(0.5, 0.58, 0.88), 0.72],
+]
 
 ## How far the road continues behind the enemy keep.
 const FAR := 18.0
@@ -146,6 +164,10 @@ var _sun_gain := 1.0
 var _road_phase := 0.0
 var _grade_gain := 1.0
 var _sat_jitter := 1.14
+var _tod_tint := Color.WHITE
+var _tod_sky := Color(0.5, 0.7, 1.0)
+var _tod_gain := 1.0
+var _road_mode := 0.0
 
 func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	font = p_font
@@ -163,6 +185,11 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	_road_phase = float((int(level.get("id", 1)) * 53) % 360) * 0.0174533
 	_grade_gain = 0.85 + 0.075 * float((int(level.get("id", 1)) * 17) % 5)
 	_sat_jitter = 1.14 + 0.03 * float((int(level.get("id", 1)) * 11) % 5 - 2)
+	var tod: Array = TOD[(int(level.get("id", 1)) * 7) % 4]
+	_tod_tint = tod[0]
+	_tod_sky = (theme["sky"] as Color).lerp(tod[0], 0.38)
+	_tod_gain = float(tod[1])
+	_road_mode = float(int(level.get("id", 1)) % 3)
 	_rng.seed = int(level.get("id", 1)) * 7919
 	_prop_material = StandardMaterial3D.new()
 	_prop_material.vertex_color_use_as_albedo = true
@@ -242,7 +269,7 @@ func _build_overlay(shadows: bool) -> void:
 func _build_environment(shadows: bool) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = theme["sky"]
+	env.background_color = _tod_sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.78, 0.84, 1.0)
 	env.ambient_light_energy = 0.44
@@ -262,14 +289,14 @@ func _build_environment(shadows: bool) -> void:
 	# differently, and the far keeps emerge at different moments.
 	env.fog_depth_begin = 55.0 * _fog_jitter
 	env.fog_depth_end = 100.0 * _fog_jitter
-	env.fog_light_color = theme["sky"]
+	env.fog_light_color = _tod_sky
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	var light: Array = SUN[theme_name]
-	sun.light_color = light[0]
-	sun.light_energy = light[1] * _sun_gain
+	sun.light_color = (light[0] as Color).lerp(_tod_tint, 0.35)
+	sun.light_energy = light[1] * _sun_gain * _tod_gain
 	sun.rotation_degrees = light[2]
 	sun.rotation_degrees.y += _sun_yaw
 	sun.shadow_enabled = shadows
@@ -341,6 +368,7 @@ func _build_ground(lane: Array, length: float) -> void:
 	road.set_shader_parameter("base", (theme["road"] as Color).lerp(Color(0.27, 0.28, 0.33), 0.5))
 	road.set_shader_parameter("half_width", 99.0 if LevelData.is_curved(lane) else LevelData.half_width(lane, length * 0.5) + 0.3)
 	road.set_shader_parameter("phase", _road_phase)
+	road.set_shader_parameter("mode", _road_mode)
 	_mesh_node(_strip(lane, length, 0.0, 0.0, 0.3, 0.0), road, Vector3.ZERO, null, false)
 	var paint := _flat(Color(0.93, 0.94, 0.96))
 	for side: float in [-1.0, 1.0]:
