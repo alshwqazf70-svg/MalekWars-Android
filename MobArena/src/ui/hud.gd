@@ -34,6 +34,10 @@ var _fever_bar: ProgressBar
 var _banner: Label
 var _fork: Label
 var _banner_t := 0.0
+var _queue: Array = []
+var _band_y := -1.0
+var _boss_name_shown := ""
+var _top: Control
 var _enemy_max := 1.0
 var _last_army := -1
 var _last_hp := -1.0
@@ -66,13 +70,13 @@ func setup(p_battle) -> void:
 	UIKit.full(_danger)
 	add_child(_danger)
 
-	var top := UIKit.vbox(8)
-	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_left = 24
-	top.offset_right = -24
-	top.offset_top = 36
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(top)
+	_top = UIKit.vbox(8)
+	_top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_top.offset_left = 24
+	_top.offset_right = -24
+	_top.offset_top = 36
+	_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_top)
 	# The base's health is always in the same place: a full-width bar on the
 	# very top edge, so the eye never hunts for it.
 	var hp_row := UIKit.hbox(10)
@@ -83,10 +87,39 @@ func setup(p_battle) -> void:
 	_base_bar = UIKit.progress(sim.player_hp, sim.player_max_hp, UIKit.BLUE, 22)
 	_base_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hp_row.add_child(_base_bar)
-	top.add_child(hp_row)
+	_top.add_child(hp_row)
+	# The boss plate, directly under the base bar: the creature's name and
+	# phase pips share a line of their own, its health bar sits below with
+	# a gap, so name, bar and warnings never collide.
+	_boss_box = UIKit.vbox(6)
+	_boss_box.custom_minimum_size = Vector2(440, 0)
+	_boss_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var name_row := UIKit.hbox(10)
+	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_label = UIKit.label(Loc.t("boss"), 28, UIKit.GOLD)
+	_boss_label.add_theme_constant_override("outline_size", 12)
+	name_row.add_child(_boss_label)
+	_boss_phase = UIKit.hbox(6)
+	_boss_phase.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in 3:
+		var pip := ColorRect.new()
+		pip.custom_minimum_size = Vector2(46, 8)
+		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pip.color = UIKit.GREY
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_boss_phase.add_child(pip)
+		_boss_pips.append(pip)
+	name_row.add_child(_boss_phase)
+	_boss_box.add_child(name_row)
+	_boss_bar = UIKit.progress(1, 1, UIKit.RED, 24)
+	_boss_box.add_child(_boss_bar)
+	_boss_box.visible = sim.boss_index >= 0 or sim.mode == "ladder"
+	_top.add_child(_boss_box)
 	var row := UIKit.hbox()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(row)
+	_top.add_child(row)
 	var pause := TouchButton.new()
 	pause.custom_minimum_size = Vector2(84, 84)
 	pause.color = UIKit.CARD
@@ -100,16 +133,16 @@ func setup(p_battle) -> void:
 	row.add_child(mid)
 	var endless: bool = sim.mode == "endless"
 	_title = UIKit.label(Loc.t("endless") if endless else (Loc.t("raid_of") % battle.level["rival"]
-		if battle.level.has("raid") else Loc.tf("level", int(battle.level["id"]))), 30)
+		if battle.level.has("raid") else Loc.tf("level", int(battle.level["id"]))), 26)
 	mid.add_child(_title)
 	var stage_key := "stage_ar" if Loc.lang == "ar" else "stage_en"
 	if battle.level.has(stage_key):
 		_title.text = "%s  •  %s" % [_title.text, battle.level[stage_key]]
 	if sim.mode == "ladder":
 		_title.add_theme_font_size_override("font_size", 26)
-	_enemy_bar = UIKit.progress(1, 1, UIKit.RED, 26)
+	_enemy_bar = UIKit.progress(1, 1, UIKit.RED, 20)
 	mid.add_child(_enemy_bar)
-	_enemy_text = UIKit.label("", 24)
+	_enemy_text = UIKit.label("", 21)
 	mid.add_child(_enemy_text)
 	_loot = UIKit.label("", 24, UIKit.GOLD)
 	_loot.add_theme_constant_override("outline_size", 12)
@@ -119,29 +152,6 @@ func setup(p_battle) -> void:
 	spacer.custom_minimum_size = Vector2(84, 0)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(spacer)
-	# A reserved strip for the boss: its name, its three phases and its bar.
-	# Nothing else is ever drawn over the creature itself.
-	_boss_box = UIKit.vbox(2)
-	_boss_box.custom_minimum_size = Vector2(440, 0)
-	_boss_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_boss_label = UIKit.label(Loc.t("boss"), 30, UIKit.GOLD)
-	_boss_label.add_theme_constant_override("outline_size", 12)
-	_boss_box.add_child(_boss_label)
-	_boss_bar = UIKit.progress(1, 1, UIKit.RED, 26)
-	_boss_box.add_child(_boss_bar)
-	_boss_phase = UIKit.hbox(6)
-	_boss_phase.alignment = BoxContainer.ALIGNMENT_CENTER
-	_boss_phase.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for k in 3:
-		var pip := ColorRect.new()
-		pip.custom_minimum_size = Vector2(46, 8)
-		pip.color = UIKit.GREY
-		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_boss_phase.add_child(pip)
-		_boss_pips.append(pip)
-	_boss_box.add_child(_boss_phase)
-	_boss_box.visible = sim.boss_index >= 0 or sim.mode == "ladder"
-	top.add_child(_boss_box)
 	for t in sim.towers:
 		_enemy_max += t["max_hp"]
 	_enemy_max = maxf(1.0, _enemy_max - 1.0)
@@ -175,11 +185,18 @@ func setup(p_battle) -> void:
 	_perf.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_perf.visible = false
 	add_child(_perf)
-	_banner = UIKit.label("", 60, UIKit.GOLD)
-	_banner.add_theme_constant_override("outline_size", 16)
+	# The warning strip: ONE queued message at a time, parked under the
+	# top stack by _relayout_bands. Boss trouble never shouts over the
+	# boss plate, and messages take turns instead of overwriting.
+	_banner = UIKit.label("", 36, UIKit.GOLD)
+	_banner.add_theme_constant_override("outline_size", 12)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_banner.offset_top = 392 # clear of the health bar and the boss strip
-	_banner.offset_bottom = 470
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_banner.offset_left = 32
+	_banner.offset_right = -32
+	_banner.offset_top = 240
+	_banner.offset_bottom = 294
 	_banner.modulate.a = 0.0
 	add_child(_banner)
 	# The fork chip: both roads and their prices, while there is still
@@ -187,26 +204,27 @@ func setup(p_battle) -> void:
 	_fork = UIKit.label("", 28, UIKit.GOLD)
 	_fork.add_theme_constant_override("outline_size", 10)
 	_fork.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_fork.offset_top = 292 # under the boss strip, above the banner band
-	_fork.offset_bottom = 340
+	_fork.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fork.offset_top = 300
+	_fork.offset_bottom = 346
 	_fork.visible = false
 	add_child(_fork)
 	battle.announce.connect(show_banner)
 	var hint_key := "hint_ar" if Loc.lang == "ar" else "hint_en"
 	_hint = UIKit.label(str(battle.level.get(hint_key, "")), 34, UIKit.GOLD)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_hint.offset_left = -320
-	_hint.offset_right = 320
-	_hint.offset_top = 150
-	_hint.offset_bottom = 300
-	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.offset_left = 60
+	_hint.offset_right = -60
+	_hint.offset_top = 352
+	_hint.offset_bottom = 436
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if battle.sim.mode == "ladder":
-		# Up by the far end, clear of the block, the gate and the squad.
-		_hint.offset_top = -460
-		_hint.offset_bottom = -320
+	# The hint shares the band under the warning strip on every mode, so
+	# it never sits over the fight.
 	add_child(_hint)
+	get_viewport().size_changed.connect(_relayout_bands)
+	call_deferred("_relayout_bands")
 
 func _overlay(c: Color) -> ColorRect:
 	var r := ColorRect.new()
@@ -245,19 +263,54 @@ func _update_perf(sim) -> void:
 	_perf.text = "%d fps  %.1f / %.1f ms\n%s %d  •  %d MB" % [int(round(1000.0 / maxf(0.01, avg))), avg, p99,
 		Loc.t("army"), sim.store.logical[0], int(round(mem))]
 
-func show_banner(text: String, color: Color) -> void:
-	# A long Arabic warning must wrap inside its band instead of bleeding over
-	# the subtitle underneath it.
-	_banner.text = text
+## Park the warning strip, the fork chip and the hint under the top stack
+## (base bar, boss plate, title row), whatever the screen shape. The fork
+## band is always reserved, so the strip never jumps when a chip appears.
+func _relayout_bands() -> void:
+	if _top == null:
+		return
+	var y := _top.get_global_rect().end.y
+	if y <= 0.0:
+		return
+	_band_y = y
+	_banner.offset_top = y + 10.0
+	_banner.offset_bottom = y + 64.0
+	_fork.offset_top = y + 70.0
+	_fork.offset_bottom = y + 116.0
+	_hint.offset_top = y + 122.0
+	_hint.offset_bottom = y + 206.0
+	var w := get_viewport_rect().size.x
+	_boss_box.custom_minimum_size.x = clampf(w * 0.56, 280.0, 460.0)
+
+## Show the next queued warning, if the strip is free. A long warning
+## wraps inside its band instead of bleeding over the fight.
+func _next_banner() -> void:
+	if _banner_t > 0.0 or _queue.is_empty():
+		return
+	var item: Dictionary = _queue.pop_front()
+	_banner.text = str(item["text"])
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_banner.clip_text = false
-	# Long warnings shrink to stay inside the screen.
-	_banner.add_theme_font_size_override("font_size", 52 if text.length() < 16 else 40)
+	_banner.add_theme_font_size_override("font_size", 40 if str(item["text"]).length() < 18 else 32)
 	_banner.pivot_offset = _banner.size * 0.5
-	_banner.scale = Vector2.ONE * 1.5
-	_banner.create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_banner.add_theme_color_override("font_color", color)
-	_banner_t = 1.15
+	_banner.scale = Vector2.ONE * 1.25
+	_banner.create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_banner.add_theme_color_override("font_color", item["color"] as Color)
+	_banner_t = 1.2
+
+func show_banner(text: String, color: Color) -> void:
+	# One voice at a time: warnings queue instead of overwriting each
+	# other, a repeat of the line on stage (or already queued) is dropped,
+	# and the queue stays short so old news never arrives late.
+	if _banner.text == text and _banner_t > 0.0:
+		return
+	for item in _queue:
+		if str(item["text"]) == text:
+			return
+	_queue.append({"text": text, "color": color})
+	while _queue.size() > 3:
+		_queue.pop_front()
+	_next_banner()
 
 func flash_damage() -> void:
 	_flash.color.a = 0.28
@@ -312,10 +365,9 @@ func _process(delta: float) -> void:
 		_enemy_text.visible = false
 		_boss_bar.max_value = 1.0
 		_boss_bar.value = clampf(sim.boss_hp / sim.boss_max, 0.0, 1.0)
-		var tyrant := int(ceil(maxf(0.0, sim.boss_hp)))
-		if tyrant != _boss_shown:
-			_boss_shown = tyrant
-			_boss_label.text = "%s  •  %d" % [Loc.t("name_" + sim.boss_name), tyrant]
+		if str(sim.boss_name) != _boss_name_shown:
+			_boss_name_shown = str(sim.boss_name)
+			_boss_label.text = Loc.t("name_" + sim.boss_name)
 		enemy = sim.boss_hp
 		_fever_bar.visible = false
 		# Red edges while the tide or the colossus is at the gates.
@@ -345,6 +397,11 @@ func _process(delta: float) -> void:
 		_frame_ms.clear()
 	_banner_t = maxf(0.0, _banner_t - delta)
 	_banner.modulate.a = minf(1.0, _banner_t * 2.0)
+	_next_banner()
+	if _top != null:
+		var now_y := _top.get_global_rect().end.y
+		if absf(now_y - _band_y) > 0.5:
+			_relayout_bands()
 	if sim.mode == "endless":
 		_enemy_text.text = "%s  •  %s" % [Loc.tf("wave", sim.endless_wave), Loc.tf("kills", sim.stats["kills"])]
 		_enemy_bar.visible = false
@@ -371,10 +428,11 @@ func _process(delta: float) -> void:
 			_boss_phase_shown = sim.boss_phase
 			for k in _boss_pips.size():
 				(_boss_pips[k] as ColorRect).color = UIKit.GOLD if k < sim.boss_phase - 1 else UIKit.GREY
-		if left != _boss_shown: # text is only rebuilt when the number changes
-			_boss_shown = left
-			var guarded: bool = sim.boss_kind == "guardian" and sim.time >= sim.boss_exposed_until
-			_boss_label.text = Loc.t("shielded") if left < 0 else (Loc.t("guarded") if guarded else "%s %d/3  •  %d" % [Loc.t("bossname_" + sim.boss_kind), sim.boss_phase, left])
+		var guarded: bool = sim.boss_kind == "guardian" and sim.time >= sim.boss_exposed_until
+		var state_name := Loc.t("shielded") if left < 0 else (Loc.t("guarded") if guarded else Loc.t("bossname_" + sim.boss_kind))
+		if state_name != _boss_name_shown: # text is only rebuilt when it changes
+			_boss_name_shown = state_name
+			_boss_label.text = state_name
 	_champion.set_charge(float(sim.champion_charge) / sim.champion_cost())
 	_ultimate.set_charge(float(sim.ult_charge) / sim.ult_cost())
 	_flash.color.a = maxf(0.0, _flash.color.a - delta)
