@@ -62,7 +62,7 @@ func _run() -> void:
 	if banner.get_global_rect().position.y < boss_box.get_global_rect().end.y - 1.0:
 		hud_fail = true
 		push_error("HUD: warning strip overlaps the boss plate")
-	var vh := hud.get_viewport_rect().size.y
+	var vh: float = (hud as Control).get_viewport_rect().size.y
 	if banner.get_global_rect().end.y > vh * 0.45:
 		hud_fail = true
 		push_error("HUD: warning strip reaches the fight centre")
