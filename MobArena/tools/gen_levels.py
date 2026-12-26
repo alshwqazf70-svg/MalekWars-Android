@@ -953,7 +953,7 @@ _STUB4_TIMEOUT = {29, 100}
 # Round five: stages the later systems (stage laws, fork bargains, the
 # equipped-only spec pass) pushed back over the 180 s line. A light extra
 # shave on top of their earlier rounds, applied after the main chain.
-_STUB5_TIMEOUT = {22, 67, 81}
+_STUB5_TIMEOUT = {22, 66, 67, 81}
 
 
 def _trim(d: dict, tower_mult: float, giant_mult: float, ep_mult: float,
