@@ -132,6 +132,7 @@ var _scenery: Node3D
 var _rng := RandomNumberGenerator.new()
 var _sun_yaw := 0.0
 var _fog_jitter := 1.0
+var _sun_gain := 1.0
 
 func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	font = p_font
@@ -142,6 +143,7 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	# No two stages share the same sunlight: a few degrees of yaw per stage.
 	_sun_yaw = float((int(level.get("id", 1)) * 37) % 17 - 8)
 	_fog_jitter = 0.82 + 0.09 * float((int(level.get("id", 1)) * 29) % 5)
+	_sun_gain = 0.9 + 0.05 * float((int(level.get("id", 1)) * 13) % 5)
 	_rng.seed = int(level.get("id", 1)) * 7919
 	_prop_material = StandardMaterial3D.new()
 	_prop_material.vertex_color_use_as_albedo = true
@@ -246,7 +248,7 @@ func _build_environment(shadows: bool) -> void:
 	var sun := DirectionalLight3D.new()
 	var light: Array = SUN[theme_name]
 	sun.light_color = light[0]
-	sun.light_energy = light[1]
+	sun.light_energy = light[1] * _sun_gain
 	sun.rotation_degrees = light[2]
 	sun.rotation_degrees.y += _sun_yaw
 	sun.shadow_enabled = shadows

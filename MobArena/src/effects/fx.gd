@@ -142,7 +142,9 @@ func floating(p: Vector3, text: String, color: Color, big: float = 1.0) -> void:
 	l.language = "en"
 	l.modulate = color
 	l.scale = Vector3.ONE * big
-	l.position = p
+	# Stagger by slot so simultaneous numbers at one spot fan out
+	# instead of printing exactly on top of each other.
+	l.position = p + Vector3(float(best % 3 - 1) * 0.22, float(best / 3 % 2) * 0.13, 0.0)
 	l.visible = true
 	# Brief on purpose: damage numbers are a beat, not a caption.
 	_label_t[best] = 0.26

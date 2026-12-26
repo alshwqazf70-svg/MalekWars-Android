@@ -263,6 +263,12 @@ func _process(delta: float) -> void:
 	if _loot.visible:
 		_loot.text = "%s  %ds" % [Loc.tf("loot_chip", sim.loot_mult), int(ceil(loot))]
 	var army: int = sim.squad if ladder else sim.store.logical[0]
+	# At peak density the counters step back a little: the fight in
+	# the middle of the screen is the thing to read, not the totals.
+	var density := float(sim.store.logical[0] + sim.store.logical[1])
+	var counter_a := 1.0 - 0.4 * clampf((density - 5000.0) / 9000.0, 0.0, 1.0)
+	_army.modulate.a = counter_a
+	_enemy_text.modulate.a = counter_a
 	if army != _last_army:
 		_last_army = army
 		_army.text = "%s %s" % [Loc.t("squad" if ladder else "army"), Loc.num(army)]
