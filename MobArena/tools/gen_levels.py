@@ -950,6 +950,10 @@ _STUB3_LOSE = {69, 86, 90}
 # Round four: the last two timeouts. Their fronts lock against the
 # legion itself, so the cut goes deepest here.
 _STUB4_TIMEOUT = {29, 100}
+# Round five: stages the later systems (stage laws, fork bargains, the
+# equipped-only spec pass) pushed back over the 180 s line. A light extra
+# shave on top of their earlier rounds, applied after the main chain.
+_STUB5_TIMEOUT = {22, 67, 81}
 
 
 def _trim(d: dict, tower_mult: float, giant_mult: float, ep_mult: float,
@@ -987,6 +991,9 @@ def balance_trims(built: list) -> list:
             _trim(d, 0.72, 0.8, 1.05)
         elif n in _TRIM_LOSE:
             _trim(d, 0.78, 0.85, 1.12)
+    for d in built:
+        if int(d["id"]) in _STUB5_TIMEOUT:
+            _trim(d, 0.8, 0.8, 1.1, spawn_mult=0.9, wave_mult=0.95)
     return built
 
 def clamp_gate_spans(built):
