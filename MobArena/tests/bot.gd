@@ -42,7 +42,7 @@ static func choose_x(sim) -> float:
 		var x := k / 20.0 * hw
 		var safe := true
 		for dx in danger:
-			if absf(x - float(dx)) < 1.35:
+			if absf(x - float(dx)) < 1.3:
 				safe = false
 		if safe and absf(x - want) < best_d:
 			best_d = absf(x - want)
