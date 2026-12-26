@@ -52,7 +52,7 @@ func _run() -> void:
 	var boss_box: Control = hud.get("_boss_box")
 	var boss_label: Control = hud.get("_boss_label")
 	var boss_bar: Control = hud.get("_boss_bar")
-	var banner: Control = hud.get("_banner")
+	var banner: Label = hud.get("_banner")
 	if not boss_box.visible:
 		hud_fail = true
 		push_error("HUD: boss plate hidden on a boss stage")

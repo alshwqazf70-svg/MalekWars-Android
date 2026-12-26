@@ -23,17 +23,20 @@ FORK_AR = {"road": "طريق مأمون/قوة", "treasure": "كنز/خطر", "s
 
 
 def lane_shape(d) -> str:
+    # Lane points are [z, half_width, centre_x]: depth first, sideways third.
     lane = d.get("lane", [])
     if len(lane) <= 2:
         return "مستقيم"
-    # max lateral deviation from the straight start->end line
-    x0, z0 = lane[0][0], lane[0][1]
-    x1, z1 = lane[-1][0], lane[-1][1]
+
+    def cen(p):
+        return float(p[2]) if len(p) > 2 else 0.0
+
+    z0, c0 = float(lane[0][0]), cen(lane[0])
+    z1, c1 = float(lane[-1][0]), cen(lane[-1])
     dev = 0.0
     for pt in lane[1:-1]:
-        x, z = pt[0], pt[1]
-        t = 0.0 if z1 == z0 else (z - z0) / (z1 - z0)
-        dev = max(dev, abs(x - (x0 + (x1 - x0) * t)))
+        t = 0.0 if z1 == z0 else (float(pt[0]) - z0) / (z1 - z0)
+        dev = max(dev, abs(cen(pt) - (c0 + (c1 - c0) * t)))
     if dev < 0.4:
         return "مستقيم تقريباً"
     if dev < 1.6:
