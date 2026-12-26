@@ -277,7 +277,7 @@ static func _clamp_on_road(d: Dictionary, x: float, z: float, half_w: float) -> 
 
 
 static func _mirror_variant(d: Dictionary) -> void:
-	for group in ["gates", "obstacles", "crates", "turrets", "waves", "towers", "events"]:
+	for group in ["gates", "obstacles", "crates", "turrets", "waves", "towers", "events", "initial"]:
 		for item: Dictionary in d.get(group, []):
 			if item.has("x"):
 				item["x"] = -float(item["x"])

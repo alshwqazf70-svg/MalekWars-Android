@@ -57,6 +57,7 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 uniform vec3 base : source_color;
 uniform float half_width = 4.8;
+uniform float phase = 0.0;
 varying vec3 world;
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -66,7 +67,7 @@ float hash(vec2 p) {
 }
 void fragment() {
 	float grain = hash(floor(world.xz * 14.0)) * 0.06 - 0.03;
-	float patchy = sin(world.x * 0.7 + 1.3) * sin(world.z * 0.45) * 0.025;
+	float patchy = sin(world.x * 0.7 + 1.3 + phase) * sin(world.z * 0.45 + phase * 1.7) * 0.025;
 	// The lane sinks into shade towards its edges, so the middle reads first.
 	float edge = smoothstep(half_width - 1.3, half_width, abs(world.x));
 	ALBEDO = base * (1.0 + grain + patchy) * (1.0 - 0.2 * edge);
@@ -133,6 +134,9 @@ var _rng := RandomNumberGenerator.new()
 var _sun_yaw := 0.0
 var _fog_jitter := 1.0
 var _sun_gain := 1.0
+var _road_phase := 0.0
+var _grade_gain := 1.0
+var _sat_jitter := 1.14
 
 func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	font = p_font
@@ -144,6 +148,11 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	_sun_yaw = float((int(level.get("id", 1)) * 37) % 17 - 8)
 	_fog_jitter = 0.82 + 0.09 * float((int(level.get("id", 1)) * 29) % 5)
 	_sun_gain = 0.9 + 0.05 * float((int(level.get("id", 1)) * 13) % 5)
+	# The road's worn patches and the colour grade also turn with the
+	# stage, so no two sieges in one theme wear the same light.
+	_road_phase = float((int(level.get("id", 1)) * 53) % 360) * 0.0174533
+	_grade_gain = 0.85 + 0.075 * float((int(level.get("id", 1)) * 17) % 5)
+	_sat_jitter = 1.14 + 0.03 * float((int(level.get("id", 1)) * 11) % 5 - 2)
 	_rng.seed = int(level.get("id", 1)) * 7919
 	_prop_material = StandardMaterial3D.new()
 	_prop_material.vertex_color_use_as_albedo = true
@@ -214,7 +223,7 @@ func _build_overlay(shadows: bool) -> void:
 	m.set_shader_parameter("tint", g[0])
 	# Quality 0 is the same picture without the darkening at the edges.
 	m.set_shader_parameter("vignette", float(g[1]) if shadows else 0.0)
-	m.set_shader_parameter("tint_mix", 1.0 if shadows else 0.45)
+	m.set_shader_parameter("tint_mix", (1.0 if shadows else 0.45) * _grade_gain)
 	rect.material = m
 	layer.add_child(rect)
 
@@ -227,7 +236,7 @@ func _build_environment(shadows: bool) -> void:
 	env.ambient_light_energy = 0.44
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.14
+	env.adjustment_saturation = _sat_jitter
 	env.adjustment_contrast = 1.08
 	# Let enchanted stones and champion auras bloom softly on capable phones.
 	env.glow_enabled = shadows
@@ -319,6 +328,7 @@ func _build_ground(lane: Array, length: float) -> void:
 	# the gates stand out on it whatever the scenery does.
 	road.set_shader_parameter("base", (theme["road"] as Color).lerp(Color(0.27, 0.28, 0.33), 0.5))
 	road.set_shader_parameter("half_width", 99.0 if LevelData.is_curved(lane) else LevelData.half_width(lane, length * 0.5) + 0.3)
+	road.set_shader_parameter("phase", _road_phase)
 	_mesh_node(_strip(lane, length, 0.0, 0.0, 0.3, 0.0), road, Vector3.ZERO, null, false)
 	var paint := _flat(Color(0.93, 0.94, 0.96))
 	for side: float in [-1.0, 1.0]:

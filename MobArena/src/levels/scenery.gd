@@ -637,7 +637,11 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 	var detail := {}
 	# Landmarks first, so the scatter leaves room around them.
 	var taken: Array[Vector3] = []
-	var marks := [[-1.0, length * 0.42], [1.0, length * 0.7]]
+	# Landmark sides and depths turn with the stage seed: the windmill,
+	# lighthouse or ruin is not in the same place every siege.
+	var marks := [[-1.0, length * _rng.randf_range(0.34, 0.5)], [1.0, length * _rng.randf_range(0.62, 0.8)]]
+	if _rng.randf() < 0.5:
+		marks = [[1.0, marks[0][1]], [-1.0, marks[1][1]]]
 	for m: Array in marks:
 		var s: float = m[0]
 		var z: float = m[1]
@@ -668,6 +672,7 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 			_:
 				_place(big, "crystals" if theme_name == "crystal" else "mesa", at, 1.6)
 		taken.append(at)
+	var stepv := _rng.randf_range(1.85, 2.45)
 	for s: float in [-1.0, 1.0]:
 		var z := -4.0
 		while z < length + far:
@@ -676,7 +681,7 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 			w += s * LevelData.center(lane, clampf(z, 0.0, length))
 			if not open[s]:
 				_over_the_edge(big, s, w, z)
-				z += 2.2
+				z += stepv * 1.05
 				continue
 			# Small details hug the fence.
 			for k in 2:
@@ -692,7 +697,7 @@ func build(p_theme_name: String, p_theme: Dictionary, material: StandardMaterial
 				if _free(taken, at):
 					var kind := "obelisk" if _rng.randf() < 0.12 else _pick(sets["big"])
 					_place(big, kind, at, _rng.randf_range(1.2, 1.8))
-			z += 2.1
+			z += stepv
 	_build_horizon(length, far)
 	if theme.get("land", "") == "bridge":
 		# A viaduct: piers under the deck, dropping into the fog. The simulation

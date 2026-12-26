@@ -579,7 +579,7 @@ func _update_specials() -> void:
 		var z: float = store.z[i]
 		var power := float(loadout["champ_power"])
 		var sr := float(loadout.get("spec_radius", 1.0)) if is_eq else 1.0
-		var sp := float(loadout.get("spec_power", 1.0)) * (float(loadout.get("passive_power", 1.0)) if is_eq else 1.0)
+		var sp := (float(loadout.get("spec_power", 1.0)) * float(loadout.get("passive_power", 1.0))) if is_eq else 1.0
 		var st := float(loadout.get("spec_tower", 1.0)) if is_eq else 1.0
 		match store.type[i]:
 			UT.CHAMP_TITAN:

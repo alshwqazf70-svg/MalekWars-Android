@@ -269,6 +269,11 @@ func _process(delta: float) -> void:
 	var counter_a := 1.0 - 0.4 * clampf((density - 5000.0) / 9000.0, 0.0, 1.0)
 	_army.modulate.a = counter_a
 	_enemy_text.modulate.a = counter_a
+	# The stage name matters at the whistle, not mid-siege: once the
+	# fight is live it steps back (survive mode keeps its timer title).
+	if not battle.level.has("survive"):
+		var title_a := counter_a if sim.stats["fired"] <= 4 else minf(counter_a, 0.45)
+		_title.modulate.a = move_toward(_title.modulate.a, title_a, delta * 1.5)
 	if army != _last_army:
 		_last_army = army
 		_army.text = "%s %s" % [Loc.t("squad" if ladder else "army"), Loc.num(army)]

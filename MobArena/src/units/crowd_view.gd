@@ -554,6 +554,7 @@ func update_from(store, alpha: float, delta: float) -> void:
 	var tag_n := 0
 	var foe_n := 0
 	var hop_clock := _clock * 9.0
+	var crowded := _alive_n >= LOD_ON
 	for q in _alive_n:
 		var i := _alive[q]
 		var t := types[i]
@@ -604,6 +605,10 @@ func update_from(store, alpha: float, delta: float) -> void:
 					var tag := _tags[tag_n]
 					tag.visible = true
 					tag.text = ("★ %d" if t == UT.GOLEM else "%d") % int(ceil(store.hp[i]))
+					# At peak density the HP tags step back with the counters:
+					# eight floating numbers over a brawl become noise.
+					tag.modulate = Color(1, 1, 1, 0.62) if crowded else Color.WHITE
+					tag.scale = Vector3.ONE * (0.82 if crowded else 1.0)
 					tag.position = Vector3(x, sc * 0.9 + 0.35, -z)
 					tag_n += 1
 		else:

@@ -25,6 +25,7 @@ var _rings: Array[MeshInstance3D] = []
 var _ring_t := PackedFloat32Array()
 var _ring_r := PackedFloat32Array()
 var _rng := RandomNumberGenerator.new()
+var _tracer_skip := false
 
 func setup(font: Font, p_quality: int) -> void:
 	quality = p_quality
@@ -110,6 +111,16 @@ func burst(p: Vector3, color: Color, n: int, speed: float = 3.0, size: float = 1
 		_color[i] = color
 
 func tracer(a: Vector3, b: Vector3) -> void:
+	# When the tracer pool runs hot, alternate shots go unpainted:
+	# the volley still reads, the clutter does not pile up.
+	var busy := 0
+	for i in TRACERS:
+		if _tracer_t[i] > 0.0:
+			busy += 1
+	if busy >= 16:
+		_tracer_skip = not _tracer_skip
+		if _tracer_skip:
+			return
 	for i in TRACERS:
 		if _tracer_t[i] <= 0.0:
 			var d := b - a
