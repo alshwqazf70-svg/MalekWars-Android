@@ -625,7 +625,7 @@
  "stage_en": "Twin Mills",
  "forks": [
   {
-   "z": 22.0,
+   "z": 23.5,
    "kind": "road",
    "left": {
     "spawn_frac": 0.5,

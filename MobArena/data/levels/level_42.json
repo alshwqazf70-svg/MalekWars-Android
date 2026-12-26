@@ -610,7 +610,7 @@
  "stage_en": "Three Roads",
  "forks": [
   {
-   "z": 7.5,
+   "z": 8.0,
    "kind": "sacrifice",
    "left": {
     "heal": 0.15,

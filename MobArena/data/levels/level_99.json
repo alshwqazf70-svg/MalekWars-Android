@@ -655,7 +655,7 @@
  "stage_en": "Last Stand",
  "forks": [
   {
-   "z": 21.5,
+   "z": 19.5,
    "kind": "sacrifice",
    "left": {
     "heal": 0.15,

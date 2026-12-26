@@ -626,7 +626,7 @@
  "stage_en": "Falling Doors",
  "forks": [
   {
-   "z": 17.0,
+   "z": 19.0,
    "kind": "treasure",
    "left": {
     "gold": 150,

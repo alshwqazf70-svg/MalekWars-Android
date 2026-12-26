@@ -615,16 +615,19 @@
  "stage_en": "Ambush Field",
  "forks": [
   {
-   "z": 23.5,
-   "kind": "sacrifice",
+   "z": 24.0,
+   "kind": "road",
    "left": {
-    "heal": 0.15,
-    "gold": 60
+    "spawn_frac": 0.5,
+    "spawn": 40
    },
    "right": {
-    "power": 1.4,
-    "sacrifice": 0.2,
-    "tower_dmg": 150
+    "power": 1.25,
+    "ambush": {
+     "type": "brute",
+     "count": 14,
+     "ahead": 4.0
+    }
    }
   }
  ],

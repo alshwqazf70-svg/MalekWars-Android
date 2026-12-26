@@ -664,7 +664,7 @@
  "stage_en": "Narrow Bridges",
  "forks": [
   {
-   "z": 23.0,
+   "z": 23.5,
    "kind": "treasure",
    "left": {
     "gold": 150,

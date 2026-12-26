@@ -653,7 +653,7 @@
  "stage_en": "Ambush Field",
  "forks": [
   {
-   "z": 24.0,
+   "z": 24.5,
    "kind": "treasure",
    "left": {
     "gold": 150,

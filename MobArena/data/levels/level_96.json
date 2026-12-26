@@ -658,20 +658,5 @@
  "stage_ar": "عرين أمير الحرب",
  "stage_en": "Warlord's Lair",
  "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",
- "hint_en": "Break both side keeps to drop the shield",
- "forks": [
-  {
-   "z": 11.5,
-   "kind": "sacrifice",
-   "left": {
-    "heal": 0.15,
-    "gold": 60
-   },
-   "right": {
-    "power": 1.4,
-    "sacrifice": 0.2,
-    "tower_dmg": 150
-   }
-  }
- ]
+ "hint_en": "Break both side keeps to drop the shield"
 }

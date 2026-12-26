@@ -599,7 +599,7 @@
  "stage_en": "Three Roads",
  "forks": [
   {
-   "z": 9.0,
+   "z": 8.5,
    "kind": "road",
    "left": {
     "spawn_frac": 0.5,

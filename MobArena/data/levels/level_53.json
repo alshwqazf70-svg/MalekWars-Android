@@ -628,20 +628,5 @@
  "adventure": "timing",
  "stage_ar": "الطريق الأفعواني",
  "stage_en": "Serpent Road",
- "forks": [
-  {
-   "z": 24.0,
-   "kind": "sacrifice",
-   "left": {
-    "heal": 0.15,
-    "gold": 60
-   },
-   "right": {
-    "power": 1.4,
-    "sacrifice": 0.2,
-    "tower_dmg": 150
-   }
-  }
- ],
  "mutator": "iron_keep"
 }

@@ -624,7 +624,7 @@
  "stage_en": "The Crossroads",
  "forks": [
   {
-   "z": 10.0,
+   "z": 6.5,
    "kind": "sacrifice",
    "left": {
     "heal": 0.15,

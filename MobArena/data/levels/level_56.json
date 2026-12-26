@@ -620,19 +620,20 @@
  "stage_en": "Last Stand",
  "forks": [
   {
-   "z": 20.5,
-   "kind": "road",
+   "z": 22.0,
+   "kind": "treasure",
    "left": {
-    "spawn_frac": 0.5,
-    "spawn": 40
+    "gold": 150,
+    "spawn": 30
    },
    "right": {
-    "power": 1.25,
+    "gold": 420,
     "ambush": {
-     "type": "brute",
-     "count": 14,
+     "type": "sprinter",
+     "count": 16,
      "ahead": 4.0
-    }
+    },
+    "boss_hp": 0.08
    }
   }
  ]

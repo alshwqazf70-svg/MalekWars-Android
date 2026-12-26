@@ -650,7 +650,7 @@
  "stage_en": "Last Stand",
  "forks": [
   {
-   "z": 20.0,
+   "z": 20.5,
    "kind": "road",
    "left": {
     "spawn_frac": 0.5,

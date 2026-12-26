@@ -20,8 +20,8 @@
 | 5 | beach | siege | مستقيم تقريباً | 25.0 | قلعة وحيدة في العمق | 7 بوابة (×4، ×2، ×2، ×3) | — | — | — | brute، imp، sprinter | rockfall | 1.056 | 4446 | 1 أبعاد |
 | 6 | sakura | siege | مستقيم تقريباً | 26.0 | قلعة وحيدة في العمق | 10 بوابة (×2، ×3، ×2، ×2، ×4، ×3، ×2، ×2) | — | — | — | bomber، brute، golem، hexer، imp، sprinter | rockfall | 1.067 | 5092 | 1 أبعاد |
 | 7 | canyon | siege | مستقيم | 26.0 | زوج/صف عند خط واحد | 5 بوابة (×2، ×2، ×3، ×2) | — | — | — | brute، golem، imp، sprinter | rockfall | 1.078 | 5155 | 3 أبعاد |
-| 8 | crystal | boss | مستقيم تقريباً | 27.0 | دفاعات متدرجة العمق | 6 بوابة (×3، ×3، ×2، ×2، ×2، ×2) | كنز/خطر | — | warlord | golem، imp، sprinter، زعيم:warlord | storm | 1.089 | 5266 | 6 أبعاد |
-| 9 | jungle | siege | انحناءة عميقة / S | 26.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×3، ×2) | طريق مأمون/قوة | جنود اللاعب أسرع بـ25٪ | — | bomber، brute، golem، imp، sprinter | storm | 1.1 | 5649 | 7 أبعاد |
+| 8 | crystal | boss | مستقيم تقريباً | 27.0 | دفاعات متدرجة العمق | 6 بوابة (×3، ×3، ×2، ×2، ×2، ×2) | — | — | warlord | golem، imp، sprinter، زعيم:warlord | storm | 1.089 | 5266 | 5 أبعاد |
+| 9 | jungle | siege | انحناءة عميقة / S | 26.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×3، ×2) | — | جنود اللاعب أسرع بـ25٪ | — | bomber، brute، golem، imp، sprinter | storm | 1.1 | 5649 | 6 أبعاد |
 | 10 | sunset | ladder | مستقيم | 24.0 | بلا أبراج | 1 بوابة (×5) | — | — | سلّم:magma | — | — | 1.0 | 0 | 6 أبعاد |
 | 11 | dunes | siege | مستقيم | 27.0 | قلعة وحيدة في العمق | 4 بوابة (×3، ×3، ×2) | كنز/خطر | المدفع أسرع بـ30٪ | — | bomber، brute، golem، imp، sprinter، summoner | storm | 1.122 | 5982 | 4 أبعاد |
 | 12 | oasis | bonus | مستقيم | 24.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×3، ×2) | — | — | — | — | — | 1.0 | 0 | 4 أبعاد |
@@ -32,43 +32,43 @@
 | 17 | canyon | siege | مستقيم تقريباً | 28.0 | قلعة وحيدة في العمق | 6 بوابة (×2، ×4، ×3، ×3) | — | — | — | bomber، brute، golem، imp، sprinter، summoner | storm | 1.189 | 7113 | 2 أبعاد |
 | 18 | crystal | siege | مستقيم | 29.0 | قلعة وحيدة في العمق | 3 بوابة (×2، ×3) | — | — | — | bomber، brute، golem، imp، sprinter، summoner | rockfall | 1.2 | 7352 | 2 أبعاد |
 | 19 | jungle | siege | مستقيم | 29.0 | زوج/صف عند خط واحد | 5 بوابة (×2، ×4، ×4) | كنز/خطر | المدفع أسرع بـ30٪ | — | bomber، brute، golem، hexer، imp، sprinter | rockfall | 1.572 | 6362 | 4 أبعاد |
-| 20 | sunset | siege | انحناءة عميقة / S | 30.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×3، ×2) | طريق مأمون/قوة | ذهب المضاعفات ×2 عند الشوكات | — | brute، golem، hexer، imp، sprinter، summoner | rockfall | 1.344 | 7626 | 5 أبعاد |
+| 20 | sunset | siege | انحناءة عميقة / S | 30.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×3، ×2) | كنز/خطر | ذهب المضاعفات ×2 عند الشوكات | — | brute، golem، hexer، imp، sprinter، summoner | rockfall | 1.344 | 7626 | 4 أبعاد |
 | 21 | dunes | siege | مستقيم | 30.0 | زوج/صف عند خط واحد | 4 بوابة (×2، ×3، ×2) | — | مطر نيزكي دوري على أزحم نقطة | — | bomber، brute، golem، imp، sprinter | storm | 1.45 | 7742 | 3 أبعاد |
 | 22 | oasis | siege | مستقيم | 30.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×3، ×3) | — | جنود اللاعب أسرع بـ25٪ | — | bomber، brute، golem، imp، sprinter، summoner | storm | 2.204 | 4876 | 2 أبعاد |
 | 23 | night | siege | مستقيم | 30.0 | قلعة وحيدة في العمق | 4 بوابة (×4، ×2، ×4) | — | المدفع أسرع بـ30٪ | — | bomber، brute، golem، imp، sprinter، summoner | rockfall | 1.384 | 8204 | 2 أبعاد |
-| 24 | volcano | boss | مستقيم تقريباً | 32.0 | زوج/صف عند خط واحد | 6 بوابة (×3، ×3، ×2، ×2، ×2، ×2) | تضحية/قوة + تضحية/قوة | ريح ثانية: شفاء وظهور عند تخطي الجبهة 55٪ | dragon | bomber، brute، golem، imp، sprinter، summoner، زعيم:dragon | storm | 1.385 | 8242 | 7 أبعاد |
+| 24 | volcano | boss | مستقيم تقريباً | 32.0 | زوج/صف عند خط واحد | 6 بوابة (×3، ×3، ×2، ×2، ×2، ×2) | طريق مأمون/قوة + طريق مأمون/قوة | ريح ثانية: شفاء وظهور عند تخطي الجبهة 55٪ | dragon | bomber، brute، golem، imp، sprinter، summoner، زعيم:dragon | storm | 1.385 | 8242 | 7 أبعاد |
 | 25 | beach | siege | مستقيم | 30.0 | قلعة وحيدة في العمق | 5 بوابة (×2، ×3، ×4، ×2) | كنز/خطر | — | — | brute، golem، imp، splitter، sprinter | rockfall | 1.386 | 8265 | 3 أبعاد |
 | 26 | sakura | siege | مستقيم | 29.0 | زوج/صف عند خط واحد | 6 بوابة (×2، ×2، ×3، ×3) | — | — | — | brute، golem، hexer، imp، sprinter | rockfall | 1.638 | 7067 | 2 أبعاد |
 | 27 | canyon | siege | مستقيم | 31.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×4) | — | — | — | bomber، brute، golem، imp، sprinter | storm | 1.389 | 8338 | 2 أبعاد |
 | 28 | crystal | ladder | مستقيم | 24.0 | بلا أبراج | 1 بوابة (×5) | — | — | سلّم:frost | — | — | 1.0 | 0 | 4 أبعاد |
-| 29 | jungle | siege | مستقيم | 31.0 | قلعة وحيدة في العمق | 4 بوابة (×4، ×3، ×3) | كنز/خطر + تضحية/قوة | ذهب المضاعفات ×2 عند الشوكات | — | bomber، brute، golem، imp، sprinter | rockfall | 2.504 | 4192 | 6 أبعاد |
+| 29 | jungle | siege | مستقيم | 31.0 | قلعة وحيدة في العمق | 4 بوابة (×4، ×3، ×3) | تضحية/قوة + طريق مأمون/قوة | ذهب المضاعفات ×2 عند الشوكات | — | bomber، brute، golem، imp، sprinter | rockfall | 2.504 | 4192 | 6 أبعاد |
 | 30 | sunset | boss | مستقيم تقريباً | 32.0 | زوج/صف عند خط واحد | 6 بوابة (×3، ×3، ×2، ×2، ×2، ×2) | — | مطر نيزكي دوري على أزحم نقطة | necro | brute، golem، imp، sprinter، summoner، زعيم:necro | storm | 1.392 | 8385 | 6 أبعاد |
 | 31 | dunes | siege | انحناءة عميقة / S | 30.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×4، ×2) | — | ذهب المضاعفات ×2 عند الشوكات | — | brute، golem، imp، sprinter، summoner | storm | 2.02 | 5465 | 5 أبعاد |
 | 32 | oasis | siege | مستقيم | 29.0 | زوج/صف عند خط واحد | 4 بوابة (×4، ×4، ×2) | كنز/خطر | — | — | bomber، brute، golem، hexer، imp، sprinter | storm | 2.023 | 5513 | 5 أبعاد |
-| 33 | night | siege | مستقيم تقريباً | 32.0 | قلعة وحيدة في العمق | 7 بوابة (×5، ×2، ×2، ×3) | تضحية/قوة | مطر نيزكي دوري على أزحم نقطة | — | brute، golem، hexer، imp، sprinter، summoner | rockfall | 1.396 | 8511 | 5 أبعاد |
-| 34 | volcano | siege | مستقيم | 31.0 | زوج/صف عند خط واحد | 3 بوابة (×2، ×4) | طريق مأمون/قوة | — | — | bomber، brute، golem، imp، sprinter | rockfall | 1.397 | 8545 | 4 أبعاد |
-| 35 | beach | siege | مستقيم | 32.0 | قلعة وحيدة في العمق | 5 بوابة (×2، ×5، ×5) | تضحية/قوة + طريق مأمون/قوة | أبراج العدو أضعف بـ30٪ | — | bomber، brute، golem، imp، shielder، sprinter، totem | rockfall | 2.029 | 5579 | 4 أبعاد |
-| 36 | sakura | boss | مستقيم تقريباً | 33.0 | دفاعات متدرجة العمق | 6 بوابة (×4، ×4، ×2، ×2، ×2، ×2) | طريق مأمون/قوة + طريق مأمون/قوة | — | hunter | bomber، brute، golem، imp، sprinter، summoner، زعيم:hunter | storm | 1.4 | 8633 | 6 أبعاد |
-| 37 | canyon | siege | انحناءة عميقة / S | 27.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×4، ×2) | كنز/خطر | — | — | brute، golem، imp، sprinter، summoner | rockfall | 1.402 | 8613 | 3 أبعاد |
+| 33 | night | siege | مستقيم تقريباً | 32.0 | قلعة وحيدة في العمق | 7 بوابة (×5، ×2، ×2، ×3) | تضحية/قوة | مطر نيزكي دوري على أزحم نقطة | — | brute، golem، hexer، imp، sprinter، summoner | rockfall | 1.396 | 8511 | 4 أبعاد |
+| 34 | volcano | siege | مستقيم | 31.0 | زوج/صف عند خط واحد | 3 بوابة (×2، ×4) | تضحية/قوة | — | — | bomber، brute، golem، imp، sprinter | rockfall | 1.397 | 8545 | 3 أبعاد |
+| 35 | beach | siege | مستقيم | 32.0 | قلعة وحيدة في العمق | 5 بوابة (×2، ×5، ×5) | تضحية/قوة | أبراج العدو أضعف بـ30٪ | — | bomber، brute، golem، imp، shielder، sprinter، totem | rockfall | 2.029 | 5579 | 3 أبعاد |
+| 36 | sakura | boss | مستقيم تقريباً | 33.0 | دفاعات متدرجة العمق | 6 بوابة (×4، ×4، ×2، ×2، ×2، ×2) | طريق مأمون/قوة | — | hunter | bomber، brute، golem، imp، sprinter، summoner، زعيم:hunter | storm | 1.4 | 8633 | 6 أبعاد |
+| 37 | canyon | siege | انحناءة عميقة / S | 27.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×4، ×2) | تضحية/قوة | — | — | brute، golem، imp، sprinter، summoner | rockfall | 1.402 | 8613 | 3 أبعاد |
 | 38 | crystal | siege | مستقيم | 27.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×4، ×2) | — | — | — | bomber، brute، golem، imp، sprinter | storm | 1.656 | 7365 | 2 أبعاد |
 | 39 | jungle | siege | مستقيم | 28.0 | زوج/صف عند خط واحد | 4 بوابة (×2، ×4، ×3) | — | — | — | brute، golem، hexer، imp، sprinter، summoner | storm | 1.572 | 8707 | 2 أبعاد |
-| 40 | sunset | boss | مستقيم تقريباً | 28.0 | زوج/صف عند خط واحد | 6 بوابة (×4، ×4، ×2، ×2، ×2، ×2) | كنز/خطر | — | necro | bomber، brute، golem، imp، sprinter، زعيم:necro | storm | 1.406 | 8727 | 5 أبعاد |
+| 40 | sunset | boss | مستقيم تقريباً | 28.0 | زوج/صف عند خط واحد | 6 بوابة (×4، ×4، ×2، ×2، ×2، ×2) | — | — | necro | bomber، brute، golem، imp، sprinter، زعيم:necro | storm | 1.406 | 8727 | 4 أبعاد |
 | 41 | dunes | siege | مستقيم تقريباً | 28.0 | قلعة وحيدة في العمق | 11 بوابة (×2، ×3، ×2، ×2، ×2، ×5، ×3، ×2، ×2) | — | — | — | brute، golem، imp، sprinter، summoner | rockfall | 1.407 | 8756 | 4 أبعاد |
 | 42 | oasis | siege | مستقيم | 29.0 | قلعة وحيدة في العمق | 4 بوابة (×5، ×2، ×4) | تضحية/قوة | جنود اللاعب أسرع بـ25٪ | — | bomber، brute، golem، imp، sprinter | rockfall | 1.409 | 8821 | 4 أبعاد |
 | 43 | night | siege | مستقيم | 29.0 | زوج/صف عند خط واحد | 5 بوابة (×2، ×4، ×5، ×2) | — | أبراج العدو أضعف بـ30٪ | — | bomber، brute، golem، hexer، imp، sprinter، summoner | rockfall | 1.41 | 8848 | 4 أبعاد |
 | 44 | volcano | siege | مستقيم تقريباً | 30.0 | قلعة وحيدة في العمق | 6 بوابة (×4، ×5، ×4، ×3) | — | ريح ثانية: شفاء وظهور عند تخطي الجبهة 55٪ | — | brute، golem، imp، sprinter، summoner | meteor | 1.412 | 8863 | 3 أبعاد |
 | 45 | beach | siege | مستقيم تقريباً | 30.0 | زوج/صف عند خط واحد | 7 بوابة (×5، ×2، ×4، ×5، ×3) | — | ذهب المضاعفات ×2 عند الشوكات | — | bomber، brute، golem، hexer، imp، splitter، sprinter، totem | meteor | 1.413 | 8935 | 3 أبعاد |
 | 46 | sakura | ladder | مستقيم | 24.0 | بلا أبراج | 1 بوابة (×5) | — | — | سلّم:necro | — | — | 1.0 | 0 | 6 أبعاد |
-| 47 | canyon | siege | مستقيم تقريباً | 30.0 | قلعة وحيدة في العمق | 6 بوابة (×2، ×5، ×4، ×3) | — | أبراج العدو أضعف بـ30٪ | — | bomber، brute، golem، imp، sprinter | storm | 1.414 | 8958 | 6 أبعاد |
-| 48 | crystal | boss | مستقيم تقريباً | 32.0 | دفاعات متدرجة العمق | 6 بوابة (×4، ×4، ×2، ×2، ×2، ×2) | طريق مأمون/قوة + تضحية/قوة | — | guardian | bomber، brute، golem، imp، sprinter، summoner، زعيم:guardian | storm | 1.416 | 8992 | 6 أبعاد |
+| 47 | canyon | siege | مستقيم تقريباً | 30.0 | قلعة وحيدة في العمق | 6 بوابة (×2، ×5، ×4، ×3) | — | أبراج العدو أضعف بـ30٪ | — | bomber، brute، golem، imp، sprinter | storm | 1.414 | 8958 | 5 أبعاد |
+| 48 | crystal | boss | مستقيم تقريباً | 32.0 | دفاعات متدرجة العمق | 6 بوابة (×4، ×4، ×2، ×2، ×2، ×2) | — | — | guardian | bomber، brute، golem، imp، sprinter، summoner، زعيم:guardian | storm | 1.416 | 8992 | 5 أبعاد |
 | 49 | jungle | siege | مستقيم | 30.0 | قلعة وحيدة في العمق | 6 بوابة (×2، ×2، ×4، ×3) | — | — | — | bomber، brute، golem، imp، sprinter | rockfall | 1.417 | 9026 | 2 أبعاد |
 | 50 | sunset | siege | مستقيم | 29.0 | زوج/صف عند خط واحد | 4 بوابة (×2، ×5) | — | — | — | brute، golem، imp، sprinter، summoner | storm | 1.49 | 9040 | 2 أبعاد |
-| 51 | dunes | siege | مستقيم تقريباً | 31.0 | قلعة وحيدة في العمق | 9 بوابة (×2، ×5، ×2، ×4، ×2، ×2، ×3) | تضحية/قوة | جنود اللاعب أسرع بـ25٪ | — | bomber، brute، golem، imp، sprinter | storm | 1.42 | 9096 | 5 أبعاد |
-| 52 | oasis | siege | مستقيم | 30.0 | زوج/صف عند خط واحد | 4 بوابة (×5، ×3، ×3) | طريق مأمون/قوة | ذهب المضاعفات ×2 عند الشوكات | — | brute، golem، hexer، imp، sprinter | rockfall | 1.421 | 9146 | 5 أبعاد |
-| 53 | night | siege | انحناءة عميقة / S | 31.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×4، ×2) | تضحية/قوة | أبراج العدو أضعف بـ30٪ | — | bomber، brute، golem، imp، sprinter | storm | 2.063 | 5959 | 5 أبعاد |
-| 54 | volcano | boss | مستقيم تقريباً | 32.0 | زوج/صف عند خط واحد | 6 بوابة (×4، ×4، ×2، ×2، ×2، ×2) | كنز/خطر + طريق مأمون/قوة | المدفع أسرع بـ30٪ | frost | brute، golem، imp، sprinter، summoner، زعيم:frost | storm | 1.424 | 9196 | 7 أبعاد |
+| 51 | dunes | siege | مستقيم تقريباً | 31.0 | قلعة وحيدة في العمق | 9 بوابة (×2، ×5، ×2، ×4، ×2، ×2، ×3) | — | جنود اللاعب أسرع بـ25٪ | — | bomber، brute، golem، imp، sprinter | storm | 1.42 | 9096 | 4 أبعاد |
+| 52 | oasis | siege | مستقيم | 30.0 | زوج/صف عند خط واحد | 4 بوابة (×5، ×3، ×3) | تضحية/قوة | ذهب المضاعفات ×2 عند الشوكات | — | brute، golem، hexer، imp، sprinter | rockfall | 1.421 | 9146 | 5 أبعاد |
+| 53 | night | siege | انحناءة عميقة / S | 31.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×4، ×2) | — | أبراج العدو أضعف بـ30٪ | — | bomber، brute، golem، imp، sprinter | storm | 2.063 | 5959 | 5 أبعاد |
+| 54 | volcano | boss | مستقيم تقريباً | 32.0 | زوج/صف عند خط واحد | 6 بوابة (×4، ×4، ×2، ×2، ×2، ×2) | كنز/خطر | المدفع أسرع بـ30٪ | frost | brute، golem، imp، sprinter، summoner، زعيم:frost | storm | 1.424 | 9196 | 7 أبعاد |
 | 55 | beach | siege | مستقيم | 30.0 | قلعة وحيدة في العمق | 4 بوابة (×4، ×4، ×2) | — | أبراج العدو أضعف بـ30٪ | — | bomber، brute، golem، imp، shielder، splitter، sprinter، totem | storm | 1.497 | 9257 | 4 أبعاد |
-| 56 | sakura | siege | مستقيم | 29.0 | زوج/صف عند خط واحد | 3 بوابة (×2، ×4) | طريق مأمون/قوة | — | — | bomber، brute، golem، hexer، imp، sprinter، summoner | rockfall | 1.427 | 9284 | 4 أبعاد |
+| 56 | sakura | siege | مستقيم | 29.0 | زوج/صف عند خط واحد | 3 بوابة (×2، ×4) | كنز/خطر | — | — | bomber، brute، golem، hexer، imp، sprinter، summoner | rockfall | 1.427 | 9284 | 4 أبعاد |
 | 57 | canyon | siege | مستقيم | 32.0 | قلعة وحيدة في العمق | 5 بوابة (×2، ×5، ×5) | — | المدفع أسرع بـ30٪ | — | brute، golem، imp، sprinter، summoner | rockfall | 2.072 | 6044 | 4 أبعاد |
 | 58 | crystal | siege | انحناءة عميقة / S | 31.0 | زوج/صف عند خط واحد | 4 بوابة (×2، ×4، ×2) | كنز/خطر | مطر نيزكي دوري على أزحم نقطة | — | bomber، brute، golem، hexer، imp، splitter، sprinter | rockfall | 1.43 | 9409 | 5 أبعاد |
 | 59 | jungle | siege | مستقيم | 32.0 | قلعة وحيدة في العمق | 4 بوابة (×2، ×4، ×2) | — | — | — | brute، golem، imp، sprinter، totem | storm | 1.431 | 9390 | 5 أبعاد |
