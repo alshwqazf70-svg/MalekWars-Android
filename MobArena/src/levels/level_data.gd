@@ -347,11 +347,15 @@ static func variant(base: Dictionary, attempt: int) -> Dictionary:
 	for g: Dictionary in gates:
 		var half_w := float(g.get("w", 2.0)) * 0.5
 		g["x"] = snappedf(_clamp_on_road(d, float(g["x"]) + rng.randf_range(-0.9, 0.9), float(g["z"]), half_w), 0.05)
-	# Prize strengths breathe a little either way (+/-6%).
+	# Prize strengths step up or down a full notch now and then: the sim
+	# and the gate label both read integers, and validity needs >= 2.
 	for g: Dictionary in gates:
 		for e: Dictionary in g.get("effects", []):
-			if str(e.get("type", "")) in ["multiply", "add", "divide"]:
-				e["value"] = snappedf(float(e["value"]) * rng.randf_range(0.94, 1.06), 0.01)
+			var et := str(e.get("type", ""))
+			if et in ["multiply", "divide"] and rng.randf() < 0.3:
+				e["value"] = clampi(int(e["value"]) + (1 if rng.randf() < 0.5 else -1), 2, 8)
+			elif et == "add" and rng.randf() < 0.3:
+				e["value"] = maxi(1, int(e["value"]) + rng.randi_range(-3, 3))
 	if gates.size() >= 2 and rng.randf() < 0.6:
 		var pools := {0: [], 1: []}
 		for i in gates.size():
