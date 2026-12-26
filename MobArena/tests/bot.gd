@@ -26,7 +26,10 @@ static func choose_x(sim) -> float:
 	var danger: Array = []
 	for shell in sim.shells:
 		danger.append(float(shell["x"]))
-	var strikes: Array = sim.get("boss_strikes") or []
+	var strikes: Array = []
+	var got = sim.get("boss_strikes")
+	if got is Array:
+		strikes = got
 	for st in strikes:
 		if float(st["t"]) - sim.time < 1.6:
 			danger.append(float(st["x"]))
