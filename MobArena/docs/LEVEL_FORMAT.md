@@ -25,6 +25,7 @@ Coordinates: `x` is lateral (0 = centre), `z` is depth (0 = player line).
 | `initial` | pre-placed `{type, x, z, count}` |
 | `boss` | `{type, x, z, hp_mult, kind}`; `kind` is `warlord`, `necro`, `dragon`, `frost`, `guardian` or `hunter`; the level is won only after it dies |
 | `forks` | decision points: `{z, kind, left, right}` — see below |
+| `mutator` | stage law: `gold_rush`, `second_wind`, `meteor_rain`, `heavy_volley`, `swift_stream`, `iron_keep` |
 | `layout`, `stage_ar`, `stage_en` | stage identity (see `tools/stage_layouts.py`); neighbours never share one |
 | `ladder` | siege configuration: boss, elite roster, card pool, horde, and rising pressure values |
 | `hint_ar`, `hint_en` | optional on-screen hint |
@@ -57,6 +58,12 @@ the dragon vault) and `sacrifice` (patch the keep vs blood for power).
 The generator seeds forks per stage on wide, clear stretches; variants may
 slide a fork and trade its roads. A gate's whole span must rest on the road
 too (the validator allows a 0.75 shoulder apron).
+
+Stages may also carry a `mutator` — the stage's own law (see
+`BattleSim._update_mutators`): doubled fork bounties, a mid-siege mend,
+friendly meteor rain, a faster cannon, swifter soldiers, or brittle
+keeps. All favour the player or the purse; the HUD posts the law at the
+whistle, and neighbouring stages never share world, layout and law at once.
 
 ## Boss fights
 

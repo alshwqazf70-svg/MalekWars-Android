@@ -1763,3 +1763,117 @@ func test_fork_gold_is_banked_and_capped() -> void:
 	eq(some - plain, 120, "fork coins bank in full")
 	var rich: int = _isolate_save().record_battle({"id": 3}, "win", 2, {"kills": 10, "gold": 5000}, 0)
 	eq(rich - plain, 900, "no road pays past its cap")
+
+## ------------------------------------------------------- stage laws & juice
+
+func test_stage_mutators_change_the_fight() -> void:
+	var iron = _sim({"mutator": "iron_keep", "towers": [{"x": 0.0, "z": 18.0, "hp": 100}]}, {})
+	check(absf(float(iron.towers[0]["hp"]) - 70.0) < 0.01, "brittle keeps stand at 70% bulk")
+	var tanky := {"towers": [{"x": 0.0, "z": 18.0, "hp": 99999}]}
+	var plain = _sim(tanky, {})
+	var heavy = _sim({"mutator": "heavy_volley", "towers": tanky["towers"]}, {})
+	plain.set_firing(true)
+	heavy.set_firing(true)
+	_run(plain, 5.0)
+	_run(heavy, 5.0)
+	check(int(heavy.stats["fired"]) > int(plain.stats["fired"]) * 1.15, "the heavy volley speaks faster (%d vs %d)" % [int(heavy.stats["fired"]), int(plain.stats["fired"])])
+	var calm = _sim(tanky, {})
+	var swift = _sim({"mutator": "swift_stream", "towers": tanky["towers"]}, {})
+	for s in [calm, swift]:
+		s.set_firing(true)
+		_run(s, 1.0)
+		s.set_firing(false)
+		_run(s, 3.0)
+	check(swift._blue_front > calm._blue_front * 1.1, "the swift stream runs ahead (%.1f vs %.1f)" % [swift._blue_front, calm._blue_front])
+	var rush = _sim({"length": 26.0, "lane": [[0.0, 6.0], [26.0, 6.0]], "mutator": "gold_rush",
+		"towers": [{"x": 0.0, "z": 24.0, "hp": 99999}],
+		"forks": [{"z": 9.0, "kind": "treasure", "left": {"gold": 150}, "right": {"gold": 420}}]}, {})
+	rush.set_cannon_target(-2.5)
+	rush.set_firing(true)
+	check(_run_until_fork(rush), "the rush fork is reached")
+	eq(int(rush.stats["gold"]), 300, "the safe cache doubles under gold rush")
+	var storm = _sim({"mutator": "meteor_rain", "player_hp": 100000, "length": 26.0,
+		"lane": [[0.0, 6.0], [26.0, 6.0]], "towers": [{"x": 0.0, "z": 25.0, "hp": 99999}]}, {})
+	for k in 6:
+		for j in 5:
+			storm.store.spawn(UT.IMP, -1.0 + float(j) * 0.5, 15.0 + float(k) * 0.3)
+	_run(storm, 10.0)
+	check(storm.store.logical[1] < 30, "the rain thins the pack on its own (%d left)" % storm.store.logical[1])
+	var wind = _sim({"mutator": "second_wind", "player_hp": 100, "length": 26.0,
+		"lane": [[0.0, 6.0], [26.0, 6.0]], "towers": [{"x": 0.0, "z": 25.0, "hp": 99999}]}, {})
+	wind.player_hp = 40.0
+	wind.set_firing(true)
+	_run(wind, 14.0)
+	check(wind._mutator_done, "the second wind blew")
+	check(float(wind.player_hp) > 40.0, "the keep mended mid-siege (%.0f)" % float(wind.player_hp))
+	var carried := 0
+	for id in range(1, LevelData.count() + 1):
+		if str(LevelData.load_level(id).get("mutator", "")) != "":
+			carried += 1
+	check(carried >= 40, "stage laws ride on %d campaign stages" % carried)
+
+
+func test_neighbours_differ_in_world_layout_or_law() -> void:
+	var prev: Dictionary = {}
+	for id in range(1, LevelData.count() + 1):
+		var d: Dictionary = LevelData.load_level(id)
+		if not prev.is_empty():
+			var same := 0
+			if str(prev.get("theme", "")) == str(d.get("theme", "")):
+				same += 1
+			if str(prev.get("layout", "")) == str(d.get("layout", "")):
+				same += 1
+			if str(prev.get("mutator", "")) == str(d.get("mutator", "")):
+				same += 1
+			check(same < 3, "stages %d and %d differ in world, layout or law" % [id - 1, id])
+		prev = d
+
+
+func test_kill_streak_pays_and_breaks() -> void:
+	var s = _sim({}, {})
+	var gold0: int = int(s.stats["gold"])
+	var sprite: int = s.store.spawn(UT.SPRITE, 0.0, 3.0)
+	for k in 30:
+		var imp: int = s.store.spawn(UT.IMP, 1.0, 6.0)
+		s._damage(imp, 999.0)
+	eq(s.streak, 30, "thirty unanswered kills")
+	eq(int(s.stats["streak"]), 30, "the best streak is kept")
+	check(int(s.stats["gold"]) > gold0, "the 25-kill milestone paid a bounty")
+	s._damage(sprite, 999.0)
+	eq(s.streak, 0, "one loss breaks the streak")
+
+
+func test_champion_crits_are_wild_but_reproducible() -> void:
+	var s = _sim({"lane": [[0.0, 6.0], [20.0, 6.0]]}, {})
+	s.champion_charge = s.champion_cost()
+	check(s.release_champion(), "the champion takes the field")
+	var champ := -1
+	for k in s._special_next.keys():
+		if UT.is_champion(s.store.type[int(k)]):
+			champ = int(k)
+			break
+	check(champ >= 0, "a champion stands on the field")
+	var imp: int = s.store.spawn(UT.IMP, 0.0, 3.0)
+	var lo := INF
+	var hi := 0.0
+	for t in range(0, 18):
+		s.tick = t
+		s._attack(champ, imp)
+		var d: float = float(s._pending_damage[s._pending_count - 1])
+		lo = minf(lo, d)
+		hi = maxf(hi, d)
+	check(hi > lo * 1.5, "crit ticks hit far harder (%.1f vs %.1f)" % [hi, lo])
+
+
+func test_win_streak_momentum_pays() -> void:
+	var p = _isolate_save()
+	var level := {"id": 3}
+	var stats := {"kills": 10}
+	p.record_battle(level, "win", 2, stats, 0)
+	var r2: int = p.record_battle(level, "win", 2, stats, 0)
+	var r3: int = p.record_battle(level, "win", 2, stats, 0)
+	eq(r3 - r2, 2, "the third straight win pays more than the second")
+	p.record_battle(level, "lose", 0, {}, 0)
+	var r_after: int = p.record_battle(level, "win", 2, stats, 0)
+	eq(r3 - r_after, 4, "a broken streak pays the lonely-win rate again")
+	eq(int(p.data["win_streak"]), 1, "the streak restarts at one")
