@@ -61,6 +61,17 @@ jobs:
           timeout 300 godot --headless --audio-driver Dummy --path MobArena --script res://tests/smoke.gd 2>&1 | tee smoke.log
           grep -q SMOKE_DONE smoke.log && ! grep -qE "SCRIPT ERROR|Parse Error|Missing string" smoke.log
 
+      - name: Crowd performance report
+        run: |
+          set +e -uo pipefail
+          timeout 900 godot --headless --audio-driver Dummy --path MobArena --script res://tests/bench_crowd.gd 2>&1 | tee perf.log
+          { echo "## Crowd performance (headless CI, not a phone)"; echo '```'; cat perf.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: perf-report
+          path: perf.log
+
   balance:
     name: Balance (part ${{ matrix.shard }} of 0-3)
     runs-on: ubuntu-24.04

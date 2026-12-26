@@ -126,3 +126,16 @@ battle, so the picture cannot shimmer between settings.
 - `PERF level=… draw_calls=… mem_mb=…` lines in the screenshot job are the only
   draw-call numbers available here; a phone's numbers should come from the
   in-game readout.
+
+## CI performance report
+
+Every push runs `tests/bench_crowd.gd` in the Tests job (100–2000 soldiers,
+240 ticks each, simulation + crowd buffer writes, no rendering). The output
+lands in the job summary and as the `perf-report` artifact: per size it
+prints peak agents, sim average and p99 tick time, crowd update time, the
+full frame (sim + crowd) with p95/p99/worst percentiles, the fps they imply,
+battle setup (load) time, static memory, and a hash of the final state — so
+an optimisation that changes speed without changing the fight is provable
+from the hash alone. These are headless-CI numbers on a shared runner: a
+regression tripwire, never a claim about a real phone. Phone truth still
+comes from the in-game readout on hardware.

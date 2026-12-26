@@ -23,6 +23,7 @@ func _initialize() -> void:
 	quit(0)
 
 func _run(n: int) -> void:
+	var load_t0 := Time.get_ticks_usec()
 	var sim := Sim.new()
 	sim.setup({"id": 1, "length": 26.0, "lane": [[0.0, 4.8], [26.0, 4.8]], "player_hp": 100000, "mode": "siege",
 		"towers": [{"x": 0.0, "z": 25.0, "hp": 1000000}],
@@ -39,6 +40,7 @@ func _run(n: int) -> void:
 	# simulation plus writing the instance buffers the GPU would consume.
 	var crowd = CrowdView.new()
 	crowd.setup(Color(0.3, 0.6, 1.0), false, null)
+	var load_ms := (Time.get_ticks_usec() - load_t0) / 1000.0
 	var times := PackedFloat32Array()
 	var crowd_times := PackedFloat32Array()
 	var peak := 0
@@ -67,3 +69,17 @@ func _run(n: int) -> void:
 	var mem := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	print("%8d | %6d | %6.2f | %6.2f | %9.2f | %9.2f | %6.0f%% | %6.1f | %d" % [n, peak, avg,
 		times[int(times.size() * 0.99)], crowd_avg, frame, frame / 33.3 * 100.0, mem, hash(var_to_bytes(state))])
+	# The report line the playtest reads: load time, frame percentiles
+	# and the fps they imply, at full-quality buffers (LOD still thins
+	# the crowd past 260, exactly as on a phone). CI numbers are a
+	# regression tripwire, never a claim about real hardware.
+	var frames := PackedFloat32Array()
+	var worst_frame := 0.0
+	for t in times.size():
+		var f: float = times[t] + crowd_times[t]
+		frames.append(f)
+		worst_frame = maxf(worst_frame, f)
+	frames.sort()
+	print("  setup %.1f ms | frame p95 %.2f ms p99 %.2f ms worst %.2f ms | fps avg %.0f min %.0f | buffers full, LOD on | mem %.1f MB" % [
+		load_ms, frames[int(frames.size() * 0.95)], frames[int(frames.size() * 0.99)], worst_frame,
+		1000.0 / maxf(0.01, frame), 1000.0 / maxf(0.01, worst_frame), mem])

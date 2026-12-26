@@ -1554,3 +1554,212 @@ func test_numbers_are_isolated_left_to_right() -> void:
 	var s: String = loc.num2(7, 9)
 	check(s.begins_with("\u2066") and s.ends_with("\u2069"), "the isolate closes")
 	check(s.find("7") < s.find("9"), "the reached count still comes first")
+
+## ------------------------------------------------------------- fork choices
+## Steering the cannon to one side of the road as the spearhead crosses the
+## fork line chooses the road. Every bargain must move the simulation.
+
+func _primed_fork_sim(fork: Dictionary, steer: float):
+	var s = _sim({
+		"length": 26.0, "lane": [[0.0, 6.0], [26.0, 6.0]],
+		"towers": [{"x": 0.0, "z": 24.0, "hp": 99999}],
+		"forks": [fork],
+	}, {})
+	s.set_cannon_target(steer)
+	s.set_firing(true)
+	return s
+
+
+func _run_until_fork(s) -> bool:
+	for i in int(40.0 / DT):
+		s.step(DT)
+		s.events.clear()
+		if not s.forks.is_empty() and s.forks[0]["done"]:
+			return true
+	return false
+
+
+func test_fork_left_road_musters_the_army() -> void:
+	var s = _primed_fork_sim({"z": 10.0, "kind": "road",
+		"left": {"spawn_frac": 0.5, "spawn": 40}, "right": {"power": 1.25}}, -2.5)
+	var before := 0
+	var crossed := false
+	for i in int(40.0 / DT):
+		before = s.store.logical[0]
+		s.step(DT)
+		s.events.clear()
+		if s.forks[0]["done"]:
+			crossed = true
+			break
+	check(crossed, "the spearhead reaches the fork")
+	eq(str(s.forks[0]["side"]), "left", "cannon left of centre takes the left road")
+	eq(int(s.stats["forks"]), 1, "the choice is counted")
+	check(s.store.logical[0] > before + 30, "the muster lands at once (%d -> %d)" % [before, s.store.logical[0]])
+	check(absf(s.fork_power_mult - 1.0) < 0.001, "the safe road grants no free firepower")
+	_run(s, 2.0)
+	eq(int(s.stats["forks"]), 1, "a fork applies exactly once")
+
+
+func test_fork_right_road_bargains_firepower_and_ambush() -> void:
+	var s = _primed_fork_sim({"z": 10.0, "kind": "road",
+		"left": {"spawn": 40}, "right": {"power": 1.25, "ambush": {"type": "brute", "count": 14, "ahead": 4.0}}}, 2.5)
+	var reds_before: int = s.store.logical[1]
+	check(_run_until_fork(s), "the spearhead reaches the fork")
+	eq(str(s.forks[0]["side"]), "right", "cannon right of centre takes the right road")
+	check(absf(s.fork_power_mult - 1.25) < 0.001, "the bargain raises army damage (x%.2f)" % s.fork_power_mult)
+	check(s.store.logical[1] > reds_before + 8, "the ambush is waiting up the road (%d -> %d)" % [reds_before, s.store.logical[1]])
+	# The damage itself, not only the flag: a fresh pair trades blows harder.
+	var a: int = s.store.spawn(UT.SPRITE, 0.0, 2.0)
+	var b: int = s.store.spawn(UT.IMP, 0.0, 2.6)
+	s._attack(a, b)
+	var dealt: float = float(s._pending_damage[s._pending_count - 1])
+	var plain = _sim({"length": 26.0, "lane": [[0.0, 6.0], [26.0, 6.0]]}, {})
+	var a0: int = plain.store.spawn(UT.SPRITE, 0.0, 2.0)
+	var b0: int = plain.store.spawn(UT.IMP, 0.0, 2.6)
+	plain._attack(a0, b0)
+	var base_dealt: float = float(plain._pending_damage[plain._pending_count - 1])
+	check(dealt > base_dealt * 1.15, "blows land harder after the bargain (%.2f vs %.2f)" % [dealt, base_dealt])
+
+
+func test_treasure_fork_pays_and_wakes_the_boss() -> void:
+	var s = _sim({
+		"length": 26.0, "lane": [[0.0, 6.0], [26.0, 6.0]],
+		"towers": [{"x": 0.0, "z": 25.0, "hp": 99999}],
+		"boss": {"type": "warlord", "kind": "warlord", "z": 22.0, "hp_mult": 1.0},
+		"forks": [{"z": 9.0, "kind": "treasure",
+			"left": {"gold": 150, "spawn": 30}, "right": {"gold": 420, "boss_hp": 0.08}}],
+	}, {})
+	s.set_cannon_target(2.5)
+	s.set_firing(true)
+	var i: int = s.boss_index
+	var hp_before := float(s.store.hp[i])
+	var crossed := false
+	for k in int(40.0 / DT):
+		hp_before = float(s.store.hp[i])
+		s.step(DT)
+		s.events.clear()
+		if s.forks[0]["done"]:
+			crossed = true
+			break
+	check(crossed, "the spearhead reaches the vault fork")
+	eq(int(s.stats["gold"]), 420, "the vault pays its bounty in full")
+	check(float(s.store.hp[i]) > hp_before + 0.06 * float(s._boss_full), "the vault wakes the boss (+8%% bulk)")
+
+
+func test_sacrifice_fork_costs_the_front_rank() -> void:
+	var s = _primed_fork_sim({"z": 10.0, "kind": "sacrifice",
+		"left": {"heal": 0.15}, "right": {"power": 1.4, "sacrifice": 0.2, "tower_dmg": 150}}, 2.5)
+	_run(s, 3.0)
+	s.set_firing(false)
+	var before := 0
+	var crossed := false
+	for k in int(40.0 / DT):
+		before = s.store.logical[0]
+		s.step(DT)
+		s.events.clear()
+		if s.forks[0]["done"]:
+			crossed = true
+			break
+	check(crossed, "the spearhead reaches the toll fork")
+	eq(str(s.forks[0]["side"]), "right", "the front rank pays")
+	check(s.store.logical[0] < before - 5, "soldiers are spent at the fork (%d -> %d)" % [before, s.store.logical[0]])
+	check(absf(s.fork_power_mult - 1.4) < 0.001, "their price buys lasting firepower")
+
+
+func test_campaign_forks_are_real_choices() -> void:
+	var stages := 0
+	for id in range(1, LevelData.count() + 1):
+		var d: Dictionary = LevelData.load_level(id)
+		var forks: Array = d.get("forks", [])
+		check(forks.size() <= 2, "level %d carries at most two forks" % id)
+		if not forks.is_empty():
+			stages += 1
+		for f: Dictionary in forks:
+			check(str(f.get("kind", "")) in ["road", "treasure", "sacrifice"], "level %d fork kind is named" % id)
+			check(not (f.get("left", {}) as Dictionary).is_empty() and not (f.get("right", {}) as Dictionary).is_empty(), "level %d fork prices both roads" % id)
+			check(f.get("left", {}) != f.get("right", {}), "level %d fork roads differ" % id)
+			var fz := float(f["z"])
+			check(fz > 2.0 and fz < float(d["length"]) - 2.0, "level %d fork inside the lane" % id)
+			check(LevelData.half_width(d["lane"], fz) >= 3.2, "level %d fork leaves room to commit" % id)
+			for g in d.get("gates", []):
+				check(absf(fz - float(g["z"])) >= 2.9, "level %d fork clear of its gates" % id)
+	check(stages >= 20, "the campaign carries forks on %d stages" % stages)
+
+
+func test_variant_fork_roads_can_trade_sides() -> void:
+	var base_id := -1
+	for id in range(12, LevelData.count() + 1):
+		if not (LevelData.load_level(id).get("forks", []) as Array).is_empty():
+			base_id = id
+			break
+	check(base_id > 0, "the campaign carries a fork to remix")
+	if base_id < 0:
+		return
+	var base: Dictionary = LevelData.load_level(base_id)
+	var orig: Dictionary = base["forks"][0]
+	var traded := false
+	for attempt in range(1, 12):
+		var v: Dictionary = LevelData.variant(base, attempt)
+		if (v.get("forks", []) as Array).size() > 0 and v["forks"][0].get("left") == orig.get("right"):
+			traded = true
+			break
+	check(traded, "some attempt trades the fork roads")
+
+
+## ------------------------------------------------------------ campaign shape
+
+func test_campaign_is_sixty_stages_and_veterans_remain() -> void:
+	eq(LevelData.CAMPAIGN_COUNT, 60, "the authored campaign is sixty stages")
+	eq(LevelData.count(), 100, "all one hundred stages remain")
+	check(LevelData.is_campaign(1) and LevelData.is_campaign(60), "stages 1-60 are the campaign")
+	check(not LevelData.is_campaign(61) and not LevelData.is_campaign(100), "veteran stages sit beyond the campaign")
+	check(not LevelData.is_campaign(0), "no stage zero")
+
+
+func test_boss_weak_points_differ_by_kind() -> void:
+	var ratios := {}
+	for kind in ["warlord", "necro", "dragon", "frost", "guardian", "hunter"]:
+		var s = _sim({"boss": {"type": "warlord", "z": 18.0, "kind": kind}})
+		var i: int = s.boss_index
+		var a: float = float(s.store.hp[i])
+		s._damage(i, 10.0)
+		var normal: float = a - float(s.store.hp[i])
+		s.boss_exposed_until = s.time + 1.0
+		a = float(s.store.hp[i])
+		s._damage(i, 10.0)
+		var exposed: float = a - float(s.store.hp[i])
+		ratios[kind] = exposed / maxf(0.01, normal)
+		check(float(ratios[kind]) > 1.2, "the %s has a real weak point (x%.2f)" % [kind, float(ratios[kind])])
+	check(float(ratios["frost"]) > float(ratios["dragon"]) + 0.3, "the frost drake shatters where the dragon shrugs it off (x%.2f vs x%.2f)" % [float(ratios["frost"]), float(ratios["dragon"])])
+	check(float(ratios["guardian"]) > float(ratios["warlord"]) + 0.5, "the guardian shell cracks widest of all (x%.2f)" % float(ratios["guardian"]))
+
+
+func test_spec_nodes_carry_a_tradeoff() -> void:
+	for table in [Loadout.CHAMPION_SPECS, Loadout.ULTIMATE_SPECS]:
+		for id: String in table:
+			for node: Dictionary in table[id]:
+				var buffs := 0
+				var nerfs := 0
+				for key: String in node:
+					if key == "id":
+						continue
+					var v := float(node[key])
+					if key == "cd":
+						if v < 1.0:
+							buffs += 1
+						elif v > 1.0:
+							nerfs += 1
+					else:
+						if v > 1.0:
+							buffs += 1
+						elif v < 1.0:
+							nerfs += 1
+				check(buffs >= 1 and nerfs >= 1, "node %s/%s bargains (%d up, %d down)" % [id, str(node.get("id", "")), buffs, nerfs])
+
+
+func test_fork_gold_is_banked_and_capped() -> void:
+	var plain: int = _isolate_save().record_battle({"id": 3}, "win", 2, {"kills": 10}, 0)
+	var some: int = _isolate_save().record_battle({"id": 3}, "win", 2, {"kills": 10, "gold": 120}, 0)
+	eq(some - plain, 120, "fork coins bank in full")
+	var rich: int = _isolate_save().record_battle({"id": 3}, "win", 2, {"kills": 10, "gold": 5000}, 0)
+	eq(rich - plain, 900, "no road pays past its cap")
