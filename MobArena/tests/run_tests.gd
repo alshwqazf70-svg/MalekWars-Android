@@ -1904,7 +1904,7 @@ func test_ladder_champion_crits_on_hash_ticks() -> void:
 		s.champion_charge = s.champion_cost()
 		check(s.release_champion(), "the ladder champion answers")
 		var i: int = int(s._champs.keys()[0])
-		var goal := s.horde_front() - 0.7
+		var goal: float = s.horde_front() - 0.7
 		s.store.x[i] = 0.0
 		s.store.z[i] = goal
 		var t := 0
