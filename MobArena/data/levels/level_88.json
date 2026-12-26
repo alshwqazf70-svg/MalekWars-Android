@@ -617,5 +617,6 @@
  "stage_ar": "عرين أمير الحرب",
  "stage_en": "Warlord's Lair",
  "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",
- "hint_en": "Break both side keeps to drop the shield"
+ "hint_en": "Break both side keeps to drop the shield",
+ "mutator": "second_wind"
 }

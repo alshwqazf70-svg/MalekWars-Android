@@ -621,5 +621,6 @@
  "layout": "chase",
  "adventure": "chase",
  "stage_ar": "القلعة الهاربة",
- "stage_en": "Fleeing Keep"
+ "stage_en": "Fleeing Keep",
+ "mutator": "gold_rush"
 }

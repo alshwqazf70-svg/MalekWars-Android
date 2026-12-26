@@ -578,5 +578,6 @@
  "layout": "doors",
  "adventure": "timing",
  "stage_ar": "بوابات الإغلاق",
- "stage_en": "Falling Doors"
+ "stage_en": "Falling Doors",
+ "mutator": "heavy_volley"
 }

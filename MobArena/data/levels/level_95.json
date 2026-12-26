@@ -629,5 +629,6 @@
  "layout": "fork",
  "adventure": "branching",
  "stage_ar": "مفترق الطريقين",
- "stage_en": "Forked Road"
+ "stage_en": "Forked Road",
+ "mutator": "swift_stream"
 }

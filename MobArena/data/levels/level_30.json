@@ -594,5 +594,6 @@
  "stage_ar": "عرين سيّد الأرواح",
  "stage_en": "Necromancer's Lair",
  "hint_ar": "يستدعي الموتى: أبقِ السيل متواصلاً",
- "hint_en": "He raises the dead: keep the stream going"
+ "hint_en": "He raises the dead: keep the stream going",
+ "mutator": "meteor_rain"
 }

@@ -593,5 +593,6 @@
  "layout": "pistons",
  "adventure": "timing",
  "stage_ar": "المكابس",
- "stage_en": "Sweeping Walls"
+ "stage_en": "Sweeping Walls",
+ "mutator": "heavy_volley"
 }

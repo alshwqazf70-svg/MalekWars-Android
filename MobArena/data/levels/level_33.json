@@ -639,5 +639,6 @@
     }
    }
   }
- ]
+ ],
+ "mutator": "meteor_rain"
 }

@@ -1067,6 +1067,25 @@ def add_forks(built):
     return built
 
 
+MUTATORS = ["gold_rush", "second_wind", "meteor_rain", "heavy_volley", "swift_stream", "iron_keep"]
+
+
+def add_mutators(built):
+    """The stage's own law. Seeded per stage, never the neighbour's, so
+    back-to-back stages differ in theme, layout AND law. Every mutator
+    favours the player or the purse — see BattleSim._update_mutators."""
+    prev = ""
+    for d in sorted(built, key=lambda x: x["id"]):
+        if d["id"] < 8 or d.get("mode") in ("ladder", "bonus", "endless"):
+            continue
+        rng = random.Random(555000 + d["id"] * 71)
+        if rng.random() < 0.45:
+            m = rng.choice([m for m in MUTATORS if m != prev])
+            d["mutator"] = m
+            prev = m
+    return built
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     built = [pipes(siege(swarm(json.loads(json.dumps(enrich(scaled(x))))))) for x in LEVELS]
@@ -1100,7 +1119,7 @@ def main() -> None:
     built = uniquify_roads(trim_keeps(built))
     built = add_pipes(built)
     built = balance_trims(new_foes(built))
-    built = add_forks(clamp_gate_spans(built))
+    built = add_mutators(add_forks(clamp_gate_spans(built)))
     for d in built:
         if "adventure" not in d:
             if d.get("mode") == "ladder":

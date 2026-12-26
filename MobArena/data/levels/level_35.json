@@ -637,5 +637,6 @@
     "tower_dmg": 150
    }
   }
- ]
+ ],
+ "mutator": "iron_keep"
 }

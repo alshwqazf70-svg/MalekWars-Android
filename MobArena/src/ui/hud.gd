@@ -286,10 +286,16 @@ func _process(delta: float) -> void:
 		_title.modulate.a = move_toward(_title.modulate.a, title_a, delta * 1.5)
 	var fk: Dictionary = sim.fork_ahead()
 	var show_fork: bool = not fk.is_empty() and float(fk["z"]) > sim._blue_front and float(fk["z"]) - sim._blue_front < 12.0
-	_fork.visible = show_fork
 	if show_fork:
+		_fork.visible = true
 		var fk_kind := str(fk.get("kind", "road"))
 		_fork.text = Loc.tf("fork_choice", [Loc.t("fork_" + fk_kind + "_left"), Loc.t("fork_" + fk_kind + "_right")])
+	elif sim.mutator != "" and sim.time < 12.0:
+		# The stage's own law, posted at the whistle.
+		_fork.visible = true
+		_fork.text = Loc.t("mutator_" + sim.mutator)
+	else:
+		_fork.visible = false
 	if army != _last_army:
 		_last_army = army
 		_army.text = "%s %s" % [Loc.t("squad" if ladder else "army"), Loc.num(army)]

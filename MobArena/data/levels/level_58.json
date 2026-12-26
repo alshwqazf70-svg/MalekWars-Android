@@ -680,5 +680,6 @@
     "boss_hp": 0.08
    }
   }
- ]
+ ],
+ "mutator": "meteor_rain"
 }

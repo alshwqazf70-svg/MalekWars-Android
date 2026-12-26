@@ -131,6 +131,14 @@ var _looted := {}
 ## fresh soldiers, firepower, coins, a healed keep — or the price.
 var forks: Array = []
 var fork_power_mult := 1.0
+## Stage mutator: the stage's own law this battle. Every mutator
+## favours the player or the purse, never the enemy — a stage's
+## character comes from opportunity, not unfairness.
+var mutator := ""
+var _mutator_t := 0.0
+var _mutator_done := false
+## Kill streak: red kills since our last loss. Milestones pay.
+var streak := 0
 var boss_index := -1
 var boss_required := false
 ## Winding road: soldiers follow the bend instead of scraping along the edge.
@@ -160,7 +168,7 @@ var result := "" # "", "win", "lose"
 var events: Array = []
 var _blue_front := 0.0
 var _blue_cx := 0.0
-var stats := {"fired": 0, "kills": 0, "gate_passes": 0, "champions": 0, "ultimates": 0, "towers": 0, "losses": 0, "bosses": 0, "loot": 0, "gold": 0, "forks": 0}
+var stats := {"fired": 0, "kills": 0, "gate_passes": 0, "champions": 0, "ultimates": 0, "towers": 0, "losses": 0, "bosses": 0, "loot": 0, "gold": 0, "forks": 0, "streak": 0}
 
 func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 	level = level_data.duplicate(true)
@@ -219,6 +227,10 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 			"base_x": float(t["x"]), "move": t.get("move", {}), "totem": bool(t.get("totem", false)),
 			"flee": bool(t.get("flee", false)), "flee_speed": float(t.get("flee_speed", 1.5)),
 		})
+	if str(level.get("mutator", "")) == "iron_keep":
+		for t in towers:
+			t["hp"] *= 0.7
+			t["max_hp"] *= 0.7
 	turrets = []
 	for t in level.get("turrets", []):
 		turrets.append({
@@ -281,6 +293,10 @@ func setup(level_data: Dictionary, p_loadout: Dictionary = {}) -> void:
 		fork["side"] = ""
 		forks.append(fork)
 	fork_power_mult = 1.0
+	mutator = str(level.get("mutator", ""))
+	_mutator_t = 8.0
+	_mutator_done = false
+	streak = 0
 	_pending_strikes = []
 	storm_until = 0.0
 	cannon_frozen_until = 0.0
@@ -515,6 +531,7 @@ func step(dt: float) -> void:
 	_update_boss()
 	_update_boss_strikes()
 	_update_world_events()
+	_update_mutators()
 	_update_units(dt)
 	_update_forks()
 	_update_turrets(dt)
@@ -587,7 +604,7 @@ func _apply_fork(f: Dictionary, road: Dictionary) -> void:
 	if road.has("power"):
 		fork_power_mult *= float(road["power"])
 	if road.has("gold"):
-		stats["gold"] += int(road["gold"])
+		stats["gold"] += int(road["gold"]) * (2 if mutator == "gold_rush" else 1)
 	if road.has("heal"):
 		player_hp = minf(player_max_hp, player_hp + float(road["heal"]) * player_max_hp)
 	if road.has("tower_dmg"):
@@ -608,6 +625,20 @@ func _apply_fork(f: Dictionary, road: Dictionary) -> void:
 			if (store.flags[j] & 1) and store.z[j] > z - 9.0 and store.z[j] <= z + 1.0:
 				var killed: int = store.damage(j, 99.0)
 				stats["losses"] += killed
+
+## The stage's own law, ticking quietly under the battle.
+func _update_mutators() -> void:
+	if mutator == "second_wind" and not _mutator_done and _blue_front > length * 0.55:
+		_mutator_done = true
+		player_hp = minf(player_max_hp, player_hp + player_max_hp * 0.3)
+		_spawn_block(UT.id_of(str(loadout["mob"])), cannon_x, CANNON_Z + 0.6, 40)
+		_event(["second_wind", cannon_x, CANNON_Z])
+	elif mutator == "meteor_rain" and time >= _mutator_t and mode in ["siege", "boss"]:
+		_mutator_t = time + 11.0
+		var c := _densest_red()
+		_blast(c.x, c.y, 2.3, 6.0)
+		_resolve_blasts()
+		_event(["meteor_hit", c.x, c.y])
 
 func _update_shells() -> void:
 	var standing := false
@@ -931,6 +962,8 @@ func _update_cannon(dt: float) -> void:
 	var fever := fever_active()
 	if fever:
 		interval *= 0.6
+	if mutator == "heavy_volley":
+		interval /= 1.3
 	var volleys := 0
 	while _fire_timer <= 0.0 and volleys < 3:
 		volleys += 1
@@ -1271,6 +1304,8 @@ func _update_units(dt: float) -> void:
 			speed *= 0.55
 		if team == 0 and time < blue_slow_until:
 			speed *= 0.6
+		if team == 0 and mutator == "swift_stream":
+			speed *= 1.25
 		if fighting:
 			if nav != null:
 				# Open ground: the front rank keeps shoving forward, so an army
@@ -1495,6 +1530,11 @@ func _attack(i: int, tgt: int) -> void:
 		dmg *= float(loadout["mob_power"]) if not UT.is_champion(t) else float(loadout["champ_power"])
 		# A road bargain for firepower applies to the whole army from now on.
 		dmg *= fork_power_mult
+		# Champion crits ride a hash of tick and slot: wild at the
+		# cannon, perfectly reproducible fight to fight.
+		if UT.is_champion(t) and (tick * 31 + i * 17) % 9 == 0:
+			dmg *= 1.8
+			_event(["crit", store.x[i], store.z[i]])
 	if store.flags[i] & Store.F_FIRE:
 		dmg *= 2.0
 	if UT.is_ranged(t):
@@ -1601,6 +1641,11 @@ func _damage(i: int, amount: float) -> void:
 	if killed > 0:
 		if team == 1:
 			stats["kills"] += killed
+			streak += killed
+			stats["streak"] = maxi(int(stats["streak"]), streak)
+			if streak in [25, 50, 100, 200]:
+				stats["gold"] += 15
+				_event(["streak", streak, x_pos, z_pos])
 			if time < loot_until:
 				stats["loot"] += killed * loot_mult
 			ult_charge = mini(ult_charge + int(round(float(killed) * float(loadout.get("passive_ult", 1.0)))), ult_cost())
@@ -1609,6 +1654,7 @@ func _damage(i: int, amount: float) -> void:
 				_event(["boss_down", x_pos, z_pos])
 		else:
 			stats["losses"] += killed
+			streak = 0
 		_event(["die", x_pos, z_pos, team, t])
 		if t == UT.BOMBER:
 			_blasts.append(Vector2(x_pos, z_pos))

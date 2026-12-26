@@ -114,6 +114,8 @@ static func validate(d: Dictionary) -> PackedStringArray:
 				var reach2 := half_width(lane, ez) - 0.2
 				if absf(float(ev.get("x", 0.0)) - center(lane, ez)) > reach2:
 					errs.append("world event off the road")
+	if str(d.get("mutator", "")) not in ["", "gold_rush", "second_wind", "meteor_rain", "heavy_volley", "swift_stream", "iron_keep"]:
+		errs.append("unknown mutator")
 	for f in d.get("forks", []):
 		var fz := float(f.get("z", -1.0))
 		if fz <= 2.0 or fz >= length - 2.0:

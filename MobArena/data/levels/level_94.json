@@ -622,5 +622,6 @@
  "layout": "mills",
  "adventure": "timing",
  "stage_ar": "طاحونتا الموت",
- "stage_en": "Twin Mills"
+ "stage_en": "Twin Mills",
+ "mutator": "heavy_volley"
 }

@@ -713,5 +713,6 @@
  "layout": "pillars",
  "adventure": "open_field",
  "stage_ar": "حقل الأعمدة",
- "stage_en": "Pillar Field"
+ "stage_en": "Pillar Field",
+ "mutator": "second_wind"
 }

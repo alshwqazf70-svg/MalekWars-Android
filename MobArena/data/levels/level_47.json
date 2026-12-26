@@ -683,5 +683,6 @@
  "stage_ar": "المطاردة",
  "stage_en": "The Hunt",
  "layout": "hunt",
- "adventure": "chase"
+ "adventure": "chase",
+ "mutator": "iron_keep"
 }

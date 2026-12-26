@@ -608,5 +608,6 @@
  "layout": "bridges",
  "adventure": "bridges",
  "stage_ar": "الجسور الضيقة",
- "stage_en": "Narrow Bridges"
+ "stage_en": "Narrow Bridges",
+ "mutator": "gold_rush"
 }

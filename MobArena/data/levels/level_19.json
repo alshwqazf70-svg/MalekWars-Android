@@ -651,5 +651,6 @@
     "tower_dmg": 150
    }
   }
- ]
+ ],
+ "mutator": "heavy_volley"
 }

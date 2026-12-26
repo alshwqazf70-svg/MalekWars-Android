@@ -626,5 +626,6 @@
     "boss_hp": 0.08
    }
   }
- ]
+ ],
+ "mutator": "swift_stream"
 }

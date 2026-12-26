@@ -713,5 +713,6 @@
  "layout": "arena",
  "adventure": "arena",
  "stage_ar": "الساحة",
- "stage_en": "The Arena"
+ "stage_en": "The Arena",
+ "mutator": "swift_stream"
 }

@@ -620,5 +620,6 @@
     "tower_dmg": 150
    }
   }
- ]
+ ],
+ "mutator": "gold_rush"
 }

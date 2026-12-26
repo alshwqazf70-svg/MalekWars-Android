@@ -50,6 +50,7 @@ var _cam_base: Transform3D
 var _shake := 0.0
 var _end_timer := -1.0
 var _reported := false
+var _boss_named := false
 var _drag_id := -1
 var _drag_start := 0.0
 var _cannon_start := 0.0
@@ -555,6 +556,14 @@ func _handle_events() -> void:
 				_fx.ring(at, 2.0, Color(1.0, 0.5, 0.78))
 				_magic.spark(at, Color(1.0, 0.6, 0.85), 26, 5.0, 0.35, 0.7)
 				Audio.play("champion", 1.25)
+			"crit":
+				_fx.burst(Vector3(e[1], 0.7, -e[2]), Color(1.0, 0.85, 0.3), 7, 3.5, 1.1)
+			"streak":
+				announce.emit(Loc.tf("streak", int(e[1])), Color(1.0, 0.62, 0.2))
+				Audio.play("gate", 1.5)
+			"second_wind":
+				_fx.ring(Vector3(sim.cannon_x, 0.12, -sim.CANNON_Z), 2.4, Color(0.45, 1.0, 0.6))
+				announce.emit(Loc.t("second_wind_now"), Color(0.45, 1.0, 0.6))
 			"fork":
 				var side_col := Color(0.45, 0.9, 0.5) if e[2] == "left" else Color(0.95, 0.5, 0.25)
 				_fx.ring(Vector3(e[3], 0.12, -e[4]), 2.2, side_col)
@@ -636,6 +645,9 @@ func _handle_events() -> void:
 					_magic.spark(Vector3(e[1], 0.6, -sim.CANNON_Z), card.lightened(0.2), 22, 5.0, 0.3, 0.6)
 					_fx.ring(Vector3(sim.cannon_x, 0.1, -sim.CANNON_Z), 2.0, card.lightened(0.2))
 			"boss_warn":
+				if not _boss_named and not _ladder:
+					_boss_named = true
+					announce.emit(Loc.t("bossname_" + sim.boss_kind), Color(1.0, 0.4, 0.25))
 				# Telegraph: a ring closes on the tyrant before its blow lands.
 				var x: float = 0.0 if _ladder else float(e[3])
 				var at := Vector3(x, 0.15, -float(e[2]))

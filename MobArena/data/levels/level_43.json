@@ -637,5 +637,6 @@
  "layout": "surprise",
  "adventure": "ambush",
  "stage_ar": "مفاجآت الميدان",
- "stage_en": "Ambush Field"
+ "stage_en": "Ambush Field",
+ "mutator": "iron_keep"
 }

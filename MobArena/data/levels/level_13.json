@@ -675,5 +675,6 @@
  "layout": "labyrinth",
  "adventure": "maze",
  "stage_ar": "المتاهة",
- "stage_en": "The Labyrinth"
+ "stage_en": "The Labyrinth",
+ "mutator": "meteor_rain"
 }

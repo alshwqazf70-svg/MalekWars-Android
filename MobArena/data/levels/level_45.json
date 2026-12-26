@@ -718,5 +718,6 @@
  "layout": "causeway",
  "adventure": "bridges",
  "stage_ar": "الطريق المنهار",
- "stage_en": "The Falling Road"
+ "stage_en": "The Falling Road",
+ "mutator": "gold_rush"
 }
