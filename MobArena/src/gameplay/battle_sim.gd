@@ -617,14 +617,20 @@ func _apply_fork(f: Dictionary, road: Dictionary) -> void:
 		var a: Dictionary = road["ambush"]
 		_spawn_block(UT.id_of(str(a.get("type", "brute"))), mid, z + float(a.get("ahead", 4.0)), int(a.get("count", 10)))
 	if road.has("sacrifice"):
-		# The front rank pays the toll: authored loss, straight past the
-		# toughness debt that combat damage obeys.
-		var frac := float(road["sacrifice"])
+		# The front rank pays the toll: an authored share of every soldier
+		# in the band, straight past the toughness debt combat obeys.
+		# The fraction accumulates across slots, so single-soldier agents
+		# pay their share too instead of rounding down to nothing.
+		var frac := clampf(float(road["sacrifice"]), 0.0, 0.9)
 		var rng := store.team_range(0)
+		var carry := 0.0
 		for j in range(rng.x, rng.y):
 			if (store.flags[j] & 1) and store.z[j] > z - 9.0 and store.z[j] <= z + 1.0:
-				var killed: int = store.damage(j, 99.0)
-				stats["losses"] += killed
+				carry += float(store.count[j]) * frac
+				var toll := int(carry)
+				carry -= float(toll)
+				if toll > 0:
+					stats["losses"] += store.remove(j, toll)
 
 ## The stage's own law, ticking quietly under the battle.
 func _update_mutators() -> void:
