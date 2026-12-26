@@ -615,7 +615,24 @@
  "stage_en": "Palisade",
  "forks": [
   {
-   "z": 21.0,
+   "z": 8.5,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  },
+  {
+   "z": 20.5,
    "kind": "sacrifice",
    "left": {
     "heal": 0.15,

@@ -484,5 +484,24 @@
  "stage_ar": "عرين أمير الحرب",
  "stage_en": "Warlord's Lair",
  "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",
- "hint_en": "Break both side keeps to drop the shield"
+ "hint_en": "Break both side keeps to drop the shield",
+ "forks": [
+  {
+   "z": 10.5,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  }
+ ]
 }

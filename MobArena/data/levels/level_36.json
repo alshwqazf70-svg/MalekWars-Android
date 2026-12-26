@@ -652,6 +652,22 @@
  "hint_en": "Break both side keeps to drop the shield",
  "forks": [
   {
+   "z": 6.0,
+   "kind": "road",
+   "left": {
+    "spawn_frac": 0.5,
+    "spawn": 40
+   },
+   "right": {
+    "power": 1.25,
+    "ambush": {
+     "type": "brute",
+     "count": 14,
+     "ahead": 4.0
+    }
+   }
+  },
+  {
    "z": 13.0,
    "kind": "road",
    "left": {

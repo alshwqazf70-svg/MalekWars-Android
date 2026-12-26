@@ -644,7 +644,7 @@
  "stage_en": "Forked Road",
  "forks": [
   {
-   "z": 6.0,
+   "z": 23.0,
    "kind": "road",
    "left": {
     "spawn_frac": 0.5,

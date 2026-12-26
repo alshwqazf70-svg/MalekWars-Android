@@ -609,5 +609,23 @@
  "adventure": "bridges",
  "stage_ar": "الجسور الضيقة",
  "stage_en": "Narrow Bridges",
+ "forks": [
+  {
+   "z": 23.5,
+   "kind": "road",
+   "left": {
+    "spawn_frac": 0.5,
+    "spawn": 40
+   },
+   "right": {
+    "power": 1.25,
+    "ambush": {
+     "type": "brute",
+     "count": 14,
+     "ahead": 4.0
+    }
+   }
+  }
+ ],
  "mutator": "gold_rush"
 }

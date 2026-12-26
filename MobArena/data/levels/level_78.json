@@ -597,20 +597,23 @@
  "hint_en": "He raises the dead: keep the stream going",
  "forks": [
   {
-   "z": 12.0,
-   "kind": "sacrifice",
+   "z": 12.5,
+   "kind": "road",
    "left": {
-    "heal": 0.15,
-    "gold": 60
+    "spawn_frac": 0.5,
+    "spawn": 40
    },
    "right": {
-    "power": 1.4,
-    "sacrifice": 0.2,
-    "tower_dmg": 150
+    "power": 1.25,
+    "ambush": {
+     "type": "brute",
+     "count": 14,
+     "ahead": 4.0
+    }
    }
   },
   {
-   "z": 26.0,
+   "z": 25.0,
    "kind": "treasure",
    "left": {
     "gold": 150,

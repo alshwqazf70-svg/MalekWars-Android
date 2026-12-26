@@ -1038,24 +1038,24 @@ def add_forks(built):
     stage always carries the same fork; variants may slide it and trade
     its roads."""
     for d in built:
-        if d["id"] < 12 or d.get("mode") in ("ladder", "bonus", "endless"):
+        if d["id"] < 8 or d.get("mode") in ("ladder", "bonus", "endless"):
             continue
         rng = random.Random(777000 + d["id"] * 131)
         roll = rng.random()
-        count = 2 if roll < 0.15 else (1 if roll < 0.55 else 0)
+        count = 2 if roll < 0.25 else (1 if roll < 0.8 else 0)
         if not count:
             continue
         length = float(d["length"])
-        blockers = [(float(g["z"]), 3.0) for g in d.get("gates", [])]
-        blockers += [(float(o["z"]), 2.5) for o in d.get("obstacles", []) if "z" in o]
-        blockers += [(float(t["z"]), 3.5) for t in d.get("towers", [])]
+        blockers = [(float(g["z"]), 2.5) for g in d.get("gates", [])]
+        blockers += [(float(o["z"]), 2.0) for o in d.get("obstacles", []) if "z" in o]
+        blockers += [(float(t["z"]), 3.0) for t in d.get("towers", [])]
         spots = []
         z = 6.0
         while z <= length - 6.0:
             hw, _c = _interp_lane(d["lane"], z)
-            if hw >= 3.4 and all(abs(z - bz) >= br for bz, br in blockers):
+            if hw >= 3.0 and all(abs(z - bz) >= br for bz, br in blockers):
                 spots.append(round(z, 2))
-            z += 1.0
+            z += 0.5
         rng.shuffle(spots)
         forks = []
         for z in spots:

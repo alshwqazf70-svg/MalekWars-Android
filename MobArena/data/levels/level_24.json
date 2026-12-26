@@ -651,37 +651,29 @@
  "hint_en": "The breath burns a line: flank it",
  "forks": [
   {
-   "z": 12.0,
-   "kind": "treasure",
+   "z": 11.5,
+   "kind": "sacrifice",
    "left": {
-    "gold": 150,
-    "spawn": 30
+    "heal": 0.15,
+    "gold": 60
    },
    "right": {
-    "gold": 420,
-    "ambush": {
-     "type": "sprinter",
-     "count": 16,
-     "ahead": 4.0
-    },
-    "boss_hp": 0.08
+    "power": 1.4,
+    "sacrifice": 0.2,
+    "tower_dmg": 150
    }
   },
   {
-   "z": 26.0,
-   "kind": "treasure",
+   "z": 25.5,
+   "kind": "sacrifice",
    "left": {
-    "gold": 150,
-    "spawn": 30
+    "heal": 0.15,
+    "gold": 60
    },
    "right": {
-    "gold": 420,
-    "ambush": {
-     "type": "sprinter",
-     "count": 16,
-     "ahead": 4.0
-    },
-    "boss_hp": 0.08
+    "power": 1.4,
+    "sacrifice": 0.2,
+    "tower_dmg": 150
    }
   }
  ],

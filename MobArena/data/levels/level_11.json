@@ -579,5 +579,24 @@
  "adventure": "timing",
  "stage_ar": "بوابات الإغلاق",
  "stage_en": "Falling Doors",
+ "forks": [
+  {
+   "z": 17.5,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  }
+ ],
  "mutator": "heavy_volley"
 }

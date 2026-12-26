@@ -608,5 +608,24 @@
  "layout": "mills",
  "adventure": "timing",
  "stage_ar": "طاحونتا الموت",
- "stage_en": "Twin Mills"
+ "stage_en": "Twin Mills",
+ "forks": [
+  {
+   "z": 22.0,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
+   }
+  }
+ ]
 }

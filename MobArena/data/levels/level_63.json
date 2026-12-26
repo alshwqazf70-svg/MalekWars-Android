@@ -639,5 +639,20 @@
  "layout": "surprise",
  "adventure": "ambush",
  "stage_ar": "مفاجآت الميدان",
- "stage_en": "Ambush Field"
+ "stage_en": "Ambush Field",
+ "forks": [
+  {
+   "z": 22.0,
+   "kind": "sacrifice",
+   "left": {
+    "heal": 0.15,
+    "gold": 60
+   },
+   "right": {
+    "power": 1.4,
+    "sacrifice": 0.2,
+    "tower_dmg": 150
+   }
+  }
+ ]
 }
