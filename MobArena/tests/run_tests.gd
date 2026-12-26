@@ -1944,3 +1944,17 @@ func test_heroic_ladder_fights_heavier() -> void:
 	check(float(heavy["ladder"]["elite_every"]) < float(base["ladder"]["elite_every"]), "elites march more often")
 	check(bool(heavy["ladder"]["double_lock"]), "both ladders lock on a tier-1 heroic ladder")
 	check(not bool(base["ladder"]["double_lock"]), "the authored copy is untouched")
+
+## The big kinds fight with their baked models, not the rank-and-file chibi
+## build: every BIG kind resolves through its .vat file (the vertex counts
+## prove the baked path was taken, not the procedural one).
+func test_big_kinds_use_their_baked_models() -> void:
+	const Chibi := preload("res://src/units/chibi_mesh.gd")
+	var models = load("res://src/units/model_library.gd")
+	for name in Chibi.BIG:
+		check(FileAccess.file_exists("res://assets/models/%s.vat" % name), "%s has a baked model" % name)
+		var baked: Dictionary = models.unit(name)
+		var procedural: Dictionary = Chibi.build(name)
+		var baked_verts := (baked["mesh"].surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var chibi_verts := (procedural["mesh"].surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		check(baked_verts != chibi_verts, "%s resolves to the baked model (%d verts, chibi would be %d)" % [name, baked_verts, chibi_verts])

@@ -19,7 +19,10 @@ static func unit(name: String, detail := 1.0, tier := 0) -> Dictionary:
 		return _units[key]
 	if _units.has(name):
 		return _units[name]
-	if Chibi.KINDS.has(name):
+	# BIG kinds (champions, giants, golems, the warlord) keep their baked
+	# models: the chibi tiers are for the rank and file. BIG kinds without
+	# a baked file still fall back to the procedural build below.
+	if Chibi.KINDS.has(name) and not (Chibi.BIG.has(name) and FileAccess.file_exists(DIR + name + ".vat")):
 		_units[name] = Chibi.build(name)
 		return _units[name]
 	var bytes := FileAccess.get_file_as_bytes(DIR + name + ".vat")

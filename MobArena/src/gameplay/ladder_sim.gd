@@ -516,9 +516,9 @@ func _meet_elite(i: int, x: float, z: float) -> bool:
 			var mult := 1.0
 			for g in gates:
 				if store.gates[i] & (1 << int(g["id"])):
-					for e in g["effects"]:
-						if e["type"] == "multiply":
-							mult *= float(e["value"])
+					for eff in g["effects"]:
+						if eff["type"] == "multiply":
+							mult *= float(eff["value"])
 			elites[e]["hp"] = float(elites[e]["hp"]) - store.count[i] * _weight(i) / maxf(1.0, mult * 0.5)
 			store.hp[e] = maxf(0.0, elites[e]["hp"])
 			store.hurt[e] = 0.12
