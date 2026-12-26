@@ -131,6 +131,7 @@ var _glow_material: StandardMaterial3D
 var _scenery: Node3D
 var _rng := RandomNumberGenerator.new()
 var _sun_yaw := 0.0
+var _fog_jitter := 1.0
 
 func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	font = p_font
@@ -140,6 +141,7 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 	theme = THEMES[theme_name]
 	# No two stages share the same sunlight: a few degrees of yaw per stage.
 	_sun_yaw = float((int(level.get("id", 1)) * 37) % 17 - 8)
+	_fog_jitter = 0.82 + 0.09 * float((int(level.get("id", 1)) * 29) % 5)
 	_rng.seed = int(level.get("id", 1)) * 7919
 	_prop_material = StandardMaterial3D.new()
 	_prop_material.vertex_color_use_as_albedo = true
@@ -235,9 +237,8 @@ func _build_environment(shadows: bool) -> void:
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	# Fog reach varies by stage: two sieges in one theme still breathe
 	# differently, and the far keeps emerge at different moments.
-	var fog_jitter := 0.82 + 0.09 * float((int(level.get("id", 1)) * 29) % 5)
-	env.fog_depth_begin = 55.0 * fog_jitter
-	env.fog_depth_end = 100.0 * fog_jitter
+	env.fog_depth_begin = 55.0 * _fog_jitter
+	env.fog_depth_end = 100.0 * _fog_jitter
 	env.fog_light_color = theme["sky"]
 	var we := WorldEnvironment.new()
 	we.environment = env
