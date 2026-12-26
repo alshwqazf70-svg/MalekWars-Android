@@ -233,8 +233,11 @@ func _build_environment(shadows: bool) -> void:
 	env.glow_hdr_threshold = 1.05
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_depth_begin = 55.0
-	env.fog_depth_end = 100.0
+	# Fog reach varies by stage: two sieges in one theme still breathe
+	# differently, and the far keeps emerge at different moments.
+	var fog_jitter := 0.82 + 0.09 * float((int(level.get("id", 1)) * 29) % 5)
+	env.fog_depth_begin = 55.0 * fog_jitter
+	env.fog_depth_end = 100.0 * fog_jitter
 	env.fog_light_color = theme["sky"]
 	var we := WorldEnvironment.new()
 	we.environment = env

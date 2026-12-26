@@ -208,10 +208,10 @@ static func weekly(week: int) -> Dictionary:
 		"stage_ar": "زعيم الأسبوع", "stage_en": "Weekly Boss", "mode": "boss",
 		"theme": themes[week % themes.size()], "length": 34.0,
 		"lane": [[0.0, 4.6], [34.0, 4.6]], "player_hp": 110, "enemy_power": 1.35,
-		"towers": [{"x": -2.6, "z": 29.0, "hp": 3000, "totem": true}, {"x": 2.6, "z": 29.0, "hp": 3000, "totem": true}],
+		"towers": [{"x": -2.6, "z": 29.0, "hp": 1800, "totem": true}, {"x": 2.6, "z": 29.0, "hp": 1800, "totem": true}],
 		# The frost drake's freeze steals cannon volleys and the guardian
 		# sheds blows off its shell, so those weeks carry less bulk.
-		"boss": {"x": 0.0, "z": 28.0, "type": "warlord", "kind": kind, "hp_mult": {"frost": 6.8, "guardian": 9.5, "hunter": 9.5}.get(kind, 12.0)},
+		"boss": {"x": 0.0, "z": 28.0, "type": "warlord", "kind": kind, "hp_mult": {"frost": 4.8, "guardian": 5.5, "hunter": 5.5}.get(kind, 6.0)},
 		"gates": [
 			{"x": -2.2, "z": 7.0, "w": 2.0, "effects": [{"type": "multiply", "value": 3}]},
 			{"x": 2.2, "z": 10.0, "w": 2.0, "effects": [{"type": "add", "value": 20}]},

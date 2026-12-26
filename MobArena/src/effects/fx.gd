@@ -6,7 +6,7 @@ const Meshes := preload("res://src/units/mesh_library.gd")
 
 const MAX_PARTICLES := 280
 const TRACERS := 24
-const LABELS := 10
+const LABELS := 18
 const RINGS := 6
 
 var quality := 1
@@ -125,13 +125,18 @@ func tracer(a: Vector3, b: Vector3) -> void:
 			return
 
 func floating(p: Vector3, text: String, color: Color, big: float = 1.0) -> void:
-	var best := 0
+	var best := -1
 	for i in LABELS:
 		if _label_t[i] <= 0.0:
 			best = i
 			break
-		if _label_t[i] < _label_t[best]:
+		if best < 0 or _label_t[i] < _label_t[best]:
 			best = i
+	if _label_t[best] > 0.0 and big <= 1.0:
+		# Every label is mid-flight: drop this ordinary number rather
+		# than blink out one the eye is already reading. Big hits
+		# (crits, heals, gate payouts) still take the oldest slot.
+		return
 	var l := _labels[best]
 	l.text = "\u200e" + text
 	l.language = "en"

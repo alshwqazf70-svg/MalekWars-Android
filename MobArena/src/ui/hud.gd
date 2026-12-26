@@ -247,7 +247,7 @@ func show_banner(text: String, color: Color) -> void:
 	_banner.scale = Vector2.ONE * 1.5
 	_banner.create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_banner.add_theme_color_override("font_color", color)
-	_banner_t = 1.5
+	_banner_t = 1.15
 
 func flash_damage() -> void:
 	_flash.color.a = 0.28
@@ -346,5 +346,5 @@ func _process(delta: float) -> void:
 	_ultimate.set_charge(float(sim.ult_charge) / sim.ult_cost())
 	_flash.color.a = maxf(0.0, _flash.color.a - delta)
 	_sand.color.a = move_toward(_sand.color.a, 0.22 if sim.time < sim.stun_until else 0.0, delta)
-	if sim.stats["fired"] > 8 and (not ladder or sim.time > 7.0):
+	if sim.stats["fired"] > 4 and (not ladder or sim.time > 7.0):
 		_hint.modulate.a = move_toward(_hint.modulate.a, 0.0, delta * 1.5)
