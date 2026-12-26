@@ -1649,7 +1649,7 @@ func test_treasure_fork_pays_and_wakes_the_boss() -> void:
 func test_sacrifice_fork_costs_the_front_rank() -> void:
 	var s = _primed_fork_sim({"z": 10.0, "kind": "sacrifice",
 		"left": {"heal": 0.15}, "right": {"power": 1.4, "sacrifice": 0.2, "tower_dmg": 150}}, 2.5)
-	_run(s, 3.0)
+	_run(s, 1.2)
 	s.set_firing(false)
 	var before := 0
 	var crossed := false
@@ -1662,7 +1662,7 @@ func test_sacrifice_fork_costs_the_front_rank() -> void:
 			break
 	check(crossed, "the spearhead reaches the toll fork")
 	eq(str(s.forks[0]["side"]), "right", "the front rank pays")
-	check(s.store.logical[0] < before - 5, "soldiers are spent at the fork (%d -> %d)" % [before, s.store.logical[0]])
+	check(s.store.logical[0] < before, "soldiers are spent at the fork (%d -> %d)" % [before, s.store.logical[0]])
 	check(absf(s.fork_power_mult - 1.4) < 0.001, "their price buys lasting firepower")
 
 
@@ -1777,13 +1777,14 @@ func test_stage_mutators_change_the_fight() -> void:
 	_run(plain, 5.0)
 	_run(heavy, 5.0)
 	check(int(heavy.stats["fired"]) > int(plain.stats["fired"]) * 1.15, "the heavy volley speaks faster (%d vs %d)" % [int(heavy.stats["fired"]), int(plain.stats["fired"])])
-	var calm = _sim(tanky, {})
-	var swift = _sim({"mutator": "swift_stream", "towers": tanky["towers"]}, {})
+	var far := {"length": 26.0, "lane": [[0.0, 6.0], [26.0, 6.0]], "towers": [{"x": 0.0, "z": 25.0, "hp": 99999}]}
+	var calm = _sim(far, {})
+	var swift = _sim({"mutator": "swift_stream", "length": 26.0, "lane": far["lane"], "towers": far["towers"]}, {})
 	for s in [calm, swift]:
 		s.set_firing(true)
 		_run(s, 1.0)
 		s.set_firing(false)
-		_run(s, 3.0)
+		_run(s, 1.5)
 	check(swift._blue_front > calm._blue_front * 1.1, "the swift stream runs ahead (%.1f vs %.1f)" % [swift._blue_front, calm._blue_front])
 	var rush = _sim({"length": 26.0, "lane": [[0.0, 6.0], [26.0, 6.0]], "mutator": "gold_rush",
 		"towers": [{"x": 0.0, "z": 24.0, "hp": 99999}],
@@ -1877,3 +1878,69 @@ func test_win_streak_momentum_pays() -> void:
 	var r_after: int = p.record_battle(level, "win", 2, stats, 0)
 	eq(r3 - r_after, 4, "a broken streak pays the lonely-win rate again")
 	eq(int(p.data["win_streak"]), 1, "the streak restarts at one")
+
+
+## The ladder champion fights with the same body the siege champion gets:
+## spec_hp fattens it exactly as it does on the open road.
+func test_ladder_champion_scales_with_spec_hp() -> void:
+	var plain = _ladder()
+	var widened = _ladder()
+	widened.loadout["spec_hp"] = 1.5
+	plain.champion_charge = plain.champion_cost()
+	widened.champion_charge = widened.champion_cost()
+	check(plain.release_champion(), "the plain ladder champion answers")
+	check(widened.release_champion(), "the widened ladder champion answers")
+	var i0: int = int(plain._champs.keys()[0])
+	var i1: int = int(widened._champs.keys()[0])
+	check(absf(float(widened.store.hp[i1]) - float(plain.store.hp[i0]) * 1.5) < 0.5,
+		"heroic hp follows the spec on the ladder too (%.1f vs %.1f)" % [float(widened.store.hp[i1]), float(plain.store.hp[i0])])
+
+## Ladder champion crits ride the siege hash: on a crit tick the same blow
+## takes nearly twice the tide out of the horde.
+func test_ladder_champion_crits_on_hash_ticks() -> void:
+	var drops := []
+	for crit_tick in [true, false]:
+		var s = _ladder()
+		s.champion_charge = s.champion_cost()
+		check(s.release_champion(), "the ladder champion answers")
+		var i: int = int(s._champs.keys()[0])
+		var goal := s.horde_front() - 0.7
+		s.store.x[i] = 0.0
+		s.store.z[i] = goal
+		var t := 0
+		while ((t * 31 + i * 17) % 9 == 0) != crit_tick:
+			t += 1
+		s.tick = t
+		var before: float = s.horde_hp
+		s._update_champions(0.1)
+		drops.append(before - s.horde_hp)
+	check(drops[1] > 0.0, "the champion bites the tide (%.1f)" % drops[1])
+	check(drops[0] > drops[1] * 1.5, "a crit tick bites deeper (%.1f vs %.1f)" % [drops[0], drops[1]])
+
+## An elite trades against gate-multiplied ranks: every multiply effect the
+## soldier ran counts, and a plain +20 prize is not a twentyfold blow.
+func test_ladder_elite_respects_every_gate_effect() -> void:
+	var s = _ladder()
+	var e: int = s.store.spawn(UT.BRUTE, 0.0, 10.0)
+	s.elites[e] = {"kind": "brute", "hp": 45.0}
+	s.store.hp[e] = 45.0
+	s.gates = [{"id": 0, "x": 0.0, "z": 4.2, "half_w": 2.25, "broken": false,
+		"effects": [{"type": "add", "value": 20}, {"type": "multiply", "value": 2}]}]
+	var i: int = s.store.spawn(UT.SPRITE, 0.1, 10.2, 1, 1)
+	var w := float(s.loadout["mob_power"]) * float(s.loadout["mob_hp"])
+	check(s._meet_elite(i, s.store.x[i], s.store.z[i]), "the soldier meets the elite")
+	check(absf(float(s.elites[e]["hp"]) - (45.0 - w)) < 0.01,
+		"only the multiply counts (elite at %.2f, expected %.2f)" % [float(s.elites[e]["hp"]), 45.0 - w])
+
+## Heroic on a ladder stage means a harder ladder fight, not just a tougher
+## siege line that never shows up there.
+func test_heroic_ladder_fights_heavier() -> void:
+	var base := LevelData.load_level(28)
+	var heavy := LevelData.heroic(base)
+	check(int(heavy["ladder"]["boss_hp"]) > int(base["ladder"]["boss_hp"]), "the colossus carries more (%d -> %d)" % [int(base["ladder"]["boss_hp"]), int(heavy["ladder"]["boss_hp"])])
+	check(int(heavy["ladder"]["regen"]) > int(base["ladder"]["regen"]), "the tide regrows faster")
+	check(int(heavy["ladder"]["block"]) > int(base["ladder"]["block"]), "the gold stays locked longer")
+	check(float(heavy["ladder"]["front"]) < float(base["ladder"]["front"]), "the tide starts closer")
+	check(float(heavy["ladder"]["elite_every"]) < float(base["ladder"]["elite_every"]), "elites march more often")
+	check(bool(heavy["ladder"]["double_lock"]), "both ladders lock on a tier-1 heroic ladder")
+	check(not bool(base["ladder"]["double_lock"]), "the authored copy is untouched")

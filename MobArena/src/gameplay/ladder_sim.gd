@@ -50,6 +50,7 @@ var _slam_warned := false
 const TELEGRAPH := 1.2
 var _span := {-1: 1.0, 1: 1.0}
 var _champs := {}         # pool slot -> time it leaves
+var _champ_crit_at := {}   # pool slot -> next crit flash time
 var _clash_next := 0.0
 var _exposed := false
 
@@ -515,7 +516,9 @@ func _meet_elite(i: int, x: float, z: float) -> bool:
 			var mult := 1.0
 			for g in gates:
 				if store.gates[i] & (1 << int(g["id"])):
-					mult = float(g["effects"][0].get("value", 1))
+					for e in g["effects"]:
+						if e["type"] == "multiply":
+							mult *= float(e["value"])
 			elites[e]["hp"] = float(elites[e]["hp"]) - store.count[i] * _weight(i) / maxf(1.0, mult * 0.5)
 			store.hp[e] = maxf(0.0, elites[e]["hp"])
 			store.hurt[e] = 0.12
@@ -535,6 +538,7 @@ func release_champion() -> bool:
 	var i := store.spawn(UT.id_of(str(loadout["champion"])), 0.0, CANNON_Z + 0.6)
 	if i < 0:
 		return false
+	store.hp[i] *= float(loadout["champ_power"]) * float(loadout.get("spec_hp", 1.0))
 	champion_charge = 0
 	_champs[i] = time + CHAMP_LIFE
 	stats["champions"] += 1
@@ -549,6 +553,7 @@ func _update_champions(dt: float) -> void:
 				_event(["die", store.x[i], store.z[i], 0, UT.SPRITE])
 				store.remove(i, store.count[i])
 			_champs.erase(i)
+			_champ_crit_at.erase(i)
 			continue
 		store.px[i] = store.x[i]
 		store.pz[i] = store.z[i]
@@ -560,10 +565,16 @@ func _update_champions(dt: float) -> void:
 		if absf(store.z[i] - goal) < 0.3:
 			store.flags[i] |= Store.F_FIGHTING
 			var power := float(loadout["champ_power"])
+			# Champion crits ride the same tick-and-slot hash as the siege
+			# sim: wild at the cannon, reproducible fight to fight.
+			var crit := 1.8 if (tick * 31 + i * 17) % 9 == 0 else 1.0
+			if crit > 1.0 and time >= float(_champ_crit_at.get(i, 0.0)):
+				_champ_crit_at[i] = time + 0.5
+				_event(["crit", store.x[i], store.z[i]])
 			if _exposed and boss_hp > 0.0 and goal < horde_front() - 0.9:
-				_damage_boss(14.0 * power * dt)
+				_damage_boss(14.0 * power * crit * dt)
 			else:
-				horde_hp = maxf(0.0, horde_hp - 90.0 * power * dt)
+				horde_hp = maxf(0.0, horde_hp - 90.0 * power * crit * dt)
 			if tick % 24 == 0:
 				_event(["special", "slam", store.x[i], store.z[i] + 1.0])
 		else:

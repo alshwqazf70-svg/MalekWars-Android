@@ -269,6 +269,19 @@ static func heroic(level: Dictionary) -> Dictionary:
 		d["boss"]["hp_mult"] = snappedf(float(d["boss"].get("hp_mult", 1.0)) * 1.2, 0.01)
 	if d.has("horde"):
 		d["horde"]["brutes"] = true
+	if d.has("ladder"):
+		# The ladder fields ARE the fight there: a heavier colossus, a tide
+		# that starts closer and regrows faster, richer blocks that stay
+		# locked longer, and (on the deeper tiers) both ladders locked.
+		var cfg: Dictionary = d["ladder"]
+		cfg["boss_hp"] = int(round(float(cfg.get("boss_hp", 500)) * 1.25))
+		cfg["regen"] = int(round(float(cfg.get("regen", 80)) * 1.2))
+		cfg["block"] = int(round(float(cfg.get("block", 250)) * 1.3))
+		cfg["starter"] = int(round(float(cfg.get("starter", 6)) * 1.25))
+		cfg["front"] = float(cfg.get("front", 10.0)) - 1.0
+		cfg["elite_every"] = snappedf(float(cfg.get("elite_every", 8.0)) * 0.85, 0.1)
+		if int(cfg.get("tier", 0)) >= 1:
+			cfg["double_lock"] = true
 	return d
 
 ## ---------------------------------------------------------------- replay variants
