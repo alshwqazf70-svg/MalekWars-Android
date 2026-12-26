@@ -95,6 +95,13 @@ const TOD := [
 ## How far the road continues behind the enemy keep.
 const FAR := 18.0
 
+## How far behind its defence line the enemy keep stands, per stage. The
+## fight is at the towers; the castle looms beyond them as the far goal of
+## the lane, never as a neighbour of the front rank. Visual only: gameplay
+## tower positions, spawns and the lane end stay where the data puts them.
+static func castle_push(level_id: int) -> float:
+	return 4.5 + 1.25 * float(absi(level_id * 7) % 3)
+
 ## Fork road colours: [left, right] per fork kind, matched by the HUD chip.
 const FORK_COLORS := {
 	"road": [Color(0.4, 0.85, 0.45), Color(0.95, 0.5, 0.22)],
@@ -150,6 +157,7 @@ var _dust: CPUParticles3D
 var _gate_nodes: Array = []
 var _fork_nodes: Array = []
 var _lane: Array = []
+var _length := 24.0
 var _obstacle_nodes: Array = []
 var _tower_nodes: Array = []
 var _turret_nodes: Array = []
@@ -176,6 +184,7 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 		theme_name = "oasis"
 	theme = THEMES[theme_name]
 	_lane = sim.lane
+	_length = float(sim.length)
 	# No two stages share the same sunlight: a few degrees of yaw per stage.
 	_sun_yaw = float((int(level.get("id", 1)) * 37) % 17 - 8)
 	_fog_jitter = 0.82 + 0.09 * float((int(level.get("id", 1)) * 29) % 5)
@@ -211,8 +220,23 @@ func build(level: Dictionary, sim, p_font: Font, shadows: bool) -> void:
 		_fork_nodes.append(_make_fork(f))
 	for o in sim.obstacles:
 		_obstacle_nodes.append(_make_obstacle(o))
-	for t in sim.towers:
-		_tower_nodes.append(_make_tower(t, level.get("mode", "siege") == "bonus", sim.towers.size() == 1))
+	var keep_i := -1
+	var keep_z := -1.0
+	var keep_d := 1e9
+	for idx in sim.towers.size():
+		var tt: Dictionary = sim.towers[idx]
+		var tz2 := float(tt["z"])
+		var dd := absf(float(tt["x"]) - LevelData.center(sim.lane, tz2))
+		if tz2 > keep_z + 0.01 or (absf(tz2 - keep_z) <= 0.01 and dd < keep_d):
+			keep_i = idx
+			keep_z = tz2
+			keep_d = dd
+	var push_all := castle_push(int(level.get("id", 1)))
+	var bonus_mode: bool = level.get("mode", "siege") == "bonus"
+	for idx in sim.towers.size():
+		var t: Dictionary = sim.towers[idx]
+		var push := push_all if idx == keep_i and not bonus_mode else 0.0
+		_tower_nodes.append(_make_tower(t, bonus_mode, sim.towers.size() == 1, push))
 	for t in sim.turrets:
 		_turret_nodes.append(_make_turret(t))
 	for c in sim.crates:
@@ -876,12 +900,12 @@ func _tower_scale(stage: int, chest: bool, big: bool) -> float:
 		return 1.7
 	return (1.8 if big else 2.05) * (0.93 if stage == 1 else 1.0)
 
-func _make_tower(t: Dictionary, chest: bool, big: bool) -> Dictionary:
+func _make_tower(t: Dictionary, chest: bool, big: bool, push := 0.0) -> Dictionary:
 	var node := Node3D.new()
 	node.position = Vector3(t["x"], 0, -t["z"])
 	add_child(node)
-	var mi := _mesh_node(_tower_mesh(0, chest, big), Models.prop_material(), Vector3.ZERO, node)
-	mi.scale = Vector3.ONE * _tower_scale(0, chest, big)
+	var mi := _mesh_node(_tower_mesh(0, chest, big), Models.prop_material(), Vector3(0, 0, -push), node)
+	mi.scale = Vector3.ONE * _tower_scale(0, chest, big) * (1.12 if push > 0.0 else 1.0)
 	var label := Label3D.new()
 	label.font = font
 	label.font_size = 80
@@ -893,7 +917,49 @@ func _make_tower(t: Dictionary, chest: bool, big: bool) -> Dictionary:
 	node.add_child(label)
 	var bar_bg := _bar(node, Color(0.08, 0.05, 0.08), 1.5, Vector3(0, 0.75, 2.2), 0)
 	var bar := _bar(node, Color(1.0, 0.3, 0.22), 1.44, Vector3(0, 0.75, 2.2), 1)
-	return {"node": node, "mesh": mi, "label": label, "bar": bar, "bar_bg": bar_bg, "stage": 0, "shake": 0.0, "chest": chest, "big": big}
+	if push > 0.0:
+		_build_castle_approach(t, push)
+	return {"node": node, "mesh": mi, "label": label, "bar": bar, "bar_bg": bar_bg, "stage": 0, "shake": 0.0, "chest": chest, "big": big, "push": push}
+
+## The fortified approach between the keep's defence line (where the fight
+## is) and the castle itself: low curtain walls following the road out,
+## gate towers flanking the last stretch and banners at the castle foot.
+## The road strip already runs past the lane end, so the way to the castle
+## reads continuous instead of ending at the front rank.
+func _build_castle_approach(t: Dictionary, push: float) -> void:
+	var tz := float(t["z"])
+	var mat := _flat((theme["rock"] as Color).darkened(0.18))
+	var seg_mesh := BoxMesh.new()
+	seg_mesh.size = Vector3(0.45, 0.85, push / 3.0 + 0.15)
+	var segs := 3
+	for s in segs:
+		var zm := tz + push * (float(s) + 0.5) / float(segs)
+		var c := LevelData.center(_lane, minf(zm, _length))
+		var hw := LevelData.half_width(_lane, minf(zm, _length))
+		for side: float in [-1.0, 1.0]:
+			var wall := MeshInstance3D.new()
+			wall.mesh = seg_mesh
+			wall.material_override = mat
+			wall.position = Vector3(c + side * (hw + 0.85), 0.42, -zm)
+			add_child(wall)
+	var gz := tz + push * 0.62
+	var gc := LevelData.center(_lane, minf(gz, _length))
+	var gw := LevelData.half_width(_lane, minf(gz, _length))
+	for side: float in [-1.0, 1.0]:
+		_prop("building_tower_A_red", Vector3(gc + side * (gw + 1.6), 0, -gz), 1.35)
+	var fz := tz + push - 0.6
+	var fc := LevelData.center(_lane, minf(fz, _length))
+	var fw := LevelData.half_width(_lane, minf(fz, _length))
+	for side: float in [-1.0, 1.0]:
+		_prop("flag_red", Vector3(fc + side * (fw + 0.5), 0, -fz), 1.1)
+	# A stone footing grounds the castle at the end of its road.
+	var foot := MeshInstance3D.new()
+	var fm := BoxMesh.new()
+	fm.size = Vector3(fw * 2.0 + 5.0, 0.3, 7.0)
+	foot.mesh = fm
+	foot.material_override = mat
+	foot.position = Vector3(fc, 0.05, -(tz + push + 0.6))
+	add_child(foot)
 
 func _bar(parent: Node3D, col: Color, width: float, pos: Vector3, priority: int) -> MeshInstance3D:
 	var q := QuadMesh.new()
@@ -1039,13 +1105,14 @@ func sync(sim, delta: float) -> void:
 		v["bar"].visible = not t["destroyed"] and not v["chest"]
 		v["bar_bg"].visible = v["bar"].visible
 		v["bar"].scale.x = maxf(0.001, f)
+		var kscale := 1.12 if float(v.get("push", 0.0)) > 0.0 else 1.0
 		if v["shake"] > 0.0:
 			v["shake"] -= delta
-			v["mesh"].position = Vector3(sin(v["shake"] * 140.0) * 0.07, 0, 0)
-			v["mesh"].scale = Vector3.ONE * _tower_scale(v["stage"], v["chest"], v["big"]) * (1.0 + maxf(0.0, v["shake"]) * 0.2)
+			v["mesh"].position = Vector3(sin(v["shake"] * 140.0) * 0.07, 0, -float(v.get("push", 0.0)))
+			v["mesh"].scale = Vector3.ONE * _tower_scale(v["stage"], v["chest"], v["big"]) * kscale * (1.0 + maxf(0.0, v["shake"]) * 0.2)
 		else:
-			v["mesh"].position = Vector3.ZERO
-			v["mesh"].scale = Vector3.ONE * _tower_scale(v["stage"], v["chest"], v["big"])
+			v["mesh"].position = Vector3(0, 0, -float(v.get("push", 0.0)))
+			v["mesh"].scale = Vector3.ONE * _tower_scale(v["stage"], v["chest"], v["big"]) * kscale
 	for i in mini(_crate_nodes.size(), sim.crates.size()):
 		var c: Dictionary = sim.crates[i]
 		var v: Dictionary = _crate_nodes[i]

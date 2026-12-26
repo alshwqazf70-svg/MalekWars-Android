@@ -1958,3 +1958,25 @@ func test_big_kinds_use_their_baked_models() -> void:
 		var baked_verts := (baked["mesh"].surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var chibi_verts := (procedural["mesh"].surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		check(baked_verts != chibi_verts, "%s resolves to the baked model (%d verts, chibi would be %d)" % [name, baked_verts, chibi_verts])
+
+
+## The keep stands behind its defence line: the castle mesh is pushed back
+## per stage, while the tower node (the gameplay anchor for the label, the
+## bar and the debris) and the simulation length stay untouched.
+func test_castle_sits_behind_its_defence_line() -> void:
+	var view_cls = load("res://src/levels/level_view.gd")
+	var pushes := {}
+	for id in range(1, 13):
+		var p: float = view_cls.castle_push(id)
+		check(p >= 4.5 and p <= 7.0, "castle push in band for stage %d (%.2f)" % [id, p])
+		pushes[p] = true
+	check(pushes.size() >= 2, "the push varies by stage, not one copy-paste distance")
+	var lvl := LevelData.load_level(5)
+	var s = _sim(lvl, {})
+	var view = view_cls.new()
+	view.build(lvl, s, ThemeDB.fallback_font, false)
+	var v: Dictionary = view._tower_nodes[0]
+	check(absf(float(v["push"]) - float(view_cls.castle_push(5))) < 0.01, "the single keep carries the stage push")
+	check(absf(float((v["mesh"] as Node3D).position.z) + float(v["push"])) < 0.01, "the castle mesh stands behind the defence line")
+	check(absf(float((v["node"] as Node3D).position.z) + float(s.towers[0]["z"])) < 0.01, "the tower node stays on the fight line")
+	eq(s.length, float(lvl["length"]), "the lane itself is untouched")

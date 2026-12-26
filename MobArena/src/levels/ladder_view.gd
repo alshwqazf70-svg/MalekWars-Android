@@ -5,6 +5,11 @@ extends Node3D
 
 const Meshes := preload("res://src/units/mesh_library.gd")
 const Ladder := preload("res://src/gameplay/ladder_sim.gd")
+const Models := preload("res://src/units/model_library.gd")
+
+## The keep stands this far behind the boss arena, the far goal of the
+## ladder road (visual only; boss, carpet and tiles are untouched).
+const CASTLE_PUSH := 5.5
 
 const BLUE_TILE := Color(0.1, 0.5, 1.0)
 const GOLD_TILE := Color(1.0, 0.72, 0.05)
@@ -75,6 +80,7 @@ func build(sim, p_font: Font) -> void:
 	font = p_font
 	_sim = sim
 	_build_walls(sim.length)
+	_build_keep(sim)
 	_build_tiles(sim)
 	for b in sim.blocks:
 		_blocks.append(_make_block(b))
@@ -142,6 +148,12 @@ func _tile_color(t: Dictionary) -> Color:
 	if CARDS.has(kind):
 		return CARDS[kind][1]
 	return GOLD_TILE if t["rich"] else BLUE_TILE
+
+## The distant keep the ladder road runs to, behind the boss arena.
+func _build_keep(sim) -> void:
+	_mesh(Models.prop("building_castle_red"), Models.prop_material(), Vector3(0, 0, -(sim.length + CASTLE_PUSH))).scale = Vector3.ONE * 2.1
+	for side: float in [-1.0, 1.0]:
+		_mesh(Models.prop("building_tower_A_red"), Models.prop_material(), Vector3(side * 7.5, 0, -(sim.length + 2.5))).scale = Vector3.ONE * 1.5
 
 func _build_tiles(sim) -> void:
 	var small := _box(Vector3(1.6, 0.34, 0.52), 0.1)

@@ -131,7 +131,10 @@ func setup(level_data: Dictionary) -> void:
 ## far end of the lane stays below the HUD, on any aspect ratio.
 func _fit_camera() -> void:
 	var size := get_viewport().get_visible_rect().size
-	var fit := camera_fit(LevelData.max_half_width(sim.lane) + 1.45, sim.length + 1.5,
+	# Frame from the cannon to the keep behind its defence line, so the
+	# castle reads as the far goal of the lane on every screen shape.
+	var far_extra := 1.5 + (LadderView.CASTLE_PUSH if str(sim.level.get("mode", "")) == "ladder" else LevelView.castle_push(int(sim.level.get("id", 1))))
+	var fit := camera_fit(LevelData.max_half_width(sim.lane) + 1.45, sim.length + far_extra,
 		size.y / maxf(1.0, size.x))
 	_camera.fov = fit["fov"]
 	_cam_base = fit["transform"]
