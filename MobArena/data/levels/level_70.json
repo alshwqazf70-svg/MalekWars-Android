@@ -650,19 +650,33 @@
  "stage_en": "Last Stand",
  "forks": [
   {
-   "z": 20.5,
-   "kind": "road",
+   "z": 18.0,
+   "kind": "sacrifice",
    "left": {
-    "spawn_frac": 0.5,
-    "spawn": 40
+    "heal": 0.15,
+    "gold": 60
    },
    "right": {
-    "power": 1.25,
+    "power": 1.4,
+    "sacrifice": 0.2,
+    "tower_dmg": 150
+   }
+  },
+  {
+   "z": 24.0,
+   "kind": "treasure",
+   "left": {
+    "gold": 150,
+    "spawn": 30
+   },
+   "right": {
+    "gold": 420,
     "ambush": {
-     "type": "brute",
-     "count": 14,
+     "type": "sprinter",
+     "count": 16,
      "ahead": 4.0
-    }
+    },
+    "boss_hp": 0.08
    }
   }
  ],

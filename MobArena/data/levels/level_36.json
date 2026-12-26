@@ -652,7 +652,7 @@
  "hint_en": "Break both side keeps to drop the shield",
  "forks": [
   {
-   "z": 12.5,
+   "z": 13.0,
    "kind": "road",
    "left": {
     "spawn_frac": 0.5,

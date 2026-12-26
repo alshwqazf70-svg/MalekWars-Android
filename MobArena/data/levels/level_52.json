@@ -608,7 +608,7 @@
  "stage_en": "Forked Road",
  "forks": [
   {
-   "z": 6.5,
+   "z": 7.0,
    "kind": "sacrifice",
    "left": {
     "heal": 0.15,

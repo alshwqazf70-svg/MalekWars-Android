@@ -1053,9 +1053,9 @@ def add_forks(built):
         z = 6.0
         while z <= length - 6.0:
             hw, _c = _interp_lane(d["lane"], z)
-            if hw >= 3.3 and all(abs(z - bz) >= br for bz, br in blockers):
+            if hw >= 3.4 and all(abs(z - bz) >= br for bz, br in blockers):
                 spots.append(round(z, 2))
-            z += 0.5
+            z += 1.0
         rng.shuffle(spots)
         forks = []
         for z in spots:

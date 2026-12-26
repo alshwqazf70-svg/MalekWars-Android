@@ -597,31 +597,36 @@
  "forks": [
   {
    "z": 7.0,
-   "kind": "sacrifice",
+   "kind": "treasure",
    "left": {
-    "heal": 0.15,
-    "gold": 60
+    "gold": 150,
+    "spawn": 30
    },
    "right": {
-    "power": 1.4,
-    "sacrifice": 0.2,
-    "tower_dmg": 150
+    "gold": 420,
+    "ambush": {
+     "type": "sprinter",
+     "count": 16,
+     "ahead": 4.0
+    },
+    "boss_hp": 0.08
    }
   },
   {
    "z": 16.0,
-   "kind": "road",
+   "kind": "treasure",
    "left": {
-    "spawn_frac": 0.5,
-    "spawn": 40
+    "gold": 150,
+    "spawn": 30
    },
    "right": {
-    "power": 1.25,
+    "gold": 420,
     "ambush": {
-     "type": "brute",
-     "count": 14,
+     "type": "sprinter",
+     "count": 16,
      "ahead": 4.0
-    }
+    },
+    "boss_hp": 0.08
    }
   }
  ],
