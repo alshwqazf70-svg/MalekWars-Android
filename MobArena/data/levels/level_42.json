@@ -52,7 +52,7 @@
  ],
  "gates": [
   {
-   "x": -5,
+   "x": 5,
    "z": 6.38,
    "w": 2.6,
    "effects": [
@@ -63,7 +63,7 @@
    ]
   },
   {
-   "x": 5,
+   "x": -5,
    "z": 6.38,
    "w": 2.6,
    "effects": [
@@ -85,7 +85,7 @@
    ]
   },
   {
-   "x": -5,
+   "x": 5,
    "z": 16.24,
    "w": 2.6,
    "effects": [
@@ -96,7 +96,7 @@
    ]
   },
   {
-   "x": 5,
+   "x": -5,
    "z": 16.24,
    "w": 2.6,
    "effects": [
@@ -113,7 +113,7 @@
    "effects": [
     {
      "type": "add",
-     "value": 48
+     "value": 24
     }
    ]
   }
@@ -619,7 +619,7 @@
  ],
  "horde": {
   "z0": 14.5,
-  "z1": 28,
+  "z1": 25,
   "fill": 1,
   "brutes": true,
   "giants": [
@@ -658,25 +658,6 @@
  "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",
  "stage_en": "Palisade",
- "forks": [
-  {
-   "z": 22,
-   "kind": "treasure",
-   "left": {
-    "gold": 150,
-    "spawn": 30
-   },
-   "right": {
-    "gold": 420,
-    "ambush": {
-     "type": "sprinter",
-     "count": 16,
-     "ahead": 4
-    },
-    "boss_hp": 0.08
-   }
-  }
- ],
  "mutator": "swift_stream",
  "fortress_depth": 3,
  "defense_line_z": 30,
