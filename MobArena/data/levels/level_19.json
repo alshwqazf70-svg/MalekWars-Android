@@ -240,13 +240,16 @@
   {
    "t": 20.0,
    "type": "sprinter",
-   "count": 60,
-   "x": -3.3,
-   "count": 337,
-   "x": -0.0,
-   "z": 14.9,
-   "charge": true
+   "count": 48,
+   "x": 3.3,
+   "z": 10.4,
+   "flank": true
   },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 14,
+   "x": 2.6,
    "z": 17.4
   },
   {

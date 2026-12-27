@@ -372,43 +372,43 @@
    "flank": true
   },
   {
-   "t": 44,
+   "t": 44.0,
    "type": "bomber",
    "count": 2,
    "x": 1.8,
    "z": 16.2
   },
   {
-   "t": 45,
+   "t": 45.0,
    "type": "summoner",
    "count": 1,
    "x": -2.6,
    "z": 16.2
   },
   {
-   "t": 47,
+   "t": 47.0,
    "type": "sprinter",
    "count": 38,
    "x": -3.9,
    "z": 12.2
   },
   {
-   "t": 47,
+   "t": 47.0,
    "type": "imp",
    "count": 435,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "charge": true
   },
   {
-   "t": 49,
+   "t": 49.0,
    "type": "brute",
    "count": 8,
    "x": 3.9,
    "z": 14.2
   },
   {
-   "t": 50,
+   "t": 50.0,
    "type": "sprinter",
    "count": 44,
    "x": -1.7,

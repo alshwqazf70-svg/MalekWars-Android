@@ -351,50 +351,50 @@
    "x": 2.0,
    "z": 16.0
   },
-   "flank": true
-  },
-  {
-   "t": 38.0,
-   "type": "golem",
-   "count": 1,
-   "x": -2.0,
-   "z": 14.9
-  },
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 38,
-   "x": 3.9,
-   "z": 12.2
+   "count": 54,
+   "x": -3.9,
+   "z": 13.1
   },
   {
    "t": 39.0,
    "type": "imp",
-   "count": 410,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 504,
+   "x": 0.0,
+   "z": 16.0,
    "charge": true
   },
   {
    "t": 40.0,
    "type": "brute",
-   "count": 25,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 30,
+   "x": 0.0,
+   "z": 16.0,
    "flank": true
   },
   {
-   "t": 42.0,
-   "type": "sprinter",
-   "count": 17,
-   "x": 2.0,
-   "z": 10.8
+   "t": 41.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 17.4
   },
   {
    "t": 42.0,
    "type": "sprinter",
-   "count": 44,
-   "x": 1.7,
+   "count": 24,
+   "x": -2.0,
+   "z": 11.6
+  },
+  {
+   "t": 42.0,
+   "type": "sprinter",
+   "count": 54,
+   "x": -3.3,
+   "z": 10.4,
+   "flank": true
   },
   {
    "t": 44.0,
