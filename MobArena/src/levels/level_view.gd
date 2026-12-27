@@ -107,6 +107,8 @@ const FORK_COLORS := {
 	"road": [Color(0.4, 0.85, 0.45), Color(0.95, 0.5, 0.22)],
 	"treasure": [Color(0.95, 0.8, 0.3), Color(0.75, 0.4, 0.95)],
 	"sacrifice": [Color(0.45, 0.7, 1.0), Color(0.9, 0.3, 0.35)],
+	"supply": [Color(0.35, 0.9, 0.72), Color(0.98, 0.48, 0.2)],
+	"relic": [Color(1.0, 0.78, 0.28), Color(0.55, 0.34, 0.9)],
 }
 
 const LAVA_SHADER := """

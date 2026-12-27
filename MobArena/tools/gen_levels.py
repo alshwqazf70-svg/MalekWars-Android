@@ -1028,6 +1028,17 @@ FORK_TEMPLATES = {
         {"heal": 0.15, "gold": 60},
         {"power": 1.4, "sacrifice": 0.2, "tower_dmg": 150},
     ),
+    # A field hospital on the safe bank; the exposed bank pays in gold but
+    # springs a fast raid. Both bargains have a visible, immediate payoff.
+    "supply": (
+        {"heal": 0.10, "spawn": 28},
+        {"gold": 260, "ambush": {"type": "sprinter", "count": 12, "ahead": 4.0}},
+    ),
+    # A muster cache versus a relic that lends siege power at a soldier toll.
+    "relic": (
+        {"gold": 110, "spawn": 32},
+        {"power": 1.3, "sacrifice": 0.12, "tower_dmg": 110},
+    ),
 }
 
 
@@ -1063,7 +1074,7 @@ def add_forks(built):
                 break
             if any(abs(z - float(f["z"])) < 6.0 for f in forks):
                 continue
-            kind = rng.choice(["road", "treasure", "sacrifice"])
+            kind = rng.choice(["road", "treasure", "sacrifice", "supply", "relic"])
             left, right = FORK_TEMPLATES[kind]
             forks.append({"z": z, "kind": kind,
                           "left": json.loads(json.dumps(left)),
