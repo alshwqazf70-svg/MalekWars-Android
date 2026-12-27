@@ -81,7 +81,7 @@ func setup(p_battle) -> void:
 	# very top edge, so the eye never hunts for it.
 	var hp_row := UIKit.hbox(10)
 	hp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_base_text = UIKit.label("", 26)
+	_base_text = UIKit.label("", 20)
 	_base_text.custom_minimum_size = Vector2(190, 0)
 	hp_row.add_child(_base_text)
 	_base_bar = UIKit.progress(sim.player_hp, sim.player_max_hp, UIKit.BLUE, 22)
@@ -98,7 +98,7 @@ func setup(p_battle) -> void:
 	var name_row := UIKit.hbox(10)
 	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_boss_label = UIKit.label(Loc.t("boss"), 28, UIKit.GOLD)
+	_boss_label = UIKit.label(Loc.t("boss"), 22, UIKit.GOLD)
 	_boss_label.add_theme_constant_override("outline_size", 12)
 	name_row.add_child(_boss_label)
 	_boss_phase = UIKit.hbox(6)
@@ -133,7 +133,7 @@ func setup(p_battle) -> void:
 	row.add_child(mid)
 	var endless: bool = sim.mode == "endless"
 	_title = UIKit.label(Loc.t("endless") if endless else (Loc.t("raid_of") % battle.level["rival"]
-		if battle.level.has("raid") else Loc.tf("level", int(battle.level["id"]))), 26)
+		if battle.level.has("raid") else Loc.tf("level", int(battle.level["id"]))), 21)
 	mid.add_child(_title)
 	var stage_key := "stage_ar" if Loc.lang == "ar" else "stage_en"
 	if battle.level.has(stage_key):
@@ -142,7 +142,7 @@ func setup(p_battle) -> void:
 		_title.add_theme_font_size_override("font_size", 26)
 	_enemy_bar = UIKit.progress(1, 1, UIKit.RED, 20)
 	mid.add_child(_enemy_bar)
-	_enemy_text = UIKit.label("", 21)
+	_enemy_text = UIKit.label("", 17)
 	mid.add_child(_enemy_text)
 	_loot = UIKit.label("", 24, UIKit.GOLD)
 	_loot.add_theme_constant_override("outline_size", 12)
@@ -188,21 +188,21 @@ func setup(p_battle) -> void:
 	# The warning strip: ONE queued message at a time, parked under the
 	# top stack by _relayout_bands. Boss trouble never shouts over the
 	# boss plate, and messages take turns instead of overwriting.
-	_banner = UIKit.label("", 36, UIKit.GOLD)
-	_banner.add_theme_constant_override("outline_size", 12)
+	_banner = UIKit.label("", 25, UIKit.GOLD)
+	_banner.add_theme_constant_override("outline_size", 8)
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_banner.offset_left = 32
 	_banner.offset_right = -32
 	_banner.offset_top = 240
-	_banner.offset_bottom = 294
+	_banner.offset_bottom = 284
 	_banner.modulate.a = 0.0
 	add_child(_banner)
 	# The fork chip: both roads and their prices, while there is still
 	# time to steer. It never pauses the fight.
-	_fork = UIKit.label("", 28, UIKit.GOLD)
-	_fork.add_theme_constant_override("outline_size", 10)
+	_fork = UIKit.label("", 22, UIKit.GOLD)
+	_fork.add_theme_constant_override("outline_size", 7)
 	_fork.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_fork.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fork.offset_top = 300
@@ -211,14 +211,14 @@ func setup(p_battle) -> void:
 	add_child(_fork)
 	battle.announce.connect(show_banner)
 	var hint_key := "hint_ar" if Loc.lang == "ar" else "hint_en"
-	_hint = UIKit.label(str(battle.level.get(hint_key, "")), 34, UIKit.GOLD)
+	_hint = UIKit.label(str(battle.level.get(hint_key, "")), 23, UIKit.GOLD)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.offset_left = 60
 	_hint.offset_right = -60
 	_hint.offset_top = 352
-	_hint.offset_bottom = 436
+	_hint.offset_bottom = 414
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# The hint shares the band under the warning strip on every mode, so
 	# it never sits over the fight.
@@ -274,11 +274,11 @@ func _relayout_bands() -> void:
 		return
 	_band_y = y
 	_banner.offset_top = y + 10.0
-	_banner.offset_bottom = y + 64.0
-	_fork.offset_top = y + 70.0
-	_fork.offset_bottom = y + 116.0
-	_hint.offset_top = y + 122.0
-	_hint.offset_bottom = y + 206.0
+	_banner.offset_bottom = y + 54.0
+	_fork.offset_top = y + 60.0
+	_fork.offset_bottom = y + 100.0
+	_hint.offset_top = y + 106.0
+	_hint.offset_bottom = y + 176.0
 	var w := get_viewport_rect().size.x
 	_boss_box.custom_minimum_size.x = clampf(w * 0.56, 280.0, 460.0)
 
@@ -291,12 +291,12 @@ func _next_banner() -> void:
 	_banner.text = str(item["text"])
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_banner.clip_text = false
-	_banner.add_theme_font_size_override("font_size", 40 if str(item["text"]).length() < 18 else 32)
+	_banner.add_theme_font_size_override("font_size", 28 if str(item["text"]).length() < 18 else 23)
 	_banner.pivot_offset = _banner.size * 0.5
-	_banner.scale = Vector2.ONE * 1.25
+	_banner.scale = Vector2.ONE * 1.06
 	_banner.create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_banner.add_theme_color_override("font_color", item["color"] as Color)
-	_banner_t = 1.2
+	_banner_t = 0.95
 
 func show_banner(text: String, color: Color) -> void:
 	# One voice at a time: warnings queue instead of overwriting each
