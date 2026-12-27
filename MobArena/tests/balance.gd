@@ -105,7 +105,16 @@ func _init() -> void:
 			var wsim = SimFactory.make(wdata)
 			wsim.setup(wdata, expected_loadout(30))
 			var wr := Bot.play(wsim, 200.0, 1.0 / 30.0)
-			print("weekly %s | %s | %.1f | %.0f%%" % [str(wdata["boss"]["kind"]), wr["result"], wr["time"], wr["hp"] * 100.0])
+			var boss_left := 0.0
+			if wsim.boss_alive():
+				boss_left = float(wsim.store.hp[wsim.boss_index]) / maxf(1.0, float(wsim._boss_full))
+			var live_totems := 0
+			for tower: Dictionary in wsim.towers:
+				if bool(tower.get("totem", false)) and not bool(tower.get("destroyed", false)):
+					live_totems += 1
+			print("weekly %s | %s | %.1f | base %.0f%% | boss %.0f%% | totems %d | shield %s" % [
+				str(wdata["boss"]["kind"]), wr["result"], wr["time"], wr["hp"] * 100.0,
+				boss_left * 100.0, live_totems, str(wsim.boss_shielded())])
 			if wr["result"] != "win":
 				failed += 1
 		# Heroic must stay winnable on the stage the player is on, not a wall.

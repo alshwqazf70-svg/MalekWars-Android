@@ -201,17 +201,20 @@ func setup(p_battle) -> void:
 	add_child(_banner)
 	# The fork chip: both roads and their prices, while there is still
 	# time to steer. It never pauses the fight.
-	_fork = UIKit.label("", 22, UIKit.GOLD)
-	_fork.add_theme_constant_override("outline_size", 7)
+	_fork = UIKit.label("", 18, UIKit.GOLD)
+	_fork.add_theme_constant_override("outline_size", 5)
+	_fork.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_fork.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_fork.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fork.offset_left = 48
+	_fork.offset_right = -48
 	_fork.offset_top = 300
-	_fork.offset_bottom = 346
+	_fork.offset_bottom = 358
 	_fork.visible = false
 	add_child(_fork)
 	battle.announce.connect(show_banner)
 	var hint_key := "hint_ar" if Loc.lang == "ar" else "hint_en"
-	_hint = UIKit.label(str(battle.level.get(hint_key, "")), 23, UIKit.GOLD)
+	_hint = UIKit.label(str(battle.level.get(hint_key, "")), 20, UIKit.GOLD)
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -273,12 +276,12 @@ func _relayout_bands() -> void:
 	if y <= 0.0:
 		return
 	_band_y = y
-	_banner.offset_top = y + 10.0
-	_banner.offset_bottom = y + 54.0
-	_fork.offset_top = y + 60.0
-	_fork.offset_bottom = y + 100.0
-	_hint.offset_top = y + 106.0
-	_hint.offset_bottom = y + 176.0
+	_banner.offset_top = y + 8.0
+	_banner.offset_bottom = y + 52.0
+	_fork.offset_top = y + 58.0
+	_fork.offset_bottom = y + 116.0
+	_hint.offset_top = y + 122.0
+	_hint.offset_bottom = y + 190.0
 	var w := get_viewport_rect().size.x
 	_boss_box.custom_minimum_size.x = clampf(w * 0.56, 280.0, 460.0)
 
@@ -291,7 +294,7 @@ func _next_banner() -> void:
 	_banner.text = str(item["text"])
 	_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_banner.clip_text = false
-	_banner.add_theme_font_size_override("font_size", 28 if str(item["text"]).length() < 18 else 23)
+	_banner.add_theme_font_size_override("font_size", 24 if str(item["text"]).length() < 18 else 20)
 	_banner.pivot_offset = _banner.size * 0.5
 	_banner.scale = Vector2.ONE * 1.06
 	_banner.create_tween().tween_property(_banner, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
