@@ -331,15 +331,6 @@ def deepen_defense_lines(built):
         for turret in d.get("turrets", []):
             if old_front - float(turret.get("z", 0.0)) <= 8.0:
                 turret["z"] = round(float(turret["z"]) + delta, 2)
-        # Keep the last rank of the red legion and any giant guarding that
-        # rank attached to the moved fortress; otherwise the new rear gap
-        # grows by the full depth extension and the battle front becomes hollow.
-        horde = d.get("horde", {})
-        if "z1" in horde:
-            horde["z1"] = round(float(horde["z1"]) + delta, 2)
-        for giant in horde.get("giants", []):
-            if old_front - float(giant.get("z", 0.0)) <= 8.0:
-                giant["z"] = round(float(giant["z"]) + delta, 2)
         if d.get("boss"):
             d["boss"]["z"] = round(float(d["boss"].get("z", old_front)) + delta, 2)
         d["fortress_depth"] = delta
