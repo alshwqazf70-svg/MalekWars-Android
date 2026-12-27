@@ -1707,7 +1707,7 @@ func test_campaign_forks_are_real_choices() -> void:
 		if not forks.is_empty():
 			stages += 1
 		for f: Dictionary in forks:
-			check(str(f.get("kind", "")) in ["road", "treasure", "sacrifice"], "level %d fork kind is named" % id)
+			check(str(f.get("kind", "")) in ["road", "treasure", "sacrifice", "supply", "relic"], "level %d fork kind is named" % id)
 			check(not (f.get("left", {}) as Dictionary).is_empty() and not (f.get("right", {}) as Dictionary).is_empty(), "level %d fork prices both roads" % id)
 			check(f.get("left", {}) != f.get("right", {}), "level %d fork roads differ" % id)
 			var fz := float(f["z"])
