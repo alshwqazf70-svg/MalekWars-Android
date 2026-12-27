@@ -69,6 +69,7 @@ const S := {
 	"defeat": ["سقطت القاعدة", "BASE LOST"],
 	"reward": ["المكافأة", "Reward"],
 	"next": ["التالية", "Next"],
+	"current": ["الحالي", "Current"],
 	"retry": ["حاول مجدداً", "Retry"],
 	"menu": ["القائمة", "Menu"],
 	"kills": ["أعداء مهزومون: %d", "Enemies defeated: %d"],

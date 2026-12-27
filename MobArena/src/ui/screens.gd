@@ -281,7 +281,7 @@ static func _upgrade_card(key: String, nav: Callable) -> Control:
 	var current_bonus := int(round(Profile.UPGRADES[key] * lv * 100))
 	var next_level := mini(lv + 1, Profile.MAX_UPGRADE)
 	var next_bonus := int(round(Profile.UPGRADES[key] * next_level * 100))
-	var detail := "%s  •  %s → %s" % [Loc.tf("lv", lv), Loc.num("%+d%%" % current_bonus), Loc.num("%+d%%" % next_bonus)]
+	var detail := "%s  •  %s %s | %s %s" % [Loc.tf("lv", lv), Loc.t("current"), Loc.num("%+d%%" % current_bonus), Loc.t("next"), Loc.num("%+d%%" % next_bonus)]
 	var c := _card(Loc.t("up_" + key), detail)
 	if key == "fire_rate":
 		# Gold frame and a plain-language line: this one is army-wide.

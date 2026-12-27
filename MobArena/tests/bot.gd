@@ -69,7 +69,7 @@ static func _aim(sim) -> float:
 		return danger_x
 	# A shielded boss cannot be damaged until its flank totems fall. Focus
 	# the weakest surviving totem before chasing another gate reward.
-	if sim.boss_alive() and sim.boss_shielded():
+	if sim.boss_shielded():
 		var totem_x := 0.0
 		var totem_z := 0.0
 		var weakest := INF

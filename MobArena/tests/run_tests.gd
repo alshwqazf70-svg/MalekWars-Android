@@ -714,6 +714,14 @@ func test_boss_bot_targets_the_weakest_shield_totem() -> void:
 	check(s.boss_shielded(), "the boss begins protected by its totems")
 	check(Bot.choose_x(s) < -1.0, "the bot attacks the weakest totem before the tempting gate")
 
+func test_bot_keeps_targeting_last_totem_after_boss_falls() -> void:
+	var s = BattleSim.new()
+	s.setup(LevelData.weekly(0), Loadout.default_loadout())
+	s.towers[0]["destroyed"] = true
+	s.store.flags[s.boss_index] = 0
+	check(not s.boss_alive() and s.boss_shielded(), "one weekly totem can remain after the boss falls")
+	check(Bot.choose_x(s) > 1.0, "the bot clears the final totem instead of abandoning the keep")
+
 func test_boss_is_weak_right_after_its_blow() -> void:
 	var s = _sim({"boss": {"type": "warlord", "z": 18.0}})
 	var i: int = s.boss_index

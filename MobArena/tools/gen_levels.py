@@ -1002,9 +1002,15 @@ def balance_trims(built: list) -> list:
     for d in built:
         n = int(d["id"])
         if n == 37:
-            _trim(d, 0.85, 0.9, 0.92, fill_mult=0.9, spawn_mult=0.85, wave_mult=0.85)
-        elif n in {43, 62, 70, 94}:
+            _trim(d, 0.70, 0.8, 0.85, fill_mult=0.8, spawn_mult=0.65, wave_mult=0.70)
+        elif n == 43:
             _trim(d, 0.88, 0.9, 0.94, fill_mult=0.9, spawn_mult=0.78, wave_mult=0.82)
+        elif n == 62:
+            _trim(d, 0.55, 0.7, 0.80, fill_mult=0.75, spawn_mult=0.55, wave_mult=0.65)
+        elif n == 70:
+            _trim(d, 0.88, 0.9, 0.94, fill_mult=0.9, spawn_mult=0.78, wave_mult=0.82)
+        elif n == 94:
+            _trim(d, 0.65, 0.8, 0.85, fill_mult=0.85, spawn_mult=0.65, wave_mult=0.72)
     return built
 
 def clamp_gate_spans(built):
