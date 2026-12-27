@@ -617,15 +617,18 @@
  "forks": [
   {
    "z": 24.0,
-   "kind": "sacrifice",
+   "kind": "supply",
    "left": {
-    "heal": 0.15,
-    "gold": 60
+    "heal": 0.1,
+    "spawn": 28
    },
    "right": {
-    "power": 1.4,
-    "sacrifice": 0.2,
-    "tower_dmg": 150
+    "gold": 260,
+    "ambush": {
+     "type": "sprinter",
+     "count": 12,
+     "ahead": 4.0
+    }
    }
   }
  ]

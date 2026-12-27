@@ -586,15 +586,15 @@
  "forks": [
   {
    "z": 17.0,
-   "kind": "sacrifice",
+   "kind": "relic",
    "left": {
-    "heal": 0.15,
-    "gold": 60
+    "gold": 110,
+    "spawn": 32
    },
    "right": {
-    "power": 1.4,
-    "sacrifice": 0.2,
-    "tower_dmg": 150
+    "power": 1.3,
+    "sacrifice": 0.12,
+    "tower_dmg": 110
    }
   }
  ],

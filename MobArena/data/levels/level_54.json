@@ -596,19 +596,18 @@
  "forks": [
   {
    "z": 26.0,
-   "kind": "treasure",
+   "kind": "supply",
    "left": {
-    "gold": 150,
-    "spawn": 30
+    "heal": 0.1,
+    "spawn": 28
    },
    "right": {
-    "gold": 420,
+    "gold": 260,
     "ambush": {
      "type": "sprinter",
-     "count": 16,
+     "count": 12,
      "ahead": 4.0
-    },
-    "boss_hp": 0.08
+    }
    }
   }
  ],

@@ -657,18 +657,19 @@
  "forks": [
   {
    "z": 13.0,
-   "kind": "road",
+   "kind": "treasure",
    "left": {
-    "spawn_frac": 0.5,
-    "spawn": 40
+    "gold": 150,
+    "spawn": 30
    },
    "right": {
-    "power": 1.25,
+    "gold": 420,
     "ambush": {
-     "type": "brute",
-     "count": 14,
+     "type": "sprinter",
+     "count": 16,
      "ahead": 4.0
-    }
+    },
+    "boss_hp": 0.08
    }
   }
  ],
