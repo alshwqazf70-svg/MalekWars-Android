@@ -236,6 +236,104 @@ def mills(s):
     if s.hard:
         d["obstacles"].append(dict(kind="rotor", x=0.0, z=s.z(.66), len=1.8, speed=sp * .8, arms=3))
 
+def flank_canyon(s):
+    """A broken river divides the field; the army must choose a bank and cross."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    widen(d, s.z(.18), s.z(.88), 8.0, L)
+    d["obstacles"] = [pit(0.0, s.z(.48), 3.2, s.z(.24)),
+                      wall(-4.1, s.z(.34), 4.8, 0.8), wall(4.1, s.z(.64), 4.8, 0.8),
+                      post(-5.8, s.z(.68), 0.55), post(5.8, s.z(.34), 0.55)]
+    d["gates"] = [mul(-5.4, s.z(.28), s.hi + 1, 3.0), add(5.4, s.z(.28), s.bonus * 2, 3.0),
+                  add(-5.4, s.z(.62), s.bonus, 3.0), mul(5.4, s.z(.62), 3, 3.0),
+                  mul(0.0, s.z(.86), 3, 5.0)]
+    d["events"] = [dict(t=24.0, kind="rockfall", x=0.0, z=s.z(.54))]
+    d["turrets"] = []
+
+
+def crossfire(s):
+    """Alternating firing lanes: each wall leaves a different exposed flank."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    widen(d, s.z(.20), s.z(.90), 8.2, L)
+    d["obstacles"] = [wall(-3.0, s.z(.34), 6.0, 0.8), wall(3.0, s.z(.55), 6.0, 0.8),
+                      wall(-3.0, s.z(.76), 6.0, 0.8), spikes(5.8, s.z(.43), 2.4, 1.8, 2.0)]
+    d["gates"] = [mul(5.2, s.z(.25), s.hi, 3.0), add(-5.2, s.z(.25), s.bonus, 3.0),
+                  add(5.2, s.z(.48), s.bonus * 2, 3.0), mul(-5.2, s.z(.68), 3, 3.0),
+                  mul(0.0, s.z(.88), 3, 5.0)]
+    d["waves"] = d.get("waves", []) + [
+        dict(t=12.0, type="sprinter", count=10 + s.n // 10, x=-6.0, z=s.z(.50), ambush=True),
+        dict(t=27.0, type="brute", count=4 + s.n // 14, x=6.0, z=s.z(.68), ambush=True)]
+    d["events"] = [dict(t=22.0, kind="meteor", x=0.0, z=s.z(.60))]
+    d["turrets"] = []
+
+
+def rotor_gauntlet(s):
+    """A timed gauntlet of rotating blades with safe pockets between sweeps."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    widen(d, s.z(.16), s.z(.90), 7.8, L)
+    speed = 1.0 + s.n / 150.0
+    d["obstacles"] = [dict(kind="rotor", x=-4.2, z=s.z(.34), len=2.0, speed=speed, arms=2),
+                      dict(kind="rotor", x=4.2, z=s.z(.52), len=2.0, speed=-speed * 1.1, arms=2),
+                      door(0.0, s.z(.70), 5.4, 0.0, period=5.2, open_for=2.6)]
+    if s.hard:
+        d["obstacles"].append(dict(kind="rotor", x=0.0, z=s.z(.82), len=2.1, speed=speed * 1.25, arms=3))
+    d["gates"] = [mul(-5.2, s.z(.24), 3, 3.0), add(5.2, s.z(.24), s.bonus, 3.0),
+                  mul(5.2, s.z(.46), s.hi + 1, 3.0), add(-5.2, s.z(.64), s.bonus, 3.0),
+                  mul(0.0, s.z(.88), 3, 5.0)]
+    d["events"] = [dict(t=26.0, kind="storm", value=7.0)]
+    d["turrets"] = []
+
+
+def staggered_bastion(s):
+    """Three staggered palisade rows create a breach-or-flank siege."""
+    d, L = s.d, s.L
+    d["nav"] = True
+    widen(d, s.z(.18), s.z(.92), 8.0, L)
+    d["obstacles"] = []
+    for row, f in enumerate((.34, .54, .74)):
+        side = -1.0 if row % 2 == 0 else 1.0
+        d["obstacles"].append(dict(kind="barricade", x=side * 3.7, z=s.z(f),
+                                   w=5.8, d=0.8, hp=48 + s.n * 3))
+        d["obstacles"].append(post(-side * 5.8, s.z(f + .04), 0.5))
+    d["gates"] = [add(-5.2, s.z(.24), s.bonus * 2, 3.0), mul(5.2, s.z(.24), 3, 3.0),
+                  mul(5.2, s.z(.44), s.hi + 1, 3.0), add(-5.2, s.z(.64), s.bonus, 3.0),
+                  mul(0.0, s.z(.88), 3, 5.0)]
+    d["crates"] = d.get("crates", []) + [dict(x=-6.0, z=s.z(.48), hp=18 + s.n, reward="rescue", value=12)]
+    d["events"] = [dict(t=28.0, kind="rockfall", x=0.0, z=s.z(.58))]
+    d["turrets"] = []
+
+
+def deepen_defense_lines(built):
+    """Move real enemy objectives deeper and extend the walkable lane."""
+    for d in built:
+        stage_id = int(d.get("id", 0))
+        if stage_id < 1 or stage_id > 60 or d.get("mode") in ("ladder", "bonus", "endless"):
+            continue
+        towers = d.get("towers", [])
+        if not towers:
+            continue
+        delta = round(3.0 + 0.3 * (stage_id % 3), 2)
+        new_length = round(float(d["length"]) + delta, 2)
+        last = list(d["lane"][-1])
+        endpoint = [new_length, last[1]]
+        if len(last) > 2:
+            endpoint.append(last[2])
+        d["lane"].append(endpoint)
+        d["length"] = new_length
+        old_front = max(float(t["z"]) for t in towers)
+        for t in towers:
+            t["z"] = round(float(t["z"]) + delta, 2)
+        for turret in d.get("turrets", []):
+            if old_front - float(turret.get("z", 0.0)) <= 8.0:
+                turret["z"] = round(float(turret["z"]) + delta * 0.7, 2)
+        if d.get("boss"):
+            d["boss"]["z"] = round(float(d["boss"].get("z", old_front)) + delta, 2)
+        d["fortress_depth"] = delta
+        d["defense_line_z"] = round(max(float(t["z"]) for t in towers), 2)
+    return built
+
 
 LAYOUTS = [
     ("fork", "مفترق الطريقين", "Forked Road", "يسار: أشواك وكنز\nيمين: طريق آمن", "Left: thorns and riches. Right: safety", fork),
@@ -250,6 +348,10 @@ LAYOUTS = [
     ("surprise", "مفاجآت الميدان", "Ambush Field", "البوابات تظهر وتختفي", "Gates come and go", surprises),
     ("pillars", "حقل الأعمدة", "Pillar Field", "الأعمدة تقسم جيشك", "Pillars split your army", pillar_field),
     ("mills", "طاحونتا الموت", "Twin Mills", "مرّ بين الطاحونتين", "Slip between the mills", mills),
+    ("flank_canyon", "وادي الضفتين", "Twin-Bank Canyon", "اختر ضفة النهر واعبر الهاوية", "Choose a bank and cross the ravine", flank_canyon),
+    ("crossfire", "ممر النيران المتقاطعة", "Crossfire Lanes", "بدّل الجهة مع كل حاجز", "Switch flanks at every barricade", crossfire),
+    ("rotor_gauntlet", "دهليز الشفرات", "Rotor Gauntlet", "اعبر بين الشفرات في التوقيت الصحيح", "Time your advance between the blades", rotor_gauntlet),
+    ("staggered_bastion", "حصن الطبقات", "Staggered Bastion", "اكسر التحصينات أو التف حولها", "Breach the palisades or flank them", staggered_bastion),
 ]
 
 
@@ -554,6 +656,7 @@ ADVENTURE_OF = {
     "three": "branching", "surprise": "ambush", "pillars": "open_field", "mills": "timing",
     "crossroads": "branching", "viaduct": "bridges", "arena": "arena", "labyrinth": "maze",
     "causeway": "bridges", "hunt": "chase", "ramparts": "siege_treasure", "maze": "maze",
+    "flank_canyon": "bridges", "crossfire": "ambush", "rotor_gauntlet": "timing", "staggered_bastion": "siege_treasure",
 }
 
 
