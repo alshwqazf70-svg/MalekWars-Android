@@ -50,23 +50,23 @@
    "z": 27,
    "hp": 9897.6,
    "spawn": {
-  {
-   "x": 0,
-   "z": 25,
-   "hp": 22250.0,
-   "spawn": {
-    "interval": 2.0,
-    "count": 100,
+    "interval": 2.4,
+    "count": 82,
     "type": "imp",
-    "delay": 3.0
+    "delay": 4
    }
   }
  ],
  "gates": [
   {
-   "x": 5.0,
-   "z": 5.94,
+   "x": -5.0,
+   "z": 6.38,
    "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
    ]
   },
   {
@@ -219,37 +219,37 @@
    "x": 3.9,
    "z": 13.1
   },
-   "flank": true
-  },
-  {
-   "t": 15.0,
-   "type": "sprinter",
-   "count": 30,
-   "x": -3.9,
-   "z": 12.2
-  },
-  {
-   "t": 15.0,
-   "type": "summoner",
-   "count": 1,
-   "x": 2.6,
-   "z": 16.2
-  },
   {
    "t": 17.0,
    "type": "bomber",
-   "count": 2,
-   "x": 1.8,
-   "z": 16.2
+   "count": 3,
+   "x": -1.8,
+   "z": 17.4
   },
   {
    "t": 17.0,
    "type": "imp",
-   "count": 337,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 414,
+   "x": 0.0,
+   "z": 16.0,
    "charge": true
   },
+  {
+   "t": 20.0,
+   "type": "golem",
+   "count": 2,
+   "x": -2.0,
+   "z": 16.0
+  },
+  {
+   "t": 20.0,
+   "type": "sprinter",
+   "count": 54,
+   "x": 3.3,
+   "z": 10.4,
+   "flank": true
+  },
+  {
    "t": 22,
    "type": "golem",
    "count": 5,
@@ -515,50 +515,50 @@
    "z": 10.4,
    "flank": true
   },
-   "flank": true
+  {
+   "t": 69.0,
+   "type": "bomber",
+   "count": 3,
+   "x": -1.8,
+   "z": 17.4
   },
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 45,
-   "x": 3.9,
-   "z": 12.2
+   "count": 67,
+   "x": -3.9,
+   "z": 13.1
   },
   {
    "t": 73.0,
    "type": "brute",
-   "count": 8,
-   "x": -3.9,
-   "z": 14.2
+   "count": 14,
+   "x": 3.9,
+   "z": 15.1
   },
   {
    "t": 77.0,
    "type": "imp",
-   "count": 508,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 623,
+   "x": 0.0,
+   "z": 16.0,
    "charge": true
   },
   {
    "t": 78.0,
    "type": "brute",
-   "count": 30,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 37,
+   "x": 0.0,
+   "z": 16.0,
    "flank": true
   },
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 49,
-   "x": -3.9,
-   "z": 12.2
+   "count": 71,
+   "x": 3.9,
+   "z": 13.1
   },
-  {
-   "t": 80.0,
-   "type": "sprinter",
-   "count": 44,
-   "x": 1.7,
   {
    "t": 80.0,
    "type": "sprinter",
