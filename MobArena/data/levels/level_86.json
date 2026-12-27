@@ -4,10 +4,10 @@
  "name_en": "Guard Gate IV",
  "theme": "sakura",
  "mode": "siege",
- "length": 27,
+ "length": 27.0,
  "lane": [
   [
-   0,
+   0.0,
    4.8
   ],
   [
@@ -37,18 +37,18 @@
   {
    "x": 0,
    "z": 25,
-   "hp": 22250,
+   "hp": 22250.0,
    "spawn": {
-    "interval": 2,
+    "interval": 2.0,
     "count": 100,
     "type": "imp",
-    "delay": 3
+    "delay": 3.0
    }
   }
  ],
  "gates": [
   {
-   "x": 5,
+   "x": 5.0,
    "z": 5.94,
    "w": 2.6,
    "effects": [
@@ -81,7 +81,7 @@
    ]
   },
   {
-   "x": 5,
+   "x": 5.0,
    "z": 15.12,
    "w": 2.6,
    "effects": [
@@ -103,7 +103,7 @@
    ]
   },
   {
-   "x": 0,
+   "x": -0.0,
    "z": 22.14,
    "w": 3.4,
    "effects": [
@@ -135,29 +135,29 @@
  "turrets": [],
  "waves": [
   {
-   "t": 4,
+   "t": 4.0,
    "type": "imp",
    "count": 289,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "charge": true
   },
   {
-   "t": 6,
+   "t": 6.0,
    "type": "bomber",
    "count": 2,
    "x": -1.8,
    "z": 16.2
   },
   {
-   "t": 7,
+   "t": 7.0,
    "type": "sprinter",
    "count": 28,
    "x": 3.9,
    "z": 12.2
   },
   {
-   "t": 7,
+   "t": 7.0,
    "type": "sprinter",
    "count": 42,
    "x": -1.7,
@@ -195,31 +195,31 @@
    "flank": true
   },
   {
-   "t": 15,
+   "t": 15.0,
    "type": "sprinter",
    "count": 30,
    "x": -3.9,
    "z": 12.2
   },
   {
-   "t": 15,
+   "t": 15.0,
    "type": "summoner",
    "count": 1,
    "x": 2.6,
    "z": 16.2
   },
   {
-   "t": 17,
+   "t": 17.0,
    "type": "bomber",
    "count": 2,
    "x": 1.8,
    "z": 16.2
   },
   {
-   "t": 17,
+   "t": 17.0,
    "type": "imp",
    "count": 337,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "charge": true
   },
@@ -245,51 +245,51 @@
    "flank": true
   },
   {
-   "t": 22,
+   "t": 22.0,
    "type": "totem",
    "count": 1,
-   "x": 0,
+   "x": 0.0,
    "z": 16.2
   },
   {
-   "t": 23,
+   "t": 23.0,
    "type": "sprinter",
    "count": 31,
    "x": 3.9,
    "z": 12.2
   },
   {
-   "t": 24,
+   "t": 24.0,
    "type": "sprinter",
    "count": 17,
-   "x": -2,
+   "x": -2.0,
    "z": 10.8
   },
   {
-   "t": 24,
+   "t": 24.0,
    "type": "imp",
    "count": 362,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "charge": true
   },
   {
-   "t": 25,
+   "t": 25.0,
    "type": "brute",
    "count": 8,
    "x": -3.9,
    "z": 14.2
   },
   {
-   "t": 25,
+   "t": 25.0,
    "type": "brute",
    "count": 23,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "flank": true
   },
   {
-   "t": 27,
+   "t": 27.0,
    "type": "sprinter",
    "count": 44,
    "x": 1.7,
@@ -327,44 +327,44 @@
    "flank": true
   },
   {
-   "t": 38,
+   "t": 38.0,
    "type": "golem",
    "count": 1,
-   "x": -2,
+   "x": -2.0,
    "z": 14.9
   },
   {
-   "t": 39,
+   "t": 39.0,
    "type": "sprinter",
    "count": 38,
    "x": 3.9,
    "z": 12.2
   },
   {
-   "t": 39,
+   "t": 39.0,
    "type": "imp",
    "count": 410,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "charge": true
   },
   {
-   "t": 40,
+   "t": 40.0,
    "type": "brute",
    "count": 25,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "flank": true
   },
   {
-   "t": 42,
+   "t": 42.0,
    "type": "sprinter",
    "count": 17,
-   "x": 2,
+   "x": 2.0,
    "z": 10.8
   },
   {
-   "t": 42,
+   "t": 42.0,
    "type": "sprinter",
    "count": 44,
    "x": 1.7,
@@ -416,37 +416,37 @@
    "flank": true
   },
   {
-   "t": 55,
+   "t": 55.0,
    "type": "sprinter",
    "count": 41,
    "x": 3.9,
    "z": 12.2
   },
   {
-   "t": 56,
+   "t": 56.0,
    "type": "golem",
    "count": 1,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9
   },
   {
-   "t": 56,
+   "t": 56.0,
    "type": "imp",
    "count": 458,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "charge": true
   },
   {
-   "t": 57,
+   "t": 57.0,
    "type": "brute",
    "count": 28,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "flank": true
   },
   {
-   "t": 59,
+   "t": 59.0,
    "type": "sprinter",
    "count": 44,
    "x": 1.7,
@@ -491,44 +491,44 @@
    "flank": true
   },
   {
-   "t": 71,
+   "t": 71.0,
    "type": "sprinter",
    "count": 45,
    "x": 3.9,
    "z": 12.2
   },
   {
-   "t": 73,
+   "t": 73.0,
    "type": "brute",
    "count": 8,
    "x": -3.9,
    "z": 14.2
   },
   {
-   "t": 77,
+   "t": 77.0,
    "type": "imp",
    "count": 508,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "charge": true
   },
   {
-   "t": 78,
+   "t": 78.0,
    "type": "brute",
    "count": 30,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "flank": true
   },
   {
-   "t": 79,
+   "t": 79.0,
    "type": "sprinter",
    "count": 49,
    "x": -3.9,
    "z": 12.2
   },
   {
-   "t": 80,
+   "t": 80.0,
    "type": "sprinter",
    "count": 44,
    "x": 1.7,
@@ -552,23 +552,23 @@
    "flank": true
   },
   {
-   "t": 102,
+   "t": 102.0,
    "type": "imp",
    "count": 556,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "charge": true
   },
   {
-   "t": 103,
+   "t": 103.0,
    "type": "brute",
    "count": 32,
-   "x": 0,
+   "x": -0.0,
    "z": 14.9,
    "flank": true
   },
   {
-   "t": 105,
+   "t": 105.0,
    "type": "sprinter",
    "count": 44,
    "x": 1.7,
@@ -603,13 +603,13 @@
  ],
  "horde": {
   "z0": 13.5,
-  "z1": 23,
+  "z1": 23.0,
   "fill": 0.55,
   "brutes": true,
   "giants": [
    {
     "type": "golem",
-    "x": 0,
+    "x": 0.0,
     "z": 16.82,
     "hp_mult": 4.94
    },
