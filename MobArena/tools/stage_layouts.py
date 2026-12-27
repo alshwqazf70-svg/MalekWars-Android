@@ -149,23 +149,26 @@ def pistons(s):
 
 
 def barricade(s):
-    """Break the enemy's palisade to reach the prize behind it."""
+    """A real breach-or-flank siege: the first wall leaves two broad bypasses;
+    the hard visit staggers a second wall onto one flank and changes the route."""
     d, n = s.d, s.n
-    d["gates"] = [mul(-2.4, s.z(.22), 2, 2.4), add(2.4, s.z(.22), s.bonus * 2, 2.4),
+    d["nav"] = True
+    widen(d, s.z(.18), s.z(.90), 7.4, s.L)
+    d["gates"] = [mul(-5.0, s.z(.22), 2, 2.6), add(5.0, s.z(.22), s.bonus * 2, 2.6),
+                  # Break the centre for a direct bonus, or flank for safer passage.
                   add(0.0, s.z(.48), s.bonus, 3.2),
-                  # Behind the palisade: the prize the design promises.
-                  mul(-2.4, s.z(.56), s.hi + 1), mul(2.4, s.z(.56), s.hi + 1)]
-    # Every soldier that breaks the palisade is lost, so it is cheaper to break
-    # than it looks: the army must still arrive in numbers.
-    d["obstacles"] = [dict(kind="barricade", x=0.0, z=s.z(.40), w=9.6, d=0.7, hp=55 + n * 4)]
+                  mul(-5.0, s.z(.56), s.hi + 1, 2.6), mul(5.0, s.z(.56), s.hi + 1, 2.6),
+                  add(0.0, s.z(.82), s.bonus * 2, 3.4)]
+    # A central palisade must not seal the whole road: both shoulders remain
+    # navigable. The second visit shifts its next wall to the opposite flank.
+    d["obstacles"] = [dict(kind="barricade", x=0.0, z=s.z(.40), w=5.0, d=0.7, hp=55 + n * 2)]
     if s.hard:
-        d["obstacles"].append(dict(kind="barricade", x=0.0, z=s.z(.66), w=4.4, d=0.7, hp=60 + n * 3))
-    # A charge crate sits in front of the palisade: a champion breaks it far
-    # more cheaply than a column of soldiers.
-    d["crates"] = [dict(x=-2.2, z=s.z(.34), hp=12 + n // 2, reward="charge", value=0),
-                   dict(x=2.2, z=s.z(.50), hp=15 + n, reward="soldiers", value=30 + n),
-                   dict(x=2.4, z=s.z(.58), hp=16 + n, reward="rescue", value=12)]
-    # A stage that eats soldiers on the way in needs a keep it can still crack.
+        d["obstacles"].append(dict(kind="barricade", x=-2.8, z=s.z(.66), w=3.8, d=0.7, hp=60 + n * 2))
+    # Each route has a distinct pickup: charge before the breach, recruits on
+    # the open flank, and a rescue reward after the second line.
+    d["crates"] = [dict(x=-5.4, z=s.z(.34), hp=12 + n // 2, reward="charge", value=0),
+                   dict(x=5.4, z=s.z(.50), hp=15 + n, reward="soldiers", value=30 + n),
+                   dict(x=0.0, z=s.z(.82), hp=16 + n, reward="rescue", value=12)]
     d["keep_trim"] = 0.75
 
 
@@ -327,7 +330,16 @@ def deepen_defense_lines(built):
             t["z"] = round(float(t["z"]) + delta, 2)
         for turret in d.get("turrets", []):
             if old_front - float(turret.get("z", 0.0)) <= 8.0:
-                turret["z"] = round(float(turret["z"]) + delta * 0.7, 2)
+                turret["z"] = round(float(turret["z"]) + delta, 2)
+        # Keep the last rank of the red legion and any giant guarding that
+        # rank attached to the moved fortress; otherwise the new rear gap
+        # grows by the full depth extension and the battle front becomes hollow.
+        horde = d.get("horde", {})
+        if "z1" in horde:
+            horde["z1"] = round(float(horde["z1"]) + delta, 2)
+        for giant in horde.get("giants", []):
+            if old_front - float(giant.get("z", 0.0)) <= 8.0:
+                giant["z"] = round(float(giant["z"]) + delta, 2)
         if d.get("boss"):
             d["boss"]["z"] = round(float(d["boss"].get("z", old_front)) + delta, 2)
         d["fortress_depth"] = delta
