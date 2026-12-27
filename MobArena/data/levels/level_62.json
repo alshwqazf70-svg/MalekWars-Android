@@ -16,15 +16,15 @@
   ]
  ],
  "player_hp": 60,
- "enemy_power": 1.35,
+ "enemy_power": 1.149,
  "towers": [
   {
    "x": 0,
    "z": 25,
-   "hp": 47440.8,
+   "hp": 29650.5,
    "spawn": {
     "interval": 2.0,
-    "count": 178,
+    "count": 125,
     "type": "imp",
     "delay": 3.0
    }
@@ -114,7 +114,7 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 359,
+   "count": 285,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -129,14 +129,14 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 34,
+   "count": 27,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 52,
+   "count": 41,
    "x": 1.7,
    "z": 9.7,
    "flank": true
@@ -144,13 +144,13 @@
   {
    "t": 8,
    "type": "golem",
-   "count": 2,
+   "count": 1,
    "x": 0.0
   },
   {
    "t": 10.0,
    "type": "imp",
-   "count": 390,
+   "count": 309,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -158,7 +158,7 @@
   {
    "t": 11.0,
    "type": "brute",
-   "count": 26,
+   "count": 21,
    "x": 0.0,
    "z": 14.9,
    "flank": true
@@ -166,7 +166,7 @@
   {
    "t": 13.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": -1.7,
    "z": 9.7,
    "flank": true
@@ -174,7 +174,7 @@
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 37,
+   "count": 29,
    "x": 3.9,
    "z": 12.2
   },
@@ -195,7 +195,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 419,
+   "count": 332,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -203,20 +203,20 @@
   {
    "t": 18,
    "type": "brute",
-   "count": 56,
+   "count": 44,
    "x": 0.0
   },
   {
    "t": 20.0,
    "type": "golem",
-   "count": 2,
+   "count": 1,
    "x": -2.0,
    "z": 14.9
   },
   {
    "t": 20.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": 1.7,
    "z": 9.7,
    "flank": true
@@ -231,21 +231,21 @@
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 39,
+   "count": 31,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 24.0,
    "type": "sprinter",
-   "count": 20,
+   "count": 16,
    "x": 2.0,
    "z": 10.8
   },
   {
    "t": 24.0,
    "type": "imp",
-   "count": 449,
+   "count": 356,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -253,14 +253,14 @@
   {
    "t": 25.0,
    "type": "brute",
-   "count": 11,
+   "count": 8,
    "x": 3.9,
    "z": 14.2
   },
   {
    "t": 25.0,
    "type": "brute",
-   "count": 29,
+   "count": 23,
    "x": 0.0,
    "z": 14.9,
    "flank": true
@@ -268,7 +268,7 @@
   {
    "t": 27.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": -1.7,
    "z": 9.7,
    "flank": true
@@ -283,14 +283,14 @@
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 42,
+   "count": 33,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 31.0,
    "type": "imp",
-   "count": 480,
+   "count": 380,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -298,7 +298,7 @@
   {
    "t": 34.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": 1.7,
    "z": 9.7,
    "flank": true
@@ -306,21 +306,21 @@
   {
    "t": 38.0,
    "type": "golem",
-   "count": 2,
+   "count": 1,
    "x": 2.0,
    "z": 14.9
   },
   {
    "t": 39.0,
    "type": "sprinter",
-   "count": 47,
+   "count": 37,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 39.0,
    "type": "imp",
-   "count": 510,
+   "count": 404,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -328,7 +328,7 @@
   {
    "t": 40.0,
    "type": "brute",
-   "count": 31,
+   "count": 25,
    "x": 0.0,
    "z": 14.9,
    "flank": true
@@ -336,14 +336,14 @@
   {
    "t": 42.0,
    "type": "sprinter",
-   "count": 20,
+   "count": 16,
    "x": -2.0,
    "z": 10.8
   },
   {
    "t": 42.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": -1.7,
    "z": 9.7,
    "flank": true
@@ -365,14 +365,14 @@
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 48,
+   "count": 38,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 47.0,
    "type": "imp",
-   "count": 540,
+   "count": 428,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -380,14 +380,14 @@
   {
    "t": 49.0,
    "type": "brute",
-   "count": 11,
+   "count": 8,
    "x": -3.9,
    "z": 14.2
   },
   {
    "t": 50.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": 1.7,
    "z": 9.7,
    "flank": true
@@ -395,21 +395,21 @@
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 51,
+   "count": 40,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 56.0,
    "type": "golem",
-   "count": 2,
+   "count": 1,
    "x": 0.0,
    "z": 14.9
   },
   {
    "t": 56.0,
    "type": "imp",
-   "count": 569,
+   "count": 451,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -417,7 +417,7 @@
   {
    "t": 57.0,
    "type": "brute",
-   "count": 34,
+   "count": 27,
    "x": 0.0,
    "z": 14.9,
    "flank": true
@@ -425,7 +425,7 @@
   {
    "t": 59.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": -1.7,
    "z": 9.7,
    "flank": true
@@ -440,21 +440,21 @@
   {
    "t": 60.0,
    "type": "sprinter",
-   "count": 20,
+   "count": 16,
    "x": -0.0,
    "z": 10.8
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 54,
+   "count": 43,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 66.0,
    "type": "imp",
-   "count": 599,
+   "count": 475,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -462,7 +462,7 @@
   {
    "t": 69.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": 1.7,
    "z": 9.7,
    "flank": true
@@ -470,21 +470,21 @@
   {
    "t": 71.0,
    "type": "sprinter",
-   "count": 56,
+   "count": 44,
    "x": -3.9,
    "z": 12.2
   },
   {
    "t": 73.0,
    "type": "brute",
-   "count": 11,
+   "count": 8,
    "x": 3.9,
    "z": 14.2
   },
   {
    "t": 77.0,
    "type": "imp",
-   "count": 630,
+   "count": 499,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -492,7 +492,7 @@
   {
    "t": 78.0,
    "type": "brute",
-   "count": 37,
+   "count": 29,
    "x": 0.0,
    "z": 14.9,
    "flank": true
@@ -500,14 +500,14 @@
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 61,
+   "count": 48,
    "x": 3.9,
    "z": 12.2
   },
   {
    "t": 80.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": -1.7,
    "z": 9.7,
    "flank": true
@@ -515,7 +515,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 660,
+   "count": 523,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -523,7 +523,7 @@
   {
    "t": 92.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": 1.7,
    "z": 9.7,
    "flank": true
@@ -531,7 +531,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 690,
+   "count": 547,
    "x": 0.0,
    "z": 14.9,
    "charge": true
@@ -539,7 +539,7 @@
   {
    "t": 103.0,
    "type": "brute",
-   "count": 40,
+   "count": 32,
    "x": 0.0,
    "z": 14.9,
    "flank": true
@@ -547,7 +547,7 @@
   {
    "t": 105.0,
    "type": "sprinter",
-   "count": 55,
+   "count": 44,
    "x": -1.7,
    "z": 9.7,
    "flank": true
@@ -574,26 +574,26 @@
  "horde": {
   "z0": 13.5,
   "z1": 23.0,
-  "fill": 0.9,
+  "fill": 0.75,
   "brutes": true,
   "giants": [
    {
     "type": "golem",
     "x": 0.0,
     "z": 16.82,
-    "hp_mult": 8.96
+    "hp_mult": 6.97
    },
    {
     "type": "golem",
     "x": -2.8,
     "z": 19.82,
-    "hp_mult": 4.64
+    "hp_mult": 3.6
    },
    {
     "type": "golem",
     "x": 2.8,
     "z": 19.82,
-    "hp_mult": 4.64
+    "hp_mult": 3.6
    }
   ]
  },
