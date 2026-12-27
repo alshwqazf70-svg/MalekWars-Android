@@ -2025,3 +2025,27 @@ func test_all_campaign_defence_lines_are_inside_the_extended_lane() -> void:
 			check(float(tower["z"]) < float(d["length"]), "stage %d objective remains on the road" % id)
 		if d.has("boss"):
 			check(float(d["boss"]["z"]) < float(d["length"]), "stage %d boss remains on the road" % id)
+
+## The new fortress depth must carry the final enemy rank with it. A keep
+## moved by 3.6m cannot leave its horde stranded at the old front.
+func test_horde_tracks_deepened_defence_line() -> void:
+	var s = _sim({
+		"length": 36.0,
+		"lane": [[0.0, 4.8], [36.0, 4.8]],
+		"fortress_depth": 3.6,
+		"towers": [{"x": 0.0, "z": 32.1, "hp": 1000}],
+		"horde": {"z0": 13.5, "z1": 23.0, "fill": 0.65,
+			"giants": [{"type": "golem", "x": 2.0, "z": 21.0, "hp_mult": 2.0}]},
+	})
+	var rng: Vector2i = s.store.team_range(1)
+	var giant_followed := false
+	var rear_rank := 0.0
+	for i in range(rng.x, rng.y):
+		if (s.store.flags[i] & 1) == 0:
+			continue
+		if s.store.type[i] == UT.id_of("golem") and absf(s.store.z[i] - 24.6) < 0.05:
+			giant_followed = true
+		if s.store.type[i] == UT.IMP:
+			rear_rank = maxf(rear_rank, s.store.z[i])
+	check(giant_followed, "the last giant advances with the fortress")
+	check(rear_rank >= 26.5 and rear_rank <= 26.7, "the horde fills the new rear approach (%.2f)" % rear_rank)
