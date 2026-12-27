@@ -342,11 +342,21 @@ func _spawn_horde(h: Dictionary) -> void:
 	var imp := UT.id_of("imp")
 	var brute := UT.id_of("brute")
 	var z0 := float(h["z0"])
-	var z1 := float(h["z1"])
+	# The authoring pass moves the keeps and their final defence rank deeper.
+	# Carry the back edge of the packed horde with that line too; otherwise a
+	# widening gap opens between the last enemy rank and the new tower line.
+	var depth := float(level.get("fortress_depth", 0.0))
+	var old_front := -INF
+	for tower: Dictionary in towers:
+		old_front = maxf(old_front, float(tower["z"]) - depth)
+	var z1 := float(h["z1"]) + depth
 	var fill := float(h.get("fill", 1.0))
-	var giants: Array = h.get("giants", [])
+	var giants: Array = h.get("giants", []).duplicate(true)
 	for g in giants:
 		var gz := float(g["z"])
+		if old_front - gz <= 8.0:
+			gz += depth
+			g["z"] = gz
 		var gx := float(g["x"])
 		var i := store.spawn(UT.id_of(str(g.get("type", "golem"))), gx, gz, 1, 0, Store.F_MARCH)
 		if i >= 0:
