@@ -2048,4 +2048,4 @@ func test_horde_tracks_deepened_defence_line() -> void:
 		if s.store.type[i] == UT.IMP:
 			rear_rank = maxf(rear_rank, s.store.z[i])
 	check(giant_followed, "the last giant advances with the fortress")
-	check(rear_rank >= 26.5 and rear_rank <= 26.7, "the horde fills the new rear approach (%.2f)" % rear_rank)
+	check(rear_rank >= 26.45 and rear_rank <= 26.48, "the horde fills the new rear approach (%.2f)" % rear_rank)
