@@ -117,9 +117,9 @@
  "obstacles": [
   {
    "kind": "barricade",
-   "x": 0,
+   "x": -0.0,
    "z": 10.8,
-   "w": 5,
+   "w": 5.0,
    "d": 0.7,
    "hp": 227
   },
@@ -628,17 +628,17 @@
   ]
  },
  "signature": "dark summoners",
+ "nav": true,
  "events": [
   {
-   "t": 26,
+   "t": 26.0,
    "kind": "rockfall",
-   "x": 0,
+   "x": -0.0,
    "z": 13.5
   }
  ],
  "layout": "barricade",
  "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",
- "stage_en": "Palisade",
- "nav": true
+ "stage_en": "Palisade"
 }

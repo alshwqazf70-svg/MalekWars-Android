@@ -105,29 +105,9 @@
      "value": 5
     }
    ]
- "turrets": [
-  {
-   "x": 4.2,
-   "z": 25.6,
-   "hp": 85,
-   "range": 3.5,
- "obstacles": [
-  {
-   "kind": "barricade",
-   "x": -0.0,
-   "z": 11.6,
-   "w": 5.0,
-   "d": 0.7,
-   "hp": 139
   },
   {
-   "kind": "barricade",
-   "x": 2.8,
-   "z": 19.14,
-   "w": 3.8,
-   "d": 0.7,
-   "effects": [
-   "x": 0,
+   "x": -0.0,
    "z": 23.78,
    "w": 3.4,
    "effects": [
@@ -634,47 +614,19 @@
    "z": 23.78,
    "hp": 58,
    "reward": "rescue",
-   "value": 0
-  },
-  {
-   "x": 5.4,
-   "z": 14.5,
-   "hp": 82,
-   "reward": "soldiers",
-   "value": 97
-  },
-  {
-   "x": 0.0,
-   "z": 23.78,
-   "hp": 83,
-   "reward": "rescue",
    "value": 12
-  "z0": 13.5,
-  "z1": 23.0,
-  "fill": 0.55,
+  }
+ ],
+ "horde": {
+  "z0": 14.5,
+  "z1": 25.0,
+  "fill": 1.0,
   "brutes": true,
   "giants": [
    {
     "type": "golem",
     "x": 0.0,
-    "z": 16.82,
-    "hp_mult": 4.94
-   },
-   "reward": "rescue",
-   "value": 12
-  }
- "signature": "bomber squad",
- "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
- "hint_en": "The gifts are behind it: break it with the hero",
- "nav": true,
- "events": [
-  {
-   "t": 26.0,
-   "kind": "rockfall",
-   "x": -0.0,
-   "z": 14.5
-  }
- ],
+    "z": 18.18,
     "hp_mult": 9.31
    },
    {
