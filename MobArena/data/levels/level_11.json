@@ -4,7 +4,7 @@
  "name_en": "Thorn Fields",
  "theme": "dunes",
  "mode": "siege",
- "length": 27.0,
+ "length": 30.6,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    27.0,
    4.8
+  ],
+  [
+   30.6,
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -20,7 +24,7 @@
  "towers": [
   {
    "x": 0,
-   "z": 25,
+   "z": 28.6,
    "hp": 10730,
    "spawn": {
     "interval": 2.2,
@@ -594,5 +598,7 @@
    }
   }
  ],
- "mutator": "heavy_volley"
+ "mutator": "heavy_volley",
+ "fortress_depth": 3.6,
+ "defense_line_z": 28.6
 }

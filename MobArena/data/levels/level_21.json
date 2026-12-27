@@ -4,7 +4,7 @@
  "name_en": "Triple Bastion",
  "theme": "dunes",
  "mode": "siege",
- "length": 30.0,
+ "length": 33.0,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    30.0,
    4.8
+  ],
+  [
+   33.0,
+   4.8
   ]
  ],
  "player_hp": 80,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": -3.2,
-   "z": 27,
-   "hp": 11376.0,
+   "z": 30.0,
+   "hp": 10432.8,
    "spawn": {
     "interval": 2.6,
     "count": 93,
@@ -31,8 +35,8 @@
   },
   {
    "x": 0,
-   "z": 28,
-   "hp": 13471.2,
+   "z": 31.0,
+   "hp": 12355.2,
    "spawn": {
     "interval": 2.2,
     "count": 45,
@@ -42,8 +46,8 @@
   },
   {
    "x": 3.2,
-   "z": 27,
-   "hp": 11376.0,
+   "z": 30.0,
+   "hp": 10432.8,
    "spawn": {
     "interval": 2.6,
     "count": 93,
@@ -619,5 +623,7 @@
  "adventure": "timing",
  "stage_ar": "المكابس",
  "stage_en": "Sweeping Walls",
- "mutator": "meteor_rain"
+ "mutator": "meteor_rain",
+ "fortress_depth": 3.0,
+ "defense_line_z": 31.0
 }

@@ -4,7 +4,7 @@
  "name_en": "Army of Ash II",
  "theme": "oasis",
  "mode": "siege",
- "length": 30.0,
+ "length": 33.3,
  "lane": [
   [
    0.0,
@@ -13,15 +13,19 @@
   [
    30.0,
    4.8
+  ],
+  [
+   33.3,
+   4.8
   ]
  ],
  "player_hp": 100,
  "enemy_power": 1.421,
  "towers": [
   {
-   "x": 3.0,
-   "z": 28,
-   "hp": 29940,
+   "x": -3.0,
+   "z": 31.3,
+   "hp": 25900,
    "spawn": {
     "interval": 2.6,
     "count": 88,
@@ -30,9 +34,9 @@
    }
   },
   {
-   "x": -3.0,
-   "z": 28,
-   "hp": 29940,
+   "x": 3.0,
+   "z": 31.3,
+   "hp": 25900,
    "spawn": {
     "interval": 2.4,
     "count": 182,
@@ -43,9 +47,9 @@
  ],
  "gates": [
   {
-   "x": -2.4,
-   "z": 13.8,
-   "w": 1.7,
+   "x": 3.1,
+   "z": 14.4,
+   "w": 1.5,
    "effects": [
     {
      "type": "multiply",
@@ -54,35 +58,35 @@
    ]
   },
   {
-   "x": 2.4,
-   "z": 10.2,
-   "w": 2.4,
+   "x": 0,
+   "z": 12.0,
+   "w": 2.0,
    "effects": [
     {
-     "type": "add",
-     "value": 13
+     "type": "multiply",
+     "value": 2
     }
    ]
   },
   {
-   "x": 2.4,
-   "z": 15.6,
-   "w": 2.4,
+   "x": -3.1,
+   "z": 12.0,
+   "w": 1.6,
    "effects": [
     {
-     "type": "multiply",
-     "value": 3
+     "type": "add",
+     "value": 26
     }
    ]
   },
   {
    "x": 0,
-   "z": 21.0,
-   "w": 3.4,
+   "z": 22.2,
+   "w": 3.6,
    "effects": [
     {
      "type": "multiply",
-     "value": 3
+     "value": 4
     }
    ]
   }
@@ -90,34 +94,25 @@
  "obstacles": [
   {
    "kind": "wall",
-   "x": 0,
-   "z": 12.6,
-   "w": 0.7,
-   "d": 9.0
+   "x": 1.55,
+   "z": 13.5,
+   "w": 0.45,
+   "d": 7.2
+  },
+  {
+   "kind": "wall",
+   "x": -1.55,
+   "z": 13.5,
+   "w": 0.45,
+   "d": 7.2
   },
   {
    "kind": "spikes",
-   "x": -2.4,
-   "z": 10.2,
-   "w": 2.6,
-   "d": 1.8,
-   "dps": 3.0
-  },
-  {
-   "kind": "spikes",
-   "x": 2.4,
-   "z": 12.9,
-   "w": 1.4,
-   "d": 1.0,
-   "dps": 3.0
-  },
-  {
-   "kind": "pipe",
-   "x": -2.16,
-   "z": 16.5,
-   "w": 1.6,
-   "to_x": 2.16,
-   "to_z": 21.6
+   "x": 3.15,
+   "z": 11.4,
+   "w": 2.2,
+   "d": 2.2,
+   "dps": 1.5
   }
  ],
  "turrets": [],
@@ -126,7 +121,7 @@
    "t": 4.0,
    "type": "imp",
    "count": 402,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -134,14 +129,14 @@
    "t": 7.0,
    "type": "sprinter",
    "count": 61,
-   "x": 4.1,
+   "x": -4.1,
    "z": 13.5
   },
   {
    "t": 7.0,
    "type": "sprinter",
    "count": 58,
-   "x": 3.5,
+   "x": -3.5,
    "z": 10.8,
    "flank": true
   },
@@ -149,13 +144,13 @@
    "t": 9,
    "type": "golem",
    "count": 4,
-   "x": -0.0
+   "x": 0.0
   },
   {
    "t": 10.0,
    "type": "imp",
    "count": 436,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -163,7 +158,7 @@
    "t": 11.0,
    "type": "brute",
    "count": 30,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "flank": true
   },
@@ -171,14 +166,14 @@
    "t": 12.0,
    "type": "hexer",
    "count": 7,
-   "x": -2.0,
+   "x": 2.0,
    "z": 18.0
   },
   {
    "t": 13.0,
    "type": "sprinter",
    "count": 61,
-   "x": -3.5,
+   "x": 3.5,
    "z": 10.8,
    "flank": true
   },
@@ -186,14 +181,14 @@
    "t": 15.0,
    "type": "sprinter",
    "count": 68,
-   "x": -4.1,
+   "x": 4.1,
    "z": 13.5
   },
   {
    "t": 17.0,
    "type": "imp",
    "count": 469,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -201,20 +196,20 @@
    "t": 19,
    "type": "golem",
    "count": 7,
-   "x": -0.0
+   "x": 0.0
   },
   {
    "t": 20.0,
    "type": "golem",
    "count": 3,
-   "x": 2.0,
+   "x": -2.0,
    "z": 16.5
   },
   {
    "t": 20.0,
    "type": "sprinter",
    "count": 61,
-   "x": 3.5,
+   "x": -3.5,
    "z": 10.8,
    "flank": true
   },
@@ -222,21 +217,21 @@
    "t": 23.0,
    "type": "sprinter",
    "count": 69,
-   "x": 4.1,
+   "x": -4.1,
    "z": 13.5
   },
   {
    "t": 24.0,
    "type": "sprinter",
    "count": 34,
-   "x": -2.0,
+   "x": 2.0,
    "z": 12.0
   },
   {
    "t": 24.0,
    "type": "imp",
    "count": 503,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -244,14 +239,14 @@
    "t": 25.0,
    "type": "brute",
    "count": 23,
-   "x": -4.1,
+   "x": 4.1,
    "z": 15.5
   },
   {
    "t": 25.0,
    "type": "brute",
    "count": 32,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "flank": true
   },
@@ -259,7 +254,7 @@
    "t": 27.0,
    "type": "sprinter",
    "count": 61,
-   "x": -3.5,
+   "x": 3.5,
    "z": 10.8,
    "flank": true
   },
@@ -267,27 +262,27 @@
    "t": 28.0,
    "type": "hexer",
    "count": 7,
-   "x": 2.0,
+   "x": -2.0,
    "z": 18.0
   },
   {
    "t": 29,
    "type": "brute",
    "count": 134,
-   "x": -0.0
+   "x": 0.0
   },
   {
    "t": 31.0,
    "type": "sprinter",
    "count": 73,
-   "x": -4.1,
+   "x": 4.1,
    "z": 13.5
   },
   {
    "t": 31.0,
    "type": "imp",
    "count": 537,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -295,7 +290,7 @@
    "t": 34.0,
    "type": "sprinter",
    "count": 61,
-   "x": 3.5,
+   "x": -3.5,
    "z": 10.8,
    "flank": true
   },
@@ -303,21 +298,21 @@
    "t": 38.0,
    "type": "golem",
    "count": 3,
-   "x": -2.0,
+   "x": 2.0,
    "z": 16.5
   },
   {
    "t": 39.0,
    "type": "sprinter",
    "count": 78,
-   "x": 4.1,
+   "x": -4.1,
    "z": 13.5
   },
   {
    "t": 39.0,
    "type": "imp",
    "count": 571,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -325,7 +320,7 @@
    "t": 40.0,
    "type": "brute",
    "count": 35,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "flank": true
   },
@@ -333,14 +328,14 @@
    "t": 42.0,
    "type": "sprinter",
    "count": 34,
-   "x": 2.0,
+   "x": -2.0,
    "z": 12.0
   },
   {
    "t": 42.0,
    "type": "sprinter",
    "count": 61,
-   "x": -3.5,
+   "x": 3.5,
    "z": 10.8,
    "flank": true
   },
@@ -348,21 +343,21 @@
    "t": 44.0,
    "type": "hexer",
    "count": 7,
-   "x": -2.0,
+   "x": 2.0,
    "z": 18.0
   },
   {
    "t": 47.0,
    "type": "sprinter",
    "count": 80,
-   "x": -4.1,
+   "x": 4.1,
    "z": 13.5
   },
   {
    "t": 47.0,
    "type": "imp",
    "count": 605,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -370,14 +365,14 @@
    "t": 49.0,
    "type": "brute",
    "count": 23,
-   "x": 4.1,
+   "x": -4.1,
    "z": 15.5
   },
   {
    "t": 50.0,
    "type": "sprinter",
    "count": 61,
-   "x": 3.5,
+   "x": -3.5,
    "z": 10.8,
    "flank": true
   },
@@ -385,21 +380,21 @@
    "t": 55.0,
    "type": "sprinter",
    "count": 85,
-   "x": 4.1,
+   "x": -4.1,
    "z": 13.5
   },
   {
    "t": 56.0,
    "type": "golem",
    "count": 3,
-   "x": -0.0,
+   "x": 0.0,
    "z": 16.5
   },
   {
    "t": 56.0,
    "type": "imp",
    "count": 638,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -407,7 +402,7 @@
    "t": 57.0,
    "type": "brute",
    "count": 38,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "flank": true
   },
@@ -415,7 +410,7 @@
    "t": 59.0,
    "type": "sprinter",
    "count": 61,
-   "x": -3.5,
+   "x": 3.5,
    "z": 10.8,
    "flank": true
   },
@@ -423,28 +418,28 @@
    "t": 60.0,
    "type": "sprinter",
    "count": 34,
-   "x": 0.0,
+   "x": -0.0,
    "z": 12.0
   },
   {
    "t": 60.0,
    "type": "hexer",
    "count": 7,
-   "x": 2.0,
+   "x": -2.0,
    "z": 18.0
   },
   {
    "t": 63.0,
    "type": "sprinter",
    "count": 88,
-   "x": -4.1,
+   "x": 4.1,
    "z": 13.5
   },
   {
    "t": 66.0,
    "type": "imp",
    "count": 672,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -452,7 +447,7 @@
    "t": 69.0,
    "type": "sprinter",
    "count": 61,
-   "x": 3.5,
+   "x": -3.5,
    "z": 10.8,
    "flank": true
   },
@@ -460,21 +455,21 @@
    "t": 71.0,
    "type": "sprinter",
    "count": 92,
-   "x": 4.1,
+   "x": -4.1,
    "z": 13.5
   },
   {
    "t": 73.0,
    "type": "brute",
    "count": 23,
-   "x": -4.1,
+   "x": 4.1,
    "z": 15.5
   },
   {
    "t": 77.0,
    "type": "imp",
-   "count": 706,
-   "x": 0.0,
+   "count": 705,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -482,7 +477,7 @@
    "t": 78.0,
    "type": "brute",
    "count": 42,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "flank": true
   },
@@ -490,27 +485,11 @@
    "t": 79.0,
    "type": "sprinter",
    "count": 96,
-   "x": -4.1,
+   "x": 4.1,
    "z": 13.5
   },
   {
    "t": 80.0,
-   "type": "sprinter",
-   "count": 61,
-   "x": -3.5,
-   "z": 10.8,
-   "flank": true
-  },
-  {
-   "t": 89.0,
-   "type": "imp",
-   "count": 740,
-   "x": 0.0,
-   "z": 16.5,
-   "charge": true
-  },
-  {
-   "t": 92.0,
    "type": "sprinter",
    "count": 61,
    "x": 3.5,
@@ -518,10 +497,26 @@
    "flank": true
   },
   {
+   "t": 89.0,
+   "type": "imp",
+   "count": 739,
+   "x": -0.0,
+   "z": 16.5,
+   "charge": true
+  },
+  {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 61,
+   "x": -3.5,
+   "z": 10.8,
+   "flank": true
+  },
+  {
    "t": 102.0,
    "type": "imp",
    "count": 773,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "charge": true
   },
@@ -529,7 +524,7 @@
    "t": 103.0,
    "type": "brute",
    "count": 45,
-   "x": 0.0,
+   "x": -0.0,
    "z": 16.5,
    "flank": true
   },
@@ -537,32 +532,25 @@
    "t": 105.0,
    "type": "sprinter",
    "count": 61,
-   "x": -3.5,
+   "x": 3.5,
    "z": 10.8,
    "flank": true
   }
  ],
  "crates": [
   {
-   "x": 3.6,
+   "x": -3.6,
    "z": 13,
    "hp": 288,
    "reward": "fever",
    "value": 0
   },
   {
-   "x": -3.6,
+   "x": 3.6,
    "z": 13,
    "hp": 288,
    "reward": "heal",
    "value": 40
-  },
-  {
-   "x": 2.4,
-   "z": 18.0,
-   "hp": 66,
-   "reward": "rescue",
-   "value": 12
   }
  ],
  "horde": {
@@ -592,34 +580,39 @@
   ]
  },
  "signature": "hexer line",
- "hint_ar": "يسار: أشواك وكنز\nيمين: طريق آمن",
- "hint_en": "Left: thorns and riches. Right: safety",
+ "hint_ar": "ثلاثة طرق وثلاث صفقات",
+ "hint_en": "Three roads, three bargains",
  "events": [
   {
-   "t": 16.0,
+   "t": 26.0,
    "kind": "rockfall",
-   "x": -2.4,
-   "z": 12.0
+   "x": -0.0,
+   "z": 15.0
   }
  ],
- "layout": "fork",
+ "layout": "three",
  "adventure": "branching",
- "stage_ar": "مفترق الطريقين",
- "stage_en": "Forked Road",
+ "stage_ar": "ثلاث مسارات",
+ "stage_en": "Three Roads",
  "forks": [
   {
-   "z": 7.0,
-   "kind": "sacrifice",
+   "z": 19.0,
+   "kind": "road",
    "left": {
-    "heal": 0.15,
-    "gold": 60
+    "spawn_frac": 0.5,
+    "spawn": 40
    },
    "right": {
-    "power": 1.4,
-    "sacrifice": 0.2,
-    "tower_dmg": 150
+    "power": 1.25,
+    "ambush": {
+     "type": "brute",
+     "count": 14,
+     "ahead": 4.0
+    }
    }
   }
  ],
- "mutator": "gold_rush"
+ "mutator": "gold_rush",
+ "fortress_depth": 3.3,
+ "defense_line_z": 31.3
 }

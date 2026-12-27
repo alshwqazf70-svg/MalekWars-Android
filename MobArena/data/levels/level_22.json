@@ -4,7 +4,7 @@
  "name_en": "Red Mirror",
  "theme": "oasis",
  "mode": "siege",
- "length": 30.0,
+ "length": 33.3,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    30.0,
    4.8
+  ],
+  [
+   33.3,
+   4.8
   ]
  ],
  "player_hp": 80,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 28,
-   "hp": 18187.2,
+   "z": 31.3,
+   "hp": 16675.2,
    "spawn": {
     "interval": 2.4,
     "count": 69,
@@ -636,5 +640,7 @@
  "adventure": "chase",
  "stage_ar": "القلعة الهاربة",
  "stage_en": "Fleeing Keep",
- "mutator": "swift_stream"
+ "mutator": "swift_stream",
+ "fortress_depth": 3.3,
+ "defense_line_z": 31.3
 }

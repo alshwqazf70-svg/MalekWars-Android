@@ -4,7 +4,7 @@
  "name_en": "Sliding Doors II",
  "theme": "volcano",
  "mode": "siege",
- "length": 30.0,
+ "length": 33.6,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    30.0,
    4.8
+  ],
+  [
+   33.6,
+   4.8
   ]
  ],
  "player_hp": 70,
@@ -36,8 +40,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 28,
-   "hp": 58230,
+   "z": 31.6,
+   "hp": 50370,
    "spawn": {
     "interval": 2.0,
     "count": 213,
@@ -484,7 +488,7 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 589,
+   "count": 588,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -573,7 +577,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 654,
+   "count": 653,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -715,5 +719,7 @@
  "adventure": "arena",
  "stage_ar": "الساحة",
  "stage_en": "The Arena",
- "mutator": "second_wind"
+ "mutator": "second_wind",
+ "fortress_depth": 3.6,
+ "defense_line_z": 31.6
 }

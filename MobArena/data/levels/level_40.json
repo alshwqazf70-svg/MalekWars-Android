@@ -4,7 +4,7 @@
  "name_en": "Crimson Keeper II",
  "theme": "sunset",
  "mode": "boss",
- "length": 28.0,
+ "length": 31.3,
  "lane": [
   [
    0.0,
@@ -25,6 +25,10 @@
   [
    28.0,
    4.8
+  ],
+  [
+   31.3,
+   4.8
   ]
  ],
  "player_hp": 90,
@@ -32,8 +36,8 @@
  "towers": [
   {
    "x": 2.8,
-   "z": 26,
-   "hp": 28650,
+   "z": 29.3,
+   "hp": 24790,
    "spawn": {
     "interval": 2.8,
     "count": 147,
@@ -43,8 +47,8 @@
   },
   {
    "x": -2.8,
-   "z": 26,
-   "hp": 28650,
+   "z": 29.3,
+   "hp": 24790,
    "spawn": {
     "interval": 2.8,
     "count": 147,
@@ -560,7 +564,7 @@
  ],
  "boss": {
   "type": "warlord",
-  "z": 21.0,
+  "z": 24.3,
   "hp_mult": 8.65,
   "kind": "necro"
  },
@@ -611,5 +615,7 @@
  "stage_ar": "عرين سيّد الأرواح",
  "stage_en": "Necromancer's Lair",
  "hint_ar": "يستدعي الموتى: أبقِ السيل متواصلاً",
- "hint_en": "He raises the dead: keep the stream going"
+ "hint_en": "He raises the dead: keep the stream going",
+ "fortress_depth": 3.3,
+ "defense_line_z": 29.3
 }

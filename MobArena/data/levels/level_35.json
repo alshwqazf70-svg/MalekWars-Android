@@ -4,7 +4,7 @@
  "name_en": "Eternal Guard",
  "theme": "beach",
  "mode": "siege",
- "length": 32.0,
+ "length": 35.6,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    32.0,
    4.8
+  ],
+  [
+   35.6,
+   4.8
   ]
  ],
  "player_hp": 110,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 30,
-   "hp": 18958.5,
+   "z": 33.6,
+   "hp": 21865.5,
    "spawn": {
     "interval": 2.0,
     "count": 72,
@@ -33,30 +37,19 @@
  "gates": [
   {
    "x": 2.4,
-   "z": 7.04,
-   "w": 2.4,
+   "z": 14.72,
+   "w": 1.7,
    "effects": [
     {
      "type": "multiply",
-     "value": 2
+     "value": 5
     }
    ]
   },
   {
    "x": -2.4,
-   "z": 7.04,
+   "z": 10.88,
    "w": 2.4,
-   "effects": [
-    {
-     "type": "add",
-     "value": 20
-    }
-   ]
-  },
-  {
-   "x": -0.0,
-   "z": 15.36,
-   "w": 3.2,
    "effects": [
     {
      "type": "add",
@@ -65,50 +58,65 @@
    ]
   },
   {
-   "x": 2.4,
-   "z": 17.92,
-   "w": 2.0,
+   "x": -2.4,
+   "z": 16.64,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
-     "value": 5
+     "value": 3
     }
    ]
   },
   {
-   "x": -2.4,
-   "z": 17.92,
-   "w": 2.0,
+   "x": 0,
+   "z": 22.4,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
-     "value": 5
+     "value": 3
     }
    ]
   }
  ],
  "obstacles": [
   {
-   "kind": "barricade",
-   "x": -0.0,
-   "z": 12.8,
-   "w": 9.6,
-   "d": 0.7,
-   "hp": 195
+   "kind": "wall",
+   "x": 0,
+   "z": 13.44,
+   "w": 0.7,
+   "d": 9.6
   },
   {
-   "kind": "barricade",
-   "x": -0.0,
-   "z": 21.12,
-   "w": 4.4,
-   "d": 0.7,
-   "hp": 165
+   "kind": "spikes",
+   "x": 2.4,
+   "z": 10.88,
+   "w": 2.6,
+   "d": 1.8,
+   "dps": 3.0
+  },
+  {
+   "kind": "spikes",
+   "x": -2.4,
+   "z": 13.76,
+   "w": 1.4,
+   "d": 1.0,
+   "dps": 3.0
+  },
+  {
+   "kind": "pipe",
+   "x": -2.16,
+   "z": 17.6,
+   "w": 1.6,
+   "to_x": 2.16,
+   "to_z": 23.04
   }
  ],
  "turrets": [
   {
    "x": 4.2,
-   "z": 22,
+   "z": 24.52,
    "hp": 85,
    "range": 3.5,
    "interval": 0.8,
@@ -116,7 +124,7 @@
   },
   {
    "x": -4.2,
-   "z": 22,
+   "z": 24.52,
    "hp": 85,
    "range": 3.5,
    "interval": 0.8,
@@ -561,23 +569,16 @@
  ],
  "crates": [
   {
-   "x": 2.2,
-   "z": 10.88,
-   "hp": 29,
+   "x": 3.6,
+   "z": 9,
+   "hp": 288,
    "reward": "charge",
    "value": 0
   },
   {
-   "x": -2.2,
-   "z": 16.0,
-   "hp": 50,
-   "reward": "soldiers",
-   "value": 65
-  },
-  {
    "x": -2.4,
-   "z": 18.56,
-   "hp": 51,
+   "z": 19.2,
+   "hp": 49,
    "reward": "rescue",
    "value": 12
   }
@@ -609,21 +610,34 @@
   ]
  },
  "signature": "bomber squad",
- "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
- "hint_en": "The gifts are behind it: break it with the hero",
+ "hint_ar": "يمين: أشواك وكنز\nيسار: طريق آمن",
+ "hint_en": "Right: thorns and riches. Left: safety",
  "events": [
   {
-   "t": 26.0,
+   "t": 16.0,
    "kind": "rockfall",
-   "x": -0.0,
-   "z": 16.0
+   "x": 2.4,
+   "z": 12.8
   }
  ],
- "layout": "barricade",
- "adventure": "siege_treasure",
- "stage_ar": "خط التحصينات",
- "stage_en": "Palisade",
+ "layout": "fork",
+ "adventure": "branching",
+ "stage_ar": "مفترق الطريقين",
+ "stage_en": "Forked Road",
  "forks": [
+  {
+   "z": 7.0,
+   "kind": "sacrifice",
+   "left": {
+    "heal": 0.15,
+    "gold": 60
+   },
+   "right": {
+    "power": 1.4,
+    "sacrifice": 0.2,
+    "tower_dmg": 150
+   }
+  },
   {
    "z": 26.0,
    "kind": "sacrifice",
@@ -638,5 +652,7 @@
    }
   }
  ],
- "mutator": "iron_keep"
+ "mutator": "iron_keep",
+ "fortress_depth": 3.6,
+ "defense_line_z": 33.6
 }

@@ -4,7 +4,7 @@
  "name_en": "Storm Blades II",
  "theme": "canyon",
  "mode": "siege",
- "length": 30.0,
+ "length": 33.6,
  "lane": [
   [
    0.0,
@@ -25,6 +25,10 @@
   [
    30.0,
    4.8
+  ],
+  [
+   33.6,
+   4.8
   ]
  ],
  "player_hp": 80,
@@ -32,8 +36,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 28,
-   "hp": 58700,
+   "z": 31.6,
+   "hp": 50770,
    "spawn": {
     "interval": 2.0,
     "count": 214,
@@ -684,5 +688,7 @@
  "stage_en": "The Hunt",
  "layout": "hunt",
  "adventure": "chase",
- "mutator": "iron_keep"
+ "mutator": "iron_keep",
+ "fortress_depth": 3.6,
+ "defense_line_z": 31.6
 }

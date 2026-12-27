@@ -4,7 +4,7 @@
  "name_en": "Guard Gate",
  "theme": "volcano",
  "mode": "siege",
- "length": 27.0,
+ "length": 30.6,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    27.0,
    4.8
+  ],
+  [
+   30.6,
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -36,7 +40,7 @@
  "towers": [
   {
    "x": 0,
-   "z": 25,
+   "z": 28.6,
    "hp": 14170,
    "spawn": {
     "interval": 2.0,
@@ -714,5 +718,7 @@
  "adventure": "arena",
  "stage_ar": "الساحة",
  "stage_en": "The Arena",
- "mutator": "swift_stream"
+ "mutator": "swift_stream",
+ "fortress_depth": 3.6,
+ "defense_line_z": 28.6
 }

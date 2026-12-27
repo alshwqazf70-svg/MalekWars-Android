@@ -4,7 +4,7 @@
  "name_en": "Valley Flame II",
  "theme": "dunes",
  "mode": "siege",
- "length": 28.0,
+ "length": 31.6,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    28.0,
    4.8
+  ],
+  [
+   31.6,
+   4.8
   ]
  ],
  "player_hp": 70,
@@ -36,8 +40,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 26,
-   "hp": 57540,
+   "z": 29.6,
+   "hp": 49770,
    "spawn": {
     "interval": 2.0,
     "count": 210,
@@ -325,7 +329,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 461,
+   "count": 460,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -726,5 +730,7 @@
  "layout": "viaduct",
  "adventure": "bridges",
  "stage_ar": "الجسران",
- "stage_en": "Twin Viaducts"
+ "stage_en": "Twin Viaducts",
+ "fortress_depth": 3.6,
+ "defense_line_z": 29.6
 }

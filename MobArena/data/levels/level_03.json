@@ -4,7 +4,7 @@
  "name_en": "Two Towers",
  "theme": "night",
  "mode": "siege",
- "length": 24.0,
+ "length": 27.0,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    24.0,
    4.6
+  ],
+  [
+   27.0,
+   4.6
   ]
  ],
  "player_hp": 60,
@@ -20,7 +24,7 @@
  "towers": [
   {
    "x": -2.4,
-   "z": 22,
+   "z": 25.0,
    "hp": 1490,
    "spawn": {
     "interval": 3.0,
@@ -31,7 +35,7 @@
   },
   {
    "x": 2.4,
-   "z": 22,
+   "z": 25.0,
    "hp": 1490,
    "spawn": {
     "interval": 3.0,
@@ -242,5 +246,7 @@
   "brutes": false,
   "giants": []
  },
+ "fortress_depth": 3.0,
+ "defense_line_z": 25.0,
  "adventure": "tutorial"
 }

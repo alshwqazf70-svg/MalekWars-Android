@@ -4,7 +4,7 @@
  "name_en": "Lord of Flame",
  "theme": "sunset",
  "mode": "boss",
- "length": 32.0,
+ "length": 35.0,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    32.0,
    4.8
+  ],
+  [
+   35.0,
+   4.8
   ]
  ],
  "player_hp": 130,
@@ -36,8 +40,8 @@
  "towers": [
   {
    "x": -3.0,
-   "z": 30,
-   "hp": 25970,
+   "z": 33.0,
+   "hp": 23820,
    "spawn": {
     "interval": 2.8,
     "count": 141,
@@ -47,8 +51,8 @@
   },
   {
    "x": 3.0,
-   "z": 30,
-   "hp": 25970,
+   "z": 33.0,
+   "hp": 23820,
    "spawn": {
     "interval": 2.8,
     "count": 141,
@@ -329,7 +333,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 533,
+   "count": 532,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -442,7 +446,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 627,
+   "count": 626,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -543,7 +547,7 @@
  ],
  "boss": {
   "type": "warlord",
-  "z": 26.0,
+  "z": 29.0,
   "hp_mult": 8.15,
   "kind": "necro"
  },
@@ -595,5 +599,7 @@
  "stage_en": "Necromancer's Lair",
  "hint_ar": "يستدعي الموتى: أبقِ السيل متواصلاً",
  "hint_en": "He raises the dead: keep the stream going",
- "mutator": "meteor_rain"
+ "mutator": "meteor_rain",
+ "fortress_depth": 3.0,
+ "defense_line_z": 33.0
 }

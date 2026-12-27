@@ -4,51 +4,46 @@
  "name_en": "Watch Spires II",
  "theme": "canyon",
  "mode": "siege",
- "length": 27.0,
+ "length": 30.3,
  "lane": [
   [
    0,
+   3.6,
+   0
+  ],
+  [
+   5.4,
+   3.0,
+   0
+  ],
+  [
+   10.8,
+   2.9,
+   -1.7
+  ],
+  [
+   16.74,
+   2.9,
+   1.7
+  ],
+  [
+   21.6,
+   3.2,
+   -0.85
+  ],
+  [
+   24.84,
    4.2,
-   0
-  ],
-  [
-   7.56,
-   4.2,
-   0
-  ],
-  [
-   9.72,
-   1.5,
-   1.9
-  ],
-  [
-   11.88,
-   1.5,
-   1.9
-  ],
-  [
-   14.04,
-   4.4,
-   0
-  ],
-  [
-   16.2,
-   1.5,
-   -1.9
-  ],
-  [
-   18.36,
-   1.5,
-   -1.9
-  ],
-  [
-   21.06,
-   4.4,
    0
   ],
   [
    27.0,
-   4.4,
+   4.2,
+   0
+  ],
+  [
+   30.3,
+   4.2,
    0
   ]
  ],
@@ -57,8 +52,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 25,
-   "hp": 56620,
+   "z": 28.3,
+   "hp": 48980,
    "spawn": {
     "interval": 2.2,
     "count": 228,
@@ -69,8 +64,8 @@
  ],
  "gates": [
   {
-   "x": 2.0,
-   "z": 5.94,
+   "x": 1.1,
+   "z": 7.29,
    "w": 2.0,
    "effects": [
     {
@@ -80,8 +75,8 @@
    ]
   },
   {
-   "x": -2.0,
-   "z": 5.94,
+   "x": -1.2,
+   "z": 7.29,
    "w": 2.0,
    "effects": [
     {
@@ -91,9 +86,9 @@
    ]
   },
   {
-   "x": 1.9,
+   "x": -0.4,
    "z": 10.8,
-   "w": 2.6,
+   "w": 1.8,
    "effects": [
     {
      "type": "multiply",
@@ -102,9 +97,9 @@
    ]
   },
   {
-   "x": -1.9,
-   "z": 17.28,
-   "w": 2.6,
+   "x": 0.5,
+   "z": 16.74,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -116,17 +111,23 @@
  "obstacles": [
   {
    "kind": "post",
-   "x": 0,
-   "z": 14.04,
-   "r": 0.7
+   "x": -2.6,
+   "z": 12.42,
+   "r": 0.5
   },
   {
-   "kind": "pipe",
-   "x": -1.49,
-   "z": 14.85,
+   "kind": "post",
+   "x": 2.6,
+   "z": 17.82,
+   "r": 0.5
+  },
+  {
+   "kind": "spikes",
+   "x": 1.7,
+   "z": 15.12,
    "w": 1.6,
-   "to_x": 1.2,
-   "to_z": 19.44
+   "d": 1.2,
+   "dps": 3.0
   }
  ],
  "turrets": [
@@ -254,7 +255,7 @@
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 42,
+   "count": 41,
    "x": -3.9,
    "z": 12.2
   },
@@ -501,7 +502,7 @@
   {
    "t": 78.0,
    "type": "brute",
-   "count": 42,
+   "count": 41,
    "x": -0.0,
    "z": 14.9,
    "flank": true
@@ -598,37 +599,19 @@
   ]
  },
  "signature": "dark summoners",
- "hint_ar": "وجّه جيشك إلى فم الجسر",
- "hint_en": "Aim your army at the bridge",
+ "hint_ar": "الطريق يتلوّى: استبق المنعطف",
+ "hint_en": "The road coils: steer ahead",
  "events": [
   {
-   "t": 26.0,
-   "kind": "rockfall",
-   "x": -0.0,
-   "z": 13.5
+   "t": 22.0,
+   "kind": "storm",
+   "value": 6.0
   }
  ],
- "layout": "bridges",
- "adventure": "bridges",
- "stage_ar": "الجسور الضيقة",
- "stage_en": "Narrow Bridges",
- "forks": [
-  {
-   "z": 21.0,
-   "kind": "treasure",
-   "left": {
-    "gold": 150,
-    "spawn": 30
-   },
-   "right": {
-    "gold": 420,
-    "ambush": {
-     "type": "sprinter",
-     "count": 16,
-     "ahead": 4.0
-    },
-    "boss_hp": 0.08
-   }
-  }
- ]
+ "layout": "serpent",
+ "adventure": "timing",
+ "stage_ar": "الطريق الأفعواني",
+ "stage_en": "Serpent Road",
+ "fortress_depth": 3.3,
+ "defense_line_z": 28.3
 }

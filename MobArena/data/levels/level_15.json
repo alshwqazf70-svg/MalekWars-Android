@@ -4,7 +4,7 @@
  "name_en": "Runner's Gale",
  "theme": "beach",
  "mode": "siege",
- "length": 28.0,
+ "length": 31.0,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    28.0,
    4.8
+  ],
+  [
+   31.0,
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -36,7 +40,7 @@
  "towers": [
   {
    "x": -2.5,
-   "z": 26,
+   "z": 29.0,
    "hp": 8080,
    "spawn": {
     "interval": 1.8,
@@ -47,7 +51,7 @@
   },
   {
    "x": 2.5,
-   "z": 26,
+   "z": 29.0,
    "hp": 8080,
    "spawn": {
     "interval": 1.8,
@@ -665,5 +669,7 @@
  "adventure": "bridges",
  "stage_ar": "الطريق المنهار",
  "stage_en": "The Falling Road",
- "mutator": "second_wind"
+ "mutator": "second_wind",
+ "fortress_depth": 3.0,
+ "defense_line_z": 29.0
 }

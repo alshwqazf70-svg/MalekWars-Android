@@ -4,7 +4,7 @@
  "name_en": "Hellgate",
  "theme": "beach",
  "mode": "siege",
- "length": 30.0,
+ "length": 33.3,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    30.0,
    4.8
+  ],
+  [
+   33.3,
+   4.8
   ]
  ],
  "player_hp": 90,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 28,
-   "hp": 51120,
+   "z": 31.3,
+   "hp": 46880,
    "spawn": {
     "interval": 2.2,
     "count": 218,
@@ -195,7 +199,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 425,
+   "count": 424,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -382,7 +386,7 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 548,
+   "count": 547,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -540,7 +544,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 670,
+   "count": 669,
    "x": 0.0,
    "z": 16.5,
    "charge": true
@@ -642,5 +646,7 @@
     "tower_dmg": 150
    }
   }
- ]
+ ],
+ "fortress_depth": 3.3,
+ "defense_line_z": 31.3
 }

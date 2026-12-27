@@ -4,7 +4,7 @@
  "name_en": "Star Vortex",
  "theme": "night",
  "mode": "siege",
- "length": 32.0,
+ "length": 35.0,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    32.0,
    4.8
+  ],
+  [
+   35.0,
+   4.8
   ]
  ],
  "player_hp": 100,
@@ -36,8 +40,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 30,
-   "hp": 52570,
+   "z": 33.0,
+   "hp": 48200,
    "spawn": {
     "interval": 2.0,
     "count": 204,
@@ -640,5 +644,7 @@
    }
   }
  ],
- "mutator": "meteor_rain"
+ "mutator": "meteor_rain",
+ "fortress_depth": 3.0,
+ "defense_line_z": 33.0
 }

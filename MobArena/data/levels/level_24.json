@@ -4,7 +4,7 @@
  "name_en": "The Dark Dawn Keep",
  "theme": "volcano",
  "mode": "boss",
- "length": 32.0,
+ "length": 35.0,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    32.0,
    4.8
+  ],
+  [
+   35.0,
+   4.8
   ]
  ],
  "player_hp": 110,
@@ -36,8 +40,8 @@
  "towers": [
   {
    "x": -3.0,
-   "z": 30,
-   "hp": 25460,
+   "z": 33.0,
+   "hp": 23340,
    "spawn": {
     "interval": 2.6,
     "count": 186,
@@ -47,8 +51,8 @@
   },
   {
    "x": 3.0,
-   "z": 30,
-   "hp": 25460,
+   "z": 33.0,
+   "hp": 23340,
    "spawn": {
     "interval": 2.6,
     "count": 71,
@@ -414,7 +418,7 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 545,
+   "count": 544,
    "x": 0.0,
    "z": 17.6,
    "charge": true
@@ -597,7 +601,7 @@
  ],
  "boss": {
   "type": "warlord",
-  "z": 26.0,
+  "z": 29.0,
   "hp_mult": 7.92,
   "kind": "dragon"
  },
@@ -685,5 +689,7 @@
    }
   }
  ],
- "mutator": "second_wind"
+ "mutator": "second_wind",
+ "fortress_depth": 3.0,
+ "defense_line_z": 33.0
 }

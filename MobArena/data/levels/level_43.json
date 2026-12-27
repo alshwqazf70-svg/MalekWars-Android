@@ -4,15 +4,57 @@
  "name_en": "Shade Slingers II",
  "theme": "night",
  "mode": "siege",
- "length": 29.0,
+ "length": 32.3,
  "lane": [
   [
-   0.0,
-   4.8
+   0,
+   4.2,
+   0
+  ],
+  [
+   8.12,
+   4.2,
+   0
+  ],
+  [
+   10.44,
+   1.5,
+   1.9
+  ],
+  [
+   12.76,
+   1.5,
+   1.9
+  ],
+  [
+   15.08,
+   4.4,
+   0
+  ],
+  [
+   17.4,
+   1.5,
+   -1.9
+  ],
+  [
+   19.72,
+   1.5,
+   -1.9
+  ],
+  [
+   22.62,
+   4.4,
+   0
   ],
   [
    29.0,
-   4.8
+   4.4,
+   0
+  ],
+  [
+   32.3,
+   4.4,
+   0
   ]
  ],
  "player_hp": 70,
@@ -20,8 +62,8 @@
  "towers": [
   {
    "x": -2.2,
-   "z": 27,
-   "hp": 29000,
+   "z": 30.3,
+   "hp": 25080,
    "spawn": {
     "interval": 2.4,
     "count": 103,
@@ -31,8 +73,8 @@
   },
   {
    "x": 2.2,
-   "z": 27,
-   "hp": 29000,
+   "z": 30.3,
+   "hp": 25080,
    "spawn": {
     "interval": 2.4,
     "count": 152,
@@ -43,9 +85,9 @@
  ],
  "gates": [
   {
-   "x": 2.4,
-   "z": 6.96,
-   "w": 2.4,
+   "x": 2.0,
+   "z": 6.38,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -54,69 +96,53 @@
    ]
   },
   {
-   "x": -2.4,
-   "z": 6.96,
-   "w": 2.4,
+   "x": -2.0,
+   "z": 6.38,
+   "w": 2.0,
    "effects": [
     {
      "type": "add",
      "value": 12
     }
-   ],
-   "expires": 16.0
+   ]
   },
   {
-   "x": -2.4,
-   "z": 9.86,
-   "w": 2.4,
+   "x": 1.9,
+   "z": 11.6,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
      "value": 4
     }
-   ],
-   "from": 16.0
+   ]
   },
   {
-   "x": 0,
-   "z": 15.08,
-   "w": 2.0,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 5
-    }
-   ],
-   "expires": 28.0,
-   "from": 9.0
-  },
-  {
-   "x": 0,
-   "z": 19.72,
-   "w": 3.0,
+   "x": -1.9,
+   "z": 18.56,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
      "value": 2
     }
-   ],
-   "from": 28.0
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "speed",
-   "x": 2.4,
-   "z": 11.6,
-   "w": 1.8,
-   "d": 1.6
+   "kind": "post",
+   "x": 0,
+   "z": 15.08,
+   "r": 0.7
   },
   {
-   "kind": "speed",
-   "x": -2.4,
-   "z": 13.34,
-   "w": 1.8,
-   "d": 1.6
+   "kind": "pipe",
+   "x": -1.49,
+   "z": 15.95,
+   "w": 1.6,
+   "to_x": 1.2,
+   "to_z": 20.88
   }
  ],
  "turrets": [],
@@ -124,7 +150,7 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 400,
+   "count": 401,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -160,7 +186,7 @@
   {
    "t": 10.0,
    "type": "imp",
-   "count": 433,
+   "count": 435,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -168,18 +194,10 @@
   {
    "t": 11.0,
    "type": "brute",
-   "count": 29,
+   "count": 30,
    "x": -0.0,
    "z": 16.0,
    "flank": true
-  },
-  {
-   "t": 12.0,
-   "type": "sprinter",
-   "count": 13,
-   "x": 3.8,
-   "z": 15.95,
-   "ambush": true
   },
   {
    "t": 13.0,
@@ -213,7 +231,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 466,
+   "count": 468,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -242,7 +260,7 @@
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 54,
+   "count": 55,
    "x": -3.9,
    "z": 13.1
   },
@@ -256,18 +274,10 @@
   {
    "t": 24.0,
    "type": "imp",
-   "count": 500,
+   "count": 502,
    "x": -0.0,
    "z": 16.0,
    "charge": true
-  },
-  {
-   "t": 24.0,
-   "type": "brute",
-   "count": 7,
-   "x": -3.8,
-   "z": 15.95,
-   "ambush": true
   },
   {
    "t": 25.0,
@@ -309,7 +319,7 @@
   {
    "t": 31.0,
    "type": "imp",
-   "count": 534,
+   "count": 536,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -321,14 +331,6 @@
    "x": -3.3,
    "z": 10.4,
    "flank": true
-  },
-  {
-   "t": 36.0,
-   "type": "sprinter",
-   "count": 13,
-   "x": 3.8,
-   "z": 15.95,
-   "ambush": true
   },
   {
    "t": 38.0,
@@ -347,7 +349,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 567,
+   "count": 570,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -392,25 +394,17 @@
   {
    "t": 47.0,
    "type": "sprinter",
-   "count": 64,
+   "count": 65,
    "x": 3.9,
    "z": 13.1
   },
   {
    "t": 47.0,
    "type": "imp",
-   "count": 601,
+   "count": 604,
    "x": -0.0,
    "z": 16.0,
    "charge": true
-  },
-  {
-   "t": 48.0,
-   "type": "brute",
-   "count": 7,
-   "x": -3.8,
-   "z": 15.95,
-   "ambush": true
   },
   {
    "t": 49.0,
@@ -444,7 +438,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 634,
+   "count": 636,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -489,7 +483,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 667,
+   "count": 670,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -519,7 +513,7 @@
   {
    "t": 77.0,
    "type": "imp",
-   "count": 701,
+   "count": 704,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -527,7 +521,7 @@
   {
    "t": 78.0,
    "type": "brute",
-   "count": 41,
+   "count": 42,
    "x": -0.0,
    "z": 16.0,
    "flank": true
@@ -535,7 +529,7 @@
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 79,
+   "count": 80,
    "x": 3.9,
    "z": 13.1
   },
@@ -550,7 +544,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 735,
+   "count": 738,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -566,7 +560,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 769,
+   "count": 772,
    "x": -0.0,
    "z": 16.0,
    "charge": true
@@ -624,19 +618,21 @@
   ]
  },
  "signature": "dark summoners",
- "hint_ar": "البوابات تظهر وتختفي",
- "hint_en": "Gates come and go",
+ "hint_ar": "وجّه جيشك إلى فم الجسر",
+ "hint_en": "Aim your army at the bridge",
  "events": [
   {
-   "t": 20.0,
+   "t": 26.0,
    "kind": "rockfall",
    "x": -0.0,
    "z": 14.5
   }
  ],
- "layout": "surprise",
- "adventure": "ambush",
- "stage_ar": "مفاجآت الميدان",
- "stage_en": "Ambush Field",
- "mutator": "iron_keep"
+ "layout": "bridges",
+ "adventure": "bridges",
+ "stage_ar": "الجسور الضيقة",
+ "stage_en": "Narrow Bridges",
+ "mutator": "iron_keep",
+ "fortress_depth": 3.3,
+ "defense_line_z": 30.3
 }

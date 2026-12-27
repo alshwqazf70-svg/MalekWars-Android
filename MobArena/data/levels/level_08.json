@@ -4,7 +4,7 @@
  "name_en": "The Ash Warlord",
  "theme": "crystal",
  "mode": "boss",
- "length": 27.0,
+ "length": 30.6,
  "lane": [
   [
    0.0,
@@ -25,6 +25,10 @@
   [
    27.0,
    4.8
+  ],
+  [
+   30.6,
+   4.8
   ]
  ],
  "player_hp": 80,
@@ -32,7 +36,7 @@
  "towers": [
   {
    "x": 0,
-   "z": 26,
+   "z": 29.6,
    "hp": 6030,
    "spawn": {
     "interval": 3.0,
@@ -43,13 +47,13 @@
   },
   {
    "x": -3.4,
-   "z": 18.0,
+   "z": 21.6,
    "hp": 200,
    "totem": true
   },
   {
    "x": 3.4,
-   "z": 18.0,
+   "z": 21.6,
    "hp": 200,
    "totem": true
   }
@@ -445,7 +449,7 @@
  ],
  "boss": {
   "type": "warlord",
-  "z": 21.0,
+  "z": 24.6,
   "hp_mult": 5.97,
   "kind": "warlord"
  },
@@ -484,5 +488,7 @@
  "stage_ar": "عرين أمير الحرب",
  "stage_en": "Warlord's Lair",
  "hint_ar": "دمّر البرجين الجانبيين لكسر الدرع",
- "hint_en": "Break both side keeps to drop the shield"
+ "hint_en": "Break both side keeps to drop the shield",
+ "fortress_depth": 3.6,
+ "defense_line_z": 29.6
 }

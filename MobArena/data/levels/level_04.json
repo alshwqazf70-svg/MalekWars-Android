@@ -4,7 +4,7 @@
  "name_en": "Drifting Arch",
  "theme": "volcano",
  "mode": "siege",
- "length": 24.0,
+ "length": 27.3,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    24.0,
    4.8
+  ],
+  [
+   27.3,
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -20,7 +24,7 @@
  "towers": [
   {
    "x": 0,
-   "z": 22,
+   "z": 25.3,
    "hp": 3640,
    "spawn": {
     "interval": 2.4,
@@ -313,5 +317,7 @@
  "stage_ar": "مفترق الطريقين",
  "stage_en": "Forked Road",
  "hint_ar": "يسار: أشواك وكنز\nيمين: طريق آمن",
- "hint_en": "Left: thorns and riches. Right: safety"
+ "hint_en": "Left: thorns and riches. Right: safety",
+ "fortress_depth": 3.3,
+ "defense_line_z": 25.3
 }

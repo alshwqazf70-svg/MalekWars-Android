@@ -4,7 +4,7 @@
  "name_en": "Sliding Doors",
  "theme": "sunset",
  "mode": "siege",
- "length": 30.0,
+ "length": 33.6,
  "lane": [
   [
    0,
@@ -50,6 +50,11 @@
    30.0,
    4.4,
    0
+  ],
+  [
+   33.6,
+   4.4,
+   0
   ]
  ],
  "player_hp": 70,
@@ -57,8 +62,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 28,
-   "hp": 50110,
+   "z": 31.6,
+   "hp": 45950,
    "spawn": {
     "interval": 2.0,
     "count": 183,
@@ -628,5 +633,7 @@
    }
   }
  ],
- "mutator": "gold_rush"
+ "mutator": "gold_rush",
+ "fortress_depth": 3.6,
+ "defense_line_z": 31.6
 }

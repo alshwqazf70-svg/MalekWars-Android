@@ -4,7 +4,7 @@
  "name_en": "Narrow Span",
  "theme": "sakura",
  "mode": "siege",
- "length": 26.0,
+ "length": 29.0,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    26.0,
    4.8
+  ],
+  [
+   29.0,
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -36,7 +40,7 @@
  "towers": [
   {
    "x": 0,
-   "z": 24,
+   "z": 27.0,
    "hp": 5300,
    "spawn": {
     "interval": 2.2,
@@ -634,5 +638,7 @@
  "layout": "viaduct",
  "adventure": "bridges",
  "stage_ar": "الجسران",
- "stage_en": "Twin Viaducts"
+ "stage_en": "Twin Viaducts",
+ "fortress_depth": 3.0,
+ "defense_line_z": 27.0
 }

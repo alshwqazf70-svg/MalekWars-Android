@@ -4,7 +4,7 @@
  "name_en": "Throne of Legends",
  "theme": "sakura",
  "mode": "boss",
- "length": 33.0,
+ "length": 36.0,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    33.0,
    4.8
+  ],
+  [
+   36.0,
+   4.8
   ]
  ],
  "player_hp": 140,
@@ -36,8 +40,8 @@
  "towers": [
   {
    "x": -3.0,
-   "z": 31,
-   "hp": 27290,
+   "z": 34.0,
+   "hp": 23610,
    "spawn": {
     "interval": 2.8,
     "count": 180,
@@ -47,8 +51,8 @@
   },
   {
    "x": 3.0,
-   "z": 31,
-   "hp": 27290,
+   "z": 34.0,
+   "hp": 23610,
    "spawn": {
     "interval": 2.8,
     "count": 108,
@@ -58,14 +62,14 @@
   },
   {
    "x": -3.4,
-   "z": 24.0,
-   "hp": 910,
+   "z": 27.0,
+   "hp": 790,
    "totem": true
   },
   {
    "x": 3.4,
-   "z": 24.0,
-   "hp": 910,
+   "z": 27.0,
+   "hp": 790,
    "totem": true
   }
  ],
@@ -598,7 +602,7 @@
  ],
  "boss": {
   "type": "warlord",
-  "z": 27.0,
+  "z": 30.0,
   "hp_mult": 8.4,
   "kind": "hunter"
  },
@@ -667,5 +671,7 @@
     }
    }
   }
- ]
+ ],
+ "fortress_depth": 3.0,
+ "defense_line_z": 34.0
 }

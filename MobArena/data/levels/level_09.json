@@ -4,7 +4,7 @@
  "name_en": "Red Snare",
  "theme": "jungle",
  "mode": "siege",
- "length": 26.0,
+ "length": 29.0,
  "lane": [
   [
    0,
@@ -40,6 +40,11 @@
    26.0,
    4.2,
    0
+  ],
+  [
+   29.0,
+   4.2,
+   0
   ]
  ],
  "player_hp": 60,
@@ -47,7 +52,7 @@
  "towers": [
   {
    "x": 0,
-   "z": 24,
+   "z": 27.0,
    "hp": 8650,
    "spawn": {
     "interval": 2.2,
@@ -606,5 +611,7 @@
  "adventure": "timing",
  "stage_ar": "الطريق الأفعواني",
  "stage_en": "Serpent Road",
- "mutator": "swift_stream"
+ "mutator": "swift_stream",
+ "fortress_depth": 3.0,
+ "defense_line_z": 27.0
 }

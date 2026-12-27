@@ -4,7 +4,7 @@
  "name_en": "Valley Flame",
  "theme": "canyon",
  "mode": "siege",
- "length": 28.0,
+ "length": 31.6,
  "lane": [
   [
    0.0,
@@ -25,6 +25,10 @@
   [
    28.0,
    4.8
+  ],
+  [
+   31.6,
+   4.8
   ]
  ],
  "player_hp": 70,
@@ -32,7 +36,7 @@
  "towers": [
   {
    "x": 0,
-   "z": 26,
+   "z": 29.6,
    "hp": 22910,
    "spawn": {
     "interval": 2.0,
@@ -661,5 +665,7 @@
  "stage_ar": "المطاردة",
  "stage_en": "The Hunt",
  "layout": "hunt",
- "adventure": "chase"
+ "adventure": "chase",
+ "fortress_depth": 3.6,
+ "defense_line_z": 29.6
 }

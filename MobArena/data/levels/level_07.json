@@ -4,7 +4,7 @@
  "name_en": "Living Rock",
  "theme": "canyon",
  "mode": "siege",
- "length": 26.0,
+ "length": 29.3,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    26.0,
    4.8
+  ],
+  [
+   29.3,
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -20,7 +24,7 @@
  "towers": [
   {
    "x": -2.0,
-   "z": 24,
+   "z": 27.3,
    "hp": 3200,
    "spawn": {
     "interval": 2.6,
@@ -31,7 +35,7 @@
   },
   {
    "x": 2.0,
-   "z": 24,
+   "z": 27.3,
    "hp": 3200,
    "spawn": {
     "interval": 2.6,
@@ -508,5 +512,7 @@
  "layout": "ramparts",
  "adventure": "siege_treasure",
  "stage_ar": "الأسوار الثلاثة",
- "stage_en": "Three Ramparts"
+ "stage_en": "Three Ramparts",
+ "fortress_depth": 3.3,
+ "defense_line_z": 27.3
 }

@@ -4,7 +4,7 @@
  "name_en": "Fire Hammers",
  "theme": "canyon",
  "mode": "siege",
- "length": 31.0,
+ "length": 34.0,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    31.0,
    4.8
+  ],
+  [
+   34.0,
+   4.8
   ]
  ],
  "player_hp": 90,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 29,
-   "hp": 51530,
+   "z": 32.0,
+   "hp": 47250,
    "spawn": {
     "interval": 2.2,
     "count": 220,
@@ -495,7 +499,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 682,
+   "count": 681,
    "x": 0.0,
    "z": 17.1,
    "charge": true
@@ -581,5 +585,7 @@
  "layout": "mills",
  "adventure": "timing",
  "stage_ar": "طاحونتا الموت",
- "stage_en": "Twin Mills"
+ "stage_en": "Twin Mills",
+ "fortress_depth": 3.0,
+ "defense_line_z": 32.0
 }

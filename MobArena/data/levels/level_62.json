@@ -21,7 +21,7 @@
   {
    "x": 0,
    "z": 25,
-   "hp": 62320,
+   "hp": 53910,
    "spawn": {
     "interval": 2.0,
     "count": 228,
@@ -32,9 +32,9 @@
  ],
  "gates": [
   {
-   "x": -3.1,
-   "z": 12.96,
-   "w": 1.5,
+   "x": -2.4,
+   "z": 12.42,
+   "w": 1.7,
    "effects": [
     {
      "type": "multiply",
@@ -43,35 +43,35 @@
    ]
   },
   {
-   "x": 0,
-   "z": 10.8,
-   "w": 2.0,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
-    }
-   ]
-  },
-  {
-   "x": 3.1,
-   "z": 10.8,
-   "w": 1.6,
+   "x": 2.4,
+   "z": 9.18,
+   "w": 2.4,
    "effects": [
     {
      "type": "add",
-     "value": 30
+     "value": 15
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 14.04,
+   "w": 2.4,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
     }
    ]
   },
   {
    "x": 0,
-   "z": 19.98,
-   "w": 3.6,
+   "z": 18.9,
+   "w": 3.4,
    "effects": [
     {
      "type": "multiply",
-     "value": 4
+     "value": 3
     }
    ]
   }
@@ -79,25 +79,34 @@
  "obstacles": [
   {
    "kind": "wall",
-   "x": -1.55,
-   "z": 12.15,
-   "w": 0.45,
-   "d": 6.48
-  },
-  {
-   "kind": "wall",
-   "x": 1.55,
-   "z": 12.15,
-   "w": 0.45,
-   "d": 6.48
+   "x": 0,
+   "z": 11.34,
+   "w": 0.7,
+   "d": 8.1
   },
   {
    "kind": "spikes",
-   "x": -3.15,
-   "z": 10.26,
-   "w": 2.2,
-   "d": 2.2,
-   "dps": 1.5
+   "x": -2.4,
+   "z": 9.18,
+   "w": 2.6,
+   "d": 1.8,
+   "dps": 3.0
+  },
+  {
+   "kind": "spikes",
+   "x": 2.4,
+   "z": 11.61,
+   "w": 1.4,
+   "d": 1.0,
+   "dps": 3.0
+  },
+  {
+   "kind": "pipe",
+   "x": -2.16,
+   "z": 14.85,
+   "w": 1.6,
+   "to_x": 2.16,
+   "to_z": 19.44
   }
  ],
  "turrets": [],
@@ -544,8 +553,8 @@
    "flank": true
   }
  ],
- "hint_ar": "ثلاثة طرق وثلاث صفقات",
- "hint_en": "Three roads, three bargains",
+ "hint_ar": "يسار: أشواك وكنز\nيمين: طريق آمن",
+ "hint_en": "Left: thorns and riches. Right: safety",
  "crates": [
   {
    "x": -3.2,
@@ -553,6 +562,13 @@
    "hp": 83,
    "reward": "fever",
    "value": 0
+  },
+  {
+   "x": 2.4,
+   "z": 16.2,
+   "hp": 76,
+   "reward": "rescue",
+   "value": 12
   }
  ],
  "horde": {
@@ -584,49 +600,31 @@
  "signature": "dark summoners",
  "events": [
   {
-   "t": 26.0,
+   "t": 16.0,
    "kind": "rockfall",
-   "x": 0.0,
-   "z": 13.5
+   "x": -2.4,
+   "z": 10.8
   }
  ],
- "layout": "three",
+ "layout": "fork",
  "adventure": "branching",
- "stage_ar": "ثلاث مسارات",
- "stage_en": "Three Roads",
+ "stage_ar": "مفترق الطريقين",
+ "stage_en": "Forked Road",
  "forks": [
   {
-   "z": 7.0,
-   "kind": "treasure",
+   "z": 6.0,
+   "kind": "road",
    "left": {
-    "gold": 150,
-    "spawn": 30
+    "spawn_frac": 0.5,
+    "spawn": 40
    },
    "right": {
-    "gold": 420,
+    "power": 1.25,
     "ambush": {
-     "type": "sprinter",
-     "count": 16,
+     "type": "brute",
+     "count": 14,
      "ahead": 4.0
-    },
-    "boss_hp": 0.08
-   }
-  },
-  {
-   "z": 16.0,
-   "kind": "treasure",
-   "left": {
-    "gold": 150,
-    "spawn": 30
-   },
-   "right": {
-    "gold": 420,
-    "ambush": {
-     "type": "sprinter",
-     "count": 16,
-     "ahead": 4.0
-    },
-    "boss_hp": 0.08
+    }
    }
   }
  ],

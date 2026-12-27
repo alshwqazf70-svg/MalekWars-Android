@@ -4,7 +4,7 @@
  "name_en": "The Divide",
  "theme": "beach",
  "mode": "siege",
- "length": 25.0,
+ "length": 28.6,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    25.0,
    4.8
+  ],
+  [
+   28.6,
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -36,7 +40,7 @@
  "towers": [
   {
    "x": 0,
-   "z": 23,
+   "z": 26.6,
    "hp": 4420,
    "spawn": {
     "interval": 2.3,
@@ -492,5 +496,7 @@
  "layout": "crossroads",
  "adventure": "branching",
  "stage_ar": "الملتقى",
- "stage_en": "The Crossroads"
+ "stage_en": "The Crossroads",
+ "fortress_depth": 3.6,
+ "defense_line_z": 26.6
 }

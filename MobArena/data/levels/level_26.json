@@ -4,7 +4,7 @@
  "name_en": "Lava Rivers",
  "theme": "sakura",
  "mode": "siege",
- "length": 29.0,
+ "length": 32.6,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    29.0,
    4.8
+  ],
+  [
+   32.6,
+   4.8
   ]
  ],
  "player_hp": 90,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": -2.6,
-   "z": 27,
-   "hp": 15396.0,
+   "z": 30.6,
+   "hp": 14118.0,
    "spawn": {
     "interval": 2.4,
     "count": 65,
@@ -31,8 +35,8 @@
   },
   {
    "x": 2.6,
-   "z": 27,
-   "hp": 15396.0,
+   "z": 30.6,
+   "hp": 14118.0,
    "spawn": {
     "interval": 2.4,
     "count": 65,
@@ -642,5 +646,7 @@
  "layout": "pillars",
  "adventure": "open_field",
  "stage_ar": "حقل الأعمدة",
- "stage_en": "Pillar Field"
+ "stage_en": "Pillar Field",
+ "fortress_depth": 3.6,
+ "defense_line_z": 30.6
 }

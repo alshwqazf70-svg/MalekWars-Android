@@ -4,7 +4,7 @@
  "name_en": "Fire Hammers II",
  "theme": "dunes",
  "mode": "siege",
- "length": 31.0,
+ "length": 34.0,
  "lane": [
   [
    0.0,
@@ -25,6 +25,10 @@
   [
    31.0,
    4.8
+  ],
+  [
+   34.0,
+   4.8
   ]
  ],
  "player_hp": 90,
@@ -32,8 +36,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 29,
-   "hp": 59640,
+   "z": 32.0,
+   "hp": 51590,
    "spawn": {
     "interval": 2.2,
     "count": 240,
@@ -705,5 +709,7 @@
  "adventure": "maze",
  "stage_ar": "المتاهة",
  "stage_en": "The Labyrinth",
- "mutator": "swift_stream"
+ "mutator": "swift_stream",
+ "fortress_depth": 3.0,
+ "defense_line_z": 32.0
 }

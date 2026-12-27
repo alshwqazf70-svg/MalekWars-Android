@@ -4,7 +4,7 @@
  "name_en": "Shade Slingers",
  "theme": "jungle",
  "mode": "siege",
- "length": 29.0,
+ "length": 32.3,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    29.0,
    4.8
+  ],
+  [
+   32.3,
+   4.8
   ]
  ],
  "player_hp": 70,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": -2.2,
-   "z": 27,
-   "hp": 11232.0,
+   "z": 30.3,
+   "hp": 10296.0,
    "spawn": {
     "interval": 2.4,
     "count": 48,
@@ -31,8 +35,8 @@
   },
   {
    "x": 2.2,
-   "z": 27,
-   "hp": 11232.0,
+   "z": 30.3,
+   "hp": 10296.0,
    "spawn": {
     "interval": 2.4,
     "count": 72,
@@ -652,5 +656,7 @@
    }
   }
  ],
- "mutator": "heavy_volley"
+ "mutator": "heavy_volley",
+ "fortress_depth": 3.3,
+ "defense_line_z": 30.3
 }

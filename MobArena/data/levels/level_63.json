@@ -7,12 +7,39 @@
  "length": 28.0,
  "lane": [
   [
-   0.0,
-   4.8
+   0,
+   3.6,
+   0
+  ],
+  [
+   5.6,
+   3.0,
+   0
+  ],
+  [
+   11.2,
+   2.9,
+   1.7
+  ],
+  [
+   17.36,
+   2.9,
+   -1.7
+  ],
+  [
+   22.4,
+   3.2,
+   0.85
+  ],
+  [
+   25.76,
+   4.2,
+   0
   ],
   [
    28.0,
-   4.8
+   4.2,
+   0
   ]
  ],
  "player_hp": 60,
@@ -21,7 +48,7 @@
   {
    "x": -2.5,
    "z": 26,
-   "hp": 31280,
+   "hp": 27060,
    "spawn": {
     "interval": 1.8,
     "count": 103,
@@ -32,7 +59,7 @@
   {
    "x": 2.5,
    "z": 26,
-   "hp": 31280,
+   "hp": 27060,
    "spawn": {
     "interval": 1.8,
     "count": 103,
@@ -43,9 +70,9 @@
  ],
  "gates": [
   {
-   "x": -2.4,
-   "z": 6.72,
-   "w": 2.4,
+   "x": -1.1,
+   "z": 7.56,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
@@ -54,69 +81,59 @@
    ]
   },
   {
-   "x": 2.4,
-   "z": 6.72,
-   "w": 2.4,
+   "x": 1.2,
+   "z": 7.56,
+   "w": 2.0,
    "effects": [
     {
      "type": "add",
      "value": 15
     }
-   ],
-   "expires": 16.0
+   ]
   },
   {
-   "x": 2.4,
-   "z": 9.52,
-   "w": 2.4,
+   "x": 0.4,
+   "z": 11.2,
+   "w": 1.8,
    "effects": [
     {
      "type": "multiply",
      "value": 4
     }
-   ],
-   "from": 16.0
+   ]
   },
   {
-   "x": 0,
-   "z": 14.56,
+   "x": -0.5,
+   "z": 17.36,
    "w": 2.0,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 5
-    }
-   ],
-   "expires": 28.0,
-   "from": 9.0
-  },
-  {
-   "x": 0,
-   "z": 19.04,
-   "w": 3.0,
    "effects": [
     {
      "type": "multiply",
      "value": 2
     }
-   ],
-   "from": 28.0
+   ]
   }
  ],
  "obstacles": [
   {
-   "kind": "speed",
-   "x": -2.4,
-   "z": 11.2,
-   "w": 1.8,
-   "d": 1.6
+   "kind": "post",
+   "x": 2.6,
+   "z": 12.88,
+   "r": 0.5
   },
   {
-   "kind": "speed",
-   "x": 2.4,
-   "z": 12.88,
-   "w": 1.8,
-   "d": 1.6
+   "kind": "post",
+   "x": -2.6,
+   "z": 18.48,
+   "r": 0.5
+  },
+  {
+   "kind": "spikes",
+   "x": -1.7,
+   "z": 15.68,
+   "w": 1.6,
+   "d": 1.2,
+   "dps": 3.0
   }
  ],
  "turrets": [],
@@ -124,7 +141,7 @@
   {
    "t": 4.0,
    "type": "imp",
-   "count": 433,
+   "count": 435,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -146,7 +163,7 @@
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 62,
+   "count": 63,
    "x": 3.3,
    "z": 10.1,
    "flank": true
@@ -161,7 +178,7 @@
   {
    "t": 10.0,
    "type": "imp",
-   "count": 469,
+   "count": 472,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -173,14 +190,6 @@
    "x": 0.0,
    "z": 15.4,
    "flank": true
-  },
-  {
-   "t": 12.0,
-   "type": "sprinter",
-   "count": 16,
-   "x": -3.8,
-   "z": 15.4,
-   "ambush": true
   },
   {
    "t": 13.0,
@@ -200,7 +209,7 @@
   {
    "t": 17.0,
    "type": "imp",
-   "count": 504,
+   "count": 507,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -230,7 +239,7 @@
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 48,
+   "count": 49,
    "x": -3.9,
    "z": 12.6
   },
@@ -251,23 +260,15 @@
   {
    "t": 24.0,
    "type": "imp",
-   "count": 541,
+   "count": 544,
    "x": 0.0,
    "z": 15.4,
    "charge": true
   },
   {
-   "t": 24.0,
-   "type": "brute",
-   "count": 9,
-   "x": 3.8,
-   "z": 15.4,
-   "ambush": true
-  },
-  {
    "t": 25.0,
    "type": "brute",
-   "count": 16,
+   "count": 17,
    "x": 3.9,
    "z": 14.6
   },
@@ -304,7 +305,7 @@
   {
    "t": 31.0,
    "type": "imp",
-   "count": 577,
+   "count": 581,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -325,14 +326,6 @@
    "flank": true
   },
   {
-   "t": 36.0,
-   "type": "sprinter",
-   "count": 16,
-   "x": -3.8,
-   "z": 15.4,
-   "ambush": true
-  },
-  {
    "t": 38.0,
    "type": "golem",
    "count": 2,
@@ -349,7 +342,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 614,
+   "count": 617,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -394,23 +387,15 @@
   {
    "t": 47.0,
    "type": "imp",
-   "count": 651,
+   "count": 654,
    "x": 0.0,
    "z": 15.4,
    "charge": true
   },
   {
-   "t": 48.0,
-   "type": "brute",
-   "count": 9,
-   "x": 3.8,
-   "z": 15.4,
-   "ambush": true
-  },
-  {
    "t": 49.0,
    "type": "brute",
-   "count": 16,
+   "count": 17,
    "x": -3.9,
    "z": 14.6
   },
@@ -432,7 +417,7 @@
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 62,
+   "count": 63,
    "x": -3.9,
    "z": 12.6
   },
@@ -446,7 +431,7 @@
   {
    "t": 56.0,
    "type": "imp",
-   "count": 686,
+   "count": 690,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -491,7 +476,7 @@
   {
    "t": 66.0,
    "type": "imp",
-   "count": 722,
+   "count": 726,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -514,14 +499,14 @@
   {
    "t": 73.0,
    "type": "brute",
-   "count": 16,
+   "count": 17,
    "x": 3.9,
    "z": 14.6
   },
   {
    "t": 77.0,
    "type": "imp",
-   "count": 759,
+   "count": 763,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -537,7 +522,7 @@
   {
    "t": 79.0,
    "type": "sprinter",
-   "count": 74,
+   "count": 75,
    "x": 3.9,
    "z": 12.6
   },
@@ -552,7 +537,7 @@
   {
    "t": 89.0,
    "type": "imp",
-   "count": 795,
+   "count": 800,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -568,7 +553,7 @@
   {
    "t": 102.0,
    "type": "imp",
-   "count": 832,
+   "count": 837,
    "x": 0.0,
    "z": 15.4,
    "charge": true
@@ -576,7 +561,7 @@
   {
    "t": 103.0,
    "type": "brute",
-   "count": 48,
+   "count": 49,
    "x": 0.0,
    "z": 15.4,
    "flank": true
@@ -626,18 +611,17 @@
   ]
  },
  "signature": "runner rush",
- "hint_ar": "البوابات تظهر وتختفي",
- "hint_en": "Gates come and go",
+ "hint_ar": "الطريق يتلوّى: استبق المنعطف",
+ "hint_en": "The road coils: steer ahead",
  "events": [
   {
-   "t": 20.0,
-   "kind": "rockfall",
-   "x": 0.0,
-   "z": 14.0
+   "t": 22.0,
+   "kind": "storm",
+   "value": 6.0
   }
  ],
- "layout": "surprise",
- "adventure": "ambush",
- "stage_ar": "مفاجآت الميدان",
- "stage_en": "Ambush Field"
+ "layout": "serpent",
+ "adventure": "timing",
+ "stage_ar": "الطريق الأفعواني",
+ "stage_en": "Serpent Road"
 }

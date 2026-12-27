@@ -4,7 +4,7 @@
  "name_en": "Pillar Grove II",
  "theme": "oasis",
  "mode": "siege",
- "length": 29.0,
+ "length": 32.0,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    29.0,
    4.8
+  ],
+  [
+   32.0,
+   4.8
   ]
  ],
  "player_hp": 70,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 27,
-   "hp": 57770,
+   "z": 30.0,
+   "hp": 37480,
    "spawn": {
     "interval": 2.0,
     "count": 211,
@@ -32,20 +36,9 @@
  ],
  "gates": [
   {
-   "x": 3.1,
-   "z": 13.92,
-   "w": 1.5,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 5
-    }
-   ]
-  },
-  {
-   "x": 0,
-   "z": 11.6,
-   "w": 2.0,
+   "x": 2.4,
+   "z": 6.38,
+   "w": 2.4,
    "effects": [
     {
      "type": "multiply",
@@ -54,9 +47,9 @@
    ]
   },
   {
-   "x": -3.1,
-   "z": 11.6,
-   "w": 1.6,
+   "x": -2.4,
+   "z": 6.38,
+   "w": 2.4,
    "effects": [
     {
      "type": "add",
@@ -65,39 +58,55 @@
    ]
   },
   {
-   "x": 0,
-   "z": 21.46,
-   "w": 3.6,
+   "x": -0.0,
+   "z": 13.92,
+   "w": 3.2,
+   "effects": [
+    {
+     "type": "add",
+     "value": 12
+    }
+   ]
+  },
+  {
+   "x": 2.4,
+   "z": 16.24,
+   "w": 2.0,
    "effects": [
     {
      "type": "multiply",
-     "value": 4
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": -2.4,
+   "z": 16.24,
+   "w": 2.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
     }
    ]
   }
  ],
  "obstacles": [
   {
-   "kind": "wall",
-   "x": 1.55,
-   "z": 13.05,
-   "w": 0.45,
-   "d": 6.96
+   "kind": "barricade",
+   "x": -0.0,
+   "z": 11.6,
+   "w": 9.6,
+   "d": 0.7,
+   "hp": 223
   },
   {
-   "kind": "wall",
-   "x": -1.55,
-   "z": 13.05,
-   "w": 0.45,
-   "d": 6.96
-  },
-  {
-   "kind": "spikes",
-   "x": 3.15,
-   "z": 11.02,
-   "w": 2.2,
-   "d": 2.2,
-   "dps": 1.5
+   "kind": "barricade",
+   "x": -0.0,
+   "z": 19.14,
+   "w": 4.4,
+   "d": 0.7,
+   "hp": 186
   }
  ],
  "turrets": [],
@@ -560,11 +569,25 @@
  ],
  "crates": [
   {
-   "x": -3.2,
-   "z": 9.0,
-   "hp": 96,
-   "reward": "fever",
+   "x": 2.2,
+   "z": 9.86,
+   "hp": 33,
+   "reward": "charge",
    "value": 0
+  },
+  {
+   "x": -2.2,
+   "z": 14.5,
+   "hp": 57,
+   "reward": "soldiers",
+   "value": 72
+  },
+  {
+   "x": -2.4,
+   "z": 16.82,
+   "hp": 58,
+   "reward": "rescue",
+   "value": 12
   }
  ],
  "horde": {
@@ -594,8 +617,8 @@
   ]
  },
  "signature": "bomber squad",
- "hint_ar": "ثلاثة طرق وثلاث صفقات",
- "hint_en": "Three roads, three bargains",
+ "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
+ "hint_en": "The gifts are behind it: break it with the hero",
  "events": [
   {
    "t": 26.0,
@@ -604,13 +627,13 @@
    "z": 14.5
   }
  ],
- "layout": "three",
- "adventure": "branching",
- "stage_ar": "ثلاث مسارات",
- "stage_en": "Three Roads",
+ "layout": "barricade",
+ "adventure": "siege_treasure",
+ "stage_ar": "خط التحصينات",
+ "stage_en": "Palisade",
  "forks": [
   {
-   "z": 17.0,
+   "z": 22.0,
    "kind": "treasure",
    "left": {
     "gold": 150,
@@ -627,5 +650,7 @@
    }
   }
  ],
- "mutator": "swift_stream"
+ "mutator": "swift_stream",
+ "fortress_depth": 3.0,
+ "defense_line_z": 30.0
 }

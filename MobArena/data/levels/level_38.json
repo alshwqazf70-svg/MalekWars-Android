@@ -4,7 +4,7 @@
  "name_en": "Guard Gate II",
  "theme": "crystal",
  "mode": "siege",
- "length": 27.0,
+ "length": 30.6,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    27.0,
    4.8
+  ],
+  [
+   30.6,
+   4.8
   ]
  ],
  "player_hp": 60,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 25,
-   "hp": 34110.0,
+   "z": 28.6,
+   "hp": 29508.0,
    "spawn": {
     "interval": 2.0,
     "count": 114,
@@ -32,20 +36,9 @@
  ],
  "gates": [
   {
-   "x": 2.2,
-   "z": 5.94,
-   "w": 2.0,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 2
-    }
-   ]
-  },
-  {
-   "x": -2.2,
-   "z": 5.94,
-   "w": 2.0,
+   "x": 0,
+   "z": 6.48,
+   "w": 3.0,
    "effects": [
     {
      "type": "add",
@@ -54,9 +47,20 @@
    ]
   },
   {
-   "x": 0,
-   "z": 12.96,
-   "w": 2.4,
+   "x": 2.3,
+   "z": 13.5,
+   "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "x": -2.3,
+   "z": 13.5,
+   "w": 2.6,
    "effects": [
     {
      "type": "multiply",
@@ -66,8 +70,8 @@
   },
   {
    "x": 0,
-   "z": 19.98,
-   "w": 2.4,
+   "z": 20.52,
+   "w": 3.0,
    "effects": [
     {
      "type": "multiply",
@@ -78,28 +82,51 @@
  ],
  "obstacles": [
   {
-   "kind": "wall",
-   "x": 0,
-   "z": 9.72,
-   "w": 2.8,
-   "d": 0.7,
-   "move": {
-    "amp": 2.9,
-    "speed": 1.3166666666666667,
-    "phase": 0.0
-   }
+   "kind": "door",
+   "x": 2.4,
+   "z": 10.26,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
+  },
+  {
+   "kind": "door",
+   "x": -2.4,
+   "z": 10.26,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
   },
   {
    "kind": "wall",
    "x": 0,
-   "z": 16.47,
-   "w": 2.8,
-   "d": 0.7,
-   "move": {
-    "amp": 2.9,
-    "speed": 1.7116666666666667,
-    "phase": 3.14
-   }
+   "z": 12.42,
+   "w": 0.4,
+   "d": 3.78
+  },
+  {
+   "kind": "door",
+   "x": 2.4,
+   "z": 17.01,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 2.2
+  },
+  {
+   "kind": "door",
+   "x": -2.4,
+   "z": 17.01,
+   "w": 4.6,
+   "d": 0.45,
+   "period": 4.4,
+   "open_for": 2.2,
+   "phase": 0.0
   }
  ],
  "turrets": [],
@@ -320,7 +347,7 @@
   {
    "t": 39.0,
    "type": "imp",
-   "count": 476,
+   "count": 475,
    "x": -0.0,
    "z": 14.9,
    "charge": true
@@ -567,8 +594,8 @@
    "flank": true
   }
  ],
- "hint_ar": "أطلق حين ينفتح الطريق",
- "hint_en": "Fire when the way opens",
+ "hint_ar": "الأبواب تنغلق بالتناوب: بدّل جهتك",
+ "hint_en": "Doors shut in turn: switch sides",
  "crates": [
   {
    "x": -3.2,
@@ -612,8 +639,10 @@
    "value": 6.0
   }
  ],
- "layout": "pistons",
+ "layout": "doors",
  "adventure": "timing",
- "stage_ar": "المكابس",
- "stage_en": "Sweeping Walls"
+ "stage_ar": "بوابات الإغلاق",
+ "stage_en": "Falling Doors",
+ "fortress_depth": 3.6,
+ "defense_line_z": 28.6
 }

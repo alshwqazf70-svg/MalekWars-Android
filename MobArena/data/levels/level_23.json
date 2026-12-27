@@ -4,7 +4,7 @@
  "name_en": "Storm Blades",
  "theme": "night",
  "mode": "siege",
- "length": 30.0,
+ "length": 33.6,
  "lane": [
   [
    0.0,
@@ -13,6 +13,10 @@
   [
    30.0,
    4.8
+  ],
+  [
+   33.6,
+   4.8
   ]
  ],
  "player_hp": 80,
@@ -20,8 +24,8 @@
  "towers": [
   {
    "x": 0,
-   "z": 28,
-   "hp": 50720,
+   "z": 31.6,
+   "hp": 46500,
    "spawn": {
     "interval": 2.0,
     "count": 196,
@@ -385,7 +389,7 @@
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 76,
+   "count": 75,
    "x": -2.7,
    "z": 13.5
   },
@@ -593,5 +597,7 @@
  "adventure": "branching",
  "stage_ar": "ثلاث مسارات",
  "stage_en": "Three Roads",
- "mutator": "heavy_volley"
+ "mutator": "heavy_volley",
+ "fortress_depth": 3.6,
+ "defense_line_z": 31.6
 }

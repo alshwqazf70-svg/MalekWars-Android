@@ -11,6 +11,22 @@
    4.8
   ],
   [
+   3.14,
+   4.8
+  ],
+  [
+   4.64,
+   7.8
+  ],
+  [
+   26.1,
+   7.8
+  ],
+  [
+   27.6,
+   4.8
+  ],
+  [
    29.0,
    4.8
   ]
@@ -21,7 +37,7 @@
   {
    "x": 2.6,
    "z": 27,
-   "hp": 21582.0,
+   "hp": 18672.0,
    "spawn": {
     "interval": 2.4,
     "count": 87,
@@ -32,7 +48,7 @@
   {
    "x": -2.6,
    "z": 27,
-   "hp": 21582.0,
+   "hp": 18672.0,
    "spawn": {
     "interval": 2.4,
     "count": 87,
@@ -43,7 +59,18 @@
  ],
  "gates": [
   {
-   "x": 0,
+   "x": 5.2,
+   "z": 6.96,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "x": -5.2,
    "z": 6.96,
    "w": 3.0,
    "effects": [
@@ -54,86 +81,73 @@
    ]
   },
   {
-   "x": 2.3,
-   "z": 14.5,
-   "w": 2.6,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 4
-    }
-   ]
-  },
-  {
-   "x": -2.3,
-   "z": 14.5,
-   "w": 2.6,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 4
-    }
-   ]
-  },
-  {
-   "x": 0,
-   "z": 22.04,
+   "x": -5.2,
+   "z": 13.34,
    "w": 3.0,
    "effects": [
     {
      "type": "multiply",
-     "value": 2
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": 5.2,
+   "z": 18.56,
+   "w": 3.0,
+   "effects": [
+    {
+     "type": "add",
+     "value": 21
+    }
+   ]
+  },
+  {
+   "x": -0.0,
+   "z": 25.52,
+   "w": 5.0,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 3
     }
    ]
   }
  ],
  "obstacles": [
   {
+   "kind": "rotor",
+   "x": 4.2,
+   "z": 9.86,
+   "len": 2.0,
+   "speed": 1.6533333333333333,
+   "arms": 2
+  },
+  {
+   "kind": "rotor",
+   "x": -4.2,
+   "z": 15.08,
+   "len": 2.0,
+   "speed": -1.8186666666666669,
+   "arms": 2
+  },
+  {
    "kind": "door",
-   "x": 2.4,
-   "z": 11.02,
-   "w": 4.6,
+   "x": -0.0,
+   "z": 20.3,
+   "w": 5.4,
    "d": 0.45,
-   "period": 4.4,
-   "open_for": 2.2,
+   "period": 5.2,
+   "open_for": 2.6,
    "phase": 0.0
   },
   {
-   "kind": "door",
-   "x": -2.4,
-   "z": 11.02,
-   "w": 4.6,
-   "d": 0.45,
-   "period": 4.4,
-   "open_for": 2.2,
-   "phase": 2.2
-  },
-  {
-   "kind": "wall",
-   "x": 0,
-   "z": 13.34,
-   "w": 0.4,
-   "d": 4.06
-  },
-  {
-   "kind": "door",
-   "x": 2.4,
-   "z": 18.27,
-   "w": 4.6,
-   "d": 0.45,
-   "period": 4.4,
-   "open_for": 2.2,
-   "phase": 2.2
-  },
-  {
-   "kind": "door",
-   "x": -2.4,
-   "z": 18.27,
-   "w": 4.6,
-   "d": 0.45,
-   "period": 4.4,
-   "open_for": 2.2,
-   "phase": 0.0
+   "kind": "rotor",
+   "x": -0.0,
+   "z": 23.78,
+   "len": 2.1,
+   "speed": 2.0666666666666664,
+   "arms": 3
   }
  ],
  "turrets": [],
@@ -581,17 +595,18 @@
   ]
  },
  "signature": "dark summoners",
- "hint_ar": "الأبواب تنغلق بالتناوب: بدّل جهتك",
- "hint_en": "Doors shut in turn: switch sides",
+ "hint_ar": "اعبر بين الشفرات في التوقيت الصحيح",
+ "hint_en": "Time your advance between the blades",
+ "nav": true,
  "events": [
   {
-   "t": 22.0,
+   "t": 26.0,
    "kind": "storm",
-   "value": 6.0
+   "value": 7.0
   }
  ],
- "layout": "doors",
+ "layout": "rotor_gauntlet",
  "adventure": "timing",
- "stage_ar": "بوابات الإغلاق",
- "stage_en": "Falling Doors"
+ "stage_ar": "دهليز الشفرات",
+ "stage_en": "Rotor Gauntlet"
 }

@@ -4,7 +4,7 @@
  "name_en": "Triple Bastion II",
  "theme": "beach",
  "mode": "siege",
- "length": 30.0,
+ "length": 33.0,
  "lane": [
   [
    0.0,
@@ -29,6 +29,10 @@
   [
    30.0,
    4.8
+  ],
+  [
+   33.0,
+   4.8
   ]
  ],
  "player_hp": 80,
@@ -36,8 +40,8 @@
  "towers": [
   {
    "x": 3.2,
-   "z": 27,
-   "hp": 18350,
+   "z": 30.0,
+   "hp": 15880,
    "spawn": {
     "interval": 2.6,
     "count": 108,
@@ -47,8 +51,8 @@
   },
   {
    "x": 0,
-   "z": 28,
-   "hp": 21750,
+   "z": 31.0,
+   "hp": 18820,
    "spawn": {
     "interval": 2.2,
     "count": 53,
@@ -58,8 +62,8 @@
   },
   {
    "x": -3.2,
-   "z": 27,
-   "hp": 18350,
+   "z": 30.0,
+   "hp": 15880,
    "spawn": {
     "interval": 2.6,
     "count": 108,
@@ -719,5 +723,7 @@
  "adventure": "bridges",
  "stage_ar": "الطريق المنهار",
  "stage_en": "The Falling Road",
- "mutator": "gold_rush"
+ "mutator": "gold_rush",
+ "fortress_depth": 3.0,
+ "defense_line_z": 31.0
 }
