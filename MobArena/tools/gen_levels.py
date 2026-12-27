@@ -994,6 +994,17 @@ def balance_trims(built: list) -> list:
     for d in built:
         if int(d["id"]) in _STUB5_TIMEOUT:
             _trim(d, 0.8, 0.8, 1.1, spawn_mult=0.9, wave_mult=0.95)
+
+    # The full-campaign bot sweep exposed five late pressure stalls. These
+    # trims target the measured bottlenecks: long-lived keep HP, repeat spawns,
+    # and packed wave volume. Enemy power is eased slightly so the army can
+    # clear the lane instead of accumulating an unwinnable wall.
+    for d in built:
+        n = int(d["id"])
+        if n == 37:
+            _trim(d, 0.85, 0.9, 0.92, fill_mult=0.9, spawn_mult=0.85, wave_mult=0.85)
+        elif n in {43, 62, 70, 94}:
+            _trim(d, 0.88, 0.9, 0.94, fill_mult=0.9, spawn_mult=0.78, wave_mult=0.82)
     return built
 
 def clamp_gate_spans(built):
