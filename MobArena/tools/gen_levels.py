@@ -10,7 +10,7 @@ import math
 import pathlib
 import random
 
-from stage_layouts import LADDER_LEVELS, apply_layouts
+from stage_layouts import LADDER_LEVELS, apply_layouts, deepen_defense_lines
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "levels"
 
@@ -1127,6 +1127,7 @@ def main() -> None:
     built = add_pipes(built)
     built = balance_trims(new_foes(built))
     built = add_mutators(add_forks(clamp_gate_spans(built)))
+    built = deepen_defense_lines(built)
     for d in built:
         if "adventure" not in d:
             if d.get("mode") == "ladder":

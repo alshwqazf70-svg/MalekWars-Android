@@ -682,6 +682,38 @@ func test_boss_fights_in_three_phases() -> void:
 	_run(s, 0.5)
 	eq(s.boss_phase, 3)
 
+func test_each_boss_has_its_own_attack_signature() -> void:
+	var signatures := {
+		"warlord": "boss_stomp", "dragon": "boss_breath", "necro": "boss_raise",
+		"frost": "boss_frost", "guardian": "boss_guard", "hunter": "boss_dash",
+	}
+	for kind: String in signatures:
+		var s = _sim({"boss": {"type": "warlord", "kind": kind, "z": 18.0}})
+		s._boss_next = 0.2
+		var seen := false
+		for _frame in 60:
+			s.step(DT)
+			for event: Array in s.events:
+				if str(event[0]) == str(signatures[kind]):
+					seen = true
+			s.events.clear()
+		check(seen, "%s uses its signature attack" % kind)
+
+func test_boss_bot_targets_the_weakest_shield_totem() -> void:
+	var d := _level({
+		"mode": "boss",
+		"boss": {"type": "warlord", "kind": "warlord", "z": 18.0},
+		"towers": [
+			{"x": -2.6, "z": 20.0, "hp": 25, "totem": true},
+			{"x": 2.6, "z": 20.0, "hp": 100, "totem": true},
+		],
+		"gates": [{"x": 0.0, "z": 7.0, "w": 2.0, "effects": [{"type": "multiply", "value": 8}]}],
+	})
+	var s = BattleSim.new()
+	s.setup(d, Loadout.default_loadout())
+	check(s.boss_shielded(), "the boss begins protected by its totems")
+	check(Bot.choose_x(s) < -1.0, "the bot attacks the weakest totem before the tempting gate")
+
 func test_boss_is_weak_right_after_its_blow() -> void:
 	var s = _sim({"boss": {"type": "warlord", "z": 18.0}})
 	var i: int = s.boss_index
@@ -1960,9 +1992,8 @@ func test_big_kinds_use_their_baked_models() -> void:
 		check(baked_verts != chibi_verts, "%s resolves to the baked model (%d verts, chibi would be %d)" % [name, baked_verts, chibi_verts])
 
 
-## The keep stands behind its defence line: the castle mesh is pushed back
-## per stage, while the tower node (the gameplay anchor for the label, the
-## bar and the debris) and the simulation length stay untouched.
+## The keep is not just a mesh offset: the campaign data moves the real
+## objective line and extends the walkable battlefield to meet it.
 func test_castle_sits_behind_its_defence_line() -> void:
 	var view_cls = load("res://src/levels/level_view.gd")
 	var pushes := {}
@@ -1979,4 +2010,18 @@ func test_castle_sits_behind_its_defence_line() -> void:
 	check(absf(float(v["push"]) - float(view_cls.castle_push(5))) < 0.01, "the single keep carries the stage push")
 	check(absf(float((v["mesh"] as Node3D).position.z) + float(v["push"])) < 0.01, "the castle mesh stands behind the defence line")
 	check(absf(float((v["node"] as Node3D).position.z) + float(s.towers[0]["z"])) < 0.01, "the tower node stays on the fight line")
-	eq(s.length, float(lvl["length"]), "the lane itself is untouched")
+	check(float(lvl.get("fortress_depth", 0.0)) >= 3.0, "the authored defence line is moved deeper")
+	check(float(lvl["length"]) > float(lvl["lane"][-2][0]), "the road has a real final approach behind the old end")
+	eq(s.length, float(lvl["length"]), "simulation uses the extended battlefield")
+
+func test_all_campaign_defence_lines_are_inside_the_extended_lane() -> void:
+	for id in range(1, 61):
+		var d := LevelData.load_level(id)
+		if str(d.get("mode", "")) in ["ladder", "bonus", "endless"] or d.get("towers", []).is_empty():
+			continue
+		check(float(d.get("fortress_depth", 0.0)) >= 3.0, "stage %d has real defence depth" % id)
+		check(absf(float(d["lane"][-1][0]) - float(d["length"])) < 0.02, "stage %d lane reaches its new end" % id)
+		for tower: Dictionary in d["towers"]:
+			check(float(tower["z"]) < float(d["length"]), "stage %d objective remains on the road" % id)
+		if d.has("boss"):
+			check(float(d["boss"]["z"]) < float(d["length"]), "stage %d boss remains on the road" % id)

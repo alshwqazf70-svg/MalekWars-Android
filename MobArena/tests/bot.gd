@@ -67,6 +67,21 @@ static func _aim(sim) -> float:
 			danger_x = sim.store.x[j]
 	if danger_z < 4.5:
 		return danger_x
+	# A shielded boss cannot be damaged until its flank totems fall. Focus
+	# the weakest surviving totem before chasing another gate reward.
+	if sim.boss_alive() and sim.boss_shielded():
+		var totem_x := 0.0
+		var totem_z := 0.0
+		var weakest := INF
+		for tower: Dictionary in sim.towers:
+			if bool(tower.get("totem", false)) and not bool(tower.get("destroyed", false)):
+				var ratio := float(tower["hp"]) / maxf(1.0, float(tower["max_hp"]))
+				if ratio < weakest:
+					weakest = ratio
+					totem_x = float(tower["x"])
+					totem_z = float(tower["z"])
+		if weakest < INF:
+			return totem_x - LevelData.center(sim.lane, totem_z)
 	var best_x := 0.0
 	var best := 0.0
 	for g in sim.gates:
