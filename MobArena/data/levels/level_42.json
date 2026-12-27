@@ -31,12 +31,12 @@
    4.8
   ],
   [
-   5.22,
-   7.4
-  ],
-  [
-   26.1,
-   7.4
+   32.0,
+   4.8
+  ]
+ ],
+ "player_hp": 70,
+ "enemy_power": 1.409,
  "towers": [
   {
    "x": 0,
@@ -90,20 +90,29 @@
    ]
   },
   {
-   "x": 0,
+   "x": -0.0,
    "z": 13.92,
    "w": 3.2,
-   ]
-  },
-  {
-   "x": -5.0,
-   "z": 16.24,
-   "w": 2.6,
    "effects": [
+    {
+     "type": "add",
+     "value": 12
+    }
    ]
   },
   {
    "x": 5.0,
+   "z": 16.24,
+   "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "x": -5.0,
    "z": 16.24,
    "w": 2.6,
    "effects": [
@@ -148,24 +157,51 @@
  "obstacles": [
   {
    "kind": "barricade",
-   "x": 0,
+   "x": -0.0,
    "z": 11.6,
-   "w": 5,
+   "w": 5.0,
    "d": 0.7,
    "hp": 139
   },
   {
    "kind": "barricade",
-   "x": -2.8,
+   "x": 2.8,
    "z": 19.14,
    "w": 3.8,
+   "d": 0.7,
+   "hp": 144
+  }
+ ],
  "turrets": [],
  "waves": [
   {
    "t": 4.0,
    "type": "imp",
-   "count": 289,
+   "count": 396,
    "x": -0.0,
+   "z": 16.0,
+   "charge": true
+  },
+  {
+   "t": 6.0,
+   "type": "bomber",
+   "count": 4,
+   "x": 1.8,
+   "z": 17.4
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 45,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 57,
+   "x": -3.3,
+   "z": 10.4,
    "flank": true
   },
   {
@@ -245,52 +281,52 @@
    "type": "sprinter",
    "count": 60,
    "x": -3.3,
-   "count": 337,
-   "x": -0.0,
-   "z": 14.9,
-   "charge": true
-  },
-   "x": 0,
-   "z": 16,
-   "charge": true
-  },
-  {
-   "t": 20,
-   "type": "sprinter",
-   "count": 154,
-   "x": 0
-  },
-  {
-   "t": 20,
-   "type": "golem",
-   "count": 2,
-   "x": -2,
-   "z": 16
-  },
-  {
-   "t": 20,
+   "z": 10.4,
    "flank": true
-  },
-  {
-   "t": 22.0,
-   "type": "totem",
-   "count": 1,
-   "x": 0.0,
-   "z": 16.2
   },
   {
    "t": 23.0,
    "type": "sprinter",
-   "count": 31,
-   "x": 3.9,
-   "z": 12.2
+   "count": 54,
+   "x": -3.9,
+   "z": 13.1
   },
   {
    "t": 24.0,
    "type": "sprinter",
-   "count": 17,
-   "x": -2.0,
-   "z": 10.8
+   "count": 26,
+   "x": 2.0,
+   "z": 11.6
+  },
+  {
+   "t": 24.0,
+   "type": "imp",
+   "count": 495,
+   "x": -0.0,
+   "z": 16.0,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 16,
+   "x": 3.9,
+   "z": 15.1
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 31,
+   "x": -0.0,
+   "z": 16.0,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "sprinter",
+   "count": 60,
+   "x": 3.3,
+   "z": 10.4,
    "flank": true
   },
   {
@@ -416,52 +452,52 @@
    "type": "sprinter",
    "count": 60,
    "x": -3.3,
-  {
-   "t": 47,
-   "type": "sprinter",
-   "count": 62,
-   "x": 3.9,
-   "z": 13.1
-  },
-  {
-   "t": 47,
-   "type": "imp",
-   "count": 596,
-   "x": 0,
-   "z": 16,
-   "charge": true
-  },
-  {
-   "t": 49,
-   "type": "brute",
-   "count": 16,
-   "x": -3.9,
-   "z": 15.1
-  },
-  {
-   "t": 50,
+   "z": 10.4,
    "flank": true
   },
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 41,
-   "x": 3.9,
-   "z": 12.2
+   "count": 67,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 55.0,
+   "type": "bomber",
+   "count": 4,
+   "x": -1.8,
+   "z": 17.4
   },
   {
    "t": 56.0,
    "type": "golem",
-   "count": 1,
-   "x": -0.0,
-   "z": 14.9
+   "count": 2,
+   "x": 0.0,
+   "z": 16.0
   },
   {
    "t": 56.0,
    "type": "imp",
-   "count": 458,
+   "count": 628,
    "x": -0.0,
-   "z": 14.9,
+   "z": 16.0,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 38,
+   "x": -0.0,
+   "z": 16.0,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 60,
+   "x": 3.3,
+   "z": 10.4,
    "flank": true
   },
   {
@@ -566,33 +602,33 @@
    "type": "sprinter",
    "count": 60,
    "x": -3.3,
-   "t": 79,
-   "type": "sprinter",
-   "count": 77,
-   "x": 3.9,
-   "z": 13.1
-  },
-  {
-   "t": 80,
-   "type": "sprinter",
-   "count": 60,
+   "z": 10.4,
    "flank": true
   },
   {
    "t": 102.0,
    "type": "imp",
-   "count": 556,
+   "count": 762,
    "x": -0.0,
-   "z": 14.9,
+   "z": 16.0,
    "charge": true
   },
   {
    "t": 103.0,
    "type": "brute",
-   "count": 32,
+   "count": 44,
    "x": -0.0,
-   "z": 14.9,
+   "z": 16.0,
    "flank": true
+  },
+  {
+   "t": 105.0,
+   "type": "sprinter",
+   "count": 60,
+   "x": 3.3,
+   "z": 10.4,
+   "flank": true
+  }
  ],
  "crates": [
   {
@@ -669,8 +705,25 @@
     "z": 21.18,
     "hp_mult": 4.82
    }
+  ]
+ },
+ "signature": "bomber squad",
+ "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
+ "hint_en": "The gifts are behind it: break it with the hero",
+ "nav": true,
+ "events": [
+  {
+   "t": 26.0,
+   "kind": "rockfall",
+   "x": -0.0,
+   "z": 14.5
+  }
+ ],
  "layout": "barricade",
  "adventure": "siege_treasure",
  "stage_ar": "خط التحصينات",
- "stage_en": "Palisade"
+ "stage_en": "Palisade",
+ "mutator": "swift_stream",
+ "fortress_depth": 3.0,
+ "defense_line_z": 30.0
 }

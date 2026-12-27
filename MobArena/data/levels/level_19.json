@@ -1,10 +1,10 @@
 {
  "id": 19,
  "name_ar": "رماة الظل",
- "name_en": "Pillar Grove II",
- "theme": "oasis",
+ "name_en": "Shade Slingers",
+ "theme": "jungle",
  "mode": "siege",
- "length": 32.0,
+ "length": 32.3,
  "lane": [
   [
    0.0,
@@ -55,22 +55,38 @@
  "enemy_power": 1.572,
  "towers": [
   {
-   "x": 0,
-   "z": 30.0,
-   "hp": 37480,
+   "x": -2.2,
+   "z": 30.3,
+   "hp": 10296.0,
    "spawn": {
-    "interval": 2.0,
-    "count": 211,
-    "type": "imp",
+    "interval": 2.4,
+    "count": 48,
+    "type": "hexer",
     "delay": 3.0
+   }
+  },
+  {
+   "x": 2.2,
+   "z": 30.3,
+   "hp": 10296.0,
+   "spawn": {
+    "interval": 2.4,
+    "count": 72,
+    "type": "imp",
+    "delay": 4
    }
   }
  ],
  "gates": [
   {
-   "x": 5.0,
+   "x": -5.0,
    "z": 6.38,
    "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 2
+    }
    ]
   },
   {
@@ -130,40 +146,13 @@
   }
  ],
  "obstacles": [
-   "x": 5.0,
-   "z": 16.24,
-   "w": 2.6,
-   "effects": [
-    {
-     "type": "multiply",
-     "value": 5
-    }
-   ]
- "turrets": [
- "turrets": [
   {
-   "x": 4.2,
-   "z": 25.6,
-   "hp": 85,
-   "range": 3.5,
-   "interval": 0.8,
    "kind": "barricade",
-   "x": -0.0,
+   "x": 0.0,
    "z": 11.6,
    "w": 5.0,
    "d": 0.7,
-   "hp": 139
-  },
-  {
-   "kind": "barricade",
-   "x": 2.8,
-   "z": 19.14,
-   "w": 3.8,
-   "d": 0.7,
-   "effects": [
-   "w": 9.6,
-   "d": 0.7,
-   "hp": 131
+   "hp": 93
   }
  ],
  "turrets": [],
@@ -227,38 +216,35 @@
    "z": 16.0,
    "flank": true
   },
-   "t": 14,
-   "type": "golem",
-   "count": 3,
-   "x": 0.0
+  {
+   "t": 13.0,
+   "type": "sprinter",
+   "count": 44,
+   "x": -3.3,
+   "z": 10.4,
+   "flank": true
   },
   {
    "t": 15.0,
    "type": "sprinter",
-   "count": 50,
+   "count": 41,
    "x": 3.9,
    "z": 13.1
   },
   {
    "t": 17.0,
    "type": "bomber",
-   "count": 4,
+   "count": 3,
    "x": -1.8,
    "z": 17.4
   },
   {
    "t": 17.0,
    "type": "imp",
-   "count": 462,
-   "x": -0.0,
+   "count": 316,
+   "x": 0.0,
    "z": 16.0,
    "charge": true
-  },
-  {
-   "t": 20,
-   "type": "sprinter",
-   "count": 154,
-   "x": 0.0
   },
   {
    "t": 20.0,
@@ -296,64 +282,64 @@
    "t": 24.0,
    "type": "sprinter",
    "count": 20,
-   "flank": true
-  },
-  {
-   "t": 22.0,
-   "type": "totem",
-   "count": 1,
-   "x": 0.0,
-   "z": 16.2
-  },
-  {
-   "t": 23.0,
-   "type": "sprinter",
-   "count": 31,
-   "x": 3.9,
-   "z": 12.2
+   "x": 2.0,
+   "z": 11.6
   },
   {
    "t": 24.0,
-   "type": "sprinter",
-   "count": 17,
-   "x": -2.0,
-   "z": 10.8
+   "type": "imp",
+   "count": 343,
+   "x": 0.0,
+   "z": 16.0,
+   "charge": true
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 13,
+   "x": 3.9,
+   "z": 15.1
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 21,
+   "x": 0.0,
+   "z": 16.0,
    "flank": true
   },
   {
    "t": 27.0,
-   "type": "bomber",
-   "count": 4,
-   "x": -1.8,
-   "z": 17.4
+   "type": "sprinter",
+   "count": 48,
+   "x": -3.3,
+   "z": 10.4,
+   "flank": true
   },
   {
    "t": 30.0,
    "type": "bomber",
-   "count": 4,
+   "count": 3,
    "x": 1.8,
    "z": 17.4
   },
   {
    "t": 31.0,
    "type": "sprinter",
-   "count": 56,
+   "count": 45,
    "x": 3.9,
    "z": 13.1
   },
   {
    "t": 31.0,
    "type": "imp",
-   "count": 529,
-   "x": -0.0,
+   "count": 369,
+   "x": 0.0,
    "z": 16.0,
    "charge": true
   },
   {
-   "t": 34.0,
-   "type": "sprinter",
-   "count": 60,
-   "x": -3.3,
+   "t": 31.0,
    "type": "sprinter",
    "count": 14,
    "x": -2.6,
@@ -467,64 +453,64 @@
    "t": 55.0,
    "type": "sprinter",
    "count": 54,
-   "flank": true
-  },
-  {
-   "t": 55.0,
-   "type": "sprinter",
-   "count": 41,
-   "x": 3.9,
-   "z": 12.2
+   "x": -3.9,
+   "z": 13.1
   },
   {
    "t": 56.0,
    "type": "golem",
-   "count": 1,
-   "x": -0.0,
-   "z": 14.9
+   "count": 2,
+   "x": 0.0,
+   "z": 16.0
   },
   {
    "t": 56.0,
    "type": "imp",
-   "count": 458,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 447,
+   "x": 0.0,
+   "z": 16.0,
+   "charge": true
+  },
+  {
+   "t": 57.0,
+   "type": "brute",
+   "count": 26,
+   "x": 0.0,
+   "z": 16.0,
+   "flank": true
+  },
+  {
+   "t": 59.0,
+   "type": "sprinter",
+   "count": 48,
+   "x": -3.3,
+   "z": 10.4,
    "flank": true
   },
   {
    "t": 60.0,
    "type": "bomber",
-   "count": 4,
+   "count": 3,
    "x": 1.8,
    "z": 17.4
   },
   {
    "t": 60.0,
    "type": "sprinter",
-   "count": 26,
+   "count": 20,
    "x": -0.0,
    "z": 11.6
   },
   {
    "t": 63.0,
    "type": "sprinter",
-   "count": 71,
+   "count": 56,
    "x": 3.9,
    "z": 13.1
   },
   {
-   "t": 66.0,
-   "type": "imp",
-   "count": 661,
-   "x": -0.0,
-   "z": 16.0,
-   "charge": true
-  },
-  {
-   "t": 69.0,
+   "t": 64.0,
    "type": "sprinter",
-   "count": 60,
-   "x": -3.3,
    "count": 14,
    "x": 2.6,
    "z": 17.4
@@ -625,48 +611,49 @@
    "hp": 35,
    "reward": "rescue",
    "value": 12
-   "hp": 33,
-   "reward": "charge",
-   "value": 0
-  },
-  {
-   "x": -5.4,
-   "z": 14.5,
-   "hp": 57,
-   "reward": "soldiers",
-   "value": 72
-  },
-  {
-   "x": -0.0,
-   "z": 23.78,
-   "hp": 58,
-   "reward": "rescue",
-   "value": 0
-  },
-  {
-   "x": 5.4,
-   "z": 14.5,
-   "hp": 82,
-   "reward": "soldiers",
-   "value": 97
-  },
-  {
-   "x": 0.0,
-   "z": 23.78,
-   "hp": 83,
-   "reward": "rescue",
-   "value": 12
-  "z0": 13.5,
-  "z1": 23.0,
-  "fill": 0.55,
+  }
+ ],
+ "horde": {
+  "z0": 14.5,
+  "z1": 25.0,
+  "fill": 0.65,
   "brutes": true,
   "giants": [
    {
     "type": "golem",
     "x": 0.0,
-    "z": 16.82,
-    "hp_mult": 4.94
+    "z": 18.18,
+    "hp_mult": 3.96
    },
+   {
+    "type": "golem",
+    "x": -2.8,
+    "z": 21.18,
+    "hp_mult": 1.96
+   },
+   {
+    "type": "golem",
+    "x": 2.8,
+    "z": 21.18,
+    "hp_mult": 1.96
+   }
+  ]
+ },
+ "signature": "runner rush",
+ "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
+ "hint_en": "The gifts are behind it: break it with the hero",
+ "nav": true,
+ "events": [
+  {
+   "t": 26.0,
+   "kind": "rockfall",
+   "x": 0.0,
+   "z": 14.5
+  }
+ ],
+ "layout": "barricade",
+ "adventure": "siege_treasure",
+ "stage_ar": "خط التحصينات",
  "stage_en": "Palisade",
  "forks": [
   {

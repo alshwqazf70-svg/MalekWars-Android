@@ -1,33 +1,17 @@
 {
  "id": 53,
  "name_ar": "فوهة البركان ٢",
- "name_en": "Guard Gate IV",
- "theme": "sakura",
+ "name_en": "The Crater II",
+ "theme": "night",
  "mode": "siege",
- "length": 27.0,
+ "length": 34.6,
  "lane": [
   [
    0.0,
    4.8
   ],
   [
-   3.72,
-   4.8
-  ],
-  [
-   5.22,
-   7.4
-  ],
-  [
-   26.1,
-   7.4
-  ],
-  [
-   27.6,
-   4.8
-  ],
-  [
-   29.0,
+   31.0,
    4.8
   ],
   [
@@ -94,46 +78,35 @@
     {
      "type": "multiply",
      "value": 5
-   ]
+    }
+   ],
+   "expires": 28.0,
+   "from": 9.0
   },
   {
-   "x": 5.0,
-   "z": 15.12,
-   "w": 2.6,
-   ]
-  },
-  {
-   "x": 5.0,
-   "z": 16.24,
-   "w": 2.6,
+   "x": 0,
+   "z": 21.08,
+   "w": 3.0,
    "effects": [
     {
      "type": "multiply",
-     "value": 5
+     "value": 2
     }
-   ]
- "turrets": [
-  {
-   "x": 4.2,
-   "z": 25.6,
-   "hp": 85,
-   "range": 3.5,
-   "interval": 0.8,
-     "type": "add",
-     "value": 32
-    }
-   ]
+   ],
+   "from": 28.0
   }
  ],
  "obstacles": [
+  {
+   "kind": "speed",
    "x": 2.4,
-   ]
+   "z": 12.4,
+   "w": 1.8,
+   "d": 1.6
   },
   {
-   "x": -0.0,
-   "z": 22.14,
-   "w": 3.4,
-   "effects": [
+   "kind": "speed",
+   "x": -2.4,
    "z": 14.26,
    "w": 1.8,
    "d": 1.6
@@ -159,35 +132,35 @@
    "charge": true
   },
   {
- "turrets": [],
- "waves": [
-  {
-   "t": 4.0,
-   "type": "imp",
-   "count": 289,
-   "x": -0.0,
-   "z": 14.9,
-   "charge": true
-  },
-  {
    "t": 6.0,
    "type": "bomber",
-   "count": 2,
-   "x": -1.8,
-   "z": 16.2
+   "count": 3,
+   "x": 1.8,
+   "z": 18.6
   },
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 28,
-   "x": 3.9,
-   "z": 12.2
+   "count": 40,
+   "x": -4.1,
+   "z": 14.0
   },
   {
    "t": 7.0,
    "type": "sprinter",
-   "count": 42,
-   "x": -1.7,
+   "count": 38,
+   "x": -3.5,
+   "z": 11.2,
+   "flank": true
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 286,
+   "x": -0.0,
+   "z": 17.1,
+   "charge": true
+  },
   {
    "t": 11.0,
    "type": "brute",
@@ -269,57 +242,57 @@
    "x": -4.1,
    "z": 14.0
   },
-   "flank": true
-  },
-  {
-   "t": 22.0,
-   "type": "totem",
-   "count": 1,
-   "x": 0.0,
-   "z": 16.2
-  },
-  {
-   "t": 23.0,
-   "type": "sprinter",
-   "count": 31,
-   "x": 3.9,
-   "z": 12.2
-  },
   {
    "t": 24.0,
    "type": "sprinter",
-   "count": 17,
-   "x": -2.0,
-   "z": 10.8
+   "count": 22,
+   "x": 2.0,
+   "z": 12.4
   },
   {
    "t": 24.0,
    "type": "imp",
-   "count": 362,
+   "count": 330,
    "x": -0.0,
-   "z": 14.9,
+   "z": 17.1,
    "charge": true
   },
   {
-   "t": 25.0,
+   "t": 24.0,
    "type": "brute",
-   "count": 8,
-   "x": -3.9,
-   "z": 14.2
+   "count": 5,
+   "x": -3.8,
+   "z": 17.05,
+   "ambush": true
   },
   {
    "t": 25.0,
    "type": "brute",
-   "count": 23,
+   "count": 15,
+   "x": 4.1,
+   "z": 16.0
+  },
+  {
+   "t": 25.0,
+   "type": "brute",
+   "count": 21,
    "x": -0.0,
-   "z": 14.9,
+   "z": 17.1,
    "flank": true
   },
   {
    "t": 27.0,
    "type": "sprinter",
-   "count": 44,
-   "x": 1.7,
+   "count": 40,
+   "x": 3.5,
+   "z": 11.2,
+   "flank": true
+  },
+  {
+   "t": 29.0,
+   "type": "brute",
+   "count": 8,
+   "x": -0.0,
    "z": 18.6
   },
   {
@@ -440,43 +413,43 @@
    "count": 5,
    "x": -3.8,
    "z": 17.05,
+   "ambush": true
+  },
+  {
+   "t": 49.0,
+   "type": "brute",
+   "count": 15,
+   "x": -4.1,
+   "z": 16.0
+  },
+  {
+   "t": 50.0,
+   "type": "sprinter",
+   "count": 40,
+   "x": -3.5,
+   "z": 11.2,
    "flank": true
   },
   {
    "t": 55.0,
    "type": "sprinter",
-   "count": 41,
-   "x": 3.9,
-   "z": 12.2
+   "count": 56,
+   "x": -4.1,
+   "z": 14.0
   },
   {
    "t": 56.0,
    "type": "golem",
-   "count": 1,
-   "x": -0.0,
-   "z": 14.9
+   "count": 2,
+   "x": 0.0,
+   "z": 17.1
   },
   {
    "t": 56.0,
    "type": "imp",
-   "count": 458,
+   "count": 418,
    "x": -0.0,
-   "z": 14.9,
-   "charge": true
-  },
-  {
-   "t": 57.0,
-   "type": "brute",
-   "count": 28,
-   "x": -0.0,
-   "z": 14.9,
-   "flank": true
-  },
-  {
-   "t": 59.0,
-   "type": "sprinter",
-   "count": 44,
-   "x": 1.7,
+   "z": 17.1,
    "charge": true
   },
   {
@@ -668,11 +641,30 @@
    "t": 20.0,
    "kind": "rockfall",
    "x": -0.0,
- "layout": "barricade",
- "adventure": "siege_treasure",
- "stage_ar": "خط التحصينات",
- "stage_en": "Palisade"
-}
+   "z": 15.5
+  }
+ ],
+ "layout": "surprise",
+ "adventure": "ambush",
+ "stage_ar": "مفاجآت الميدان",
+ "stage_en": "Ambush Field",
+ "forks": [
+  {
+   "z": 25.0,
+   "kind": "road",
+   "left": {
+    "spawn_frac": 0.5,
+    "spawn": 40
+   },
+   "right": {
+    "power": 1.25,
+    "ambush": {
+     "type": "brute",
+     "count": 14,
+     "ahead": 4.0
+    }
+   }
+  }
  ],
  "mutator": "iron_keep",
  "fortress_depth": 3.6,

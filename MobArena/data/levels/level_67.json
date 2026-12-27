@@ -1,10 +1,10 @@
 {
  "id": 67,
  "name_ar": "رماة الظل ٣ ٣",
- "name_en": "Guard Gate IV",
- "theme": "sakura",
+ "name_en": "Shade Slingers III III",
+ "theme": "canyon",
  "mode": "siege",
- "length": 27.0,
+ "length": 29.0,
  "lane": [
   [
    0.0,
@@ -92,14 +92,14 @@
    ]
   },
   {
-   "x": -2.4,
+   "x": -5.0,
    "z": 16.24,
-   ]
-  },
-  {
-   "x": 5.0,
-   "z": 15.12,
    "w": 2.6,
+   "effects": [
+    {
+     "type": "multiply",
+     "value": 5
+    }
    ]
   },
   {
@@ -159,35 +159,35 @@
    "count": 3,
    "x": 1.8,
    "z": 17.4
- "turrets": [],
- "waves": [
-  {
-   "t": 4.0,
-   "type": "imp",
-   "count": 289,
-   "x": -0.0,
-   "z": 14.9,
-   "charge": true
-  },
-  {
-   "t": 6.0,
-   "type": "bomber",
-   "count": 2,
-   "x": -1.8,
-   "z": 16.2
-  },
-  {
-   "t": 7.0,
-   "type": "sprinter",
-   "count": 28,
-   "x": 3.9,
-   "z": 12.2
   },
   {
    "t": 7.0,
    "type": "sprinter",
    "count": 42,
-   "x": -1.7,
+   "x": -3.9,
+   "z": 13.1
+  },
+  {
+   "t": 7.0,
+   "type": "sprinter",
+   "count": 51,
+   "x": 3.3,
+   "z": 10.4,
+   "flank": true
+  },
+  {
+   "t": 10,
+   "type": "brute",
+   "count": 54,
+   "x": 0.0
+  },
+  {
+   "t": 10.0,
+   "type": "imp",
+   "count": 385,
+   "x": 0.0,
+   "z": 16.0,
+   "charge": true
   },
   {
    "t": 11.0,
@@ -269,57 +269,57 @@
    "x": 2.0,
    "z": 11.6
   },
-   "flank": true
-  },
-  {
-   "t": 22.0,
-   "type": "totem",
-   "count": 1,
-   "x": 0.0,
-   "z": 16.2
-  },
-  {
-   "t": 23.0,
-   "type": "sprinter",
-   "count": 31,
-   "x": 3.9,
-   "z": 12.2
-  },
-  {
-   "t": 24.0,
-   "type": "sprinter",
-   "count": 17,
-   "x": -2.0,
-   "z": 10.8
-  },
   {
    "t": 24.0,
    "type": "imp",
-   "count": 362,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 445,
+   "x": 0.0,
+   "z": 16.0,
    "charge": true
   },
   {
    "t": 25.0,
    "type": "brute",
-   "count": 8,
-   "x": -3.9,
-   "z": 14.2
+   "count": 14,
+   "x": 3.9,
+   "z": 15.1
   },
   {
    "t": 25.0,
    "type": "brute",
-   "count": 23,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 28,
+   "x": 0.0,
+   "z": 16.0,
    "flank": true
+  },
+  {
+   "t": 25.0,
+   "type": "splitter",
+   "count": 7,
+   "x": 0.0,
+   "z": 17.4
   },
   {
    "t": 27.0,
    "type": "sprinter",
-   "count": 44,
-   "x": 1.7,
+   "count": 54,
+   "x": -3.3,
+   "z": 10.4,
+   "flank": true
+  },
+  {
+   "t": 27.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 17.4
+  },
+  {
+   "t": 30.0,
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 17.4
   },
   {
    "t": 31.0,
@@ -440,43 +440,43 @@
    "x": -3.9,
    "z": 13.1
   },
-   "flank": true
-  },
   {
    "t": 55.0,
-   "type": "sprinter",
-   "count": 41,
-   "x": 3.9,
-   "z": 12.2
+   "type": "bomber",
+   "count": 3,
+   "x": 1.8,
+   "z": 17.4
   },
   {
    "t": 56.0,
    "type": "golem",
-   "count": 1,
-   "x": -0.0,
-   "z": 14.9
+   "count": 2,
+   "x": 0.0,
+   "z": 16.0
   },
   {
    "t": 56.0,
    "type": "imp",
-   "count": 458,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 563,
+   "x": 0.0,
+   "z": 16.0,
    "charge": true
   },
   {
    "t": 57.0,
    "type": "brute",
-   "count": 28,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 34,
+   "x": 0.0,
+   "z": 16.0,
    "flank": true
   },
   {
    "t": 59.0,
    "type": "sprinter",
-   "count": 44,
-   "x": 1.7,
+   "count": 54,
+   "x": -3.3,
+   "z": 10.4,
+   "flank": true
   },
   {
    "t": 60.0,
@@ -576,29 +576,29 @@
    "charge": true
   },
   {
+   "t": 92.0,
+   "type": "sprinter",
+   "count": 54,
+   "x": 3.3,
+   "z": 10.4,
    "flank": true
   },
   {
    "t": 102.0,
    "type": "imp",
-   "count": 556,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 683,
+   "x": 0.0,
+   "z": 16.0,
    "charge": true
   },
   {
    "t": 103.0,
    "type": "brute",
-   "count": 32,
-   "x": -0.0,
-   "z": 14.9,
+   "count": 40,
+   "x": 0.0,
+   "z": 16.0,
    "flank": true
   },
-  {
-   "t": 105.0,
-   "type": "sprinter",
-   "count": 44,
-   "x": 1.7,
   {
    "t": 105.0,
    "type": "sprinter",
@@ -660,6 +660,7 @@
  "signature": "bomber squad",
  "hint_ar": "صفّ الهدايا خلف التحصين: اكسره بالبطل",
  "hint_en": "The gifts are behind it: break it with the hero",
+ "nav": true,
  "events": [
   {
    "t": 26.0,
